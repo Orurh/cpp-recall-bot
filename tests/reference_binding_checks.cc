@@ -68,8 +68,7 @@ void ApplyCoverageSupplement(boost::json::object& ledger, const boost::json::obj
               previous.at("public_id") == record.at("public_id") &&
               record.at("content_revision") == record.at("previous_content_revision") &&
               previous.at("reference_ids") == record.at("previous_reference_ids") &&
-              record.at("previous_reference_ids").as_array().empty() &&
-              !record.at("reference_ids").as_array().empty(),
+              record.at("previous_reference_ids").as_array().empty() && !record.at("reference_ids").as_array().empty(),
           "coverage review must fill an empty binding at the same question revision");
     Check(!record.at("rationale").as_string().empty(), "missing coverage rationale");
     std::unordered_set<std::string> selected;
