@@ -74,12 +74,13 @@ def replay_card_history(directory, frozen, questions):
             seen.add(qid)
             question = questions[qid]
             revision = record["content_revision"]
+            valid_standards = ("Принципы проектирования",) if design else ("C++17", "C++20", "C++23")
             require(valid_sha(revision) and record["decision"] == "accepted"
                     and nonblank(record["rationale"])
                     and isinstance(record["sources"], list) and record["sources"]
                     and all(nonblank(source) for source in record["sources"])
                     and all(record[key] == question[key] for key in METADATA)
-                    and record["standard"] == ("Принципы проектирования" if design else "C++23"),
+                    and record["standard"] in valid_standards,
                     f"{path}: invalid or unaccepted review for {qid}")
             history = histories.setdefault(qid, [])
             if history:
