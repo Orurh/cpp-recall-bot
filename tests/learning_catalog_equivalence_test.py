@@ -1,9 +1,11 @@
 """Check real generated C++ data against authoring JSON and frozen legacy bytes."""
 import importlib.util
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 
 
@@ -188,19 +190,19 @@ REVIEWED_CARD_REVISIONS = {
 }
 REVIEWED_HELP_SELECTIONS = {
     'compilation_vs_linking': {
-        'id': 'compilation_vs_linking', 'references': ['coverage01.build_artifacts'],
+        'id': 'compilation_vs_linking', 'references': [],
         'theory': 'coverage01.build_definition_principle',
     },
     'header_guard_purpose': {
-        'id': 'header_guard_purpose', 'references': ['coverage01.macro_state_trace'],
+        'id': 'header_guard_purpose', 'references': [],
         'theory': 'coverage01.conditional_inclusion_principle',
     },
     'undefined_behavior_definition': {
-        'id': 'undefined_behavior_definition', 'references': ['coverage01.behavior_contract_check'],
+        'id': 'undefined_behavior_definition', 'references': [],
         'theory': 'coverage01.behavior_categories_principle',
     },
     'throwing_destructor_during_unwinding': {
-        'id': 'throwing_destructor_during_unwinding', 'references': ['coverage01.exception_cleanup_trace'],
+        'id': 'throwing_destructor_during_unwinding', 'references': [],
         'theory': 'raii.scope_cleanup',
     },
 
@@ -578,6 +580,69 @@ REVIEWED_HELP_SELECTIONS = {
 }
 
 
+def coverage_reference_expectations(directory, baseline):
+    """Replay explicit append-only coverage reviews; never derive approval from authoring data."""
+    pattern = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}-help-coverage[0-9]{2}\.json")
+    paths = sorted(path for path in directory.iterdir()
+                   if path.suffix == ".json" and "-help-coverage" in path.name)
+    if not paths:
+        raise ValueError("missing coverage review history")
+    result = {}
+    for path in paths:
+        if not pattern.fullmatch(path.name) or path.is_symlink() or not path.is_file():
+            raise ValueError("invalid coverage review filename or file type")
+        review = generator.read_json(path)
+        if review["reviewed_at"] != path.name[:10] or not review["cards"]:
+            raise ValueError("invalid coverage review date or empty cards")
+        for record in review["cards"]:
+            qid = record["question_id"]
+            refs = record["reference_ids"]
+            if (qid in result or record["previous_reference_ids"] != []
+                    or record["content_revision"] != record["previous_content_revision"]
+                    or not isinstance(refs, list) or not refs
+                    or not all(isinstance(ref, str) and ref for ref in refs)
+                    or len(refs) != len(set(refs))
+                    or (qid in baseline and baseline[qid]["references"] != [])):
+                raise ValueError("invalid coverage predecessor or selection: " + qid)
+            result[qid] = refs
+    return result
+
+
+class CoverageReplayTest(unittest.TestCase):
+    def test_new_review_is_discovered_without_changing_expected_selection_code(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            baseline = {"old": {"references": [], "theory": "original"}}
+            record = {"question_id": "old", "content_revision": "revision",
+                      "previous_content_revision": "revision",
+                      "previous_reference_ids": [], "reference_ids": ["new-help"]}
+            path = root / "2026-11-28-help-coverage01.json"
+            def write(records):
+                path.write_text(json.dumps({"reviewed_at": "2026-11-28", "cards": records}),
+                                encoding="utf-8")
+            write([record])
+            self.assertEqual(coverage_reference_expectations(root, baseline), {"old": ["new-help"]})
+            self.assertEqual(baseline["old"], {"references": [], "theory": "original"})
+            for invalid in (
+                dict(record, previous_content_revision="stale"),
+                dict(record, previous_reference_ids=["old-help"]),
+                dict(record, reference_ids=[]),
+                dict(record, reference_ids=["new-help", "new-help"]),
+            ):
+                write([invalid])
+                with self.assertRaises(ValueError):
+                    coverage_reference_expectations(root, baseline)
+            write([record, record])
+            with self.assertRaises(ValueError):
+                coverage_reference_expectations(root, baseline)
+            write([record])
+            with self.assertRaises(ValueError):
+                coverage_reference_expectations(root, {"old": {"references": ["already-present"]}})
+            path.rename(root / "2026-11-28-help-coverage-invalid.json")
+            with self.assertRaises(ValueError):
+                coverage_reference_expectations(root, baseline)
+
+
 class CompiledCatalogTest(unittest.TestCase):
     def test_legacy_bytes_and_all_authoring_records_match_compiled_catalog(self):
         fixture = ROOT / 'tests/fixtures/learning_catalog_legacy.json'
@@ -611,9 +676,17 @@ class CompiledCatalogTest(unittest.TestCase):
             self.assertIn(expected['id'], cards)
             revision = REVIEWED_CARD_REVISIONS.get(expected['id'], expected['revision'])
             self.assertEqual(cards[expected['id']]['revision'], revision, expected['id'])
-        for expected in frozen['selections']:
-            reviewed = REVIEWED_HELP_SELECTIONS.get(expected['id'], expected)
-            self.assertEqual(selections[expected['id']], reviewed, expected['id'])
+        baseline = {item['id']: REVIEWED_HELP_SELECTIONS.get(item['id'], item)
+                    for item in frozen['selections']}
+        coverage = coverage_reference_expectations(ROOT / 'docs/reviews/references', baseline)
+        for qid, expected in baseline.items():
+            reviewed = dict(expected, references=coverage.get(qid, expected['references']))
+            self.assertEqual(selections[qid], reviewed, qid)
+        # Newly added cards may not be in the migration fixture. Their precise
+        # predecessor and article digests are independently checked by core_tests.
+        for qid, refs in coverage.items():
+            self.assertIn(qid, selections)
+            self.assertEqual(selections[qid]['references'], refs, qid)
 
 
 if __name__ == '__main__':
