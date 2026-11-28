@@ -48,6 +48,44 @@ def load_bank(root: Path) -> tuple[list[dict], dict[str, dict], dict[str, list[s
     return questions, references, bindings
 
 
+def learning_support(root: Path, questions: list[dict], references: dict, bindings: dict) -> dict:
+    """Structural gaps for every task type; no judgment of teaching quality."""
+    primary = set()
+    families = set()
+    for path in sorted((root / "content/cpp/topics").rglob("materials*.json")):
+        material = json.loads(path.read_text(encoding="utf-8"))
+        skill = material.get("skill_id")
+        if any(block.get("primary") is True for block in material.get("theory", [])):
+            primary.add(skill)
+        families.update((skill, item["question_family_id"])
+                        for item in material.get("theory_bindings", []))
+    counts = Counter({"missing_reference": 0, "missing_theory": 0, "missing_explanation": 0})
+    topics: dict[str, Counter] = {}
+    gaps = []
+    for q in questions:
+        topic = q["topic"]
+        totals = topics.setdefault(topic, Counter({"cards": 0, **dict.fromkeys(counts, 0)}))
+        totals["cards"] += 1
+        ids = bindings.get(q["id"], [])
+        skill = q.get("skill_id")
+        missing = []
+        if not ids or any(rid not in references for rid in ids):
+            missing.append("missing_reference")
+        if skill not in primary and (skill, q.get("question_family_id")) not in families:
+            missing.append("missing_theory")
+        if not isinstance(q.get("explanation"), str) or not q["explanation"].strip():
+            missing.append("missing_explanation")
+        for kind in missing:
+            counts[kind] += 1
+            totals[kind] += 1
+        if missing:
+            gaps.append({"id": q["id"], "public_id": q.get("public_id", ""),
+                         "topic": topic, "skill_id": skill, "missing": missing})
+    return {"cards": len(questions), "counts": dict(counts),
+            "topics": {k: dict(v) for k, v in sorted(topics.items())},
+            "gaps": sorted(gaps, key=lambda q: (q["topic"], q["public_id"], q["id"]))}
+
+
 def audit(root: Path) -> dict:
     questions, references, bindings = load_bank(root)
     findings: list[dict] = []
@@ -104,7 +142,8 @@ def audit(root: Path) -> dict:
     counts["questions"] = len(questions)
     counts["reference_articles"] = len(references)
     counts["reference_bindings"] = len(bindings)
-    return {"counts": dict(counts), "findings": sorted(
+    return {"counts": dict(counts), "learning_support": learning_support(root, questions, references, bindings),
+            "findings": sorted(
         findings, key=lambda x: (x["category"], x["topic"], x["id"]))}
 
 
@@ -132,6 +171,21 @@ def markdown(report: dict) -> str:
                    f"{item['topic']} / L{item['level']} | {item['category']} | {reason} |")
     if not report["findings"]:
         out.append("| — | — | — | Сильные эвристические признаки не найдены |")
+    support = report["learning_support"]
+    out += ["", "## Полнота учебного сопровождения", "",
+            "Структурная проверка всех форматов; наличие материала не доказывает его качество.", "",
+            "| Тема | Карточек | Без справки | Без теории | Без объяснения |",
+            "|---|---:|---:|---:|---:|"]
+    for topic, totals in support["topics"].items():
+        out.append(f"| {topic} | {totals['cards']} | {totals['missing_reference']} | "
+                   f"{totals['missing_theory']} | {totals['missing_explanation']} |")
+    totals = support["counts"]
+    out.append(f"| **Всего** | {support['cards']} | {totals['missing_reference']} | "
+               f"{totals['missing_theory']} | {totals['missing_explanation']} |")
+    out += ["", "| Карточка | Навык | Пробелы |", "|---|---|---|"]
+    for gap in support["gaps"]:
+        out.append(f"| {gap['public_id']} (`{gap['id']}`) | {gap['skill_id']} | "
+                   f"{', '.join(gap['missing'])} |")
     out += ["", "## Как интерпретировать", "",
             "- `rationales_in_choices`: объяснения есть у большинства вариантов. "
             "Это может быть полезным обучающим форматом, но снижает чистоту проверки.",
