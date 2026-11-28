@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "skill_id": "raii.fundamentals",
+  "theory": [],
+  "references": [
+    {
+      "catalog_order": 144,
+      "id": "coverage01.exception_cleanup_trace",
+      "title": "Как анализировать исключения при очистке",
+      "principle": "Для каждого выхода из функции учитывай контекст вызова и спецификацию исключений.",
+      "mechanism": "Отметь, началось ли разрушение при обычном выходе или при поиске обработчика другого исключения. Проследи, выходит ли исключение за границу деструктора либо перехватывается внутри. Отдельно проверь noexcept и правила прекращения обработки исключений.",
+      "example": "struct Cleanup { ~Cleanup() noexcept { try { throw 7; } catch (int) {} } };\n// Исключение перехвачено внутри деструктора. Отметь, пересекает ли оно его границу.",
+      "common_mistake": "Считать любой throw внутри деструктора эквивалентным выходу исключения из него.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.terminate",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.spec",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "theory_bindings": [],
+  "reference_bindings": [
+    {
+      "catalog_order": 143,
+      "question_id": "throwing_destructor_during_unwinding",
+      "content_revision": "1f51e32304c9a394409b96d8c0191284d2e08ec14063c2147a2064c62ca78111",
+      "reference_ids": [
+        "coverage01.exception_cleanup_trace"
+      ]
+    }
+  ]
+}
