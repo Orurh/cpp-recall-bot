@@ -5,8 +5,10 @@
 #include <boost/json.hpp>
 
 #include <algorithm>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <regex>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -30,6 +32,100 @@ void MustReject(Operation&& operation) {
     rejected = true;
   }
   Check(rejected, "a stale, incomplete or incorrect reference review was accepted");
+}
+
+// New coverage supplements are data, not new test cases. This narrow contract
+// fills a missing reference at the same reviewed question revision.
+void ApplyCoverageSupplement(boost::json::object& ledger, const boost::json::object& supplement,
+                             std::string_view date) {
+  const auto& reviewer = supplement.at("reviewer").as_object();
+  Check(supplement.at("schema_version") == 1 && supplement.at("reviewed_at").as_string() == date &&
+            supplement.at("standard_document") == "N4950" && reviewer.at("mode") == "self_review" &&
+            !reviewer.at("independent").as_bool() && !reviewer.at("name").as_string().empty(),
+        "invalid coverage review provenance");
+  Check(!supplement.at("scope").as_string().empty() && !supplement.at("cards").as_array().empty(),
+        "empty coverage review");
+  auto& articles = ledger.at("references").as_array();
+  auto& cards = ledger.at("cards").as_array();
+  std::unordered_set<std::string> new_articles;
+  for (const auto& entry : supplement.at("references").as_array()) {
+    const auto& id = entry.as_object().at("id");
+    Check(std::ranges::none_of(articles, [&](const auto& old) { return old.as_object().at("id") == id; }),
+          "coverage review replaced a historical article");
+    new_articles.emplace(id.as_string());
+    articles.push_back(entry);
+  }
+  std::unordered_set<std::string> seen;
+  for (const auto& entry : supplement.at("cards").as_array()) {
+    const auto& record = entry.as_object();
+    const std::string id(record.at("question_id").as_string());
+    Check(seen.insert(id).second, "duplicate coverage card");
+    const auto old = std::ranges::find_if(
+        cards, [&](const auto& item) { return item.as_object().at("question_id") == record.at("question_id"); });
+    Check(old != cards.end(), "missing coverage predecessor");
+    const auto& previous = old->as_object();
+    Check(previous.at("content_revision") == record.at("previous_content_revision") &&
+              previous.at("public_id") == record.at("public_id") &&
+              record.at("content_revision") == record.at("previous_content_revision") &&
+              previous.at("reference_ids") == record.at("previous_reference_ids") &&
+              record.at("previous_reference_ids").as_array().empty() &&
+              !record.at("reference_ids").as_array().empty(),
+          "coverage review must fill an empty binding at the same question revision");
+    Check(!record.at("rationale").as_string().empty(), "missing coverage rationale");
+    std::unordered_set<std::string> selected;
+    for (const auto& reference : record.at("reference_ids").as_array()) {
+      const std::string reference_id(reference.as_string());
+      Check(selected.insert(reference_id).second &&
+                std::ranges::any_of(articles,
+                                    [&](const auto& article) { return article.as_object().at("id") == reference; }),
+            "unknown or duplicate coverage reference");
+      new_articles.erase(reference_id);
+    }
+    *old = boost::json::object{{"question_id", record.at("question_id")},
+                               {"public_id", record.at("public_id")},
+                               {"content_revision", record.at("content_revision")},
+                               {"reference_ids", record.at("reference_ids")},
+                               {"rationale", record.at("rationale")}};
+  }
+  Check(new_articles.empty(), "coverage review contains unused new articles");
+}
+
+std::vector<std::filesystem::path> CoverageReviewPaths(const std::filesystem::path& root) {
+  const std::regex pattern(R"([0-9]{4}-[0-9]{2}-[0-9]{2}-help-coverage[0-9]{2}\.json)");
+  std::vector<std::filesystem::path> paths;
+  for (const auto& entry : std::filesystem::directory_iterator(root)) {
+    const auto name = entry.path().filename().string();
+    if (entry.path().extension() != ".json" || name.find("-help-coverage") == std::string::npos)
+      continue;
+    Check(std::regex_match(name, pattern) && std::filesystem::is_regular_file(entry.symlink_status()),
+          "invalid coverage review filename or file type");
+    paths.push_back(entry.path());
+  }
+  std::ranges::sort(paths);
+  return paths;
+}
+
+void CheckCoverageRejections(const boost::json::object& ledger, const boost::json::object& supplement,
+                             std::string_view date) {
+  const auto reject = [&](auto change) {
+    auto candidate = ledger;
+    auto invalid = supplement;
+    change(invalid);
+    MustReject([&] { ApplyCoverageSupplement(candidate, invalid, date); });
+  };
+  reject([](auto& invalid) { invalid.at("reviewer").as_object()["independent"] = true; });
+  reject([](auto& invalid) { invalid.at("cards").as_array().clear(); });
+  reject([](auto& invalid) {
+    auto& cards = invalid.at("cards").as_array();
+    cards.push_back(boost::json::value(cards.front()));
+  });
+  reject([](auto& invalid) { invalid.at("cards").as_array().front().as_object()["previous_content_revision"] = ""; });
+  reject([](auto& invalid) {
+    invalid.at("cards").as_array().front().as_object()["reference_ids"] = boost::json::array{};
+  });
+  reject([](auto& invalid) {
+    invalid.at("cards").as_array().front().as_object()["reference_ids"] = boost::json::array{"missing-reference"};
+  });
 }
 
 // Traceability and relevance decisions, not an automatic proof of C++ semantics.
@@ -1071,7 +1167,19 @@ void CheckReferenceBindings() {
   apply_qa("docs/reviews/references/2026-11-26-static-polymorphism-qa-batch20.json", "2026-11-26", 8, 1);
   apply_qa("docs/reviews/references/2026-11-26-solid-qa-batch21.json", "2026-11-26", 7, 5, "Primary design sources");
   apply_qa("docs/reviews/references/2026-11-26-core-final-qa-batch22.json", "2026-11-26", 7, 0);
-  apply_qa("docs/reviews/references/2026-11-28-help-coverage01.json", "2026-11-28", 4, 4);
+  const auto coverage_paths = CoverageReviewPaths("docs/reviews/references");
+  Check(!coverage_paths.empty(), "missing coverage review history");
+  for (const auto& path : coverage_paths) {
+    std::ifstream input(path);
+    Check(input.is_open(), "cannot open coverage review");
+    const std::string text{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+    const auto supplement = boost::json::parse(text).as_object();
+    const auto date = path.filename().string().substr(0, 10);
+    CheckCoverageRejections(ledger, supplement, date);
+    ApplyCoverageSupplement(ledger, supplement, date);
+    auto replay = ledger;
+    MustReject([&] { ApplyCoverageSupplement(replay, supplement, date); });
+  }
   ValidateLedger(ledger, questions);
 
   // Only the intended MOVE-01 card receives each preparation article.
