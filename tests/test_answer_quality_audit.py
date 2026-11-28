@@ -69,6 +69,28 @@ class AnswerQualityAuditTest(unittest.TestCase):
                             "Неопределённое поведение"], article=full)
         self.assertIn("help_repeats_answer", kinds)
 
+    def test_learning_support_reports_all_task_types(self):
+        self.build(["MM", "CM", "CC", "Ошибка компиляции"])
+        qpath = self.root / "content/questions/demo/sample.json"
+        q = json.loads(qpath.read_text())
+        q.update(skill_id="demo.skill", question_family_id="demo.skill.sample",
+                 task={"type": "matching"}, explanation="   ")
+        qpath.write_text(json.dumps(q), encoding="utf-8")
+        support = audit(self.root)["learning_support"]
+        self.assertEqual(support["counts"], {"missing_reference": 1, "missing_theory": 1,
+                                             "missing_explanation": 1})
+        self.assertEqual(support["gaps"][0]["id"], "sample")
+        q["explanation"] = "Проверенное объяснение"
+        qpath.write_text(json.dumps(q), encoding="utf-8")
+        mpath = self.root / "content/cpp/topics/demo/skills/demo.skill/materials.json"
+        mpath.write_text(json.dumps({"skill_id": "demo.skill",
+            "references": [{"id": "help.sample"}],
+            "reference_bindings": [{"question_id": "sample", "reference_ids": ["help.sample"]}],
+            "theory": [{"id": "theory.sample", "primary": False}],
+            "theory_bindings": [{"question_family_id": "demo.skill.sample",
+                                  "theory_id": "theory.sample"}]}), encoding="utf-8")
+        self.assertEqual(audit(self.root)["learning_support"]["gaps"], [])
+
     def test_no_content_changes(self):
         options = ["MM", "CM", "CC", "Ошибка компиляции"]
         path = self.root / "content/questions/demo/sample.json"
