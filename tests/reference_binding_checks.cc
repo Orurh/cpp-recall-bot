@@ -1169,15 +1169,15 @@ void CheckReferenceBindings() {
   const auto coverage_paths = CoverageReviewPaths("docs/reviews/references");
   Check(!coverage_paths.empty(), "missing coverage review history");
   for (const auto& path : coverage_paths) {
-    std::ifstream input(path);
-    Check(input.is_open(), "cannot open coverage review");
-    const std::string text{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
-    const auto supplement = boost::json::parse(text).as_object();
+    std::ifstream coverage_input(path);
+    Check(coverage_input.is_open(), "cannot open coverage review");
+    const std::string coverage_text{std::istreambuf_iterator<char>(coverage_input), std::istreambuf_iterator<char>()};
+    const auto coverage_review = boost::json::parse(coverage_text).as_object();
     const auto date = path.filename().string().substr(0, 10);
-    CheckCoverageRejections(ledger, supplement, date);
-    ApplyCoverageSupplement(ledger, supplement, date);
+    CheckCoverageRejections(ledger, coverage_review, date);
+    ApplyCoverageSupplement(ledger, coverage_review, date);
     auto replay = ledger;
-    MustReject([&] { ApplyCoverageSupplement(replay, supplement, date); });
+    MustReject([&] { ApplyCoverageSupplement(replay, coverage_review, date); });
   }
   ValidateLedger(ledger, questions);
 
