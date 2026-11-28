@@ -177,8 +177,8 @@ void CheckHistoryRejections(const ReviewDocuments& documents, const Bank& bank) 
   changed_key.at(id).at("task").as_object()["correct_option_id"] = "changed";
   MustReject([&] { ValidateHistory(documents, changed_key); });
 
-  const auto strict = std::ranges::find_if(
-      documents, [](const auto& item) { return item.first == "2026-10-25-high-risk.json"; });
+  const auto strict =
+      std::ranges::find_if(documents, [](const auto& item) { return item.first == "2026-10-25-high-risk.json"; });
   Check(strict != documents.end(), "missing high-risk review fixture");
   const auto strict_index = static_cast<std::size_t>(std::distance(documents.begin(), strict));
   const auto reject_record = [&](auto change) {
@@ -200,8 +200,8 @@ void CheckHistoryRejections(const ReviewDocuments& documents, const Bank& bank) 
   auto wrong_subject = documents;
   wrong_subject.at(strict_index).second["review_subject"] = "software_design";
   MustReject([&] { ValidateHistory(wrong_subject, bank); });
-  const auto design = std::ranges::find_if(
-      documents, [](const auto& item) { return item.first == "2026-10-27-solid.json"; });
+  const auto design =
+      std::ranges::find_if(documents, [](const auto& item) { return item.first == "2026-10-27-solid.json"; });
   Check(design != documents.end(), "missing design review fixture");
   const auto design_index = static_cast<std::size_t>(std::distance(documents.begin(), design));
   auto wrong_design_source = documents;
