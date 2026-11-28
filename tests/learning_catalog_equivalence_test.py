@@ -14,6 +14,9 @@ EXECUTABLE = Path(sys.argv.pop(1)).resolve()
 spec = importlib.util.spec_from_file_location('learning_generator', ROOT / 'scripts/generate_learning_content.py')
 generator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(generator)
+sys.path.insert(0, str(ROOT / 'scripts'))
+from review_theory_coverage import replay_theory_coverage
+
 
 # Explicit separately reviewed CONTENT-02 changes; the migration fixtures above
 # remain immutable. No other legacy card revision or help selection is exempt.
@@ -191,15 +194,15 @@ REVIEWED_CARD_REVISIONS = {
 REVIEWED_HELP_SELECTIONS = {
     'compilation_vs_linking': {
         'id': 'compilation_vs_linking', 'references': [],
-        'theory': 'coverage01.build_definition_principle',
+        'theory': None,
     },
     'header_guard_purpose': {
         'id': 'header_guard_purpose', 'references': [],
-        'theory': 'coverage01.conditional_inclusion_principle',
+        'theory': None,
     },
     'undefined_behavior_definition': {
         'id': 'undefined_behavior_definition', 'references': [],
-        'theory': 'coverage01.behavior_categories_principle',
+        'theory': None,
     },
     'throwing_destructor_during_unwinding': {
         'id': 'throwing_destructor_during_unwinding', 'references': [],
@@ -643,6 +646,68 @@ class CoverageReplayTest(unittest.TestCase):
                 coverage_reference_expectations(root, baseline)
 
 
+class TheoryCoverageReplayTest(unittest.TestCase):
+    def test_exact_family_and_reviewed_content(self):
+        revision = "a" * 64
+        skill = "demo.skill"
+        family = "demo.skill.family"
+        baseline = {qid: {"theory": None} for qid in ("first", "second")}
+        questions = {qid: {"skill_id": skill, "question_family_id": family,
+                           "content_revision": revision} for qid in baseline}
+        block = {"id": "demo.help", "skill_id": skill, "primary": False,
+                 "title": "Reviewed", "principle": "Rule", "mechanism": "Mechanism",
+                 "example": "Example", "common_mistake": "Mistake",
+                 "source_kind": "cpp_standard",
+                 "sources": ["https://timsong-cpp.github.io/cppwp/n4950/basic.life"]}
+        binding = {"skill_id": skill, "question_family_id": family,
+                   "theory_id": block["id"]}
+        record = dict(binding, previous_theory_id=None, rationale="Review",
+                      questions=[{"id": qid, "content_revision": revision} for qid in baseline])
+        review = {"schema_version": 1, "reviewed_at": "2026-11-28",
+                  "standard_document": "N4950", "scope": "Test",
+                  "reviewer": {"name": "Test", "mode": "self_review", "independent": False},
+                  "articles": [block], "families": [record]}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "2026-11-28-help-coverage01.json"
+
+            def replay(candidate=review, blocks=None, cards=None, prior=None, bindings=None):
+                path.write_text(json.dumps(candidate), encoding="utf-8")
+                return replay_theory_coverage(
+                    root, baseline if prior is None else prior,
+                    questions if cards is None else cards,
+                    [block] if blocks is None else blocks,
+                    [binding] if bindings is None else bindings)
+
+            self.assertEqual(replay(), {"first": "demo.help", "second": "demo.help"})
+            self.assertIsNone(baseline["first"]["theory"])
+            for candidate in (
+                dict(review, families=[dict(record, questions=record["questions"][:1])]),
+                dict(review, families=[dict(record, previous_theory_id="old")]),
+                dict(review, families=[record, record]),
+                dict(review, reviewer=dict(review["reviewer"], independent=True)),
+                dict(review, articles=[dict(block, title="Unreviewed")]),
+            ):
+                with self.subTest(candidate=candidate):
+                    with self.assertRaises(ValueError):
+                        replay(candidate)
+            with self.assertRaises(ValueError):
+                replay(cards=dict(questions, first=dict(questions["first"], content_revision="b" * 64)))
+            with self.assertRaises(ValueError):
+                replay(blocks=[dict(block, skill_id="other.skill")])
+            with self.assertRaises(ValueError):
+                replay(blocks=[dict(block, primary=True)])
+            with self.assertRaises(ValueError):
+                replay(prior=dict(baseline, first={"theory": "already-present"}))
+            with self.assertRaises(ValueError):
+                replay(bindings=[])
+            replay()
+            (root / "2026-11-29-help-coverage02.json").write_text(
+                json.dumps(dict(review, reviewed_at="2026-11-29")), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                replay()
+
+
 class CompiledCatalogTest(unittest.TestCase):
     def test_legacy_bytes_and_all_authoring_records_match_compiled_catalog(self):
         fixture = ROOT / 'tests/fixtures/learning_catalog_legacy.json'
@@ -679,8 +744,12 @@ class CompiledCatalogTest(unittest.TestCase):
         baseline = {item['id']: REVIEWED_HELP_SELECTIONS.get(item['id'], item)
                     for item in frozen['selections']}
         coverage = coverage_reference_expectations(ROOT / 'docs/reviews/references', baseline)
+        theory_coverage = replay_theory_coverage(
+            ROOT / 'docs/reviews/theory', baseline, questions,
+            actual['theory'], actual['theory_bindings'])
         for qid, expected in baseline.items():
-            reviewed = dict(expected, references=coverage.get(qid, expected['references']))
+            reviewed = dict(expected, references=coverage.get(qid, expected['references']),
+                            theory=theory_coverage.get(qid, expected['theory']))
             self.assertEqual(selections[qid], reviewed, qid)
         # Newly added cards may not be in the migration fixture. Their precise
         # predecessor and article digests are independently checked by core_tests.
