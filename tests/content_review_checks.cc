@@ -58,6 +58,18 @@ bool IsLegacySource(std::string_view url) {
          url == "https://www.cs.cornell.edu/courses/cs2110/2026fa/lectures/lec18/";
 }
 
+// A more precise clause citation can support a card citing the whole section.
+// A section citation cannot replace an explicitly cited clause.
+bool CoversCardSource(std::string_view reviewed, std::string_view card, LearningSourceKind kind) {
+  if (reviewed == card)
+    return true;
+  if (kind != LearningSourceKind::kCppStandard || !IsLearningSource(card, kind) ||
+      card.find('#') != std::string_view::npos)
+    return false;
+  const auto fragment = reviewed.find('#');
+  return fragment != std::string_view::npos && fragment + 1 < reviewed.size() && reviewed.substr(0, fragment) == card;
+}
+
 ReviewDocuments LoadReviews(const std::filesystem::path& root) {
   std::vector<std::filesystem::path> paths;
   for (const auto& file : std::filesystem::directory_iterator(root)) {
@@ -137,14 +149,16 @@ void ValidateHistory(const ReviewDocuments& documents, const Bank& bank) {
         const std::string_view address(url.data(), url.size());
         Check(IsLearningSource(address, source_kind) || (legacy_assisted && IsLegacySource(address)),
               "review source does not match its subject");
-        includes_card_source = includes_card_source || source == question.at("source");
+        const auto& card_source = question.at("source").as_string();
+        const std::string_view card_address(card_source.data(), card_source.size());
+        includes_card_source = includes_card_source || CoversCardSource(address, card_address, source_kind);
       }
       // Older revisions may have used a different source. The final accepted
       // record must cite the source of the actual card (except legacy assisted
       // ledgers, which predate that contract).
       const auto current = QuestionContentRevision(CanonicalQuestionJson(question));
       if (current == revision && !legacy_assisted)
-        Check(includes_card_source, "card source missing from its review");
+        Check(includes_card_source, "card source missing from its review: " + id + " in " + name);
     }
     Check(consumed == replacements.size(), "unused review predecessor");
   }
@@ -164,6 +178,23 @@ void MustReject(Operation&& operation) {
     rejected = true;
   }
   Check(rejected, "stale or incomplete review was silently accepted");
+}
+
+void CheckSourceCoverage() {
+  constexpr auto kind = LearningSourceKind::kCppStandard;
+  constexpr std::string_view section = "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts";
+  constexpr std::string_view clause = "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts#48";
+  Check(CoversCardSource(section, section, kind), "exact section citation rejected");
+  Check(CoversCardSource(clause, section, kind), "more precise clause citation rejected");
+  Check(!CoversCardSource(section, clause, kind), "section citation replaced an explicit clause");
+  Check(!CoversCardSource("https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts#49", clause, kind),
+        "different clause accepted");
+  Check(!CoversCardSource("https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts.general#48", section, kind),
+        "different section accepted");
+  Check(!CoversCardSource("https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts#", section, kind),
+        "empty clause accepted");
+  Check(!CoversCardSource(clause, section, LearningSourceKind::kDesignPrinciple),
+        "C++ clause compatibility applied to design source");
 }
 
 void CheckHistoryRejections(const ReviewDocuments& documents, const Bank& bank) {
@@ -249,6 +280,7 @@ void CheckContentReviews() {
     Check(bank.emplace(id, std::move(question)).second, "duplicate question id in review fixture");
   }
   const auto documents = LoadReviews("docs/reviews/content");
+  CheckSourceCoverage();
   ValidateHistory(documents, bank);
   CheckHistoryRejections(documents, bank);
   std::cout << "content review history: " << bank.size() << '/' << bank.size()
