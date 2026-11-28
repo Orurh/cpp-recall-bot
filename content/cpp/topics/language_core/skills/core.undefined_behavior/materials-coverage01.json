@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.undefined_behavior",
+  "theory": [
+    {
+      "catalog_order": 55,
+      "id": "coverage01.behavior_categories_principle",
+      "title": "Гарантии языка и категории поведения",
+      "principle": "Для UB стандарт не устанавливает требования к поведению.",
+      "mechanism": "Отличай UB от unspecified behavior, где стандарт ограничивает допустимые варианты, и implementation-defined behavior, где реализация должна документировать выбор. Диагностика некорректной программы регулируется отдельно. Не выводи допустимость операции из её результата при одном запуске.",
+      "example": "Разыменование нулевого указателя при чтении int нарушает требования операции. Не проверяй его запуском: анализируй контракт доступа к объекту.",
+      "common_mistake": "Описывать UB как случайный выбор из фиксированного списка результатов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/defns.undefined",
+        "https://timsong-cpp.github.io/cppwp/n4950/defns.unspecified",
+        "https://timsong-cpp.github.io/cppwp/n4950/defns.impl.defined"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [
+    {
+      "catalog_order": 143,
+      "id": "coverage01.behavior_contract_check",
+      "title": "Как читать гарантии стандарта",
+      "principle": "Наблюдаемое поведение программы и гарантии языка — разные вещи.",
+      "mechanism": "При анализе сначала проверь предусловия операции. Затем выясни, задан ли результат однозначно, ограничен ли набор вариантов, требуется ли документация реализации или применимо отдельное правило для ошибочного случая. Один удачный запуск не заменяет проверку контракта.",
+      "example": "sizeof(int) может отличаться между платформами. Измерение на своём компьютере не устанавливает размер int для всех реализаций. Сопоставь наблюдение с требованиями стандарта к целым типам.",
+      "common_mistake": "Принимать результаты отладочной сборки за гарантии языка во всех режимах.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.fundamental",
+        "https://timsong-cpp.github.io/cppwp/n4950/defns.undefined",
+        "https://timsong-cpp.github.io/cppwp/n4950/defns.unspecified",
+        "https://timsong-cpp.github.io/cppwp/n4950/defns.impl.defined"
+      ],
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 57,
+      "question_family_id": "core.undefined_behavior.undefined_behavior_definition",
+      "theory_id": "coverage01.behavior_categories_principle"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 142,
+      "question_id": "undefined_behavior_definition",
+      "content_revision": "0fd8e47546a10b12d8105c2ab41ae7d181877aefb713dc72f8e88535dcf4fa5f",
+      "reference_ids": [
+        "coverage01.behavior_contract_check"
+      ]
+    }
+  ]
+}

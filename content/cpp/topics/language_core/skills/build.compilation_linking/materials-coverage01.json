@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "build.compilation_linking",
+  "theory": [
+    {
+      "catalog_order": 53,
+      "id": "coverage01.build_definition_principle",
+      "title": "Объявление, определение и этап сборки",
+      "principle": "Объявление позволяет проверить использование имени; определение предоставляет соответствующую сущность.",
+      "mechanism": "Раздели локальную проверку вызова и требования к программе целиком. Для odr-used функции требуется определение. При обычной раздельной сборке неразрешённые внешние ссылки часто обнаруживаются при компоновке, но стандарт не предписывает диагностику всех нарушений ODR или конкретную модель инструментов.",
+      "example": "int measure(int); — объявление, int measure(int x) { return x + 1; } — определение. Сравни, какую информацию предоставляет каждая строка.",
+      "common_mistake": "Приписывать стандарту C++ обязательное сообщение linker error для любого отсутствующего определения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.pre"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [
+    {
+      "catalog_order": 141,
+      "id": "coverage01.build_artifacts",
+      "title": "От исходного текста до исполняемого файла",
+      "principle": "Различай обработку исходного текста, проверку выражений и объединение результатов раздельной сборки.",
+      "mechanism": "Для диагностики выпиши, какие файлы получает каждый инструмент, какие объявления видны при обработке отдельной единицы трансляции и какие определения понадобятся всей программе. Объявление сообщает имя и тип, но не обязательно предоставляет тело функции. Формат промежуточных файлов и конкретные сообщения инструментов зависят от реализации.",
+      "example": "В header объявлена int measure(int); в одном .cc записан вызов с двумя аргументами, а в другом находится определение с одним аргументом. Проверь сначала соответствие вызова видимой декларации, не предполагая, что наличие другого файла исправляет типы.",
+      "common_mistake": "Считать, что наличие объявления всегда гарантирует успешную сборку всей программы.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.pre"
+      ],
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 55,
+      "question_family_id": "build.compilation_linking.compilation_vs_linking",
+      "theory_id": "coverage01.build_definition_principle"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 140,
+      "question_id": "compilation_vs_linking",
+      "content_revision": "30fed2b44cc285bcec21a968b1fe6f1e12306111b50b03aad5de5ca688c6260d",
+      "reference_ids": [
+        "coverage01.build_artifacts"
+      ]
+    }
+  ]
+}
