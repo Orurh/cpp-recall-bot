@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-28",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Four previously unbound core cards; unchanged card revisions.",
+  "references": [
+    {
+      "id": "coverage01.build_artifacts",
+      "content_revision": "fee2245b6d1de3dd4fb7df88e9510e0d58d80e4d755b2d445c2050813e82675e",
+      "example": "В header объявлена int measure(int); в одном .cc записан вызов с двумя аргументами, а в другом находится определение с одним аргументом. Проверь сначала соответствие вызова видимой декларации, не предполагая, что наличие другого файла исправляет типы.",
+      "rationale": "Адресная подготовка: анализ механизма на другом примере."
+    },
+    {
+      "id": "coverage01.macro_state_trace",
+      "content_revision": "e59c7a0c21433b6ffe8797ec12194a35df046331c1d4e7d4e772c13d7e0e4de5",
+      "example": "#define DEBUG_MODE\n#ifdef DEBUG_MODE\nint log_level = 2;\n#endif\n#undef DEBUG_MODE\n// Проследи состояние DEBUG_MODE после каждой строки.",
+      "rationale": "Адресная подготовка: анализ механизма на другом примере."
+    },
+    {
+      "id": "coverage01.behavior_contract_check",
+      "content_revision": "74d139e87b7dc612d8b8cfe9eeb4c5afe191044a2a765bcb316fb2a2f2d4d9a4",
+      "example": "sizeof(int) может отличаться между платформами. Измерение на своём компьютере не устанавливает размер int для всех реализаций. Сопоставь наблюдение с требованиями стандарта к целым типам.",
+      "rationale": "Адресная подготовка: анализ механизма на другом примере."
+    },
+    {
+      "id": "coverage01.exception_cleanup_trace",
+      "content_revision": "f545dd71f4d8f37540e7666c05a8bb11343a488d76bf14218505952095e46fce",
+      "example": "struct Cleanup { ~Cleanup() noexcept { try { throw 7; } catch (int) {} } };\n// Исключение перехвачено внутри деструктора. Отметь, пересекает ли оно его границу.",
+      "rationale": "Адресная подготовка: анализ механизма на другом примере."
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "compilation_vs_linking",
+      "public_id": "CR-000014",
+      "content_revision": "30fed2b44cc285bcec21a968b1fe6f1e12306111b50b03aad5de5ca688c6260d",
+      "previous_content_revision": "30fed2b44cc285bcec21a968b1fe6f1e12306111b50b03aad5de5ca688c6260d",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "coverage01.build_artifacts"
+      ],
+      "rationale": "Закрыта отсутствующая предответная справка; вопрос и его редакция сохранены."
+    },
+    {
+      "question_id": "header_guard_purpose",
+      "public_id": "CR-000039",
+      "content_revision": "d1b39c9926aedfb77cc6863b1e20e1e7b308586f1cf9d8a566b5a66cc55a11e0",
+      "previous_content_revision": "d1b39c9926aedfb77cc6863b1e20e1e7b308586f1cf9d8a566b5a66cc55a11e0",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "coverage01.macro_state_trace"
+      ],
+      "rationale": "Закрыта отсутствующая предответная справка; вопрос и его редакция сохранены."
+    },
+    {
+      "question_id": "undefined_behavior_definition",
+      "public_id": "CR-000144",
+      "content_revision": "0fd8e47546a10b12d8105c2ab41ae7d181877aefb713dc72f8e88535dcf4fa5f",
+      "previous_content_revision": "0fd8e47546a10b12d8105c2ab41ae7d181877aefb713dc72f8e88535dcf4fa5f",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "coverage01.behavior_contract_check"
+      ],
+      "rationale": "Закрыта отсутствующая предответная справка; вопрос и его редакция сохранены."
+    },
+    {
+      "question_id": "throwing_destructor_during_unwinding",
+      "public_id": "CR-000142",
+      "content_revision": "1f51e32304c9a394409b96d8c0191284d2e08ec14063c2147a2064c62ca78111",
+      "previous_content_revision": "1f51e32304c9a394409b96d8c0191284d2e08ec14063c2147a2064c62ca78111",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "coverage01.exception_cleanup_trace"
+      ],
+      "rationale": "Закрыта отсутствующая предответная справка; вопрос и его редакция сохранены."
+    }
+  ]
+}
