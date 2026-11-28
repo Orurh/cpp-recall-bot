@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "build.translation_units",
+  "theory": [
+    {
+      "catalog_order": 54,
+      "id": "coverage01.conditional_inclusion_principle",
+      "title": "Условное включение заголовков",
+      "principle": "Директивы условного включения управляют тем, какие токены обрабатывает препроцессор.",
+      "mechanism": "Защитный макрос определяют внутри условного блока. Пока макрос остаётся определённым, повторное включение того же блока не активирует условие #ifndef. Независимые единицы трансляции имеют свои контексты обработки; правила ODR для программы остаются отдельными.",
+      "example": "#if defined(ENABLE_TRACE)\nvoid trace();\n#endif\n// Объявление зависит от наличия макроса.",
+      "common_mistake": "Считать include guard заменой правилам определения объектов и функций в нескольких единицах трансляции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/cpp.cond",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [
+    {
+      "catalog_order": 142,
+      "id": "coverage01.macro_state_trace",
+      "title": "Как проследить состояние макроса",
+      "principle": "Условная обработка текста зависит от состояния макросов в текущей единице трансляции.",
+      "mechanism": "Выпиши состояние имени перед каждой директивой. Для #ifdef проверь наличие определения, для #ifndef — его отсутствие. #define и #undef меняют состояние при обработке активной ветви. Не смешивай условную обработку текста с последующей проверкой типов.",
+      "example": "#define DEBUG_MODE\n#ifdef DEBUG_MODE\nint log_level = 2;\n#endif\n#undef DEBUG_MODE\n// Проследи состояние DEBUG_MODE после каждой строки.",
+      "common_mistake": "Предполагать, что состояние макросов автоматически общее для всех раздельно транслируемых файлов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/cpp.cond",
+        "https://timsong-cpp.github.io/cppwp/n4950/cpp.replace"
+      ],
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 56,
+      "question_family_id": "build.translation_units.header_guard_purpose",
+      "theory_id": "coverage01.conditional_inclusion_principle"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 141,
+      "question_id": "header_guard_purpose",
+      "content_revision": "d1b39c9926aedfb77cc6863b1e20e1e7b308586f1cf9d8a566b5a66cc55a11e0",
+      "reference_ids": [
+        "coverage01.macro_state_trace"
+      ]
+    }
+  ]
+}
