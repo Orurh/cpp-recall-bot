@@ -187,6 +187,23 @@ REVIEWED_CARD_REVISIONS = {
     'ranges_search_local_owner_return': '295306949c8a1340a2fafa59c9f285824fb24828f0b1a9b14c2bc024c3263a3b',
 }
 REVIEWED_HELP_SELECTIONS = {
+    'compilation_vs_linking': {
+        'id': 'compilation_vs_linking', 'references': ['coverage01.build_artifacts'],
+        'theory': 'coverage01.build_definition_principle',
+    },
+    'header_guard_purpose': {
+        'id': 'header_guard_purpose', 'references': ['coverage01.macro_state_trace'],
+        'theory': 'coverage01.conditional_inclusion_principle',
+    },
+    'undefined_behavior_definition': {
+        'id': 'undefined_behavior_definition', 'references': ['coverage01.behavior_contract_check'],
+        'theory': 'coverage01.behavior_categories_principle',
+    },
+    'throwing_destructor_during_unwinding': {
+        'id': 'throwing_destructor_during_unwinding', 'references': ['coverage01.exception_cleanup_trace'],
+        'theory': 'raii.scope_cleanup',
+    },
+
     'oop_nonvirtual_static_binding': {
         'id': 'oop_nonvirtual_static_binding', 'references': ['qa20261126.call_context_trace'], 'theory': None,
     },
