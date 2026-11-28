@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "305f731e9fa07cafc7571e0a1100313eb781d28f",
+  "reviews": [
+    {
+      "file": "2026-10-26-bindings.json",
+      "sha256": "895b6c97c7a99b8a858570f9d5a8f6a4fb6581c50b1f83bb6d7b8a8ae4c55ccd"
+    },
+    {
+      "file": "2026-11-23-content02-containers.json",
+      "sha256": "6696c5f34679ce5b27f0670583206471b0470d4b12842a9f99a2eae0121c0deb"
+    },
+    {
+      "file": "2026-11-24-containers-preparation.json",
+      "sha256": "a7976c71184e1e20f36b9765e055156d984bcbf7a11bc20f667a1d9cdb7cf43d"
+    },
+    {
+      "file": "2026-11-24-move01.json",
+      "sha256": "b244d82c6acfd616fd7d1d22eaa67bf06fa193746726818295c2be3755541ae0"
+    },
+    {
+      "file": "2026-11-24-quality-fixes.json",
+      "sha256": "d5eeb7247d50f5f058a165c1eb0f24d914bc768d74e00aa5df8044d3935ce453"
+    },
+    {
+      "file": "2026-11-24-vector-qa-batch01.json",
+      "sha256": "78f38e23bc9f20230124d7dd4de0fbb2762c5ebeb690ace239e346a4f17a5fc5"
+    },
+    {
+      "file": "2026-11-24-map-qa-batch02.json",
+      "sha256": "f47156bf63ab56e33764f96365f464368b640b3a229c27c20a54cc1c74a54d11"
+    },
+    {
+      "file": "2026-11-24-unordered-qa-batch03.json",
+      "sha256": "58817e5c54a2220bf1ecc91aa9925052724bbe11df8df60ae5ec3da8250d12ad"
+    },
+    {
+      "file": "2026-11-25-stl-qa-batch04.json",
+      "sha256": "56232e230aa635d0b4379e2a8e814b3c061a0585e03847542c2003e314e5b79a"
+    },
+    {
+      "file": "2026-11-25-composed-qa-batch05.json",
+      "sha256": "ea88cec490be3d597a50721fd482d93749c01cb4c54fd101a15d24db61dbcafc"
+    },
+    {
+      "file": "2026-11-25-views-qa-batch06.json",
+      "sha256": "ef7ba50f7a0f71f7bf3fa7866bea7080760731b7b83d58dacef074a87b879321"
+    },
+    {
+      "file": "2026-11-25-container-final-qa-batch07.json",
+      "sha256": "2b377e2b8c5ef264638952c6ddc08e502b82740a60abe46e425ed6c1b5fad0e8"
+    },
+    {
+      "file": "2026-11-25-lifetime-references-qa-batch08.json",
+      "sha256": "353dbb85e0ce32ddbeb8ae1b704fb0bc24328ba49aef1cd2a5316b2185fd2b01"
+    },
+    {
+      "file": "2026-11-25-smart-pointers-qa-batch09.json",
+      "sha256": "dcfd5eb41a8db59e6ac2a6d814ddcc96ab36895c01238d6c6c1d078c3396fde3"
+    },
+    {
+      "file": "2026-11-25-raii-qa-batch10.json",
+      "sha256": "b679669603174374e43e88083b73d665d10e425399f39ac431589abebd78e966"
+    },
+    {
+      "file": "2026-11-25-move-copy-qa-batch11.json",
+      "sha256": "dc24fe81b1b3654dd8fd0b82c58505b9e43cb2e01a6144e50af3885808129d83"
+    },
+    {
+      "file": "2026-11-25-storage-qa-batch12.json",
+      "sha256": "23b229f0d204d6dd19c3baef19d2b4f31ff02e6148eb96520f7e512cafb8fa72"
+    },
+    {
+      "file": "2026-11-25-linkage-qa-batch13.json",
+      "sha256": "b31e3e035348c5ba50fe13a9ce45755fec245b83693825848939f57a29d172f7"
+    },
+    {
+      "file": "2026-11-25-overload-qa-batch14.json",
+      "sha256": "41031eba814367322444f2493c790e94ff9e8f1bc3cbecd516ee72f17ce29c60"
+    },
+    {
+      "file": "2026-11-25-templates-qa-batch15.json",
+      "sha256": "aac059a1a01e3948c497eb86d90abe0ce26a753d1399d0ab83e768996cfbed7e"
+    },
+    {
+      "file": "2026-11-25-packs-sfinae-qa-batch16.json",
+      "sha256": "819bdc1ae256915b93e8f6148afb2bda021f2f7ec0ce21afb33ae11bf354005d"
+    },
+    {
+      "file": "2026-11-25-concurrency-qa-batch17.json",
+      "sha256": "28d8b90b01deda57199b081ffbb46da5e1ef58de0409515686f681dacbfee5d8"
+    },
+    {
+      "file": "2026-11-26-audit-distinguishing.json",
+      "sha256": "dbbd0b441d9bea1449cfd6ea38a2377c785064f5ca52107a4a2e34013f0e60a0"
+    },
+    {
+      "file": "2026-11-26-virtual-functions-qa-batch18.json",
+      "sha256": "1ed7cc9541e665a8ef0222da72d186c7b7ef1a81d31e3d0f9a2daa5036af6e6c"
+    },
+    {
+      "file": "2026-11-26-object-design-qa-batch19.json",
+      "sha256": "99ac851607aa5a58b9bac59f073ad3b96300749ca531a5465319106d076252ac"
+    },
+    {
+      "file": "2026-11-26-static-polymorphism-qa-batch20.json",
+      "sha256": "b82108e985bc58c94e114807442676430ad90bfc9ba15ad8a68a28eb34469274"
+    },
+    {
+      "file": "2026-11-26-solid-qa-batch21.json",
+      "sha256": "387a12d0915bf63e7f6372c2e66393089a911320fc74b4951a6e7ee406e3fcad"
+    },
+    {
+      "file": "2026-11-26-core-final-qa-batch22.json",
+      "sha256": "7fd82f31d7d3c5d48e7f5fbff7f31c45b6327e9d9eec2aa86507d50f01717f0d"
+    },
+    {
+      "file": "2026-11-28-help-coverage01.json",
+      "sha256": "b0aeac2114b5649d9a83a2ccc68e896e172a457f3cea85beac7b757625138871"
+    }
+  ]
+}
