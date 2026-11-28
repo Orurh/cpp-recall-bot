@@ -219,6 +219,42 @@ void ApplyReferenceSupplement(boost::json::object& ledger, const boost::json::ob
   Check(historical || new_articles.empty(), "supplement contains unused new articles");
 }
 
+void CheckReferenceSupplementRejections(const boost::json::object& ledger, const boost::json::object& supplement,
+                                       const std::string& filename) {
+  // Exercise the strict future format with an actual historical successor.
+  auto accepted = ledger;
+  ApplyReferenceSupplement(accepted, supplement, filename, false);
+  MustReject([&] { ApplyReferenceSupplement(accepted, supplement, filename, false); });
+
+  const auto reject = [&](auto change) {
+    auto candidate = ledger;
+    auto invalid = supplement;
+    change(invalid);
+    MustReject([&] { ApplyReferenceSupplement(candidate, invalid, filename, false); });
+  };
+  reject([](auto& invalid) { invalid.at("reviewer").as_object()["independent"] = true; });
+  reject([](auto& invalid) {
+    invalid.at("cards").as_array().front().as_object()["previous_content_revision"] = "stale";
+  });
+  reject([](auto& invalid) {
+    auto& record = invalid.at("cards").as_array().front().as_object();
+    record.erase("previous_reference_ids");
+  });
+  reject([](auto& invalid) {
+    auto& record = invalid.at("cards").as_array().front().as_object();
+    record["reference_ids"] = boost::json::array{"missing-reference"};
+  });
+  reject([](auto& invalid) {
+    auto& record = invalid.at("cards").as_array().front().as_object();
+    record["content_revision"] = record.at("previous_content_revision");
+    record["reference_ids"] = record.at("previous_reference_ids");
+  });
+  reject([](auto& invalid) {
+    auto& records = invalid.at("cards").as_array();
+    records.push_back(boost::json::value(records.front()));
+  });
+}
+
 bool IsCoverageReview(const std::string& filename) {
   if (filename.find("-help-coverage") == std::string::npos)
     return false;
@@ -260,6 +296,8 @@ boost::json::object ReplayReferenceHistory() {
       Check(filename == "2026-10-26-bindings.json", "missing initial reference matrix");
       ledger = document;
     } else {
+      if (filename == "2026-11-24-quality-fixes.json")
+        CheckReferenceSupplementRejections(ledger, document, filename);
       ApplyReviewedFile(ledger, document, filename, true);
     }
     last = filename;
