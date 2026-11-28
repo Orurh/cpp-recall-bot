@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-28",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Preserve exact previously delivered HELP-01 theory selections; data migration, not independent editorial approval.",
+  "articles": [
+    {
+      "id": "coverage01.build_definition_principle",
+      "title": "Объявление, определение и этап сборки",
+      "principle": "Объявление позволяет проверить использование имени; определение предоставляет соответствующую сущность.",
+      "mechanism": "Раздели локальную проверку вызова и требования к программе целиком. Для odr-used функции требуется определение. При обычной раздельной сборке неразрешённые внешние ссылки часто обнаруживаются при компоновке, но стандарт не предписывает диагностику всех нарушений ODR или конкретную модель инструментов.",
+      "example": "int measure(int); — объявление, int measure(int x) { return x + 1; } — определение. Сравни, какую информацию предоставляет каждая строка.",
+      "common_mistake": "Приписывать стандарту C++ обязательное сообщение linker error для любого отсутствующего определения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.pre"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "build.compilation_linking"
+    },
+    {
+      "id": "coverage01.conditional_inclusion_principle",
+      "title": "Условное включение заголовков",
+      "principle": "Директивы условного включения управляют тем, какие токены обрабатывает препроцессор.",
+      "mechanism": "Защитный макрос определяют внутри условного блока. Пока макрос остаётся определённым, повторное включение того же блока не активирует условие #ifndef. Независимые единицы трансляции имеют свои контексты обработки; правила ODR для программы остаются отдельными.",
+      "example": "#if defined(ENABLE_TRACE)\nvoid trace();\n#endif\n// Объявление зависит от наличия макроса.",
+      "common_mistake": "Считать include guard заменой правилам определения объектов и функций в нескольких единицах трансляции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/cpp.cond",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "build.translation_units"
+    },
+    {
+      "id": "coverage01.behavior_categories_principle",
+      "title": "Гарантии языка и категории поведения",
+      "principle": "Для UB стандарт не устанавливает требования к поведению.",
+      "mechanism": "Отличай UB от unspecified behavior, где стандарт ограничивает допустимые варианты, и implementation-defined behavior, где реализация должна документировать выбор. Диагностика некорректной программы регулируется отдельно. Не выводи допустимость операции из её результата при одном запуске.",
+      "example": "Разыменование нулевого указателя при чтении int нарушает требования операции. Не проверяй его запуском: анализируй контракт доступа к объекту.",
+      "common_mistake": "Описывать UB как случайный выбор из фиксированного списка результатов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/defns.undefined",
+        "https://timsong-cpp.github.io/cppwp/n4950/defns.unspecified",
+        "https://timsong-cpp.github.io/cppwp/n4950/defns.impl.defined"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.undefined_behavior"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "build.compilation_linking",
+      "question_family_id": "build.compilation_linking.compilation_vs_linking",
+      "previous_theory_id": null,
+      "theory_id": "coverage01.build_definition_principle",
+      "questions": [
+        {
+          "id": "compilation_vs_linking",
+          "content_revision": "30fed2b44cc285bcec21a968b1fe6f1e12306111b50b03aad5de5ca688c6260d"
+        }
+      ],
+      "rationale": "Фиксация уже добавленного в HELP-01 адресного разбора, без новой технической приёмки или изменения содержания."
+    },
+    {
+      "skill_id": "build.translation_units",
+      "question_family_id": "build.translation_units.header_guard_purpose",
+      "previous_theory_id": null,
+      "theory_id": "coverage01.conditional_inclusion_principle",
+      "questions": [
+        {
+          "id": "header_guard_purpose",
+          "content_revision": "d1b39c9926aedfb77cc6863b1e20e1e7b308586f1cf9d8a566b5a66cc55a11e0"
+        }
+      ],
+      "rationale": "Фиксация уже добавленного в HELP-01 адресного разбора, без новой технической приёмки или изменения содержания."
+    },
+    {
+      "skill_id": "core.undefined_behavior",
+      "question_family_id": "core.undefined_behavior.undefined_behavior_definition",
+      "previous_theory_id": null,
+      "theory_id": "coverage01.behavior_categories_principle",
+      "questions": [
+        {
+          "id": "undefined_behavior_definition",
+          "content_revision": "0fd8e47546a10b12d8105c2ab41ae7d181877aefb713dc72f8e88535dcf4fa5f"
+        }
+      ],
+      "rationale": "Фиксация уже добавленного в HELP-01 адресного разбора, без новой технической приёмки или изменения содержания."
+    }
+  ]
+}
