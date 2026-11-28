@@ -4,6 +4,7 @@
 #include <boost/json.hpp>
 
 #include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -109,8 +110,8 @@ void ValidateHistory(const ReviewDocuments& documents, const Bank& bank) {
       for (const auto field : {"public_id", "skill_id", "question_family_id", "standard"})
         Check(record.at(field) == question.at(field), "review metadata does not match the card");
       const auto standard = record.at("standard").as_string();
-      Check(design ? standard == "Принципы проектирования"
-                   : (standard == "C++17" || standard == "C++20" || standard == "C++23"),
+      const bool cpp_standard = standard == "C++17" || standard == "C++20" || standard == "C++23";
+      Check((design && standard == "Принципы проектирования") || (!design && cpp_standard),
             "design principle was confused with a rule of the C++ standard");
       Check(record.at("decision").as_string() == "accepted", "card still needs a review decision");
       Check(!record.at("rationale").as_string().empty(), "review decision needs a rationale");
@@ -199,6 +200,14 @@ void CheckHistoryRejections(const ReviewDocuments& documents, const Bank& bank) 
   auto wrong_subject = documents;
   wrong_subject.at(strict_index).second["review_subject"] = "software_design";
   MustReject([&] { ValidateHistory(wrong_subject, bank); });
+  const auto design = std::ranges::find_if(
+      documents, [](const auto& item) { return item.first == "2026-10-27-solid.json"; });
+  Check(design != documents.end(), "missing design review fixture");
+  const auto design_index = static_cast<std::size_t>(std::distance(documents.begin(), design));
+  auto wrong_design_source = documents;
+  wrong_design_source.at(design_index).second.at("reviews").as_array().front().as_object()["sources"] =
+      boost::json::array{"https://timsong-cpp.github.io/cppwp/n4950/basic.life"};
+  MustReject([&] { ValidateHistory(wrong_design_source, bank); });
   auto false_independent = documents;
   false_independent.at(strict_index).second.at("reviewer").as_object()["independent"] = true;
   MustReject([&] { ValidateHistory(false_independent, bank); });
