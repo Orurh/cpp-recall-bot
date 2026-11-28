@@ -544,7 +544,7 @@ class CardHistoryReplayTest(unittest.TestCase):
                     'question_family_id': 'demo.skill.family', 'standard': 'C++23'}
         source = 'https://timsong-cpp.github.io/cppwp/n4950/basic.life'
         question = dict(metadata, source=source, content_revision=c)
-        second = dict(question, public_id='CR-000002', content_revision=a)
+        second = dict(question, public_id='CR-000002', content_revision=a, standard='C++17')
         cards = {'first': question, 'second': second}
         frozen = [{'id': 'first', 'revision': a}]
 
@@ -566,11 +566,15 @@ class CardHistoryReplayTest(unittest.TestCase):
                     json.dumps(value), encoding='utf-8')
 
             write(1, document([record('first', a),
-                               record('second', a, public_id='CR-000002')]))
+                               record('second', a, public_id='CR-000002', standard='C++17')]))
             write(2, document([record('first', b)], {'first': a}))
             write(3, document([record('first', c)], {'first': b}))
             self.assertEqual(replay_card_history(root, frozen, cards), {'first': c, 'second': a})
             self.assertEqual(frozen, [{'id': 'first', 'revision': a}])
+            # A legacy language-version review is valid, but its version must
+            # still match the exact card metadata; C++17 is not C++23.
+            with self.assertRaises(ValueError):
+                replay_card_history(root, frozen, dict(cards, second=dict(second, standard='C++23')))
             for invalid in (
                 document([record('first', c)], {'first': a}),
                 document([record('first', a)], {'first': b}),
