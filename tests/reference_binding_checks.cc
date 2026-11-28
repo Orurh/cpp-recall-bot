@@ -1071,6 +1071,7 @@ void CheckReferenceBindings() {
   apply_qa("docs/reviews/references/2026-11-26-static-polymorphism-qa-batch20.json", "2026-11-26", 8, 1);
   apply_qa("docs/reviews/references/2026-11-26-solid-qa-batch21.json", "2026-11-26", 7, 5, "Primary design sources");
   apply_qa("docs/reviews/references/2026-11-26-core-final-qa-batch22.json", "2026-11-26", 7, 0);
+  apply_qa("docs/reviews/references/2026-11-28-help-coverage01.json", "2026-11-28", 4, 4);
   ValidateLedger(ledger, questions);
 
   // Only the intended MOVE-01 card receives each preparation article.
