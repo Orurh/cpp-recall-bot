@@ -211,18 +211,23 @@ class AttemptRepository {
   int GetUnlockedLevel(std::int64_t user_id, std::string_view subject_id = kCppSubjectId);
 
   [[nodiscard]]
-  std::unordered_map<std::string, int> LoadTopicLevels(std::int64_t user_id, std::string_view subject_id = kCppSubjectId);
+  std::unordered_map<std::string, int> LoadTopicLevels(std::int64_t user_id,
+                                                       std::string_view subject_id = kCppSubjectId);
 
   [[nodiscard]]
-  std::unordered_map<std::string, AdaptiveLevelState> LoadTopicStates(std::int64_t user_id, std::string_view subject_id = kCppSubjectId);
+  std::unordered_map<std::string, AdaptiveLevelState> LoadTopicStates(std::int64_t user_id,
+                                                                      std::string_view subject_id = kCppSubjectId);
 
   [[nodiscard]]
-  std::unordered_map<std::string, QuestionReviewState> LoadReviewStates(std::int64_t user_id, std::string_view subject_id = kCppSubjectId);
+  std::unordered_map<std::string, QuestionReviewState> LoadReviewStates(std::int64_t user_id,
+                                                                        std::string_view subject_id = kCppSubjectId);
 
   [[nodiscard]]
-  std::unordered_set<std::string> LoadCleanQuestionFamilies(std::int64_t user_id, std::string_view subject_id = kCppSubjectId);
+  std::unordered_set<std::string> LoadCleanQuestionFamilies(std::int64_t user_id,
+                                                            std::string_view subject_id = kCppSubjectId);
 
-  [[nodiscard]] std::unordered_set<std::string> LoadSeenQuestionFamilies(std::int64_t user_id, std::string_view subject_id = kCppSubjectId);
+  [[nodiscard]] std::unordered_set<std::string> LoadSeenQuestionFamilies(std::int64_t user_id,
+                                                                         std::string_view subject_id = kCppSubjectId);
 
   [[nodiscard]]
   // Legacy account/C++ summary. Do not enable another card subject until this
