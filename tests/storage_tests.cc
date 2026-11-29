@@ -65,9 +65,9 @@ void CheckSubjectReadBoundary(const char* url) {
   ExecuteSql(url, "INSERT INTO topic_progress(user_id,topic,subject_id,adaptive_level) VALUES (" + user +
                       ",'cpp-fixture','cpp',4),(" + user + ",'linux-fixture','linux',2)");
   ExecuteSql(url, "INSERT INTO skill_evidence(user_id,skill_id,question_family_id,question_id,evidence_type,"
-                  "transfer,successful,clean_success,subject_id) VALUES (" +
-                      user + ",'cpp-fixture','cpp-family','cpp-fixture','recognition',false,true,true,'cpp'),(" +
-                      user + ",'linux-fixture','linux-family','linux-fixture','recognition',false,true,true,'linux')");
+                  "transfer,successful,clean_success,subject_id,first_recorded_at,last_recorded_at) VALUES (" +
+                      user + ",'cpp-fixture','cpp-family','cpp-fixture','recognition',false,true,true,'cpp',now(),now()),(" +
+                      user + ",'linux-fixture','linux-family','linux-fixture','recognition',false,true,true,'linux',now(),now())");
   Require(repository.GetAdaptiveLevel(uid) == 4 && repository.GetUnlockedLevel(uid) == 5 &&
               repository.GetAdaptiveLevel(uid, "linux") == 2 && repository.GetUnlockedLevel(uid, "linux") == 3,
           "subject difficulty read leaked across subjects");
