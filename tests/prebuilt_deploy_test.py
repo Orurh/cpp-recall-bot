@@ -1,4 +1,5 @@
 import importlib.util
+import shutil
 import json
 from pathlib import Path
 import sys
@@ -34,6 +35,11 @@ class PrebuiltDeploymentTest(unittest.TestCase):
         self.host.root = self.root
         self.host.args = SimpleNamespace(compose_project='cpp-recall-germany')
         self.host.candidates = {}
+        self.docker_root = self.root / 'docker'
+        self.docker_root.mkdir()
+        self.enterContext(patch.object(deploy, 'docker_data_root', return_value=self.docker_root))
+        self.enterContext(patch.object(shutil, 'disk_usage',
+                                      return_value=SimpleNamespace(free=32 * 1024 ** 3, total=64 * 1024 ** 3)))
 
     def test_digest_requires_exact_source_revision_and_architecture(self):
         self.assertEqual(deploy.reviewed_digest(record(), SHA), DIGEST)
@@ -64,10 +70,11 @@ class PrebuiltDeploymentTest(unittest.TestCase):
 
     def test_low_disk_does_not_download_or_change_configuration(self):
         before = self.env.read_text()
-        with patch.object(deploy.shutil, 'disk_usage', return_value=SimpleNamespace(free=1, total=100)), \
+        with patch.object(shutil, 'disk_usage', return_value=SimpleNamespace(free=1, total=100)) as usage, \
                 patch.object(deploy, 'run') as run, self.assertRaises(deploy.Failure):
             self.host.build(SHA, self.root)
         run.assert_not_called()
+        usage.assert_called_once_with(self.docker_root)
         self.assertEqual(self.env.read_text(), before)
 
     def test_image_change_is_private_and_preserves_secrets(self):
@@ -75,7 +82,7 @@ class PrebuiltDeploymentTest(unittest.TestCase):
         self.assertEqual(self.env.stat().st_mode & 0o777, 0o600)
         self.assertEqual(self.env.read_text(),
                          f'TELEGRAM_BOT_TOKEN=do-not-print\nCPP_RECALL_IMAGE={DIGEST}\nDATABASE_POOL_SIZE=2\n')
-        self.assertEqual(sorted(path.name for path in self.root.iterdir()), ['.env'])
+        self.assertEqual(sorted(path.name for path in self.root.iterdir()), ['.env', 'docker'])
 
     def test_mutable_refs_duplicate_keys_and_symlinks_fail_closed(self):
         for image in ('latest', deploy.REGISTRY + ':' + SHA, 'other/repo@sha256:' + 'b' * 64):
