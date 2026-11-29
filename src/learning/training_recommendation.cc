@@ -103,7 +103,8 @@ const Question* BestQuestionForSkill(const QuestionBank& bank, std::string_view 
                                      const UserProgressSummary& summary,
                                      const std::unordered_map<std::string, QuestionReviewState>& review_states,
                                      const std::unordered_set<std::string>& clean_question_families,
-                                     std::string_view subject_id, bool require_application, bool require_new_clean_family = false) {
+                                     std::string_view subject_id, bool require_application,
+                                     bool require_new_clean_family = false) {
   const Question* best = nullptr;
   auto best_score = std::numeric_limits<int>::min();
 
@@ -141,7 +142,9 @@ bool CanIntroduceTrainingQuestion(const Question& question, const UserProgressSu
   SkillStates states;
   for (const auto& progress : summary.skills)
     states.emplace(progress.skill_id, &progress);
-  return skill != nullptr && IsSafeNewQuestion(question, summary) && PrerequisitesReady(*skill, states, question.subject_id);
+  if (skill == nullptr || !IsSafeNewQuestion(question, summary))
+    return false;
+  return PrerequisitesReady(*skill, states, question.subject_id);
 }
 
 LearningRoute PlanContainerLearningRoute(const QuestionBank& questions, const UserProgressSummary& summary,
@@ -332,20 +335,24 @@ TrainingRecommendation RecommendTraining(const QuestionBank& questions, const Us
     return MakeRecommendation(TrainingRecommendationReason::kDueReview, *due);
   }
 
+  const auto best_for_skill = [&](std::string_view id, bool application, bool new_family = false) {
+    return BestQuestionForSkill(questions, id, summary, review_states, clean_question_families, subject_id,
+                                application, new_family);
+  };
   for (const auto& skill : summary.skills) {
     if (skill.mastery_status != SkillMasteryStatus::kNeedsRecovery) {
       continue;
     }
-    if (const auto* question =
-            BestQuestionForSkill(questions, skill.skill_id, summary, review_states, clean_question_families, subject_id, true)) {
+    if (const auto* question = best_for_skill(skill.skill_id, true)) {
       return MakeRecommendation(TrainingRecommendationReason::kRecovery, *question);
     }
   }
 
   std::vector<const SkillProgressSummary*> evidence_targets;
   for (const auto& skill : summary.skills) {
-    if (!IsMasteryPilotSkill(skill.skill_id, subject_id) || (skill.mastery_status != SkillMasteryStatus::kApplying &&
-                                                 skill.mastery_status != SkillMasteryStatus::kEncountered)) {
+    const bool learning = skill.mastery_status == SkillMasteryStatus::kApplying ||
+                          skill.mastery_status == SkillMasteryStatus::kEncountered;
+    if (!IsMasteryPilotSkill(skill.skill_id, subject_id) || !learning) {
       continue;
     }
     evidence_targets.push_back(&skill);
@@ -361,8 +368,7 @@ TrainingRecommendation RecommendTraining(const QuestionBank& questions, const Us
   });
   for (const auto* evidence_target : evidence_targets) {
     const bool needs_application = evidence_target->application_family_count == 0;
-    if (const auto* question = BestQuestionForSkill(questions, evidence_target->skill_id, summary, review_states,
-                                                    clean_question_families, subject_id, needs_application, !needs_application)) {
+    if (const auto* question = best_for_skill(evidence_target->skill_id, needs_application, !needs_application)) {
       return MakeRecommendation(TrainingRecommendationReason::kMissingEvidence, *question);
     }
   }
@@ -381,8 +387,7 @@ TrainingRecommendation RecommendTraining(const QuestionBank& questions, const Us
           (require_practiced_topic && !practiced_topics.contains(definition->topic))) {
         continue;
       }
-      if (const auto* question =
-              BestQuestionForSkill(questions, skill_id, summary, review_states, clean_question_families, subject_id, false)) {
+      if (const auto* question = best_for_skill(skill_id, false)) {
         return question;
       }
     }
@@ -401,7 +406,8 @@ TrainingRecommendation RecommendTraining(const QuestionBank& questions, const Us
   for (const auto& id : candidates) {
     const auto& question = questions.Get(id);
     const auto* definition = FindSkill(question.skill_id, subject_id);
-    if (!IsSafeNewQuestion(question, summary) || definition == nullptr || !PrerequisitesReady(*definition, states, subject_id)) {
+    if (!IsSafeNewQuestion(question, summary) || definition == nullptr ||
+        !PrerequisitesReady(*definition, states, subject_id)) {
       continue;
     }
     const int distance = std::abs(question.level - TopicLevel(summary, question.topic));
