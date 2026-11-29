@@ -391,6 +391,8 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(vector_size_generator_cpp23 PROPERTIES TIMEOUT 120)
     add_test(NAME content_review_integrity COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts/validate_content_reviews.py)
+    add_test(NAME content_editor_tests COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/tests/content_editor_test.py)
     add_test(NAME content_coverage_tests COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/tests/content_coverage_test.py $<TARGET_FILE:content_check>)
     set_tests_properties(content_coverage_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
