@@ -204,9 +204,10 @@ void CheckCppCurriculumService(const char* url) {
   // It must not deny access to unrelated (or its own) standalone materials.
   auto invalid = boost::json::parse(future_after->state_json).as_object();
   invalid["current_content_revision"] = std::string(64, '0');
-  const auto invalid_version = repository.UpdateActiveTrainingSession(
-      uid + 1, future_after->session_id, future_after->state_version, kMiniAppSessionContentVersion,
-      boost::json::serialize(invalid));
+  const auto invalid_json = boost::json::serialize(invalid);
+  const auto invalid_version =
+      repository.UpdateActiveTrainingSession(uid + 1, future_after->session_id, future_after->state_version,
+                                             kMiniAppSessionContentVersion, invalid_json);
   repository.PreserveUnavailableTraining(uid + 1, future_after->session_id, invalid_version, "snapshot_invalid");
   const auto unavailable_before = repository.LoadSavedTrainingSessions(uid + 1);
   Require(unavailable_before.size() == 1 && unavailable_before.front().session_id == future_after->session_id,
