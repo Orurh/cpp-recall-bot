@@ -58,16 +58,21 @@ void CheckSubjectReadBoundary(const char* url) {
               repository.GetUnlockedLevel(uid, "linux") == 3,
           "new subject inherited C++ difficulty");
 
-  ExecuteSql(url, "INSERT INTO subject_learning_state(user_id,subject_id,adaptive_level,unlocked_level) VALUES (" +
-                      user + ",'linux',2,3)");
-  ExecuteSql(url, "INSERT INTO question_progress(user_id,question_id,subject_id,correct_count) VALUES (" + user +
-                      ",'cpp-fixture','cpp',1),(" + user + ",'linux-fixture','linux',2)");
-  ExecuteSql(url, "INSERT INTO topic_progress(user_id,topic,subject_id,adaptive_level) VALUES (" + user +
-                      ",'cpp-fixture','cpp',4),(" + user + ",'linux-fixture','linux',2)");
-  ExecuteSql(url, "INSERT INTO skill_evidence(user_id,skill_id,question_family_id,question_id,evidence_type,"
-                  "transfer,successful,clean_success,subject_id,first_recorded_at,last_recorded_at) VALUES (" +
-                      user + ",'cpp-fixture','cpp-family','cpp-fixture','recognition',false,true,true,'cpp',now(),now()),(" +
-                      user + ",'linux-fixture','linux-family','linux-fixture','recognition',false,true,true,'linux',now(),now())");
+  const auto row = "(" + user + ",";
+  const std::string difficulty = "INSERT INTO subject_learning_state(user_id,subject_id,adaptive_level,unlocked_level) VALUES ";
+  ExecuteSql(url, difficulty + row + "'linux',2,3)");
+  const std::string reviews = "INSERT INTO question_progress(user_id,question_id,subject_id,correct_count) VALUES ";
+  ExecuteSql(url, reviews + row + "'cpp-fixture','cpp',1)," + row + "'linux-fixture','linux',2)");
+  const std::string topics = "INSERT INTO topic_progress(user_id,topic,subject_id,adaptive_level) VALUES ";
+  ExecuteSql(url, topics + row + "'cpp-fixture','cpp',4)," + row + "'linux-fixture','linux',2)");
+  const std::string families =
+      "INSERT INTO skill_evidence(user_id,skill_id,question_family_id,question_id,evidence_type,"
+      "transfer,successful,clean_success,subject_id,first_recorded_at,last_recorded_at) VALUES ";
+  const std::string cpp_family =
+      "'cpp-fixture','cpp-family','cpp-fixture','recognition',false,true,true,'cpp',now(),now())";
+  const std::string linux_family =
+      "'linux-fixture','linux-family','linux-fixture','recognition',false,true,true,'linux',now(),now())";
+  ExecuteSql(url, families + row + cpp_family + "," + row + linux_family);
   Require(repository.GetAdaptiveLevel(uid) == 4 && repository.GetUnlockedLevel(uid) == 5 &&
               repository.GetAdaptiveLevel(uid, "linux") == 2 && repository.GetUnlockedLevel(uid, "linux") == 3,
           "subject difficulty read leaked across subjects");
