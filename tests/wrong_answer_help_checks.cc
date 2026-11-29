@@ -81,8 +81,11 @@ void CheckMechanismHelp(const std::vector<Question>& cards, const std::shared_pt
     } else {
       correct_answer = std::get<ShortAnswerTask>(card.task).accepted_answers.front();
     }
-    const auto receipt =
-        service.SubmitAnswer(uid, {{"question_id", card.id}, {"session_id", session_id}, {"answer", wrong_answer}});
+    boost::json::object first_answer{{"question_id", card.id}, {"session_id", session_id}, {"answer", wrong_answer}};
+    first_answer["expected_attempt"] = 1;
+    first_answer["content_revision"] = card.content_revision;
+    const auto receipt = service.SubmitAnswer(uid, first_answer);
+    Check(service.SubmitAnswer(uid, first_answer) == receipt, "same-presentation replay changed feedback");
     const auto& feedback = receipt.at("session").as_object().at("feedback").as_object();
     Check(!feedback.at("correct").as_bool() && !feedback.at("completed").as_bool() &&
               feedback.at("theory_available").as_bool() && !feedback.contains("correct_answer") &&
@@ -171,8 +174,22 @@ void CheckMechanismHelp(const std::vector<Question>& cards, const std::shared_pt
     Check(Text(repair.at("question").as_object(), "id") == card.id &&
               repair.at("question").as_object().at("assisted").as_bool(),
           "principle help skipped repair or lost assistance");
-    const auto fixed =
-        restarted.SubmitAnswer(uid, {{"question_id", card.id}, {"session_id", session_id}, {"answer", correct_answer}});
+    const auto before_repair = repository.LoadActiveTrainingSession(uid);
+    const auto before_xp = repository.LoadProgressSummary(uid).xp_total;
+    Reject([&] { static_cast<void>(restarted.SubmitAnswer(uid, first_answer)); });
+    Check(repository.LoadActiveTrainingSession(uid)->state_json == before_repair->state_json &&
+              repository.LoadProgressSummary(uid).xp_total == before_xp,
+          "delayed first answer consumed the repair attempt");
+    auto repair_answer = first_answer;
+    repair_answer["expected_attempt"] = 2;
+    repair_answer["answer"] = correct_answer;
+    auto wrong_revision = repair_answer;
+    wrong_revision["content_revision"] = std::string(64, '0');
+    Reject([&] { static_cast<void>(restarted.SubmitAnswer(uid, wrong_revision)); });
+    Check(repository.LoadActiveTrainingSession(uid)->state_version == before_repair->state_version,
+          "wrong revision consumed the repair attempt");
+    const auto fixed = restarted.SubmitAnswer(uid, repair_answer);
+    Check(restarted.SubmitAnswer(uid, repair_answer) == fixed, "repair replay changed feedback");
     const auto& fixed_feedback = fixed.at("session").as_object().at("feedback").as_object();
     const auto summary = repository.LoadProgressSummary(uid);
     Check(fixed_feedback.at("correct").as_bool() && fixed_feedback.at("assisted").as_bool() &&
