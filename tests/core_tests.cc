@@ -217,6 +217,54 @@ void TestQuestionIdentity() {
           "card revision is not the expected SHA-256 digest");
 }
 
+void TestSubjectIsolation() {
+  auto cpp = MakeQuestion("subject-cpp", "core", 2);
+  auto linux = MakeQuestion("subject-linux", "core", 2);
+  linux.subject_id = "linux";
+  QuestionBank bank({cpp, linux});
+  QuestionSelection selection;
+  Require(bank.Select(selection) == std::vector<std::string>{cpp.id}, "legacy selection mixed subjects");
+  selection.subject_id = "linux";
+  selection.preferred_question_ids = {cpp.id};
+  Require(bank.Select(selection) == std::vector<std::string>{linux.id}, "preferred card escaped subject filter");
+  QuizSessionService service(bank);
+  MiniAppSessionState session{
+      .quiz = service.Start(selection, 2),
+      .modes = {TrainingContentMode::kTheory},
+      .option_order = {"a", "b"},
+      .questions_started = 1,
+  };
+  const auto json = SerializeMiniAppSessionSnapshot(session);
+  const auto restored = ParseMiniAppSessionSnapshot(json, 42, 7, bank);
+  Require(restored.quiz.selection.subject_id == "linux" && restored.quiz.queue.Current() == linux.id,
+          "snapshot did not retain subject and queue");
+  for (const std::string subject : {"cpp", "unknown"}) {
+    auto changed = boost::json::parse(json).as_object();
+    changed.at("quiz").as_object().at("selection").as_object()["subject_id"] = subject;
+    bool rejected = false;
+    try {
+      static_cast<void>(ParseMiniAppSessionSnapshot(boost::json::serialize(changed), 42, 7, bank));
+    } catch (const std::invalid_argument&) {
+      rejected = true;
+    }
+    Require(rejected, "snapshot accepted a changed or unknown subject");
+  }
+  bool rejected = false;
+  try {
+    static_cast<void>(service.GetQuestion(restored.quiz, cpp.id));
+  } catch (const std::logic_error&) {
+    rejected = true;
+  }
+  Require(rejected, "runtime question access escaped subject filter");
+  for (const auto& card : LoadQuestions("content/questions")) {
+    Require(card.subject_id == kCppSubjectId, "legacy package did not assign cpp subject");
+    Require(QuestionContentRevision(card.content_snapshot_json) == card.content_revision,
+            "runtime ownership changed content revision");
+    Require(!boost::json::parse(card.content_snapshot_json).as_object().contains("subject_id"),
+            "legacy content JSON gained subject metadata");
+  }
+}
+
 void TestMiniAppSessionSnapshot() {
   QuestionBank bank({MakeQuestion("snapshot-question", "core", 2)});
   QuizSessionService service(bank);
@@ -286,12 +334,14 @@ void TestMiniAppSessionSnapshot() {
               restored.quiz.topic_states.at("core").promotion == session.quiz.topic_states.at("core").promotion,
           "session snapshot lost distinct family evidence or application provenance");
   auto legacy_snapshot = boost::json::parse(SerializeMiniAppSessionSnapshot(session)).as_object();
+  legacy_snapshot.at("quiz").as_object().at("selection").as_object().erase("subject_id");
   legacy_snapshot.erase("reference_viewed_question_ids");
   legacy_snapshot.erase("assisted_first_try_correct");
   legacy_snapshot.at("quiz").as_object().at("adaptive_state").as_object().erase("promotion");
   for (auto& topic : legacy_snapshot.at("quiz").as_object().at("topic_states").as_array())
     topic.as_object().at("state").as_object().erase("promotion");
   const auto legacy_restored = ParseMiniAppSessionSnapshot(boost::json::serialize(legacy_snapshot), 42, 7, bank);
+  Require(legacy_restored.quiz.selection.subject_id == kCppSubjectId, "legacy snapshot lost default subject");
   Require(legacy_restored.reference_viewed_question_ids.empty() && legacy_restored.assisted_first_try_correct == 0,
           "pre-reference snapshots are no longer compatible");
   Require(legacy_restored.quiz.adaptive_state.promotion.families.empty() &&
@@ -1226,6 +1276,7 @@ int main() {
     TestLearningQueue();
     TestTheoryHelpSelection();
     TestMiniAppSessionSnapshot();
+    TestSubjectIsolation();
     CheckAnswerHelpContent();
     TestQuestionIdentity();
     CheckContentReviews();
