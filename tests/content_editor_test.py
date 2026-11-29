@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import shutil
 import sys
 import tempfile
 import unittest
@@ -10,6 +11,9 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "scripts/content_editor.py"
+NATIVE = ROOT / "build/content_check"
+if len(sys.argv) > 1 and sys.argv[1].startswith("--content-check="):
+    NATIVE = Path(sys.argv.pop(1).split("=", 1)[1]).resolve()
 
 
 def digest(value):
@@ -29,6 +33,15 @@ class EditorialCliTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
+        # Synthetic fixtures intentionally use a fake skill and cannot pass the
+        # real bank validator. This stub checks the invocation only; RealBankTest
+        # separately exercises the actual C++ executable against a copied bank.
+        self.validator = self.root / "validator"
+        self.validator.write_text(
+            "#!/usr/bin/env python3\nimport sys\n"
+            "assert len(sys.argv) == 3 and sys.argv[1] == '--questions-only'\n",
+            encoding="utf-8")
+        self.validator.chmod(0o755)
         self.source = "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
         self.card = {
             "id": "sample_card", "public_id": "CR-000001", "topic": "core",
@@ -71,7 +84,9 @@ class EditorialCliTest(unittest.TestCase):
         write(self.root, "docs/reviews/content/2026-10-26-test.json",
               dict(document, reviews=[record]))
         initial = write(self.root, "docs/reviews/references/2026-10-26-bindings.json",
-                        dict(document, references=[{"id": "sample.help", "content_revision": "a" * 64}],
+                        dict(document, references=[{"id": "sample.help", "content_revision": digest({
+                            key: value for key, value in article.items()
+                            if key not in ("catalog_order", "source_kind")})}],
                              cards=[{"question_id": "sample_card", "public_id": "CR-000001",
                                      "content_revision": self.revision,
                                      "reference_ids": ["sample.help"], "rationale": "Test"}]))
@@ -82,6 +97,8 @@ class EditorialCliTest(unittest.TestCase):
               {"questions": [{"id": "sample_card", "revision": self.revision}]})
 
     def run_cli(self, *args, success=True):
+        if args[0] == "record-review" and "--content-check" not in args:
+            args = (*args, "--content-check", str(self.validator))
         result = subprocess.run([sys.executable, str(CLI), "--repo", str(self.root), *args],
                                 capture_output=True, text=True, encoding="utf-8", check=False)
         self.assertEqual(result.returncode, 0 if success else 1, result.stderr)
@@ -244,6 +261,34 @@ class EditorialCliTest(unittest.TestCase):
         self.run_cli("record-review", str(review_path), "--confirm-reviewed", success=False)
         self.assertEqual(after, self.snapshot())
 
+    def test_review_pins_selected_article_content(self):
+        candidate = write(self.root, "candidate.json", dict(self.card, text="Reviewed new text"))
+        plan = self.run_cli("prepare-edit", "sample_card", str(candidate))
+        self.run_cli("apply-draft", str(write(self.root, "plan.json", plan)), "--accept-unreviewed")
+        review = self.run_cli("prepare-review", "sample_card")
+        self.assertEqual(set(review["reference_revisions"]), {"sample.help"})
+        review.update(reviewed_at="2026-11-29", reviewer="Test reviewer", scope="Exact draft")
+        review["card_review"] = {"decision": "accepted", "rationale": "Reviewed card",
+                                 "sources": [self.source]}
+        review["reference_review"] = {"decision": "accepted", "rationale": "Reviewed help"}
+        review_path = write(self.root, "review.json", review)
+        # A missing native executable is a hard failure, not a Python fallback.
+        before = self.snapshot()
+        self.assertIn("build content_check", self.run_cli(
+            "record-review", str(review_path), "--confirm-reviewed",
+            "--content-check", str(self.root / "missing"), success=False))
+        self.assertEqual(before, self.snapshot())
+
+        material_path = self.root / "content/cpp/topics/core/skills/core.lifetime/materials.json"
+        material = json.loads(material_path.read_text(encoding="utf-8"))
+        material["references"][0]["mechanism"] = "Changed without a new ID"
+        material_path.write_text(json.dumps(material), encoding="utf-8")
+        before = self.snapshot()
+        self.assertIn("reference article", self.run_cli(
+            "record-review", str(review_path), "--confirm-reviewed", success=False))
+        self.assertIn("reference article", self.run_cli("prepare-review", "sample_card", success=False))
+        self.assertEqual(before, self.snapshot())
+
     def test_new_card_review_has_no_predecessors(self):
         candidate = write(self.root, "candidate.json", dict(self.card, id="new_card", public_id=None))
         plan = self.run_cli("prepare-new", str(candidate))
@@ -305,6 +350,58 @@ class RealBankTest(unittest.TestCase):
         self.assertGreater(len(rows), 0)
         self.assertEqual(run("check")["cards"], len(rows))
         self.assertEqual(run("show", rows[0]["public_id"])["summary"], rows[0])
+
+
+    def test_native_validation_rejects_invalid_key_before_recording(self):
+        self.assertTrue(NATIVE.is_file(), "build content_check before running integration tests")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for path in ("content", "docs/reviews", "tests/fixtures"):
+                shutil.copytree(ROOT / path, root / path)
+
+            def run(*args, success=True):
+                result = subprocess.run([sys.executable, str(CLI), "--repo", str(root), *args],
+                                        cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(result.returncode, 0 if success else 1, result.stderr)
+                return json.loads(result.stdout) if success else result.stderr
+
+            rows = run("list")
+            card = next(
+                value for row in rows
+                if row["reference_ids"]
+                for value in [json.loads((root / row["path"]).read_text(encoding="utf-8"))]
+                if value["task"]["type"] == "single_choice"
+                and value.get("source", "").startswith("https://timsong-cpp.github.io/cppwp/n4950/"))
+
+            def prepare(candidate):
+                path = write(root, "candidate.json", candidate)
+                plan = run("prepare-edit", card["id"], str(path))
+                run("apply-draft", str(write(root, "plan.json", plan)), "--accept-unreviewed")
+                review = run("prepare-review", card["id"])
+                review.update(reviewed_at="2099-01-01", reviewer="Integration test", scope="Disposable fixture")
+                review["card_review"] = {"decision": "accepted", "rationale": "Test fixture",
+                                         "sources": [card["source"]]}
+                review["reference_review"] = {"decision": "accepted", "rationale": "Test fixture"}
+                return write(root, "review.json", review)
+
+            # First demonstrate the real native validator accepts a structurally
+            # valid edited bank. No review is written to the source repository.
+            valid = dict(card, text=card["text"] + " (Тестовая редакция)")
+            review = prepare(valid)
+            run("record-review", str(review), "--confirm-reviewed", "--content-check", str(NATIVE))
+            self.assertEqual(run("check")["status"], "matched")
+
+            invalid = dict(valid, task=dict(valid["task"], correct_option_id="nonexistent_test_key"))
+            review = prepare(invalid)
+            def journal_bytes():
+                return {str(path.relative_to(root)): path.read_bytes()
+                        for path in (root / "docs/reviews").rglob("*.json")}
+            before = journal_bytes()
+            error = run("record-review", str(review), "--confirm-reviewed",
+                        "--content-check", str(NATIVE), success=False)
+            self.assertIn("native question validation failed", error)
+            self.assertIn("correct_option_id", error)
+            self.assertEqual(journal_bytes(), before)
 
 
 if __name__ == "__main__":
