@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from review_theory_coverage import replay_theory_coverage
 from review_card_history import replay_card_history
 from review_reference_history import replay_reference_history
+from legacy_material_snapshot import normalized_material_prefixes
 
 
 # Historical theory changes predating the family review journals. Do not extend
@@ -429,13 +430,87 @@ class CardHistoryReplayTest(unittest.TestCase):
                 replay_card_history(root, frozen, cards)
 
 
+class LegacyMaterialProjectionTest(unittest.TestCase):
+    def test_reviewed_replacements_preserve_original_prefix(self):
+        a, b, c = "a" * 64, "b" * 64, "c" * 64
+        questions = {
+            "one": {"skill_id": "skill", "question_family_id": "family1"},
+            "two": {"skill_id": "skill", "question_family_id": "family2"},
+            "new": {"skill_id": "skill", "question_family_id": "family1"},
+        }
+        def ref(qid, revision, ids):
+            return {"question_id": qid, "content_revision": revision, "reference_ids": ids}
+
+        def binding(family, tid):
+            return {"skill_id": "skill", "question_family_id": family, "theory_id": tid}
+
+        original = {
+            "reference_bindings": [ref("two", a, ["r2"]), ref("one", a, ["r1"])],
+            "theory_bindings": [binding("family1", "t1")],
+            "references": [{"id": "r1"}, {"id": "r2"}],
+            "theory": [{"id": "t1"}],
+        }
+        def digest(value):
+            return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False,
+                                             separators=(",", ":")).encode()).hexdigest()
+
+        frozen = {
+            "material_groups": {key: {"count": len(value), "sha256": digest(value)}
+                                for key, value in original.items()},
+            "questions": [{"id": qid, "revision": a} for qid in ("one", "two")],
+            "selections": [
+                {"id": "one", "references": ["r1"], "theory": "t1"},
+                {"id": "two", "references": ["r2"], "theory": None},
+            ],
+        }
+        current = {
+            "reference_bindings": [
+                ref("two", b, ["r2", "r3"]), ref("one", c, ["r3"]),
+                ref("new", a, ["r1"]),
+            ],
+            "theory_bindings": [binding("family1", "t2"), binding("family2", "t3")],
+            "references": original["references"] + [{"id": "r3"}],
+            "theory": original["theory"] + [{"id": "t2"}, {"id": "t3"}],
+        }
+        reviewed_refs = {r["question_id"]: dict(r) for r in current["reference_bindings"]}
+        reviewed_theory = {"one": "t2", "two": "t3", "new": "t2"}
+
+        def project(snapshot=current, refs=reviewed_refs, theory=reviewed_theory):
+            return normalized_material_prefixes(snapshot, frozen, questions, refs, theory)
+
+        self.assertEqual(project(), original)
+        self.assertEqual(current["reference_bindings"][1], ref("one", c, ["r3"]))
+        self.assertEqual(current["theory_bindings"][0], binding("family1", "t2"))
+        for key, entries in (
+            ("reference_bindings", [ref("two", b, ["r3"]), current["reference_bindings"][1]]),
+            ("reference_bindings", [ref("two", b, ["r2", "r3"])]),
+            ("reference_bindings", [current["reference_bindings"][0], ref("new", a, ["r1"])]),
+            ("theory_bindings", [binding("family1", "unreviewed")]),
+            ("theory_bindings", [binding("family2", "t3")]),
+        ):
+            with self.subTest(key=key, entries=entries):
+                with self.assertRaises(ValueError):
+                    project(dict(current, **{key: entries}))
+        with self.assertRaises(ValueError):
+            project(theory={"two": "t3"})
+        with self.assertRaises(ValueError):
+            project(refs={"one": reviewed_refs["one"]})
+
+        # Projection never normalizes order or immutable article text.
+        for changed in (
+            dict(current, reference_bindings=list(reversed(current["reference_bindings"][:2]))),
+            dict(current, references=[{"id": "r1", "title": "changed"}, {"id": "r2"}]),
+            dict(current, theory=[{"id": "t1", "title": "changed"}]),
+        ):
+            normalized = project(changed)
+            self.assertTrue(any(digest(normalized[key]) != group["sha256"]
+                                for key, group in frozen["material_groups"].items()))
+
+
 class CompiledCatalogTest(unittest.TestCase):
     def test_legacy_bytes_and_all_authoring_records_match_compiled_catalog(self):
         fixture = ROOT / 'tests/fixtures/learning_catalog_legacy.json'
         material_fixture = ROOT / 'tests/fixtures/learning_materials_legacy.json'
-        result = subprocess.run([str(EXECUTABLE), str(material_fixture)], cwd=ROOT,
-                                check=False, capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
         actual = json.loads(subprocess.check_output([str(EXECUTABLE), '--dump'], cwd=ROOT))
         questions = {item['id']: dict(json.loads(item['snapshot']), content_revision=item['revision'])
                      for item in actual['questions']}
@@ -482,6 +557,17 @@ class CompiledCatalogTest(unittest.TestCase):
                              theory_coverage.get(qid, expected['theory']), qid)
         for qid, theory_id in theory_coverage.items():
             self.assertEqual(selections[qid]['theory'], theory_id, qid)
+
+        # Validate current selections before projecting any historical values.
+        reviewed_theory = {qid: expected['theory'] for qid, expected in baseline.items()}
+        reviewed_theory.update(theory_coverage)
+        normalized = normalized_material_prefixes(
+            actual, frozen, questions, reference_history, reviewed_theory)
+        result = subprocess.run(
+            [str(EXECUTABLE), '--check-materials', str(material_fixture)], cwd=ROOT,
+            input=json.dumps(normalized, ensure_ascii=False),
+            check=False, capture_output=True, text=True, encoding='utf-8')
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == '__main__':
