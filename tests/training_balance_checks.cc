@@ -132,6 +132,7 @@ void CheckTrainingBalance(const char* url) {
                             std::to_string(history_user) +
                             ", 'historical-fixture-' || n, 1 FROM generate_series(1,1001) n");
   boost::json::object history_request{{"level", 1}};
+  history_request["topics"] = boost::json::array{};
   history_request["modes"] = boost::json::array{"theory", "api", "code"};
   history_request["request_id"] = "20000000-0000-4000-8000-000000000099";
   MiniAppService history_service(bank, pool);
