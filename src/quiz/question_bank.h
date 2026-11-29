@@ -16,6 +16,7 @@ struct QuestionSelection {
   int min_level = 1;
   int max_level = 10;
   std::vector<std::string> preferred_question_ids;
+  std::string subject_id = std::string(kCppSubjectId);
 };
 
 class QuestionBank {

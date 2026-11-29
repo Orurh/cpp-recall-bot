@@ -62,6 +62,14 @@ constexpr std::string_view QuestionEvidenceTypeName(QuestionEvidenceType type) {
   return "unknown";
 }
 
+// Runtime package ownership, not part of the legacy card JSON/revision.
+inline constexpr std::string_view kCppSubjectId = "cpp";
+
+constexpr bool IsKnownSubjectId(std::string_view id) {
+  return id == kCppSubjectId || id == "linux" || id == "networking" || id == "databases" || id == "algorithms" ||
+         id == "performance" || id == "system_design";
+}
+
 struct Question {
   std::string id;
   std::string topic;
@@ -81,4 +89,5 @@ struct Question {
   std::string public_id = {};
   std::string content_revision = {};
   std::string content_snapshot_json = {};
+  std::string subject_id = std::string(kCppSubjectId);
 };
