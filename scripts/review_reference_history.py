@@ -90,7 +90,12 @@ def apply_review(cards, articles, document, name, historical=False, initial=Fals
         has_revision = "previous_content_revision" in record
         has_refs = "previous_reference_ids" in record
         if previous is None:
-            require(not coverage and not has_revision and not has_refs and qid not in legacy_map,
+            # The hash-pinned initial matrix already includes historical
+            # re-review metadata. It is a snapshot, not a successor journal.
+            # All later first appearances must have no predecessor fields.
+            require(not coverage and qid not in legacy_map
+                    and ((initial and historical and name == INITIAL)
+                         or (not has_revision and not has_refs)),
                     f"{name}: missing predecessor for {qid}")
         else:
             require(record["public_id"] == previous["public_id"], f"{name}: changed public ID {qid}")
