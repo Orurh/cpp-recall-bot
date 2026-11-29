@@ -1,0 +1,159 @@
+"""Exercise the editorial CLI using isolated authoring fixtures and the real bank."""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CLI = ROOT / "scripts/content_editor.py"
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True,
+                                     separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def write(root, relative, value):
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
+    return path
+
+
+class EditorialCliTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.source = "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+        self.card = {
+            "id": "sample_card", "public_id": "CR-000001", "topic": "core",
+            "skill_id": "core.lifetime", "question_family_id": "core.lifetime.sample",
+            "standard": "C++23", "kind": "theory", "level": 2,
+            "evidence_type": "recognition", "transfer": False,
+            "tags": ["lifetime"], "text": "Время жизни объекта",
+            "task": {"type": "matching"}, "explanation": "Explanation",
+            "source": self.source,
+        }
+        self.revision = digest(self.card)
+        self.card_path = write(self.root, "content/questions/core/sample.json", self.card)
+        write(self.root, "content/question_registry.json",
+              {"sample_card": "CR-000001", "reserved_card": "CR-000002"})
+        article = {
+            "catalog_order": 0, "id": "sample.help", "title": "Help",
+            "principle": "Rule", "mechanism": "Mechanism", "example": "Example",
+            "common_mistake": "Mistake", "sources": [self.source],
+            "source_kind": "cpp_standard",
+        }
+        material = {
+            "schema_version": 1, "skill_id": "core.lifetime",
+            "references": [article],
+            "theory": [dict(article, id="sample.theory", primary=True)],
+            "theory_bindings": [],
+            "reference_bindings": [{"catalog_order": 0, "question_id": "sample_card",
+                                    "content_revision": self.revision,
+                                    "reference_ids": ["sample.help"]}],
+        }
+        write(self.root, "content/cpp/topics/core/skills/core.lifetime/materials.json", material)
+        document = {
+            "schema_version": 1, "reviewed_at": "2026-10-26",
+            "standard_document": "N4950", "scope": "Test",
+            "reviewer": {"name": "Test", "mode": "self_review", "independent": False},
+        }
+        record = {key: self.card[key] for key in (
+            "public_id", "skill_id", "question_family_id", "standard")}
+        record.update(question_id="sample_card", content_revision=self.revision,
+                      decision="accepted", rationale="Test", sources=[self.source])
+        write(self.root, "docs/reviews/content/2026-10-26-test.json",
+              dict(document, reviews=[record]))
+        initial = write(self.root, "docs/reviews/references/2026-10-26-bindings.json",
+                        dict(document, references=[{"id": "sample.help", "content_revision": "a" * 64}],
+                             cards=[{"question_id": "sample_card", "public_id": "CR-000001",
+                                     "content_revision": self.revision,
+                                     "reference_ids": ["sample.help"], "rationale": "Test"}]))
+        write(self.root, "tests/fixtures/reference_review_history.json",
+              {"schema_version": 1, "reviews": [{"file": initial.name,
+                 "sha256": hashlib.sha256(initial.read_bytes()).hexdigest()}]})
+        write(self.root, "tests/fixtures/learning_materials_legacy.json",
+              {"questions": [{"id": "sample_card", "revision": self.revision}]})
+
+    def run_cli(self, *args, success=True):
+        result = subprocess.run([sys.executable, str(CLI), "--repo", str(self.root), *args],
+                                capture_output=True, text=True, encoding="utf-8", check=False)
+        self.assertEqual(result.returncode, 0 if success else 1, result.stderr)
+        return json.loads(result.stdout) if success else result.stderr
+
+    def snapshot(self):
+        return {str(path.relative_to(self.root)): path.read_bytes()
+                for path in self.root.rglob("*") if path.is_file()}
+
+    def test_inspect_filter_check_and_plan_without_writes(self):
+        before = self.snapshot()
+        detail = self.run_cli("show", "CR-000001")
+        self.assertEqual(detail, self.run_cli("show", "sample_card"))
+        self.assertEqual(detail["summary"]["content_revision"], self.revision)
+        self.assertEqual(detail["summary"]["review"]["status"], "accepted_revision")
+        self.assertEqual(detail["summary"]["reference_status"], "matched")
+        self.assertEqual(detail["summary"]["theory_origin"], "primary")
+        self.assertEqual(detail["references"][0]["id"], "sample.help")
+        self.assertEqual(detail["theory"]["id"], "sample.theory")
+        self.assertEqual(len(detail["review_history"]["card"]), 1)
+        self.assertEqual(len(detail["review_history"]["reference"]), 1)
+        self.assertEqual(len(self.run_cli("list", "--topic", "core", "--skill", "core.lifetime",
+                                          "--query", "ВРЕМЯ")), 1)
+        self.assertEqual(self.run_cli("list", "--missing-reference"), [])
+        self.assertEqual(self.run_cli("list", "--stale"), [])
+        self.assertEqual(self.run_cli("list", "--family", "unknown"), [])
+        self.assertEqual(self.run_cli("check")["status"], "matched")
+        self.assertIn("unknown card", self.run_cli("show", "CR-000002", success=False))
+        self.assertEqual(before, self.snapshot())
+
+        candidate = write(self.root, "candidate.json", dict(self.card, text="Changed"))
+        before = self.snapshot()
+        plan = self.run_cli("plan-edit", "CR-000001", str(candidate))
+        self.assertTrue(plan["changed"])
+        self.assertFalse(plan["applied"])
+        self.assertEqual(plan["previous_content_revision"], self.revision)
+        self.assertEqual(plan["candidate_content_revision"], digest(dict(self.card, text="Changed")))
+        self.assertIn("+", plan["diff"])
+        self.assertEqual(before, self.snapshot())
+        unchanged = self.run_cli("plan-edit", "sample_card", str(self.card_path))
+        self.assertFalse(unchanged["changed"])
+        self.assertEqual(unchanged["diff"], "")
+
+    def test_stale_revision_and_identity_change(self):
+        candidate = write(self.root, "candidate.json", dict(self.card, public_id="CR-000002"))
+        before = self.snapshot()
+        self.assertIn("protected identity", self.run_cli("plan-edit", "sample_card",
+                                                         str(candidate), success=False))
+        self.assertEqual(before, self.snapshot())
+        write(self.root, "content/questions/core/sample.json", dict(self.card, text="Edited"))
+        before = self.snapshot()
+        row = self.run_cli("show", "sample_card")["summary"]
+        self.assertEqual(row["review"]["status"], "stale")
+        self.assertEqual(row["reference_status"], "stale")
+        self.assertEqual(len(self.run_cli("list", "--stale")), 1)
+        self.assertIn("stale", self.run_cli("check", success=False))
+        self.assertEqual(before, self.snapshot())
+
+
+class RealBankTest(unittest.TestCase):
+    def test_current_bank_is_inspectable(self):
+        def run(*args):
+            result = subprocess.run([sys.executable, str(CLI), *args], cwd=ROOT,
+                                    capture_output=True, text=True, encoding="utf-8", check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return json.loads(result.stdout)
+
+        rows = run("list")
+        self.assertGreater(len(rows), 0)
+        self.assertEqual(run("check")["cards"], len(rows))
+        self.assertEqual(run("show", rows[0]["public_id"])["summary"], rows[0])
+
+
+if __name__ == "__main__":
+    unittest.main()
