@@ -2376,9 +2376,9 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
   if (daily)
     state.daily_day = daily_start->local_day;
   const auto initial_snapshot = SerializeMiniAppSessionSnapshot(state);
+  const auto& subject = state.quiz.selection.subject_id;
   state.storage_session_id = impl_->attempts.StartActiveTrainingSession(
-      user_id, storage_mode, kMiniAppSessionContentVersion, initial_snapshot, request_id, daily_start,
-      state.quiz.selection.subject_id);
+      user_id, storage_mode, kMiniAppSessionContentVersion, initial_snapshot, request_id, daily_start, subject);
   if (daily)
     return impl_->ResumeSavedSession(user_id, state.storage_session_id);
   if (!request_id.empty()) {
