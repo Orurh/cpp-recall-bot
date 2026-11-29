@@ -640,6 +640,17 @@ void ValidateRequestedSession(const MiniAppSessionState& session, const boost::j
   }
 }
 
+// The tuple (session, question, content revision, attempt) identifies one
+// presentation without changing persisted v2 snapshots. Older clients omit
+// the additional guards; new clients cannot replay an answer into a repair.
+void ValidateRequestedPresentation(const MiniAppSessionState& session, const boost::json::object& request,
+                                   std::string_view revision) {
+  if (request.contains("expected_attempt") && RequireSize(request, "expected_attempt") != session.current_attempt)
+    throw std::logic_error("Ответ относится к прежней попытке. Обнови тренировку.");
+  if (request.contains("content_revision") && RequireString(request, "content_revision", 64) != revision)
+    throw std::logic_error("Редакция карточки изменилась. Обнови тренировку.");
+}
+
 boost::json::object SerializeTheory(const auto& theory) {
   boost::json::array sources;
   sources.reserve(theory.sources.size());
@@ -809,17 +820,18 @@ struct MiniAppService::Impl {
                               : "Это задание пока выше доступной сложности. Можно начать с подходящей практики."}};
   }
 
-  void RestoreSession(std::int64_t user_id) {
-    {
-      std::scoped_lock lock(sessions_mutex);
-      if (sessions.contains(user_id)) {
-        return;
-      }
-    }
-    const auto stored = attempts.LoadActiveTrainingSession(user_id);
-    if (!stored) {
+  void RestoreSession(std::int64_t user_id, bool refresh = false) {
+    const auto cached = FindSession(user_id);
+    if (cached && !refresh)
       return;
-    }
+    const auto stored = attempts.LoadActiveTrainingSession(user_id);
+    if (cached && stored && stored->session_id == cached->storage_session_id &&
+        stored->state_version == cached->snapshot_version && stored->content_version == kMiniAppSessionContentVersion)
+      return;
+    if (cached)
+      EraseSession(user_id);
+    if (!stored)
+      return;
     if (stored->content_version != kMiniAppSessionContentVersion) {
       spdlog::warn("event=session_restore outcome=incompatible");
       attempts.PreserveUnavailableTraining(user_id, stored->session_id, stored->state_version, "snapshot_incompatible");
@@ -1677,7 +1689,7 @@ boost::json::object MiniAppService::Bootstrap(const TelegramMiniAppUser& user, s
                                               std::int64_t launch_auth_date) {
   [[maybe_unused]] auto user_operation = impl_->user_operations.Acquire(user.id);
   impl_->attempts.EnsureUser(user.id);
-  impl_->RestoreSession(user.id);
+  impl_->RestoreSession(user.id, true);
   const auto summary = impl_->attempts.LoadProgressSummary(user.id);
   const auto reward_account = impl_->attempts.LoadRewardAccount(user.id);
   const auto review_states = impl_->attempts.LoadReviewStates(user.id);
@@ -2362,17 +2374,20 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
 
 boost::json::object MiniAppService::CurrentSession(std::int64_t user_id) {
   [[maybe_unused]] auto user_operation = impl_->user_operations.Acquire(user_id);
+  impl_->RestoreSession(user_id, true);
   return impl_->OfferSession(user_id, *impl_->RequireSession(user_id));
 }
 
 boost::json::object MiniAppService::SubmitAnswer(std::int64_t user_id, const boost::json::object& request) {
   [[maybe_unused]] auto user_operation = impl_->user_operations.Acquire(user_id);
+  impl_->RestoreSession(user_id, true);
   const auto stored = impl_->RequireSession(user_id);
   auto& session = *stored;
   ValidateRequestedSession(session, request);
   const auto question_id = RequireString(request, "question_id", 256);
   if (session.quiz.answered) {
     if (session.last_question_id == question_id && session.last_feedback) {
+      ValidateRequestedPresentation(session, request, session.current_content_revision);
       return {{"session", impl_->OfferSession(user_id, session)}};
     }
     throw std::logic_error("the current question is already answered");
@@ -2381,6 +2396,7 @@ boost::json::object MiniAppService::SubmitAnswer(std::int64_t user_id, const boo
   if (question.id != question_id) {
     throw std::logic_error("stale question id");
   }
+  ValidateRequestedPresentation(session, request, question.content_revision);
 
   std::optional<AnswerSubmission> submission;
   std::string storage_answer;
@@ -2434,12 +2450,14 @@ boost::json::object MiniAppService::SubmitAnswer(std::int64_t user_id, const boo
 
 boost::json::object MiniAppService::SelectMatching(std::int64_t user_id, const boost::json::object& request) {
   [[maybe_unused]] auto user_operation = impl_->user_operations.Acquire(user_id);
+  impl_->RestoreSession(user_id, true);
   const auto stored = impl_->RequireSession(user_id);
   auto& session = *stored;
   ValidateRequestedSession(session, request);
   const auto question_id = RequireString(request, "question_id", 256);
   if (session.quiz.answered) {
     if (session.last_question_id == question_id && session.last_feedback) {
+      ValidateRequestedPresentation(session, request, session.current_content_revision);
       return {{"outcome", "finished"}, {"session", impl_->OfferSession(user_id, session)}};
     }
     throw std::logic_error("the current question is already answered");
@@ -2448,6 +2466,7 @@ boost::json::object MiniAppService::SelectMatching(std::int64_t user_id, const b
   if (question.id != question_id) {
     throw std::logic_error("stale question id");
   }
+  ValidateRequestedPresentation(session, request, question.content_revision);
   const auto* task = std::get_if<MatchingTask>(&question.task);
   if (task == nullptr || !session.matching) {
     throw std::invalid_argument("current question is not matching");
@@ -2656,6 +2675,10 @@ boost::json::object MiniAppService::NextQuestion(std::int64_t user_id, const boo
       return boost::json::parse(*receipt).as_object();
     }
   }
+  // A committed intermediate transition may not have reached this worker's
+  // cache (lost COMMIT acknowledgement or another worker). The durable
+  // snapshot owns the presentation, including its exact option order.
+  impl_->RestoreSession(user_id, true);
   const auto stored = impl_->RequireSession(user_id);
   auto& session = *stored;
   ValidateRequestedSession(session, request);
@@ -2709,7 +2732,14 @@ boost::json::object MiniAppService::NextQuestion(std::int64_t user_id, const boo
   }
 
   impl_->PrepareCurrent(next);
-  impl_->PersistSession(user_id, next);
+  try {
+    impl_->PersistSession(user_id, next);
+  } catch (...) {
+    // The transaction outcome may be unknown. Never keep a known-stale
+    // candidate in memory or attempt a second write using its old version.
+    impl_->EraseSession(user_id);
+    throw;
+  }
   session = std::move(next);
   return impl_->OfferSession(user_id, session);
 }

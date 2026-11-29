@@ -2274,7 +2274,7 @@
     return group;
   }
 
-  function matchingButton(item, side, board, questionId) {
+  function matchingButton(item, side, board, presentation) {
     const button = element('button', 'match-option');
     button.type = 'button';
     if (item.matched) button.classList.add('matched');
@@ -2283,12 +2283,16 @@
     const marker = element('span', 'match-marker', item.matched ? '✓' : side === 'left'
       ? String.fromCharCode(65 + item.position) : String(item.position + 1));
     button.append(marker, element('span', '', item.text));
-    button.addEventListener('click', () => selectMatch(questionId, side, item.position, board.revision));
+    button.addEventListener('click', () => selectMatch(presentation, side, item.position, board.revision));
     return button;
   }
 
   function renderMatching(question) {
     const board = question.task.board;
+    const presentation = {
+      sessionId: state.session.session_id, questionId: question.id,
+      contentRevision: question.content_revision, attempt: state.session.progress.attempt,
+    };
     const root = element('div', 'matching');
     const summary = element('div', 'matching-summary');
     summary.append(
@@ -2300,7 +2304,7 @@
     for (const [side, title] of [['left', 'Понятия'], ['right', 'Описания']]) {
       const column = element('section', 'match-column');
       column.append(element('h2', '', title));
-      for (const item of board[side]) column.append(matchingButton(item, side, board, question.id));
+      for (const item of board[side]) column.append(matchingButton(item, side, board, presentation));
       columns.append(column);
     }
     root.append(columns);
@@ -2417,7 +2421,10 @@
     const previous = state.session;
     prepareFeedbackAudio();
     try {
-      const response = await api('session/answer', { question_id: question.id, answer });
+      const response = await api('session/answer', {
+        question_id: question.id, content_revision: question.content_revision,
+        expected_attempt: previous.progress.attempt, answer,
+      });
       try { if (draftKey) localStorage.removeItem(draftKey); } catch { /* Optional device copy. */ }
       state.session = response.session;
       haptic(state.session.feedback.correct ? 'success' : 'error');
@@ -2428,13 +2435,19 @@
     }
   }
 
-  async function selectMatch(questionId, side, position, revision) {
-    if (state.busy || state.session?.question?.id !== questionId) return;
+  async function selectMatch(presentation, side, position, revision) {
+    const { sessionId: renderedSession, questionId, contentRevision, attempt } = presentation;
+    if (state.busy || state.session?.session_id !== renderedSession ||
+        state.session?.question?.id !== questionId || state.session.progress.attempt !== attempt ||
+        state.session.question.content_revision !== contentRevision) return;
     const previous = state.session;
     const sessionId = previous.session_id;
     prepareFeedbackAudio();
     try {
-      const response = await api('session/match', { question_id: questionId, side, position, revision });
+      const response = await api('session/match', {
+        question_id: questionId, content_revision: contentRevision, expected_attempt: attempt,
+        side, position, revision,
+      });
       // Read the position just before the rerender: the user may have scrolled
       // while waiting for the server. Never carry it into a different card or feedback.
       const sameBoard = currentScreen === 'training' && response.session.session_id === sessionId &&
