@@ -229,10 +229,9 @@ class AttemptRepository {
   [[nodiscard]] std::unordered_set<std::string> LoadSeenQuestionFamilies(std::int64_t user_id,
                                                                          std::string_view subject_id = kCppSubjectId);
 
+  // Learning counters are subject-specific; XP remains account-wide.
   [[nodiscard]]
-  // Legacy account/C++ summary. Do not enable another card subject until this
-  // query and the transactional submission path are subject-aware.
-  UserProgressSummary LoadProgressSummary(std::int64_t user_id);
+  UserProgressSummary LoadProgressSummary(std::int64_t user_id, std::string_view subject_id = kCppSubjectId);
 
   // Read-only recommendation; a preview does not deliver or assess a question.
   [[nodiscard]] DelayedPracticeState LoadDelayedPracticeState(std::int64_t user_id);
