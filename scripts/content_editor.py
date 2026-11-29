@@ -214,7 +214,10 @@ class Bank:
                 display_json(original).splitlines(), display_json(candidate).splitlines(),
                 fromfile="current", tofile="candidate", lineterm="")),
             "current_card_review": row["review"],
+            "reviewed_card_revision": self.reviews.get(qid, {}).get("content_revision"),
             "current_reference_status": row["reference_status"],
+            "reviewed_reference_revision": self.ref_history.get(qid, {}).get("content_revision"),
+            "reviewed_reference_ids": self.ref_history.get(qid, {}).get("reference_ids"),
             "current_reference_ids": row["reference_ids"],
             "current_theory_id": row["theory_id"],
             "next_steps": [
