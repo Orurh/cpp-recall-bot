@@ -1,5 +1,7 @@
 #include "learning/skill_catalog.h"
+#include "app/quiz_session_service.h"
 #include "miniapp/miniapp_service.h"
+#include "miniapp/session_snapshot.h"
 #include "storage/attempt_repository.h"
 #include "storage/question_loader.h"
 
@@ -157,6 +159,67 @@ void CheckTrainingBalance(const char* url) {
     history_session = worker.NextQuestion(history_user);
   }
   Check(repository.LoadReviewStates(history_user).size() >= 1'005, "compaction discarded durable review history");
+
+  // Synthetic ownership only: an existing card serves as a stand-in.
+  // The production content loader still rejects non-C++ packages.
+  auto foreign = bank.Get(first_question);
+  foreign.subject_id = "linux";
+  const auto foreign_id = foreign.id;
+  QuestionBank foreign_bank({foreign});
+  QuizSessionService engine(foreign_bank);
+  QuestionSelection foreign_selection;
+  foreign_selection.subject_id = "linux";
+  MiniAppSessionState foreign_state{
+      .quiz = engine.Start(foreign_selection, 3),
+      .modes = {TrainingContentMode::kTheory},
+      .selected_level = foreign.level,
+      .questions_started = 1,
+      .current_content_revision = foreign.content_revision,
+  };
+  for (const auto& option : std::get<SingleChoiceTask>(foreign.task).options)
+    foreign_state.option_order.push_back(option.id);
+  const auto foreign_user = uid - 700;
+  repository.EnsureUser(foreign_user);
+  const auto foreign_user_text = std::to_string(foreign_user);
+  Sql(connection.get(), "UPDATE users SET adaptive_level=5, unlocked_level=5 WHERE user_id=" + foreign_user_text);
+  const auto initial = SerializeMiniAppSessionSnapshot(foreign_state);
+  const auto foreign_session = repository.StartActiveTrainingSession(
+      foreign_user, "subject-fixture", kMiniAppSessionContentVersion, initial, {}, std::nullopt, "linux");
+  MiniAppService foreign_service(foreign_bank, pool);
+  const auto offered = foreign_service.CurrentSession(foreign_user);
+  Check(Text(offered, "subject_id") == "linux", "service did not restore subject");
+  Check(Text(offered.at("question").as_object(), "id") == foreign_id, "service did not restore card");
+  Check(offered.at("question").as_object().at("references").as_array().empty(),
+        "foreign subject inherited C++ reference catalog");
+  const auto correct = std::get<SingleChoiceTask>(foreign.task).correct_option_id;
+  const boost::json::object foreign_answer{{"question_id", foreign_id}, {"answer", correct}};
+  const auto foreign_feedback = foreign_service.SubmitAnswer(foreign_user, foreign_answer);
+  Check(foreign_service.SubmitAnswer(foreign_user, foreign_answer) == foreign_feedback,
+        "subject answer retry changed feedback");
+  const auto cpp_level = repository.GetAdaptiveLevel(foreign_user);
+  const auto linux_level = repository.GetAdaptiveLevel(foreign_user, "linux");
+  Check(cpp_level == 5 && linux_level == 3, "service read or wrote difficulty from wrong subject");
+  Check(repository.LoadReviewStates(foreign_user).empty() &&
+            repository.LoadReviewStates(foreign_user, "linux").contains(foreign_id),
+        "service mixed review history");
+  MiniAppService foreign_worker(foreign_bank, pool);
+  const auto finished = foreign_worker.NextQuestion(foreign_user);
+  Check(Text(finished, "status") == "completed" && Text(finished, "subject_id") == "linux",
+        "service completed wrong subject");
+  Check(!repository.LoadActiveTrainingSession(foreign_user) &&
+            repository.LoadTrainingCompletion(foreign_user, foreign_session).has_value(),
+        "subject completion was not durable");
+  const auto cpp_summary = repository.LoadProgressSummary(foreign_user);
+  const auto linux_summary = repository.LoadProgressSummary(foreign_user, "linux");
+  Check(cpp_summary.answers.attempts == 0 && linux_summary.answers.attempts == 1,
+        "subject service completion mixed progress");
+  bool foreign_start_rejected = false;
+  try {
+    static_cast<void>(foreign_service.StartSession(foreign_user, {{"subject_id", "linux"}}));
+  } catch (const std::invalid_argument&) {
+    foreign_start_rejected = true;
+  }
+  Check(foreign_start_rejected, "public start enabled an unreviewed subject");
 
   // Real card metadata, a synthetic account, and exactly three independent
   // families make persistence between HTTP service instances observable.
