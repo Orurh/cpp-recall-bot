@@ -76,6 +76,7 @@ struct ActiveTrainingSessionRecord {
   std::int64_t state_version = 0;
   std::string content_version;
   std::string state_json;
+  std::string subject_id = std::string(kCppSubjectId);
 };
 
 struct DailyPracticeRecord {
@@ -274,7 +275,8 @@ class AttemptRepository {
   [[nodiscard]]
   std::int64_t StartActiveTrainingSession(std::int64_t user_id, std::string_view mode, std::string_view content_version,
                                           std::string_view state_json, std::string_view request_id = {},
-                                          std::optional<DailyPracticeStart> daily = std::nullopt);
+                                          std::optional<DailyPracticeStart> daily = std::nullopt,
+                                          std::string_view subject_id = kCppSubjectId);
 
   [[nodiscard]]
   std::int64_t UpdateActiveTrainingSession(std::int64_t user_id, std::int64_t session_id, std::int64_t expected_version,
@@ -300,7 +302,8 @@ class AttemptRepository {
   // acquire another connection; it receives progress including this completion.
   [[nodiscard]] std::string CompleteActiveTrainingSession(
       std::int64_t user_id, std::int64_t session_id, std::int64_t expected_version, std::int64_t total_attempts,
-      const std::function<std::string(const UserProgressSummary&)>& build_receipt);
+      const std::function<std::string(const UserProgressSummary&)>& build_receipt,
+      std::string_view subject_id = kCppSubjectId);
   [[nodiscard]] std::optional<std::string> LoadTrainingCompletion(
       std::int64_t user_id, std::int64_t session_id, std::optional<std::int64_t> total_attempts = std::nullopt);
 
