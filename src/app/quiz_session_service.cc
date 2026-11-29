@@ -269,9 +269,12 @@ const Question& QuizSessionService::CurrentQuestion(const QuizSession& session) 
 }
 
 const Question& QuizSessionService::GetQuestion(const QuizSession& session, std::string_view id) const {
-  if (session.generated_vector && session.generated_vector->question.id == id)
-    return session.generated_vector->question;
-  return GetQuestion(id);
+  const auto& question = session.generated_vector && session.generated_vector->question.id == id
+                             ? session.generated_vector->question
+                             : GetQuestion(id);
+  if (question.subject_id != session.selection.subject_id)
+    throw std::logic_error("question does not belong to the training subject");
+  return question;
 }
 
 const Question& QuizSessionService::GetQuestion(std::string_view id) const {
