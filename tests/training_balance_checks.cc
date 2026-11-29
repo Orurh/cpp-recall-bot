@@ -131,9 +131,9 @@ void CheckTrainingBalance(const char* url) {
   Sql(connection.get(), "INSERT INTO question_progress(user_id, question_id, correct_count) SELECT " +
                             std::to_string(history_user) +
                             ", 'historical-fixture-' || n, 1 FROM generate_series(1,1001) n");
-  const boost::json::object history_request{{"level", 1},
-                                           {"modes", boost::json::array{"theory", "api", "code"}},
-                                           {"request_id", "20000000-0000-4000-8000-000000000099"}};
+  boost::json::object history_request{{"level", 1}};
+  history_request["modes"] = boost::json::array{"theory", "api", "code"};
+  history_request["request_id"] = "20000000-0000-4000-8000-000000000099";
   MiniAppService history_service(bank, pool);
   auto history_session = history_service.StartSession(history_user, history_request);
   Check(history_session.at("progress").as_object().at("session_goal").as_uint64() > 3,
