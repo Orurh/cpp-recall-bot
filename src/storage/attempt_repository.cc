@@ -45,8 +45,8 @@ void RequireCppSnapshotSubject(std::string_view content_version, std::string_vie
     return;
   const auto snapshot = boost::json::parse(state_json);
   const auto& selection = snapshot.as_object().at("quiz").as_object().at("selection").as_object();
-  if (const auto* subject = selection.if_contains("subject_id"); subject != nullptr &&
-      (!subject->is_string() || subject->as_string() != kCppSubjectId))
+  const auto* subject = selection.if_contains("subject_id");
+  if (subject != nullptr && (!subject->is_string() || subject->as_string() != kCppSubjectId))
     throw std::invalid_argument("snapshot subject is not enabled");
 }
 
