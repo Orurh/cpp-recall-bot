@@ -64,7 +64,7 @@ void ValidateCppCurriculum(const QuestionBank& bank) {
         level.at("title").as_string().empty() || level.at("goal").as_string().empty())
       throw std::invalid_argument("Invalid curriculum level goal");
   }
-  for (const auto& id : bank.QuestionIds()) {
+  for (const auto& id : bank.Select(QuestionSelection{})) {
     const auto& question = bank.Get(id);
     const auto* skill = FindSkill(question.skill_id);
     if (!skill || skill->topic != question.topic || question.level < 1 || question.level > 10)
@@ -73,7 +73,7 @@ void ValidateCppCurriculum(const QuestionBank& bank) {
   for (int level = 1; level <= 10; ++level) {
     std::set<std::string> families;
     bool application = false;
-    for (const auto& id : bank.QuestionIds()) {
+    for (const auto& id : bank.Select(QuestionSelection{})) {
       const auto& question = bank.Get(id);
       if (question.topic != "containers" || question.level != level)
         continue;

@@ -667,6 +667,17 @@ boost::json::object SerializeTheory(const auto& theory) {
   };
 }
 
+MiniAppSessionState ParseOwnedSession(const ActiveTrainingSessionRecord& stored, const QuestionBank& questions) {
+  auto session = ParseMiniAppSessionSnapshot(stored.state_json, stored.session_id, stored.state_version, questions);
+  if (session.quiz.selection.subject_id != stored.subject_id)
+    throw std::invalid_argument("stored session subject does not match snapshot");
+  if (stored.subject_id != kCppSubjectId &&
+      (!session.learning_route_id.empty() || !session.shared_challenge_id.empty() || !session.daily_day.empty() ||
+       !session.delayed_practice_id.empty() || session.after_challenge_session_id != 0))
+    throw std::invalid_argument("C++ practice mode used by another subject");
+  return session;
+}
+
 boost::json::object SerializeSessionLearning(const MiniAppSessionState& session) {
   const auto completed = session.quiz.completed_question_ids.size();
   if (session.quiz.first_try_correct + session.assisted_first_try_correct > session.quiz.mastered_questions ||
@@ -762,10 +773,11 @@ struct MiniAppService::Impl {
       return current->storage_session_id;
     for (const auto& saved : attempts.LoadSavedTrainingSessions(user_id)) {
       try {
-        if (saved.content_version == kMiniAppSessionContentVersion &&
-            ParseMiniAppSessionSnapshot(saved.state_json, saved.session_id, saved.state_version, questions)
-                    .delayed_practice_id == kDelayedPracticeId)
-          return saved.session_id;
+        if (saved.content_version == kMiniAppSessionContentVersion) {
+          const auto snapshot = ParseOwnedSession(saved, questions);
+          if (snapshot.delayed_practice_id == kDelayedPracticeId)
+            return saved.session_id;
+        }
       } catch (const std::exception&) {
         // Preserve incompatible saved sessions; never silently reinterpret them.
       }
@@ -826,7 +838,8 @@ struct MiniAppService::Impl {
       return;
     const auto stored = attempts.LoadActiveTrainingSession(user_id);
     if (cached && stored && stored->session_id == cached->storage_session_id &&
-        stored->state_version == cached->snapshot_version && stored->content_version == kMiniAppSessionContentVersion)
+        stored->state_version == cached->snapshot_version && stored->subject_id == cached->quiz.selection.subject_id &&
+        stored->content_version == kMiniAppSessionContentVersion)
       return;
     if (cached)
       EraseSession(user_id);
@@ -838,8 +851,7 @@ struct MiniAppService::Impl {
       return;
     }
     try {
-      auto restored = std::make_shared<SessionState>(
-          ParseMiniAppSessionSnapshot(stored->state_json, stored->session_id, stored->state_version, questions));
+      auto restored = std::make_shared<SessionState>(ParseOwnedSession(*stored, questions));
       std::scoped_lock lock(sessions_mutex);
       sessions.emplace(user_id, std::move(restored));
     } catch (const std::exception& error) {
@@ -864,12 +876,11 @@ struct MiniAppService::Impl {
   boost::json::array SavedSessions(std::int64_t user_id) {
     boost::json::array result;
     for (const auto& saved : attempts.LoadSavedTrainingSessions(user_id)) {
-      boost::json::object item{{"id", saved.session_id}, {"available", false}};
+      boost::json::object item{{"id", saved.session_id}, {"subject_id", saved.subject_id}, {"available", false}};
       try {
         if (saved.content_version != kMiniAppSessionContentVersion)
           throw std::invalid_argument("old content version");
-        const auto snapshot =
-            ParseMiniAppSessionSnapshot(saved.state_json, saved.session_id, saved.state_version, questions);
+        const auto snapshot = ParseOwnedSession(saved, questions);
         boost::json::array topics, modes;
         for (const auto& topic : snapshot.topics)
           topics.emplace_back(TopicTitle(topic).value_or(topic));
@@ -912,7 +923,7 @@ struct MiniAppService::Impl {
       }
       const auto active = attempts.LoadActiveTrainingSession(user_id);
       if (active && active->session_id == id && active->content_version == kMiniAppSessionContentVersion) {
-        auto restored = ParseMiniAppSessionSnapshot(active->state_json, id, active->state_version, questions);
+        auto restored = ParseOwnedSession(*active, questions);
         return OfferSession(user_id, *StoreSession(user_id, std::move(restored)));
       }
       const auto saved = attempts.LoadSavedTrainingSessions(user_id);
@@ -921,11 +932,11 @@ struct MiniAppService::Impl {
         continue;  // A concurrent resume/completion may have moved the pointer.
       if (found->content_version != kMiniAppSessionContentVersion)
         throw std::logic_error("Эта сохранённая тренировка недоступна.");
-      auto restored =
-          ParseMiniAppSessionSnapshot(found->state_json, found->session_id, found->state_version, questions);
+      auto restored = ParseOwnedSession(*found, questions);
       // Keep queue, attempts, assistance and XP; other sessions may have changed progress.
-      restored.quiz.adaptive_state = attempts.GetAdaptiveState(user_id);
-      restored.quiz.topic_states = attempts.LoadTopicStates(user_id);
+      const auto& subject = restored.quiz.selection.subject_id;
+      restored.quiz.adaptive_state = attempts.GetAdaptiveState(user_id, subject);
+      restored.quiz.topic_states = attempts.LoadTopicStates(user_id, subject);
       // Preserve the review classification of already planned/presented cards.
       try {
         restored.snapshot_version =
@@ -1070,8 +1081,9 @@ struct MiniAppService::Impl {
     if (question.code)
       result["code"] = *question.code;
     boost::json::array references;
-    for (const auto* entry : ReferencesForQuestion(question)) {
-      references.emplace_back(boost::json::object{{"id", entry->id}, {"title", entry->title}});
+    if (question.subject_id == kCppSubjectId) {
+      for (const auto* entry : ReferencesForQuestion(question))
+        references.emplace_back(boost::json::object{{"id", entry->id}, {"title", entry->title}});
     }
     result["references"] = std::move(references);
     result["assisted"] = Assisted(session, question.id);
@@ -1094,6 +1106,8 @@ struct MiniAppService::Impl {
   }
 
   const TheoryBlock* FeedbackTheory(const SessionState& session, const std::optional<boost::json::object>& content) {
+    if (session.quiz.selection.subject_id != kCppSubjectId)
+      return nullptr;
     if (content) {
       const auto* family = content->if_contains("question_family_id");
       return FindTheoryForQuestion(CopyString(content->at("skill_id").as_string()),
@@ -1138,6 +1152,7 @@ struct MiniAppService::Impl {
     boost::json::object result{
         {"status", "active"},
         {"session_id", session.storage_session_id},
+        {"subject_id", session.quiz.selection.subject_id},
         {"learning_route_id", session.learning_route_id},
         {"shared_challenge_id", session.shared_challenge_id},
         {"daily_day", session.daily_day},
@@ -1213,8 +1228,11 @@ struct MiniAppService::Impl {
 
     // A restored or concurrently prepared training can carry stale progress.
     // Rebase the adaptive calculation without changing its learning queue.
-    submission.session.adaptive_state = attempts.GetAdaptiveState(user_id);
-    submission.session.topic_states = attempts.LoadTopicStates(user_id);
+    const auto& subject = session.quiz.selection.subject_id;
+    if (question.subject_id != subject || submission.session.selection.subject_id != subject)
+      throw std::logic_error("answer subject does not match training");
+    submission.session.adaptive_state = attempts.GetAdaptiveState(user_id, subject);
+    submission.session.topic_states = attempts.LoadTopicStates(user_id, subject);
     const auto previous_adaptive_state = submission.session.adaptive_state;
     const auto previous_topic_state = quiz.TopicState(submission.session, question.topic);
     const int previous_level = previous_adaptive_state.level;
@@ -1237,7 +1255,8 @@ struct MiniAppService::Impl {
     }
 
     const auto next_topic_state = quiz.TopicState(submission.session, question.topic);
-    const bool theory_available = FindTheoryForQuestion(question.skill_id, question.question_family_id) != nullptr;
+    const bool theory_available =
+        subject == kCppSubjectId && FindTheoryForQuestion(question.skill_id, question.question_family_id) != nullptr;
 
     std::optional<SessionState> next_session;
     std::optional<boost::json::object> next_feedback;
@@ -1263,7 +1282,7 @@ struct MiniAppService::Impl {
             .content_revision = question.content_revision,
             .topic_promotion = next_topic_state.promotion,
             .adaptive_promotion = submission.session.adaptive_state.promotion,
-            .subject_id = question.subject_id,
+            .subject_id = subject,
         },
         ActiveSessionUpdate{
             .expected_version = session.snapshot_version,
@@ -1353,7 +1372,7 @@ struct MiniAppService::Impl {
           stored->content_version != kMiniAppSessionContentVersion) {
         throw std::logic_error("cannot recover the already recorded Mini App answer");
       }
-      session = ParseMiniAppSessionSnapshot(stored->state_json, stored->session_id, stored->state_version, questions);
+      session = ParseOwnedSession(*stored, questions);
       if (!session.last_feedback) {
         throw std::logic_error("restored Mini App answer has no feedback");
       }
@@ -1843,8 +1862,7 @@ boost::json::object MiniAppService::DailyPractice(std::int64_t user_id, const bo
         status = "unavailable";
       } else {
         try {
-          static_cast<void>(ParseMiniAppSessionSnapshot(found->state_json, found->session_id, found->state_version,
-                                                        impl_->questions));
+          static_cast<void>(ParseOwnedSession(*found, impl_->questions));
         } catch (const std::exception&) {
           status = "unavailable";
         }
@@ -1898,13 +1916,15 @@ boost::json::object MiniAppService::CppCurriculum(std::int64_t user_id, const bo
   // assignment. Include parked sessions and future/repair questions, not just
   // the current visible card. No snapshot is mutated by browsing this catalog.
   for (const auto& saved : pending) {
+    if (saved.subject_id != kCppSubjectId)
+      continue;
     // An incompatible snapshot cannot be resumed against this catalog. Keep
     // its stored bytes for possible recovery, but do not block preparation.
     if (saved.content_version != kMiniAppSessionContentVersion)
       continue;
     std::optional<MiniAppSessionState> parsed;
     try {
-      parsed = ParseMiniAppSessionSnapshot(saved.state_json, saved.session_id, saved.state_version, impl_->questions);
+      parsed = ParseOwnedSession(saved, impl_->questions);
     } catch (const std::logic_error&) {
       continue;
     } catch (const boost::system::system_error&) {
@@ -1970,7 +1990,8 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
     unit_questions = ResolveCppLearningUnitQuestions(impl_->questions, unit_id);
   }
   const auto matches_unit = [&](const MiniAppSessionState& snapshot) {
-    if (unit_questions.empty() || snapshot.quiz.selection.preferred_question_ids.empty())
+    if (snapshot.quiz.selection.subject_id != kCppSubjectId || unit_questions.empty() ||
+        snapshot.quiz.selection.preferred_question_ids.empty())
       return false;
     const auto& owner = impl_->questions.Get(unit_questions.front());
     const auto& selection = snapshot.quiz.selection;
@@ -2042,8 +2063,7 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
           const auto saved = impl_->attempts.LoadSavedTrainingSessions(user_id);
           const auto found = std::ranges::find(saved, *previous, &ActiveTrainingSessionRecord::session_id);
           if (found != saved.end() && found->content_version == kMiniAppSessionContentVersion) {
-            const auto snapshot = ParseMiniAppSessionSnapshot(found->state_json, found->session_id,
-                                                              found->state_version, impl_->questions);
+            const auto snapshot = ParseOwnedSession(*found, impl_->questions);
             if (!matches_unit(snapshot))
               throw std::logic_error("Этот запрос уже относится к другому учебному разделу.");
             return impl_->ResumeSavedSession(user_id, *previous);
@@ -2053,8 +2073,7 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
           const auto saved = impl_->attempts.LoadSavedTrainingSessions(user_id);
           const auto found = std::ranges::find(saved, *previous, &ActiveTrainingSessionRecord::session_id);
           if (found != saved.end() && found->content_version == kMiniAppSessionContentVersion) {
-            const auto snapshot = ParseMiniAppSessionSnapshot(found->state_json, found->session_id,
-                                                              found->state_version, impl_->questions);
+            const auto snapshot = ParseOwnedSession(*found, impl_->questions);
             if (snapshot.delayed_practice_id != delayed_id)
               throw std::logic_error("Этот запрос уже относится к другой тренировке.");
             // A lost response can be retried after another device parks this
@@ -2064,8 +2083,9 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
         }
         throw std::logic_error("Эта тренировка уже завершена. Обнови главный экран.");
       }
-      auto snapshot =
-          ParseMiniAppSessionSnapshot(active->state_json, active->session_id, active->state_version, impl_->questions);
+      auto snapshot = ParseOwnedSession(*active, impl_->questions);
+      if (snapshot.quiz.selection.subject_id != kCppSubjectId)
+        throw std::logic_error("Этот запрос уже относится к другому предмету.");
       if (snapshot.shared_challenge_id != challenge_id || snapshot.after_challenge_session_id != after_challenge ||
           snapshot.quiz.generated_vector.has_value() != generated || snapshot.delayed_practice_id != delayed_id)
         throw std::logic_error("Этот запрос уже относится к другой тренировке.");
@@ -2109,15 +2129,15 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
         continue;
       std::optional<Impl::SessionState> restored;
       try {
-        restored =
-            ParseMiniAppSessionSnapshot(saved.state_json, saved.session_id, saved.state_version, impl_->questions);
+        restored = ParseOwnedSession(saved, impl_->questions);
       } catch (const std::exception&) {
         continue;  // Keep incompatible snapshots; never delete another training.
       }
       if (restored->shared_challenge_id != challenge_id)
         continue;
-      restored->quiz.adaptive_state = impl_->attempts.GetAdaptiveState(user_id);
-      restored->quiz.topic_states = impl_->attempts.LoadTopicStates(user_id);
+      const auto& subject = restored->quiz.selection.subject_id;
+      restored->quiz.adaptive_state = impl_->attempts.GetAdaptiveState(user_id, subject);
+      restored->quiz.topic_states = impl_->attempts.LoadTopicStates(user_id, subject);
       // Preserve the review classification of already planned/presented cards.
       restored->snapshot_version = impl_->attempts.ResumeTrainingSession(user_id, saved.session_id, saved.state_version,
                                                                          kMiniAppSessionContentVersion,
@@ -2356,8 +2376,9 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
   if (daily)
     state.daily_day = daily_start->local_day;
   const auto initial_snapshot = SerializeMiniAppSessionSnapshot(state);
+  const auto& subject = state.quiz.selection.subject_id;
   state.storage_session_id = impl_->attempts.StartActiveTrainingSession(
-      user_id, storage_mode, kMiniAppSessionContentVersion, initial_snapshot, request_id, daily_start);
+      user_id, storage_mode, kMiniAppSessionContentVersion, initial_snapshot, request_id, daily_start, subject);
   if (daily)
     return impl_->ResumeSavedSession(user_id, state.storage_session_id);
   if (!request_id.empty()) {
@@ -2365,9 +2386,8 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
     if (!active || active->session_id != state.storage_session_id) {
       throw std::logic_error("Не удалось восстановить начатую тренировку. Обнови главный экран.");
     }
-    const auto restored = impl_->StoreSession(
-        user_id,
-        ParseMiniAppSessionSnapshot(active->state_json, active->session_id, active->state_version, impl_->questions));
+    auto snapshot = ParseOwnedSession(*active, impl_->questions);
+    const auto restored = impl_->StoreSession(user_id, std::move(snapshot));
     return impl_->OfferSession(user_id, *restored);
   }
   state.snapshot_version = 1;
@@ -2516,8 +2536,7 @@ boost::json::object MiniAppService::OpenTheory(std::int64_t user_id, const boost
     throw std::logic_error("Тренировка изменилась. Открой её заново с главного экрана.");
   }
   if (durable->state_version != session.snapshot_version) {
-    session =
-        ParseMiniAppSessionSnapshot(durable->state_json, durable->session_id, durable->state_version, impl_->questions);
+    session = ParseOwnedSession(*durable, impl_->questions);
   }
   const auto question_id = RequireString(request, "question_id", 256);
   const auto kind = request.contains("kind") ? RequireString(request, "kind", 16) : "principle";
@@ -2600,8 +2619,7 @@ boost::json::object MiniAppService::OpenReference(std::int64_t user_id, const bo
     throw std::logic_error("Тренировка изменилась. Открой её заново с главного экрана.");
   }
   if (durable->state_version != session.snapshot_version) {
-    session =
-        ParseMiniAppSessionSnapshot(durable->state_json, durable->session_id, durable->state_version, impl_->questions);
+    session = ParseOwnedSession(*durable, impl_->questions);
   }
   const auto question_id = RequireString(request, "question_id", 256);
   const auto reference_id = RequireString(request, "reference_id", 64);
@@ -2615,6 +2633,8 @@ boost::json::object MiniAppService::OpenReference(std::int64_t user_id, const bo
       RequireString(request, "content_revision", 64) != question.content_revision) {
     throw std::logic_error("Редакция карточки изменилась. Открой справку текущей карточки.");
   }
+  if (question.subject_id != kCppSubjectId)
+    throw std::logic_error("Справка для этого предмета пока недоступна.");
   const auto entries = ReferencesForQuestion(question);
   const auto found = std::ranges::find_if(entries, [&](const auto* entry) { return entry->id == reference_id; });
   if (found == entries.end()) {
@@ -2704,7 +2724,7 @@ boost::json::object MiniAppService::NextQuestion(std::int64_t user_id, const boo
     auto retained = next.quiz.queue.ScheduledQuestionIds();
     retained.insert(retained.end(), next.quiz.completed_question_ids.begin(), next.quiz.completed_question_ids.end());
     if (retained.size() < next.quiz.session_goal) {
-      auto current_reviews = impl_->attempts.LoadReviewStates(user_id);
+      auto current_reviews = impl_->attempts.LoadReviewStates(user_id, next.quiz.selection.subject_id);
       for (const auto& id : retained) {
         current_reviews.erase(id);
         if (const auto found = next.quiz.review_states.find(id); found != next.quiz.review_states.end())
@@ -2728,8 +2748,10 @@ boost::json::object MiniAppService::NextQuestion(std::int64_t user_id, const boo
                                   {"shared_challenge_id", session.shared_challenge_id},
                                   {"xp_gained", xp_gained},
                                   {"learning", learning},
+                                  {"subject_id", session.quiz.selection.subject_id},
                                   {"summary", SerializeProgressSummary(summary, impl_->questions)}});
-        });
+        },
+        session.quiz.selection.subject_id);
     impl_->EraseSession(user_id);
     return boost::json::parse(receipt).as_object();
   }
@@ -2749,21 +2771,21 @@ boost::json::object MiniAppService::NextQuestion(std::int64_t user_id, const boo
 
 boost::json::object MiniAppService::StopSession(std::int64_t user_id, const boost::json::object& request) {
   [[maybe_unused]] auto user_operation = impl_->user_operations.Acquire(user_id);
-  impl_->RestoreSession(user_id);
+  impl_->RestoreSession(user_id, true);
+  std::string subject(kCppSubjectId);
   if (const auto session = impl_->FindSession(user_id)) {
     ValidateRequestedSession(*session, request);
+    subject = session->quiz.selection.subject_id;
     if (!session->daily_day.empty()) {
       // Parking a daily task must not destroy its only resumable snapshot.
-      return {{"status", "paused"},
-              {"summary", SerializeProgressSummary(impl_->attempts.LoadProgressSummary(user_id), impl_->questions)}};
+      const auto summary = impl_->attempts.LoadProgressSummary(user_id, subject);
+      return {{"status", "paused"}, {"summary", SerializeProgressSummary(summary, impl_->questions)}};
     }
     impl_->attempts.FinishSession(session->storage_session_id, "miniapp_stopped");
     impl_->EraseSession(user_id);
   }
-  return {
-      {"status", "stopped"},
-      {"summary", SerializeProgressSummary(impl_->attempts.LoadProgressSummary(user_id), impl_->questions)},
-  };
+  const auto summary = impl_->attempts.LoadProgressSummary(user_id, subject);
+  return {{"status", "stopped"}, {"summary", SerializeProgressSummary(summary, impl_->questions)}};
 }
 
 boost::json::object MiniAppService::AcknowledgeAchievement(std::int64_t user_id, const boost::json::object& request) {
