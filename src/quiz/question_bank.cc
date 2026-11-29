@@ -15,6 +15,9 @@
 namespace {
 
 void ValidateSelection(const QuestionSelection& selection) {
+  if (!IsKnownSubjectId(selection.subject_id))
+    throw std::invalid_argument("unknown selection subject: " + selection.subject_id);
+
   constexpr int kMinLevel = 1;
   constexpr int kMaxLevel = 10;
 
@@ -62,6 +65,9 @@ void ValidateSelection(const QuestionSelection& selection) {
 }
 
 bool Matches(const Question& question, const QuestionSelection& selection) {
+  if (question.subject_id != selection.subject_id)
+    return false;
+
   if (question.level < selection.min_level || question.level > selection.max_level) {
     return false;
   }
@@ -97,6 +103,8 @@ QuestionBank::QuestionBank(std::vector<Question> questions) : questions_(std::mo
 
   for (std::size_t i = 0; i < questions_.size(); ++i) {
     const auto& id = questions_[i].id;
+    if (!IsKnownSubjectId(questions_[i].subject_id))
+      throw std::invalid_argument("unknown question subject: " + questions_[i].subject_id);
 
     const auto [_, inserted] = index_.try_emplace(id, i);
 
