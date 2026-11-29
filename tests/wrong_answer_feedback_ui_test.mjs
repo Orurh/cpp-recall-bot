@@ -251,7 +251,7 @@ await canceled;
 assert.equal(requests.length, beforeStop, 'canceling confirmation sent a stop request');
 // Simulate server-driven rerender of one matching card, including scrolling
 // during a pending request and the real transition into answer feedback.
-const matchQuestion = { id: 'match', kind: 'theory', task: { type: 'matching', board: {
+const matchQuestion = { id: 'match', content_revision: 'b'.repeat(64), kind: 'theory', task: { type: 'matching', board: {
   revision: 1, total: 2, matched: 0, mistakes: 0,
   left: [{position: 0, text: 'L1'}, {position: 1, text: 'L2'}],
   right: [{position: 0, text: 'R1'}, {position: 1, text: 'R2'}],
@@ -260,11 +260,23 @@ ui.state.session = { session_id: 101, phase: 'question', question: matchQuestion
   progress: {question_number: 1, session_goal: 2, completed: 0, attempt: 1} };
 ui.renderSession();
 assert.equal(sandbox.window.scrollY, 0);
+const presentation = {sessionId: 101, questionId: 'match', contentRevision: matchQuestion.content_revision, attempt: 1};
+const beforeStaleMatch = requests.length;
+for (const stale of [{...presentation, sessionId: 100}, {...presentation, attempt: 2},
+  {...presentation, contentRevision: 'c'.repeat(64)}, {...presentation, questionId: 'old'}]) {
+  await ui.selectMatch(stale, 'left', 0, matchQuestion.task.board.revision);
+}
+assert.equal(requests.length, beforeStaleMatch, 'stale matching presentation sent a request');
 for (const [side, outcome] of [['left', 'selected'], ['right', 'matched'], ['left', 'mismatch']]) {
   sandbox.window.scrollY = 400;
   let respond;
   reply = () => new Promise(resolve => { respond = resolve; });
-  const pending = ui.selectMatch('match', side, 0, matchQuestion.task.board.revision);
+  const pending = ui.selectMatch(presentation, side, 0, matchQuestion.task.board.revision);
+  assert.equal(typeof respond, 'function', 'current matching selection did not send a request');
+  assert.deepEqual(requests.at(-1), {path: '/api/v1/session/match', body: {
+    session_id: 101, question_id: 'match', content_revision: matchQuestion.content_revision,
+    expected_attempt: 1, side, position: 0, revision: matchQuestion.task.board.revision,
+  }});
   sandbox.window.scrollY = 520;
   matchQuestion.task.board.revision++;
   respond({ok: true, json: async () => ({outcome, session: structuredClone(ui.state.session)})});
@@ -275,7 +287,7 @@ sandbox.window.scrollY = 520;
 reply = async () => ({ok: true, json: async () => ({
   outcome: 'finished', session: {session_id: 101, phase: 'feedback', feedback: {...wrong, correct: true}},
 })});
-await ui.selectMatch('match', 'right', 0, matchQuestion.task.board.revision);
+await ui.selectMatch(presentation, 'right', 0, matchQuestion.task.board.revision);
 assert.equal(sandbox.window.scrollY, 0, 'new feedback screen must start at the top');
 // Celebration is presentation-only and is driven by an accepted server cursor.
 ui.state.bootstrap = {user: {id: 123}};
