@@ -246,14 +246,12 @@ boost::json::object SerializeAnswerStatistics(const AnswerStatistics& answers) {
           {"first_answer_accuracy", Percentage(answers.correct_first_answers, answers.first_answers)}};
 }
 
-boost::json::object SerializeProgressSummary(const UserProgressSummary& summary,
-                                              const QuestionBank& questions,
-                                              std::string_view subject = kCppSubjectId) {
+boost::json::object SummaryJson(const UserProgressSummary& summary, const QuestionBank& bank, std::string_view sid) {
   std::unordered_map<std::string, const Question*> known_questions;
   QuestionSelection selection;
-  selection.subject_id = subject;
-  for (const auto& id : questions.Select(selection))
-    known_questions.emplace(id, &questions.Get(id));
+  selection.subject_id = sid;
+  for (const auto& id : bank.Select(selection))
+    known_questions.emplace(id, &bank.Get(id));
   std::map<std::string, AnswerStatistics> topic_answers;
   std::map<std::string, AnswerStatistics> skill_answers;
   std::int64_t unclassified_attempts = 0;
@@ -280,7 +278,7 @@ boost::json::object SerializeProgressSummary(const UserProgressSummary& summary,
   for (const auto& topic : summary.topics) {
     topics.emplace_back(boost::json::object{
         {"id", topic.topic},
-        {"title", std::string(SubjectTopicTitle(subject, topic.topic).value_or(topic.topic))},
+        {"title", std::string(SubjectTopicTitle(sid, topic.topic).value_or(topic.topic))},
         {"level", topic.adaptive_level},
         {"evidence", topic.adaptive_evidence},
         {"completed", topic.completed_count},
@@ -297,7 +295,7 @@ boost::json::object SerializeProgressSummary(const UserProgressSummary& summary,
   std::int64_t retained_skill_count = 0;
   std::int64_t recovery_skill_count = 0;
   for (const auto& skill : summary.skills) {
-    const auto* definition = FindSkill(skill.skill_id, subject);
+    const auto* definition = FindSkill(skill.skill_id, sid);
     switch (skill.mastery_status) {
       case SkillMasteryStatus::kEncountered:
       case SkillMasteryStatus::kApplying:
@@ -1806,7 +1804,7 @@ boost::json::object MiniAppService::Bootstrap(const TelegramMiniAppUser& user, s
       {"learning_routes", std::move(routes)},
       {"coding_practice", SerializeCodingPractice(summary)},
       {"vector_generator", impl_->VectorGeneratorAvailability(summary, review_states)},
-      {"summary", SerializeProgressSummary(summary, impl_->questions)},
+      {"summary", SummaryJson(summary, impl_->questions, kCppSubjectId)},
       {"rewards", SerializeRewardAccount(summary, reward_account)},
       {"achievement_share_available", !impl_->bot_username.empty()},
       {"friends_available", !impl_->bot_username.empty()},
@@ -2755,7 +2753,7 @@ boost::json::object MiniAppService::NextQuestion(std::int64_t user_id, const boo
                                   {"xp_gained", xp_gained},
                                   {"learning", learning},
                                   {"subject_id", subject},
-                                  {"summary", SerializeProgressSummary(summary, impl_->questions, subject)}});
+                                  {"summary", SummaryJson(summary, impl_->questions, subject)}});
         },
         subject);
     impl_->EraseSession(user_id);
@@ -2785,13 +2783,13 @@ boost::json::object MiniAppService::StopSession(std::int64_t user_id, const boos
     if (!session->daily_day.empty()) {
       // Parking a daily task must not destroy its only resumable snapshot.
       const auto summary = impl_->attempts.LoadProgressSummary(user_id, subject);
-      return {{"status", "paused"}, {"summary", SerializeProgressSummary(summary, impl_->questions, subject)}};
+      return {{"status", "paused"}, {"summary", SummaryJson(summary, impl_->questions, subject)}};
     }
     impl_->attempts.FinishSession(session->storage_session_id, "miniapp_stopped");
     impl_->EraseSession(user_id);
   }
   const auto summary = impl_->attempts.LoadProgressSummary(user_id, subject);
-  return {{"status", "stopped"}, {"summary", SerializeProgressSummary(summary, impl_->questions, subject)}};
+  return {{"status", "stopped"}, {"summary", SummaryJson(summary, impl_->questions, subject)}};
 }
 
 boost::json::object MiniAppService::AcknowledgeAchievement(std::int64_t user_id, const boost::json::object& request) {
