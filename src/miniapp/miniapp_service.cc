@@ -2580,6 +2580,10 @@ boost::json::object MiniAppService::OpenReference(std::int64_t user_id, const bo
     throw std::logic_error("справка доступна до ответа на текущую карточку");
   }
   const auto& question = impl_->quiz.CurrentQuestion(session.quiz);
+  if (request.contains("content_revision") &&
+      RequireString(request, "content_revision", 64) != question.content_revision) {
+    throw std::logic_error("Редакция карточки изменилась. Открой справку текущей карточки.");
+  }
   const auto entries = ReferencesForQuestion(question);
   const auto found = std::ranges::find_if(entries, [&](const auto* entry) { return entry->id == reference_id; });
   if (found == entries.end()) {
