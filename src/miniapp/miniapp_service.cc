@@ -1885,10 +1885,19 @@ boost::json::object MiniAppService::CppCurriculum(std::int64_t user_id, const bo
   // assignment. Include parked sessions and future/repair questions, not just
   // the current visible card. No snapshot is mutated by browsing this catalog.
   for (const auto& saved : pending) {
+    // An incompatible snapshot cannot be resumed against this catalog. Keep
+    // its stored bytes for possible recovery, but do not block preparation.
     if (saved.content_version != kMiniAppSessionContentVersion)
-      throw std::logic_error("Сначала закрой или восстанови незавершённую тренировку.");
-    const auto snapshot =
-        ParseMiniAppSessionSnapshot(saved.state_json, saved.session_id, saved.state_version, impl_->questions);
+      continue;
+    std::optional<MiniAppSessionState> parsed;
+    try {
+      parsed = ParseMiniAppSessionSnapshot(saved.state_json, saved.session_id, saved.state_version, impl_->questions);
+    } catch (const std::logic_error&) {
+      continue;
+    } catch (const boost::system::system_error&) {
+      continue;
+    }
+    const auto& snapshot = *parsed;
     auto pending_ids = snapshot.quiz.queue.ScheduledQuestionIds();
     for (const auto& entry : snapshot.quiz.training_plan.questions)
       if (std::ranges::find(snapshot.quiz.completed_question_ids, entry.question_id) ==
