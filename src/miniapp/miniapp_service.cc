@@ -246,7 +246,8 @@ boost::json::object SerializeAnswerStatistics(const AnswerStatistics& answers) {
           {"first_answer_accuracy", Percentage(answers.correct_first_answers, answers.first_answers)}};
 }
 
-boost::json::object SerializeProgressSummary(const UserProgressSummary& summary, const QuestionBank& questions,
+boost::json::object SerializeProgressSummary(const UserProgressSummary& summary,
+                                              const QuestionBank& questions,
                                               std::string_view subject = kCppSubjectId) {
   std::unordered_map<std::string, const Question*> known_questions;
   QuestionSelection selection;
