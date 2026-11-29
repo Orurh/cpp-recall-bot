@@ -131,18 +131,23 @@ boost::json::object CoverageCatalog(const std::vector<Question>& questions) {
 
 int main(int argc, char* argv[]) {
   const bool coverage = argc > 1 && std::string_view(argv[1]) == "--coverage-json";
-  if (argc > (coverage ? 3 : 2)) {
+  const bool questions_only = argc > 1 && std::string_view(argv[1]) == "--questions-only";
+  if (argc > (coverage || questions_only ? 3 : 2)) {
     std::cerr << "usage: content_check "
-                 "[--coverage-json] [questions_directory]\n";
+                 "[--coverage-json|--questions-only] [questions_directory]\n";
 
     return EXIT_FAILURE;
   }
 
-  const auto position = coverage ? 2 : 1;
+  const auto position = coverage || questions_only ? 2 : 1;
   const std::filesystem::path directory = argc > position ? argv[position] : "content/questions";
 
   try {
     const auto questions = LoadQuestions(directory);
+    if (questions_only) {
+      std::cout << "question-check: OK\n";
+      return EXIT_SUCCESS;
+    }
     ValidateTheoryCatalog();
     ValidateCppCurriculum(QuestionBank(questions));
     ValidateReferenceCatalog(questions);
