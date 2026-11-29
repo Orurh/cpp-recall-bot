@@ -55,9 +55,10 @@ const boost::json::object& RequireObject(const boost::json::object& object, std:
   return value.as_object();
 }
 
-const boost::json::array& RequireArray(const boost::json::object& object, std::string_view key) {
+const boost::json::array& RequireArray(const boost::json::object& object, std::string_view key,
+                                       std::size_t maximum = kMaximumSnapshotItems) {
   const auto& value = RequireValue(object, key);
-  if (!value.is_array() || value.as_array().size() > kMaximumSnapshotItems) {
+  if (!value.is_array() || value.as_array().size() > maximum) {
     throw std::invalid_argument("session snapshot field must be a bounded array: " + std::string(key));
   }
   return value.as_array();
@@ -263,7 +264,8 @@ QuestionSelection ParseSelection(const boost::json::object& object) {
   return selection;
 }
 
-boost::json::object QuizToJson(const QuizSession& quiz) {
+boost::json::object QuizToJson(const MiniAppSessionState& session) {
+  const auto& quiz = session.quiz;
   const auto serialize_queue = [](const auto& entries) {
     boost::json::array result;
     result.reserve(entries.size());
@@ -282,9 +284,23 @@ boost::json::object QuizToJson(const QuizSession& quiz) {
     });
   }
 
+  // Only session-owned questions need their original review classification.
+  // Unplanned refill candidates are loaded from storage when actually needed.
+  auto retained = quiz.queue.ScheduledQuestionIds();
+  retained.insert(retained.end(), quiz.completed_question_ids.begin(), quiz.completed_question_ids.end());
+  for (const auto& entry : quiz.training_plan.questions)
+    retained.push_back(entry.question_id);
+  if (session.last_question_id)
+    retained.push_back(*session.last_question_id);
+  std::ranges::sort(retained);
+  retained.erase(std::unique(retained.begin(), retained.end()), retained.end());
   boost::json::array review_states;
-  review_states.reserve(quiz.review_states.size());
-  for (const auto& [question_id, state] : quiz.review_states) {
+  review_states.reserve(retained.size());
+  for (const auto& question_id : retained) {
+    const auto found = quiz.review_states.find(question_id);
+    if (found == quiz.review_states.end())
+      continue;
+    const auto& state = found->second;
     review_states.emplace_back(boost::json::object{
         {"question_id", question_id},
         {"due", state.due},
@@ -364,7 +380,9 @@ QuizSession ParseQuiz(const boost::json::object& object, const QuestionBank& que
   }
 
   std::unordered_map<std::string, QuestionReviewState> review_states;
-  for (const auto& value : RequireArray(object, "review_states")) {
+  // Existing v2 snapshots stored the complete history. Allow bounded legacy
+  // arrays above 1,000; new writes contain only session-owned entries.
+  for (const auto& value : RequireArray(object, "review_states", 10'000)) {
     if (!value.is_object()) {
       throw std::invalid_argument("session snapshot review state must be an object");
     }
@@ -613,7 +631,7 @@ std::string SerializeMiniAppSessionSnapshot(const MiniAppSessionState& session) 
 
   boost::json::object result{
       {"schema_version", kMiniAppSessionSnapshotSchemaVersion},
-      {"quiz", QuizToJson(session.quiz)},
+      {"quiz", QuizToJson(session)},
       {"modes", std::move(modes)},
       {"topics", StringsToJson(session.topics)},
       {"selected_level", session.selected_level},
@@ -644,6 +662,8 @@ std::string SerializeMiniAppSessionSnapshot(const MiniAppSessionState& session) 
 
 MiniAppSessionState ParseMiniAppSessionSnapshot(std::string_view json, std::int64_t storage_session_id,
                                                 std::int64_t snapshot_version, const QuestionBank& questions) {
+  if (json.size() > 1024 * 1024)
+    throw std::invalid_argument("session snapshot exceeds storage size limit");
   if (storage_session_id <= 0 || snapshot_version <= 0) {
     throw std::invalid_argument("persisted Mini App session identity is invalid");
   }

@@ -251,7 +251,26 @@ void TestMiniAppSessionSnapshot() {
   session.reference_viewed_question_ids = {"snapshot-question"};
   session.quiz.adaptive_state.promotion = {.level = 2, .families = {{"snapshot.clean", true}}};
   session.quiz.topic_states["core"] = {.level = 2, .promotion = {.level = 2, .families = {{"snapshot.topic", false}}}};
-  const auto restored = ParseMiniAppSessionSnapshot(SerializeMiniAppSessionSnapshot(session), 42, 7, bank);
+  session.quiz.review_states["snapshot-question"] = {.due = false, .stage = 2, .correct_count = 3};
+  for (int i = 0; i < 1'001; ++i)
+    session.quiz.review_states["historical-" + std::to_string(i)] = {};
+  const auto compact = SerializeMiniAppSessionSnapshot(session);
+  const auto stored_reviews = boost::json::parse(compact).as_object().at("quiz").as_object().at("review_states");
+  Require(stored_reviews.as_array().size() == 1, "snapshot includes review history outside its queue");
+  const auto restored = ParseMiniAppSessionSnapshot(compact, 42, 7, bank);
+  Require(restored.quiz.review_states.size() == 1 && !restored.quiz.review_states.at("snapshot-question").due &&
+              restored.quiz.review_states.at("snapshot-question").correct_count == 3,
+          "compact snapshot changed queued review classification");
+  auto oversized_legacy = boost::json::parse(compact).as_object();
+  auto& legacy_reviews = oversized_legacy.at("quiz").as_object().at("review_states").as_array();
+  for (int i = 0; i < 1'001; ++i) {
+    auto row = legacy_reviews.front().as_object();
+    row["question_id"] = "historical-" + std::to_string(i);
+    legacy_reviews.emplace_back(std::move(row));
+  }
+  const auto old = ParseMiniAppSessionSnapshot(boost::json::serialize(oversized_legacy), 42, 7, bank);
+  Require(old.quiz.review_states.size() == 1'002, "bounded legacy review history could not be read");
+  Require(SerializeMiniAppSessionSnapshot(old) == compact, "legacy review history was not compacted on write");
   Require(restored.storage_session_id == 42 && restored.snapshot_version == 7,
           "session snapshot identity was not restored");
   Require(restored.quiz.queue.Current() == "snapshot-question" && restored.option_order == session.option_order,

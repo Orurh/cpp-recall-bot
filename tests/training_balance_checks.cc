@@ -124,6 +124,40 @@ void CheckTrainingBalance(const char* url) {
   Check(repository.GetAdaptiveState(uid) == before_manual, "lower manual practice changed overall family evidence");
   static_cast<void>(restored.StopSession(uid));
 
+  // A learner may have a long history, including retired card IDs. The
+  // idempotent start must not persist that entire history inside its snapshot.
+  const auto history_user = uid - 500;
+  repository.EnsureUser(history_user);
+  Sql(connection.get(), "INSERT INTO question_progress(user_id, question_id, correct_count) SELECT " +
+                            std::to_string(history_user) +
+                            ", 'historical-fixture-' || n, 1 FROM generate_series(1,1001) n");
+  boost::json::object history_request{{"level", 1}};
+  history_request["topics"] = boost::json::array{};
+  history_request["modes"] = boost::json::array{"theory", "api", "code"};
+  history_request["request_id"] = "20000000-0000-4000-8000-000000000099";
+  MiniAppService history_service(bank, pool);
+  auto history_session = history_service.StartSession(history_user, history_request);
+  Check(history_session.at("progress").as_object().at("session_goal").as_uint64() > 3,
+        "history fixture must cross an adaptive batch boundary");
+  std::unordered_set<std::string> history_answered;
+  for (int i = 0; i < 4; ++i) {
+    MiniAppService worker(bank, pool);
+    const auto current = worker.CurrentSession(history_user);
+    Check(current.at("question") == history_session.at("question"), "large history changed resumed question");
+    if (i == 0)
+      Check(worker.StartSession(history_user, history_request).at("question") == current.at("question"),
+            "large-history request retry changed presentation");
+    const auto& card = bank.Get(Text(current.at("question").as_object(), "id"));
+    Check(history_answered.insert(card.id).second, "large-history refill repeated a completed card");
+    const auto stored = repository.LoadActiveTrainingSession(history_user);
+    const auto quiz = boost::json::parse(stored->state_json).as_object().at("quiz").as_object();
+    Check(quiz.at("review_states").as_array().size() <= 10, "snapshot grew with unrelated history");
+    const auto& answer = std::get<SingleChoiceTask>(card.task).correct_option_id;
+    static_cast<void>(worker.SubmitAnswer(history_user, {{"question_id", card.id}, {"answer", answer}}));
+    history_session = worker.NextQuestion(history_user);
+  }
+  Check(repository.LoadReviewStates(history_user).size() >= 1'005, "compaction discarded durable review history");
+
   // Real card metadata, a synthetic account, and exactly three independent
   // families make persistence between HTTP service instances observable.
   std::vector<Question> progression_cards;
