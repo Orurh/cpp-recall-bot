@@ -107,7 +107,7 @@ const Question* BestQuestionForSkill(const QuestionBank& bank, std::string_view 
   const Question* best = nullptr;
   auto best_score = std::numeric_limits<int>::min();
 
-  for (const auto& id : bank.QuestionIds()) {
+  for (const auto& id : bank.Select(QuestionSelection{})) {
     const auto& question = bank.Get(id);
     const bool is_application = question.evidence_type == QuestionEvidenceType::kApplication;
     if (question.skill_id != skill_id || !IsSafeNewQuestion(question, summary) ||
@@ -166,7 +166,7 @@ LearningRoute PlanLearningRoute(std::string_view route_id, const QuestionBank& q
     titles.emplace_back(stage.title);
   if (definition->requires_retention)
     titles.emplace_back("Отложенное закрепление: " + SkillTitle(definition->retention_skill_id));
-  const auto ids = questions.QuestionIds();
+  const auto ids = questions.Select(QuestionSelection{});
   std::size_t current = stages.size();
   for (std::size_t index = 0; index < stages.size(); ++index) {
     bool completed = true;
@@ -290,7 +290,7 @@ TrainingRecommendation RecommendTraining(const QuestionBank& questions, const Us
   }
 
   const Question* due = nullptr;
-  for (const auto& id : questions.QuestionIds()) {
+  for (const auto& id : questions.Select(QuestionSelection{})) {
     const auto state = review_states.find(id);
     if (state == review_states.end() || !state->second.due) {
       continue;
@@ -392,7 +392,7 @@ TrainingRecommendation RecommendTraining(const QuestionBank& questions, const Us
 
   const Question* fallback = nullptr;
   int best_distance = std::numeric_limits<int>::max();
-  for (const auto& id : questions.QuestionIds()) {
+  for (const auto& id : questions.Select(QuestionSelection{})) {
     const auto& question = questions.Get(id);
     const auto* definition = FindSkill(question.skill_id);
     if (!IsSafeNewQuestion(question, summary) || definition == nullptr || !PrerequisitesReady(*definition, states)) {
@@ -430,7 +430,9 @@ TrainingPlan PlanRecommendedTraining(const QuestionBank& questions, const UserPr
     states.emplace(skill.skill_id, &skill);
   }
   auto seen_families = seen_question_families;
-  const auto ids = questions.QuestionIds();
+  QuestionSelection subject_selection;
+  subject_selection.subject_id = selection.subject_id;
+  const auto ids = questions.Select(subject_selection);
   for (const auto& id : ids) {
     if (review_states.contains(id)) {
       seen_families.insert(questions.Get(id).question_family_id);
