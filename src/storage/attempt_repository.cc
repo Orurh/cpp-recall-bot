@@ -2378,7 +2378,8 @@ std::int64_t AttemptRepository::UpdateActiveTrainingSession(std::int64_t user_id
   const auto next_version =
       UpdateActiveSessionSnapshot(transaction, user_id, session_id, expected_version, content_version, state_json);
   if (review_failure) {
-    static_cast<void>(RecordReviewFailure(transaction, user_id, *review_failure, SnapshotSubject(content_version, state_json)));
+    const auto subject = SnapshotSubject(content_version, state_json);
+    static_cast<void>(RecordReviewFailure(transaction, user_id, *review_failure, subject));
   }
   if (reference_view) {
     const auto& view = *reference_view;
