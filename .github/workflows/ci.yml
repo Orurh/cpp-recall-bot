@@ -133,6 +133,7 @@ jobs:
           path: |
             ${{ runner.temp }}/cpp-recall-ui/*.png
             ${{ runner.temp }}/cpp-recall-ui/*.json
+            ${{ runner.temp }}/cpp-recall-ui/chromium-startup-*.log
           if-no-files-found: warn
           retention-days: 7
 
