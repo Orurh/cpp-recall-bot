@@ -1,7 +1,7 @@
 """Check real generated C++ data against authoring JSON and frozen legacy bytes."""
+import hashlib
 import importlib.util
 import json
-import re
 from pathlib import Path
 import subprocess
 import sys
@@ -17,462 +17,172 @@ spec.loader.exec_module(generator)
 sys.path.insert(0, str(ROOT / 'scripts'))
 from review_theory_coverage import replay_theory_coverage
 from review_card_history import replay_card_history
+from review_reference_history import replay_reference_history
 
 
-# Historical help expectations remain pinned until cross-catalog replay is migrated.
-REVIEWED_HELP_SELECTIONS = {
-    'compilation_vs_linking': {
-        'id': 'compilation_vs_linking', 'references': [],
-        'theory': None,
-    },
-    'header_guard_purpose': {
-        'id': 'header_guard_purpose', 'references': [],
-        'theory': None,
-    },
-    'undefined_behavior_definition': {
-        'id': 'undefined_behavior_definition', 'references': [],
-        'theory': None,
-    },
-    'throwing_destructor_during_unwinding': {
-        'id': 'throwing_destructor_during_unwinding', 'references': [],
-        'theory': 'raii.scope_cleanup',
-    },
-
-    'oop_nonvirtual_static_binding': {
-        'id': 'oop_nonvirtual_static_binding', 'references': ['qa20261126.call_context_trace'], 'theory': None,
-    },
-    'oop_virtual_dispatch_basic': {
-        'id': 'oop_virtual_dispatch_basic', 'references': ['qa20261126.call_context_trace'], 'theory': None,
-    },
-    'oop_virtual_function_definition': {
-        'id': 'oop_virtual_function_definition', 'references': ['qa20261126.call_context_trace'], 'theory': None,
-    },
-    'oop_pure_virtual_destructor_definition': {
-        'id': 'oop_pure_virtual_destructor_definition', 'references': ['qa20261126.destructor_definition_trace'], 'theory': None,
-    },
-    'oop_virtual_destructor_reason': {
-        'id': 'oop_virtual_destructor_reason', 'references': ['qa20261126.delete_sequence_trace'], 'theory': None,
-    },
-    'srp_actor_not_method_count': {
-        'id': 'srp_actor_not_method_count', 'references': ['qa20261126.actor_change_trace'], 'theory': 'srp.change_boundary',
-    },
-    'srp_grading_and_public_ranking': {
-        'id': 'srp_grading_and_public_ranking', 'references': ['qa20261126.actor_change_trace'], 'theory': 'srp.change_boundary',
-    },
-    'srp_related_operations_one_actor': {
-        'id': 'srp_related_operations_one_actor', 'references': ['qa20261126.actor_change_trace'], 'theory': 'srp.change_boundary',
-    },
-    'ocp_extend_selected_variation': {
-        'id': 'ocp_extend_selected_variation', 'references': ['qa20261126.extension_trace'], 'theory': None,
-    },
-    'lsp_override_does_not_prove_contract': {
-        'id': 'lsp_override_does_not_prove_contract', 'references': ['qa20261126.contract_trace'], 'theory': None,
-    },
-    'isp_read_client_narrow_contract': {
-        'id': 'isp_read_client_narrow_contract', 'references': ['qa20261126.client_needs_trace'], 'theory': None,
-    },
-    'dip_injection_is_not_abstraction': {
-        'id': 'dip_injection_is_not_abstraction', 'references': ['qa20261126.dependency_trace'], 'theory': None,
-    },
-    'oop_object_slicing_definition': {
-        'id': 'oop_object_slicing_definition', 'references': ['qa20261126.object_identity_trace'], 'theory': None,
-    },
-    'oop_slicing_value_vs_reference': {
-        'id': 'oop_slicing_value_vs_reference', 'references': ['qa20261126.object_identity_trace'], 'theory': None,
-    },
-    'oop_vector_base_slices_derived': {
-        'id': 'oop_vector_base_slices_derived', 'references': ['qa20261126.object_identity_trace'], 'theory': None,
-    },
-    'sfinae_enable_if_integral_condition': {
-        'id': 'sfinae_enable_if_integral_condition',
-        'references': ['qa20261125.trait_selection'], 'theory': 'sfinae.substitution_boundary',
-    },
-    'sfinae_body_error_is_hard_error': {
-        'id': 'sfinae_body_error_is_hard_error',
-        'references': ['qa20261125.overload_phase_trace'], 'theory': 'sfinae.substitution_boundary',
-    },
-    'erase_remove_vector_size': {
-        'id': 'erase_remove_vector_size', 'references': ['audit20261126.logical_range_trace'], 'theory': None,
-    },
-    'vector_invalidation_multiple_choice': {
-        'id': 'vector_invalidation_multiple_choice', 'references': ['audit20261126.iterator_position_trace'], 'theory': None,
-    },
-    'vector_reserve_does_not_change_size': {
-        'id': 'vector_reserve_does_not_change_size', 'references': ['audit20261126.vector_storage_trace'], 'theory': None,
-    },
-    'raii_closes_file_on_early_exit': {
-        'id': 'raii_closes_file_on_early_exit', 'references': ['qa20261125.file_exit_trace'],
-        'theory': 'raii.scope_cleanup',
-    },
-    'raii_definition': {
-        'id': 'raii_definition', 'references': ['qa20261125.raii_concept_trace'],
-        'theory': 'qa20261125.raii_lifetime_principle',
-    },
-    'raii_lock_guard_unlocks_during_unwinding': {
-        'id': 'raii_lock_guard_unlocks_during_unwinding', 'references': ['qa20261125.mutex_unwind_trace'],
-        'theory': 'qa20261125.raii_lifetime_principle',
-    },
-    'raii_member_destruction_dependency': {
-        'id': 'raii_member_destruction_dependency', 'references': ['qa20261125.member_order_trace'],
-        'theory': 'qa20261125.raii_dependency_principle',
-    },
-    'raii_move_assignment_releases_old_resource': {
-        'id': 'raii_move_assignment_releases_old_resource', 'references': ['qa20261125.resource_assignment_trace'],
-        'theory': 'qa20261125.raii_special_members_principle',
-    },
-    'raii_partial_construction_cleanup': {
-        'id': 'raii_partial_construction_cleanup', 'references': ['qa20261125.partial_init_trace'],
-        'theory': 'qa20261125.raii_dependency_principle',
-    },
-    'raii_raw_owner_copy_double_delete': {
-        'id': 'raii_raw_owner_copy_double_delete', 'references': ['qa20261125.raw_owner_special_members'],
-        'theory': 'qa20261125.raii_special_members_principle',
-    },
-    'raii_reverse_local_destruction_order': {
-        'id': 'raii_reverse_local_destruction_order', 'references': ['qa20261125.local_cleanup_trace'],
-        'theory': 'qa20261125.raii_dependency_principle',
-    },
-    'raii_state_rollback_commit': {
-        'id': 'raii_state_rollback_commit', 'references': ['scope_cleanup'],
-        'theory': 'raii.scope_cleanup',
-    },
-    'raii_unique_ptr_caught_exception': {
-        'id': 'raii_unique_ptr_caught_exception', 'references': ['qa20261125.exception_owner_trace'],
-        'theory': 'qa20261125.raii_lifetime_principle',
-    },
-    'block_scope_destruction_order': {
-        'id': 'block_scope_destruction_order', 'references': ['qa20261125.local_cleanup_trace'],
-        'theory': 'storage_duration.basics',
-    },
-    'shared_ptr_alias_keeps_owner_alive': {
-        'id': 'shared_ptr_alias_keeps_owner_alive', 'references': ['qa20261125.alias_owner_trace'],
-        'theory': 'qa20261125.shared_group_principle',
-    },
-    'shared_ptr_copy_use_count': {
-        'id': 'shared_ptr_copy_use_count', 'references': ['qa20261125.shared_count_trace'],
-        'theory': 'qa20261125.shared_group_principle',
-    },
-    'shared_ptr_cycle_requires_weak_back_reference': {
-        'id': 'shared_ptr_cycle_requires_weak_back_reference', 'references': ['qa20261125.ownership_graph_trace'],
-        'theory': 'qa20261125.shared_group_principle',
-    },
-    'shared_ptr_duplicate_control_blocks': {
-        'id': 'shared_ptr_duplicate_control_blocks', 'references': ['qa20261125.shared_group_trace'],
-        'theory': 'qa20261125.shared_group_principle',
-    },
-    'shared_ptr_same_instance_data_race': {
-        'id': 'shared_ptr_same_instance_data_race', 'references': ['qa20261125.shared_concurrency_trace'],
-        'theory': 'qa20261125.concurrent_owner_principle',
-    },
-    'smart_pointers_matching': {
-        'id': 'smart_pointers_matching', 'references': ['smart_pointer_roles'],
-        'theory': 'qa20261125.shared_group_principle',
-    },
-    'unique_ptr_borrow_across_owner_move': {
-        'id': 'unique_ptr_borrow_across_owner_move', 'references': ['qa20261125.unique_owner_transition'],
-        'theory': 'qa20261125.unique_resource_principle',
-    },
-    'unique_ptr_borrow_without_transfer': {
-        'id': 'unique_ptr_borrow_without_transfer', 'references': ['qa20261125.borrow_api_trace'],
-        'theory': 'qa20261125.unique_resource_principle',
-    },
-    'unique_ptr_make_get_observe': {
-        'id': 'unique_ptr_make_get_observe', 'references': ['unique_ptr_access'],
-        'theory': 'qa20261125.unique_resource_principle',
-    },
-    'unique_ptr_move_transfers_ownership': {
-        'id': 'unique_ptr_move_transfers_ownership', 'references': ['qa20261125.unique_move_trace'],
-        'theory': 'qa20261125.unique_resource_principle',
-    },
-    'unique_ptr_reset_destroys_now': {
-        'id': 'unique_ptr_reset_destroys_now', 'references': ['unique_ptr_reset'],
-        'theory': 'qa20261125.unique_resource_principle',
-    },
-    'unique_ptr_scope_deletes_object': {
-        'id': 'unique_ptr_scope_deletes_object', 'references': ['qa20261125.owner_scope_trace'],
-        'theory': 'qa20261125.unique_resource_principle',
-    },
-    'weak_ptr_lock_is_atomic_access': {
-        'id': 'weak_ptr_lock_is_atomic_access', 'references': ['qa20261125.weak_lifetime_trace'],
-        'theory': 'qa20261125.concurrent_owner_principle',
-    },
-    'aggregate_reference_paren_vs_brace': {
-        'id': 'aggregate_reference_paren_vs_brace', 'references': ['qa20261125.aggregate_initializer_trace'],
-        'theory': 'qa20261125.temporary_timeline_principle',
-    },
-    'c_str_from_temporary_dangles': {
-        'id': 'c_str_from_temporary_dangles', 'references': ['qa20261125.cstr_access', 'qa20261125.string_owner_trace'],
-        'theory': 'qa20261125.temporary_timeline_principle',
-    },
-    'const_reference_extends_temporary': {
-        'id': 'const_reference_extends_temporary', 'references': ['qa20261125.temporary_binding_trace'],
-        'theory': 'qa20261125.temporary_timeline_principle',
-    },
-    'lifetime_definition': {
-        'id': 'lifetime_definition', 'references': [],
-        'theory': 'qa20261125.storage_object_principle',
-    },
-    'optional_emplace_starts_object_lifetime': {
-        'id': 'optional_emplace_starts_object_lifetime', 'references': ['qa20261125.object_storage_trace'],
-        'theory': 'qa20261125.storage_object_principle',
-    },
-    'placement_new_starts_new_lifetime': {
-        'id': 'placement_new_starts_new_lifetime', 'references': ['qa20261125.object_storage_trace'],
-        'theory': 'qa20261125.storage_object_principle',
-    },
-    'pointer_after_local_lifetime': {
-        'id': 'pointer_after_local_lifetime', 'references': ['qa20261125.local_scope_trace'],
-        'theory': 'qa20261125.live_access_principle',
-    },
-    'pointer_reference_share_object': {
-        'id': 'pointer_reference_share_object', 'references': ['qa20261125.live_alias_trace'],
-        'theory': 'qa20261125.live_access_principle',
-    },
-    'return_reference_does_not_extend_temporary': {
-        'id': 'return_reference_does_not_extend_temporary', 'references': ['qa20261125.returned_owner_trace'],
-        'theory': 'qa20261125.temporary_timeline_principle',
-    },
-    'return_rvalue_reference_to_local': {
-        'id': 'return_rvalue_reference_to_local', 'references': ['qa20261125.returned_owner_trace'],
-        'theory': 'qa20261125.temporary_timeline_principle',
-    },
-    'const_reference_observes_changes': {
-        'id': 'const_reference_observes_changes', 'references': ['qa20261125.reference_const_trace'],
-        'theory': 'qa20261125.reference_access_principle',
-    },
-    'reference_alias_and_copy': {
-        'id': 'reference_alias_and_copy', 'references': ['qa20261125.reference_identity_trace'],
-        'theory': 'qa20261125.reference_access_principle',
-    },
-    'reference_definition': {
-        'id': 'reference_definition', 'references': ['qa20261125.reference_identity_trace'],
-        'theory': 'qa20261125.reference_access_principle',
-    },
-    'reference_member_assignment': {
-        'id': 'reference_member_assignment', 'references': ['qa20261125.reference_identity_trace'],
-        'theory': 'qa20261125.reference_access_principle',
-    },
-    'reference_parameter_updates_argument': {
-        'id': 'reference_parameter_updates_argument', 'references': ['qa20261125.reference_parameter_trace'],
-        'theory': 'qa20261125.reference_access_principle',
-    },
-    'reference_return_existing_member': {
-        'id': 'reference_return_existing_member', 'references': ['qa20261125.reference_result_trace'],
-        'theory': 'qa20261125.returned_access_principle',
-    },
-    'invoke_const_member_function': {
-        'id': 'invoke_const_member_function', 'references': ['qa20261125.invoke_method_trace'], 'theory': None,
-    },
-    'invoke_member_data_write': {
-        'id': 'invoke_member_data_write', 'references': ['qa20261125.invoke_member_trace'], 'theory': None,
-    },
-    'const_span_mutable_elements': {
-        'id': 'const_span_mutable_elements', 'references': ['qa20261125.span_const_trace'],
-        'theory': None,
-    },
-    'span_observes_owner_changes': {
-        'id': 'span_observes_owner_changes', 'references': ['qa20261125.span_alias_trace'],
-        'theory': None,
-    },
-    'string_view_from_temporary_string': {
-        'id': 'string_view_from_temporary_string', 'references': ['qa20261125.string_owner_trace'],
-        'theory': 'qa20261125.temporary_timeline_principle',
-    },
-    'lower_bound_partition_precondition': {
-        'id': 'lower_bound_partition_precondition', 'references': ['qa20261125.boundary_trace'], 'theory': None,
-    },
-    'lower_bound_first_equal_position': {
-        'id': 'lower_bound_first_equal_position', 'references': ['qa20261125.boundary_trace'], 'theory': None,
-    },
-    'lower_bound_descending_boundary': {
-        'id': 'lower_bound_descending_boundary', 'references': ['qa20261125.boundary_trace'], 'theory': None,
-    },
-    'lower_bound_candidate_not_match': {
-        'id': 'lower_bound_candidate_not_match', 'references': ['qa20261125.boundary_trace'], 'theory': None,
-    },
-    'comparator_equivalence_not_equality': {
-        'id': 'comparator_equivalence_not_equality', 'references': ['qa20261125.order_pair_trace'], 'theory': None,
-    },
-    'ranges_sort_member_projection': {
-        'id': 'ranges_sort_member_projection', 'references': ['qa20261125.projection_trace'], 'theory': None,
-    },
-    'stl_algorithms_matching': {
-        'id': 'stl_algorithms_matching', 'references': ['qa20261125.algorithm_contract_check'], 'theory': None,
-    },
-    # CONTENT-QA 02: narrow help before and after an error.
-    'map_find_iterator_completion': {
-        'id': 'map_find_iterator_completion', 'references': ['qa20261124.map_lookup_checklist'],
-        'theory': 'qa20261124.map_contract_checklist',
-    },
-    'map_contains_completion': {
-        'id': 'map_contains_completion', 'references': ['qa20261124.map_lookup_checklist'],
-        'theory': 'qa20261124.map_contract_checklist',
-    },
-    'map_try_emplace_completion': {
-        'id': 'map_try_emplace_completion', 'references': ['qa20261124.map_mutation_checklist'],
-        'theory': 'qa20261124.map_contract_checklist',
-    },
-    'map_insert_or_assign_completion': {
-        'id': 'map_insert_or_assign_completion', 'references': ['qa20261124.map_mutation_checklist'],
-        'theory': 'qa20261124.map_contract_checklist',
-    },
-    'review_cache_read_contract': {
-        'id': 'review_cache_read_contract', 'references': ['qa20261124.map_lookup_checklist'],
-        'theory': 'qa20261124.map_contract_checklist',
-    },
-    'review_mark_existing_contract': {
-        'id': 'review_mark_existing_contract', 'references': ['qa20261124.map_mutation_checklist'],
-        'theory': 'qa20261124.map_contract_checklist',
-    },
-    'map_lookup_methods_matching': {
-        'id': 'map_lookup_methods_matching', 'references': ['qa20261124.map_lookup_checklist'],
-        'theory': 'qa20261124.map_contract_checklist',
-    },
-    'map_subscript_inserts_default_value': {
-        'id': 'map_subscript_inserts_default_value', 'references': ['qa20261124.map_lookup_checklist'],
-        'theory': 'qa20261124.map_contract_checklist',
-    },
-    'map_find_without_insertion': {
-        'id': 'map_find_without_insertion', 'references': ['qa20261124.map_lookup_checklist'],
-        'theory': 'qa20261124.map_contract_checklist',
-    },
-    'map_insert_or_assign_vs_try_emplace': {
-        'id': 'map_insert_or_assign_vs_try_emplace', 'references': ['qa20261124.map_mutation_checklist'],
-        'theory': 'qa20261124.map_contract_checklist',
-    },
-    'map_update_existing_stock': {
-        'id': 'map_update_existing_stock', 'references': ['qa20261124.map_mutation_checklist'],
-        'theory': 'qa20261124.map_contract_checklist',
-    },
-    # MOVE-01: reviewed new primary theory for the existing move fundamentals skill.
-    # No historical question content/answer revision changes.
-    'const_move_001': {
-        'id': 'const_move_001', 'references': [], 'theory': 'move_semantics.cast_and_resource_transfer',
-    },
-    'move_semantics_definition': {
-        'id': 'move_semantics_definition', 'references': [],
-        'theory': 'move_semantics.cast_and_resource_transfer',
-    },
-    # These three unchanged cards reuse families newly covered by CONTENT-02.
-    # Their question SHA and ordered references remain pinned to the legacy
-    # fixtures below; CONTENT-02 added theory and the separately dated
-    # preparation supplement adds exact before-answer articles without edits.
-    'map_node_handle_change_key': {
-        'id': 'map_node_handle_change_key',
-        'references': ['qa20261125.node_detached_trace'],
-        'theory': 'qa20261125.node_ownership_principle',
-    },
-    'ranges_find_rvalue_vector_result': {
-        'id': 'ranges_find_rvalue_vector_result',
-        'references': ['qa20261125.borrowed_result_trace'],
-        'theory': 'qa20261125.range_owner_principle',
-    },
-    'span_after_vector_reallocation': {
-        'id': 'span_after_vector_reallocation',
-        'references': ['qa20261125.span_address_trace'],
-        'theory': 'qa20261125.view_validity_principle',
-    },
-    'stable_sort_equivalent_order': {
-        'id': 'stable_sort_equivalent_order',
-        'references': ['qa20261125.stable_order_trace'],
-        'theory': 'qa20261125.stable_order_principle',
-    },
-    'flat_map_min_dangling_reference': {
-        'id': 'flat_map_min_dangling_reference',
-        'references': ['content02.preparation.flat_map_storage'], 'theory': None,
-    },
-    'map_transparent_lookup': {
-        'id': 'map_transparent_lookup',
-        'references': ['qa20261124.map_probe_contract'], 'theory': None,
-    },
-    'ranges_sort_list_constraints': {
-        'id': 'ranges_sort_list_constraints',
-        'references': ['qa20261124.algorithm_constraints'], 'theory': None,
-    },
-    'vector_raii_early_return': {
-        'id': 'vector_raii_early_return',
-        'references': ['qa20261124.automatic_scope_check'], 'theory': 'raii.scope_cleanup',
-    },
-    'optional_value_or_eager_argument': {
-        'id': 'optional_value_or_eager_argument',
-        'references': ['content02.preparation.argument_or_action'], 'theory': None,
-    },
-    'unordered_map_iterator_member_address_completion': {
-        'id': 'unordered_map_iterator_member_address_completion',
-        'references': ['qa20261124.unordered_member_path'], 'theory': None,
-    },
-    'unordered_map_reserve_vs_rehash': {
-        'id': 'unordered_map_reserve_vs_rehash',
-        'references': ['content02.preparation.hash_table_units'], 'theory': None,
-    },
-    'vector_reserve_bug_line': {
-        'id': 'vector_reserve_bug_line',
-        'references': ['audit20261126.index_precondition_trace'], 'theory': None,
-    },
+# Historical theory changes predating the family review journals. Do not extend
+# this migration-only map for new reference or theory coverage reviews.
+HISTORICAL_THEORY_SELECTIONS = {
+    'raii_definition': 'qa20261125.raii_lifetime_principle',
+    'raii_lock_guard_unlocks_during_unwinding': 'qa20261125.raii_lifetime_principle',
+    'raii_member_destruction_dependency': 'qa20261125.raii_dependency_principle',
+    'raii_move_assignment_releases_old_resource': 'qa20261125.raii_special_members_principle',
+    'raii_partial_construction_cleanup': 'qa20261125.raii_dependency_principle',
+    'raii_raw_owner_copy_double_delete': 'qa20261125.raii_special_members_principle',
+    'raii_reverse_local_destruction_order': 'qa20261125.raii_dependency_principle',
+    'raii_unique_ptr_caught_exception': 'qa20261125.raii_lifetime_principle',
+    'shared_ptr_alias_keeps_owner_alive': 'qa20261125.shared_group_principle',
+    'shared_ptr_copy_use_count': 'qa20261125.shared_group_principle',
+    'shared_ptr_cycle_requires_weak_back_reference': 'qa20261125.shared_group_principle',
+    'shared_ptr_duplicate_control_blocks': 'qa20261125.shared_group_principle',
+    'shared_ptr_same_instance_data_race': 'qa20261125.concurrent_owner_principle',
+    'smart_pointers_matching': 'qa20261125.shared_group_principle',
+    'unique_ptr_borrow_across_owner_move': 'qa20261125.unique_resource_principle',
+    'unique_ptr_borrow_without_transfer': 'qa20261125.unique_resource_principle',
+    'unique_ptr_make_get_observe': 'qa20261125.unique_resource_principle',
+    'unique_ptr_move_transfers_ownership': 'qa20261125.unique_resource_principle',
+    'unique_ptr_reset_destroys_now': 'qa20261125.unique_resource_principle',
+    'unique_ptr_scope_deletes_object': 'qa20261125.unique_resource_principle',
+    'weak_ptr_lock_is_atomic_access': 'qa20261125.concurrent_owner_principle',
+    'aggregate_reference_paren_vs_brace': 'qa20261125.temporary_timeline_principle',
+    'c_str_from_temporary_dangles': 'qa20261125.temporary_timeline_principle',
+    'const_reference_extends_temporary': 'qa20261125.temporary_timeline_principle',
+    'lifetime_definition': 'qa20261125.storage_object_principle',
+    'optional_emplace_starts_object_lifetime': 'qa20261125.storage_object_principle',
+    'placement_new_starts_new_lifetime': 'qa20261125.storage_object_principle',
+    'pointer_after_local_lifetime': 'qa20261125.live_access_principle',
+    'pointer_reference_share_object': 'qa20261125.live_access_principle',
+    'return_reference_does_not_extend_temporary': 'qa20261125.temporary_timeline_principle',
+    'return_rvalue_reference_to_local': 'qa20261125.temporary_timeline_principle',
+    'const_reference_observes_changes': 'qa20261125.reference_access_principle',
+    'reference_alias_and_copy': 'qa20261125.reference_access_principle',
+    'reference_definition': 'qa20261125.reference_access_principle',
+    'reference_member_assignment': 'qa20261125.reference_access_principle',
+    'reference_parameter_updates_argument': 'qa20261125.reference_access_principle',
+    'reference_return_existing_member': 'qa20261125.returned_access_principle',
+    'string_view_from_temporary_string': 'qa20261125.temporary_timeline_principle',
+    'map_find_iterator_completion': 'qa20261124.map_contract_checklist',
+    'map_contains_completion': 'qa20261124.map_contract_checklist',
+    'map_try_emplace_completion': 'qa20261124.map_contract_checklist',
+    'map_insert_or_assign_completion': 'qa20261124.map_contract_checklist',
+    'review_cache_read_contract': 'qa20261124.map_contract_checklist',
+    'review_mark_existing_contract': 'qa20261124.map_contract_checklist',
+    'map_lookup_methods_matching': 'qa20261124.map_contract_checklist',
+    'map_subscript_inserts_default_value': 'qa20261124.map_contract_checklist',
+    'map_find_without_insertion': 'qa20261124.map_contract_checklist',
+    'map_insert_or_assign_vs_try_emplace': 'qa20261124.map_contract_checklist',
+    'map_update_existing_stock': 'qa20261124.map_contract_checklist',
+    'const_move_001': 'move_semantics.cast_and_resource_transfer',
+    'move_semantics_definition': 'move_semantics.cast_and_resource_transfer',
+    'map_node_handle_change_key': 'qa20261125.node_ownership_principle',
+    'ranges_find_rvalue_vector_result': 'qa20261125.range_owner_principle',
+    'span_after_vector_reallocation': 'qa20261125.view_validity_principle',
+    'stable_sort_equivalent_order': 'qa20261125.stable_order_principle',
 }
 
 
-def coverage_reference_expectations(directory, baseline):
-    """Replay explicit append-only coverage reviews; never derive approval from authoring data."""
-    pattern = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}-help-coverage[0-9]{2}\.json")
-    paths = sorted(path for path in directory.iterdir()
-                   if path.suffix == ".json" and "-help-coverage" in path.name)
-    if not paths:
-        raise ValueError("missing coverage review history")
-    result = {}
-    for path in paths:
-        if not pattern.fullmatch(path.name) or path.is_symlink() or not path.is_file():
-            raise ValueError("invalid coverage review filename or file type")
-        review = generator.read_json(path)
-        if review["reviewed_at"] != path.name[:10] or not review["cards"]:
-            raise ValueError("invalid coverage review date or empty cards")
-        for record in review["cards"]:
-            qid = record["question_id"]
-            refs = record["reference_ids"]
-            if (qid in result or record["previous_reference_ids"] != []
-                    or record["content_revision"] != record["previous_content_revision"]
-                    or not isinstance(refs, list) or not refs
-                    or not all(isinstance(ref, str) and ref for ref in refs)
-                    or len(refs) != len(set(refs))
-                    or (qid in baseline and baseline[qid]["references"] != [])):
-                raise ValueError("invalid coverage predecessor or selection: " + qid)
-            result[qid] = refs
-    return result
+class ReferenceHistoryReplayTest(unittest.TestCase):
+    def test_automatic_successors_and_strict_predecessors(self):
+        a, b = "a" * 64, "b" * 64
 
+        def document(date, cards, references=()):
+            return {"schema_version": 1, "reviewed_at": date, "standard_document": "N4950",
+                    "reviewer": {"name": "Test", "mode": "self_review", "independent": False},
+                    "scope": "Test", "cards": cards, "references": list(references)}
 
-class CoverageReplayTest(unittest.TestCase):
-    def test_new_review_is_discovered_without_changing_expected_selection_code(self):
+        def card(qid, revision, refs, **fields):
+            return dict(question_id=qid, public_id="CR-" + qid, content_revision=revision,
+                        reference_ids=refs, rationale="Reviewed", **fields)
+
+        def article(aid):
+            return {"id": aid, "content_revision": a}
+
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            baseline = {"old": {"references": [], "theory": "original"}}
-            record = {"question_id": "old", "content_revision": "revision",
-                      "previous_content_revision": "revision",
-                      "previous_reference_ids": [], "reference_ids": ["new-help"]}
-            path = root / "2026-11-28-help-coverage01.json"
-            def write(records):
-                path.write_text(json.dumps({"reviewed_at": "2026-11-28", "cards": records}),
+            reviews = root / "reviews"
+            reviews.mkdir()
+            initial = reviews / "2026-10-26-bindings.json"
+            manifest = root / "manifest.json"
+            original = document("2026-10-26", [card("old", a, []), card("other", a, ["existing"])],
+                                [article("existing")])
+            initial.write_text(json.dumps(original), encoding="utf-8")
+            manifest.write_text(json.dumps({"schema_version": 1, "reviews": [
+                {"file": initial.name, "sha256": hashlib.sha256(initial.read_bytes()).hexdigest()}
+            ]}), encoding="utf-8")
+            coverage = reviews / "2026-11-28-help-coverage01.json"
+            successor = reviews / "2026-11-29-successor.json"
+            fill = card("old", a, ["first"], previous_content_revision=a, previous_reference_ids=[])
+            coverage.write_text(json.dumps(document("2026-11-28", [fill], [article("first")])),
                                 encoding="utf-8")
-            write([record])
-            self.assertEqual(coverage_reference_expectations(root, baseline), {"old": ["new-help"]})
-            self.assertEqual(baseline["old"], {"references": [], "theory": "original"})
+            replacement = card("old", b, ["first", "existing"],
+                               previous_content_revision=a, previous_reference_ids=["first"])
+            new = card("new", a, ["existing"])
+
+            def write(records, references=(), **fields):
+                value = document("2026-11-29", records, references)
+                value.update(fields)
+                successor.write_text(json.dumps(value), encoding="utf-8")
+
+            def replay():
+                return replay_reference_history(reviews, manifest)
+
+            write([replacement, new])
+            actual = replay()
+            self.assertEqual(actual["old"], {"public_id": "CR-old", "content_revision": b,
+                                             "reference_ids": ["first", "existing"]})
+            self.assertEqual(actual["new"]["reference_ids"], ["existing"])
+            self.assertEqual(actual["other"]["reference_ids"], ["existing"])
             for invalid in (
-                dict(record, previous_content_revision="stale"),
-                dict(record, previous_reference_ids=["old-help"]),
-                dict(record, reference_ids=[]),
-                dict(record, reference_ids=["new-help", "new-help"]),
+                dict(replacement, previous_content_revision=b),
+                dict(replacement, previous_reference_ids=[]),
+                dict(replacement, public_id="CR-changed"),
+                dict(replacement, reference_ids=["missing"]),
+                dict(replacement, reference_ids=["first", "first"]),
+                dict(replacement, content_revision=a, reference_ids=["first"]),
+                {k: v for k, v in replacement.items() if k != "previous_reference_ids"},
+                dict(new, previous_content_revision=a),
             ):
-                write([invalid])
+                with self.subTest(invalid=invalid):
+                    write([invalid])
+                    with self.assertRaises(ValueError):
+                        replay()
+            for records, references, fields in (
+                ([replacement, replacement], [], {}),
+                ([replacement], [article("existing")], {}),
+                ([replacement], [article("unused")], {}),
+                ([replacement], [], {"replaces_card_revisions": {"old": a}}),
+                ([replacement], [], {"reviewer": {"name": "Test", "mode": "self_review",
+                                                   "independent": True}}),
+            ):
+                write(records, references, **fields)
                 with self.assertRaises(ValueError):
-                    coverage_reference_expectations(root, baseline)
-            write([record, record])
+                    replay()
+            write([replacement, new])
+            successor.rename(reviews / "2026-10-01-early.json")
             with self.assertRaises(ValueError):
-                coverage_reference_expectations(root, baseline)
-            write([record])
+                replay()
+            (reviews / "2026-10-01-early.json").rename(successor)
+
+            for invalid in (
+                dict(fill, previous_reference_ids=["existing"]),
+                dict(fill, content_revision=b),
+                dict(fill, reference_ids=[]),
+            ):
+                coverage.write_text(json.dumps(document("2026-11-28", [invalid], [article("first")])),
+                                    encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    replay()
+            coverage.write_text(json.dumps(document("2026-11-28", [fill], [article("first")])),
+                                encoding="utf-8")
+            original_bytes = initial.read_bytes()
+            initial.write_bytes(original_bytes + b"\n")
+            with self.assertRaisesRegex(ValueError, "historical review changed"):
+                replay()
+            initial.write_bytes(original_bytes)
+            self.assertEqual(replay(), actual)
+            initial.unlink()
             with self.assertRaises(ValueError):
-                coverage_reference_expectations(root, {"old": {"references": ["already-present"]}})
-            path.rename(root / "2026-11-28-help-coverage-invalid.json")
-            with self.assertRaises(ValueError):
-                coverage_reference_expectations(root, baseline)
+                replay()
 
 
 class TheoryCoverageReplayTest(unittest.TestCase):
@@ -638,21 +348,26 @@ class CompiledCatalogTest(unittest.TestCase):
         revisions = replay_card_history(ROOT / 'docs/reviews/content', frozen['questions'], questions)
         self.assertEqual(revisions, {qid: card['content_revision'] for qid, card in questions.items()})
         selections = {item['id']: item for item in actual['selections']}
-        baseline = {item['id']: REVIEWED_HELP_SELECTIONS.get(item['id'], item)
-                    for item in frozen['selections']}
-        coverage = coverage_reference_expectations(ROOT / 'docs/reviews/references', baseline)
+        self.assertEqual(len(selections), len(actual['selections']), 'duplicate compiled selection')
+        self.assertEqual(set(selections), set(questions), 'missing or unknown compiled selection')
+        reference_manifest = ROOT / 'tests/fixtures/reference_review_history.json'
+        self.assertEqual(len(generator.read_json(reference_manifest)['reviews']), 29)
+        reference_history = replay_reference_history(ROOT / 'docs/reviews/references', reference_manifest)
+        self.assertEqual(set(reference_history), set(questions), 'unreviewed card reference selection')
+        for qid, reviewed in reference_history.items():
+            self.assertEqual(reviewed['public_id'], questions[qid]['public_id'], qid)
+            self.assertEqual(reviewed['content_revision'], revisions[qid], qid)
+            self.assertEqual(selections[qid]['references'], reviewed['reference_ids'], qid)
+
+        baseline = {item['id']: dict(item, theory=HISTORICAL_THEORY_SELECTIONS.get(
+                    item['id'], item['theory'])) for item in frozen['selections']}
+        self.assertTrue(set(HISTORICAL_THEORY_SELECTIONS) <= set(baseline))
         theory_coverage = replay_theory_coverage(
             ROOT / 'docs/reviews/theory', baseline, questions,
             actual['theory'], actual['theory_bindings'])
         for qid, expected in baseline.items():
-            reviewed = dict(expected, references=coverage.get(qid, expected['references']),
-                            theory=theory_coverage.get(qid, expected['theory']))
-            self.assertEqual(selections[qid], reviewed, qid)
-        # Newly added cards may not be in the migration fixture. Their precise
-        # predecessor and article digests are independently checked by core_tests.
-        for qid, refs in coverage.items():
-            self.assertIn(qid, selections)
-            self.assertEqual(selections[qid]['references'], refs, qid)
+            self.assertEqual(selections[qid]['theory'],
+                             theory_coverage.get(qid, expected['theory']), qid)
 
 
 if __name__ == '__main__':
