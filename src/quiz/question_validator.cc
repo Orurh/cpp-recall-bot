@@ -248,6 +248,11 @@ void ValidateMasteryPilotCoverage(const std::vector<Question>& questions) {
 }  // namespace
 
 void ValidateQuestion(const Question& question) {
+  // Until subject catalogs and source validation exist, only the C++ package
+  // may pass production content validation. Runtime fixtures can test isolation.
+  if (question.subject_id != kCppSubjectId)
+    ValidationError(question, "subject package is not enabled: " + question.subject_id);
+
   RequireNotEmpty(question, question.id, "id");
 
   RequireNotEmpty(question, question.topic, "topic");
