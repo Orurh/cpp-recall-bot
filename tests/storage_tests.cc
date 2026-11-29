@@ -168,8 +168,7 @@ void CheckSubjectReadBoundary(const char* url) {
   Require(linux_after.adaptive_level == 6 && linux_after.unlocked_level == 6 && linux_after.correct_count == 3 &&
               linux_after.answers.attempts == 1 && cpp_after.answers.attempts == 0,
           "Linux learning state not written independently");
-  Require(cpp_after.xp_total == linux_after.xp_total && written.xp_gained > 0,
-          "account XP did not remain shared");
+  Require(cpp_after.xp_total == linux_after.xp_total && written.xp_gained > 0, "account XP did not remain shared");
 
   // A global card or skill ID cannot be reused under a different subject.
   record.question_id = "cpp-fixture";
