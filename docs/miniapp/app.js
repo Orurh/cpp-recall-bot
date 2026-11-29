@@ -2319,7 +2319,7 @@
     byId('reference-links').replaceChildren(...(question.references || []).map((entry) => {
       const button = element('button', 'secondary', entry.title);
       button.type = 'button';
-      button.addEventListener('click', () => openReference(question.id, entry.id, button));
+      button.addEventListener('click', () => openReference(question.id, question.content_revision, entry.id, button));
       return button;
     }));
     byId('question-public-id').textContent = question.public_id || '';
@@ -2577,20 +2577,25 @@
     }
   }
 
-  async function openReference(questionId, referenceId, button) {
-    if (state.busy || state.session?.question?.id !== questionId) return;
+  async function openReference(questionId, contentRevision, referenceId, button) {
+    const sessionId = state.session?.session_id;
+    const isCurrent = () => state.session?.session_id === sessionId && state.session?.phase === 'question' &&
+      state.session?.question?.id === questionId && state.session.question.content_revision === contentRevision;
+    if (state.busy || !isCurrent()) return;
     helpReturnFocus = button;
     button.disabled = true;
     try {
-      const response = await api('session/reference', { question_id: questionId, reference_id: referenceId });
-      if (state.session?.question?.id !== questionId || state.session.phase === 'feedback') return;
+      const response = await api('session/reference', {
+        question_id: questionId, content_revision: contentRevision, reference_id: referenceId,
+      });
+      if (!isCurrent() || response.question_content_revision !== contentRevision) return;
       state.session.question.assisted = response.assisted;
       byId('answer-error').textContent = '';
       byId('reference-assisted').hidden = false;
       // Do not rerender: keep the typed answer and any selected matching pair.
       renderTheory(response.reference, true);
     } catch (error) {
-      byId('answer-error').textContent = error.message;
+      if (isCurrent()) byId('answer-error').textContent = error.message;
     } finally { button.disabled = false; }
   }
 
