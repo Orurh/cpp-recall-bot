@@ -222,8 +222,8 @@ void CheckSubjectActiveLifecycle(const char* url) {
   } catch (const std::logic_error&) {
     rejected = true;
   }
-  Require(rejected && repository.LoadActiveTrainingSession(uid)->state_version == 1,
-          "active snapshot changed subject");
+  const auto after_update = repository.LoadActiveTrainingSession(uid);
+  Require(rejected && after_update->state_version == 1, "active snapshot changed subject");
   SubmissionRecord record{
       .user_id = uid,
       .session_id = linux_id,
@@ -251,7 +251,9 @@ void CheckSubjectActiveLifecycle(const char* url) {
   }
   Require(rejected && repository.LoadProgressSummary(uid, "linux").answers.attempts == 0,
           "foreign answer snapshot committed partial progress");
-  update.build_state_json = [linux](const RecordSubmissionOutcome&) { return std::string(linux); };
+  update.build_state_json = [linux](const RecordSubmissionOutcome&) {
+    return std::string(linux);
+  };
   update.expected_progress->adaptive.level = 4;
   rejected = false;
   try {
@@ -288,9 +290,11 @@ void CheckSubjectActiveLifecycle(const char* url) {
     return std::string("{}");
   };
   const std::string_view subject = "linux";
-  const auto receipt = repository.CompleteActiveTrainingSession(uid, linux_id, linux_version, 1, receipt_builder, subject);
+  const auto receipt =
+      repository.CompleteActiveTrainingSession(uid, linux_id, linux_version, 1, receipt_builder, subject);
   Require(receipt == "{}" && !repository.LoadActiveTrainingSession(uid), "subject completion failed");
-  const auto replay = repository.CompleteActiveTrainingSession(uid, linux_id, linux_version, 1, receipt_builder, subject);
+  const auto replay =
+      repository.CompleteActiveTrainingSession(uid, linux_id, linux_version, 1, receipt_builder, subject);
   Require(replay == receipt, "subject completion replay changed result");
   rejected = false;
   try {
