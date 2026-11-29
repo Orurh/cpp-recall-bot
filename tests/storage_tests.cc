@@ -252,6 +252,16 @@ void CheckSubjectActiveLifecycle(const char* url) {
   Require(rejected && repository.LoadProgressSummary(uid, "linux").answers.attempts == 0,
           "foreign answer snapshot committed partial progress");
   update.build_state_json = [linux](const RecordSubmissionOutcome&) { return std::string(linux); };
+  update.expected_progress->adaptive.level = 4;
+  rejected = false;
+  try {
+    static_cast<void>(repository.RecordSubmission(record, update));
+  } catch (const SavedTrainingSessionConflict&) {
+    rejected = true;
+  }
+  Require(rejected && repository.LoadProgressSummary(uid, "linux").answers.attempts == 0,
+          "stale subject difficulty committed an answer");
+  update.expected_progress = AnswerProgressExpectation{};
   const auto outcome = repository.RecordSubmission(record, update);
   Require(outcome.result == RecordSubmissionResult::kInserted, "subject active answer not committed");
   Require(repository.LoadActiveTrainingSession(uid)->state_version == 2, "subject answer did not update snapshot");
@@ -270,14 +280,25 @@ void CheckSubjectActiveLifecycle(const char* url) {
   const auto parked = repository.LoadSavedTrainingSessions(uid);
   Require(parked.size() == 1 && parked.front().session_id == linux_id && parked.front().subject_id == "linux",
           "Linux snapshot lost when returning to C++");
-  const auto linux_version = repository.ResumeTrainingSession(uid, linux_id, parked.front().state_version, version, linux);
+  const auto parked_version = parked.front().state_version;
+  const auto linux_version = repository.ResumeTrainingSession(uid, linux_id, parked_version, version, linux);
   Require(cpp_version > 1 && linux_version > 2, "resumed subject lost snapshot cursor");
   const auto receipt_builder = [](const UserProgressSummary& summary) {
     Require(summary.answers.attempts == 1 && summary.correct_count == 1, "wrong subject completion summary");
     return std::string("{}");
   };
-  const auto receipt = repository.CompleteActiveTrainingSession(uid, linux_id, linux_version, 1, receipt_builder, "linux");
+  const std::string_view subject = "linux";
+  const auto receipt = repository.CompleteActiveTrainingSession(uid, linux_id, linux_version, 1, receipt_builder, subject);
   Require(receipt == "{}" && !repository.LoadActiveTrainingSession(uid), "subject completion failed");
+  const auto replay = repository.CompleteActiveTrainingSession(uid, linux_id, linux_version, 1, receipt_builder, subject);
+  Require(replay == receipt, "subject completion replay changed result");
+  rejected = false;
+  try {
+    static_cast<void>(repository.CompleteActiveTrainingSession(uid, linux_id, linux_version, 1, receipt_builder));
+  } catch (const std::logic_error&) {
+    rejected = true;
+  }
+  Require(rejected, "wrong subject completion replay accepted");
   Require(repository.LoadProgressSummary(uid).answers.attempts == 0, "subject completion mixed C++ progress");
   Require(repository.LoadSavedTrainingSessions(uid).size() == 1, "subject completion discarded saved C++ training");
   repository.FinishSession(cpp_id, "completed");
