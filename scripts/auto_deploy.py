@@ -58,6 +58,53 @@ def save(path, value):
     temporary.replace(path)
 
 
+def require_free_space(path, purpose):
+    """Check the actual destination filesystem, even before a directory exists."""
+    path = Path(path)
+    while not path.exists():
+        if path.is_symlink() or path == path.parent:
+            raise Failure('Не удалось определить файловую систему: ' + purpose)
+        path = path.parent
+    usage = shutil.disk_usage(path)
+    if usage.free < max(2 * 1024 ** 3, usage.total * .1):
+        raise Failure('Недостаточно места: ' + purpose)
+
+
+def docker_data_root(runner):
+    raw = runner(['docker', 'info', '--format', '{{.DockerRootDir}}']).decode().strip()
+    path = Path(raw)
+    if not raw or not path.is_absolute() or not path.is_dir():
+        raise Failure('Не удалось проверить локальный Docker Root Dir')
+    return path
+
+
+def rotate_release_cache(releases, protected):
+    """Only remove our complete SHA-named archives, never arbitrary host files.
+
+    Called with deploy.lock held, when a trusted current/previous version is
+    known. Unknown, partial and symlinked paths are deliberately left alone.
+    """
+    if releases.is_symlink() or not releases.is_dir() or not shutil.rmtree.avoids_symlink_attacks:
+        return
+    if not protected or any(not isinstance(sha, str) or not SHA.fullmatch(sha) for sha in protected):
+        raise Failure('Не определены защищённые версии выпусков')
+    for entry in sorted(releases.iterdir()):
+        if entry.name in protected or not SHA.fullmatch(entry.name) or entry.is_symlink() or not entry.is_dir():
+            continue
+        marker = entry / '.release-sha'
+        if marker.is_symlink() or not marker.is_file() or marker.stat().st_size != 40:
+            continue
+        if marker.read_text(encoding='ascii') != entry.name:
+            continue
+        # Do not recurse across mounted directories in a cache tree.
+        if os.path.ismount(entry) or any(
+                os.path.ismount(Path(root) / child)
+                for root, directories, _ in os.walk(entry, followlinks=False)
+                for child in directories if not (Path(root) / child).is_symlink()):
+            continue
+        shutil.rmtree(entry)
+
+
 def green_run(data, sha):
     runs = data.get('workflow_runs', [])
     if not runs:
@@ -131,6 +178,8 @@ class Host:
             if (destination / '.release-sha').read_text() != sha:
                 raise Failure('Кэш исходников не прошёл проверку')
             return destination
+        require_free_space(releases, 'кэш распакованных выпусков')
+        require_free_space(self.args.state_dir, 'Git-кэш выпусков')
         if not self.cache.exists():
             run(['git', 'init', '--bare', str(self.cache)])
         run(['git', '-C', str(self.cache), 'fetch', '--quiet', '--depth=1', REMOTE, 'refs/heads/main'],
@@ -141,16 +190,19 @@ class Host:
         validate(path for path in paths if path)
         archive = run(['git', '-C', str(self.cache), 'archive', sha])
         temporary = Path(tempfile.mkdtemp(prefix=sha + '-', dir=releases))
-        with tarfile.open(fileobj=io.BytesIO(archive)) as tree:
-            tree.extractall(temporary, filter='data')
-        (temporary / '.release-sha').write_text(sha)
-        temporary.rename(destination)
+        try:
+            with tarfile.open(fileobj=io.BytesIO(archive)) as tree:
+                tree.extractall(temporary, filter='data')
+            (temporary / '.release-sha').write_text(sha)
+            temporary.rename(destination)
+        finally:
+            if temporary.exists():
+                shutil.rmtree(temporary)
         return destination
 
     def build(self, sha, release):
-        usage = shutil.disk_usage(self.args.state_dir)
-        if usage.free < max(2 * 1024 ** 3, usage.total * .1):
-            raise Failure('Недостаточно места для безопасной сборки')
+        require_free_space(self.args.state_dir, 'сборка выпуска')
+        require_free_space(docker_data_root(run), 'Docker Root Dir')
         # Use the host's working Compose/BuildKit path, not Docker's legacy builder.
         config = self.args.state_dir / 'build-compose.json'
         save(config, {'services': {'bot': {
@@ -181,7 +233,22 @@ class Host:
         return {'image': image, 'version': self.technical()['version']}
 
     def backup(self):
+        require_free_space(getattr(self.args, 'backup_dir', Path('/var/lib/cpp-recall/backups')), 'резервные копии')
+        require_free_space(docker_data_root(run), 'Docker Root Dir для проверки восстановления')
         self.maintenance().backup()  # Verified by restoring to its own temporary DB, never production.
+
+    def rotate_releases(self, candidate, state):
+        # No deletion if the journal or actual running version is uncertain.
+        if state.get('phase') != 'idle' or not SHA.fullmatch(str(state.get('deployed_sha', ''))):
+            return
+        try:
+            live = self.technical()['version']
+            previous = state.get('previous', {}).get('version')
+            protected = {candidate, live, previous, state['deployed_sha']}
+            rotate_release_cache(self.args.state_dir / 'releases', protected)
+        except Exception:
+            # Cache cleanup is not a reason to roll back a healthy service.
+            print('Ротация кэша выпусков пропущена или не завершена', flush=True)
 
     def switch(self, image):
         run(['docker', 'image', 'tag', image, f'{IMAGE}:latest'])
@@ -268,6 +335,7 @@ class Deployer:
         self.persist(attempt_sha=sha, attempts=1 if retry else attempts + 1)
         try:
             self.persist(stage='prepare')
+            self.host.rotate_releases(sha, self.state)
             release = self.host.prepare(sha)
             self.persist(stage='build')
             self.host.build(sha, release)
@@ -303,6 +371,7 @@ class Deployer:
                              'Автоповтор через 5 минут, не более 3 попыток. '
                              'Ручной повтор: sudo python3 /usr/local/lib/cpp-recall/auto_deploy.py --retry.')
             raise Failure(message) from error
+        self.host.rotate_releases(sha, self.state)
         self.host.notify(f'{sha[:7]} обновлён автоматически; резервная копия и HTTPS проверены.')
         return 'deployed'
 
