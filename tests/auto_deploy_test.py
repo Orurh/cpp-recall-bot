@@ -75,6 +75,9 @@ class FakeHost:
     def install_monitor(self, source):
         self.action('install-old' if source.name == 'previous-maintenance.py' else 'install-new')
 
+    def rotate_releases(self, candidate, state):
+        pass
+
     def notify(self, message):
         self.events.append('notify')
 
@@ -184,7 +187,8 @@ class DeployTest(unittest.TestCase):
     def test_build_uses_isolated_compose_context_and_immutable_tag(self):
         host = object.__new__(deploy.Host)
         host.args = SimpleNamespace(state_dir=self.root)
-        with patch.object(deploy.shutil, 'disk_usage', return_value=SimpleNamespace(free=32 * 1024 ** 3, total=64 * 1024 ** 3)):
+        with patch.object(deploy.shutil, 'disk_usage', return_value=SimpleNamespace(free=32 * 1024 ** 3, total=64 * 1024 ** 3)), \
+                patch.object(deploy, 'docker_data_root', return_value=self.root):
             host.build(SHA, self.root / 'release')
         command = self.run.call_args.args[0]
         self.assertEqual(command[-2:], ['build', 'bot'])
@@ -194,6 +198,45 @@ class DeployTest(unittest.TestCase):
         self.assertEqual(config['image'], f'{deploy.IMAGE}:release-{SHA}')
         self.assertEqual(config['build']['context'], str(self.root / 'release'))
         self.assertEqual(config['build']['args']['APP_VERSION'], SHA)
+
+    def test_rotation_preserves_current_previous_candidate_and_unknown_paths(self):
+        releases = self.root / 'releases'
+        releases.mkdir()
+        current, previous, candidate, obsolete, bad = ('a' * 40, 'b' * 40, 'c' * 40, 'd' * 40, 'e' * 40)
+        for sha in (current, previous, candidate, obsolete, bad):
+            directory = releases / sha
+            directory.mkdir()
+            (directory / '.release-sha').write_text(sha if sha != bad else current)
+            (directory / 'file').write_text('test')
+        partial = releases / (obsolete + '-partial')
+        partial.mkdir()
+        outside = self.root / 'outside'
+        outside.mkdir()
+        (outside / 'file').write_text('keep')
+        link = releases / ('f' * 40)
+        link.symlink_to(outside, target_is_directory=True)
+        with patch.object(deploy, 'mounted_paths', return_value=[releases / obsolete / 'mounted']):
+            deploy.rotate_release_cache(releases, {current, previous, candidate})
+        self.assertTrue((releases / obsolete).exists(), "a bind-mounted release was removed")
+        with patch.object(deploy, 'mounted_paths', return_value=[self.root]):
+            deploy.rotate_release_cache(releases, {current, previous, candidate})
+        self.assertFalse((releases / obsolete).exists())
+        self.assertTrue(all((releases / sha / 'file').exists() for sha in (current, previous, candidate, bad)))
+        self.assertTrue(partial.is_dir() and link.is_symlink() and (outside / 'file').exists())
+        with self.assertRaises(deploy.Failure):
+            deploy.rotate_release_cache(releases, {current, None})
+
+    def test_space_checks_actual_destination_and_nearest_existing_parent(self):
+        directory = self.root / 'backups'
+        directory.mkdir()
+        with patch.object(deploy.shutil, 'disk_usage',
+                          return_value=SimpleNamespace(free=1, total=100)) as usage:
+            with self.assertRaises(deploy.Failure):
+                deploy.require_free_space(directory / 'future.dump', 'backup')
+            usage.assert_called_once_with(directory)
+        with self.assertRaises(deploy.Failure):
+            deploy.docker_data_root(lambda args: b'')
+        self.assertEqual(deploy.docker_data_root(lambda args: str(directory).encode()), directory)
 
     def test_release_file_policy(self):
         validate(['.env.example', 'src/app.cc', 'tests/auto_deploy_test.py', 'docs/miniapp/index.html'])

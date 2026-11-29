@@ -11,12 +11,11 @@ import os
 from pathlib import Path
 import re
 import runpy
-import shutil
 import tempfile
 import time
 import urllib.parse
 
-from auto_deploy import Deployer, Failure, Host, IMAGE, MAINTENANCE, REPOSITORY, SHA, run
+from auto_deploy import Deployer, Failure, Host, IMAGE, MAINTENANCE, REPOSITORY, SHA, docker_data_root, require_free_space, run
 
 REGISTRY = 'ghcr.io/orurh/cpp-recall'
 IMAGE_ID = re.compile(r'sha256:[a-f0-9]{64}')
@@ -73,9 +72,7 @@ class PrebuiltHost(Host):
         # The state machine's "build" stage is a download in this host adapter.
         if not SHA.fullmatch(sha):
             raise Failure('Некорректный коммит образа')
-        usage = shutil.disk_usage(self.root)
-        if usage.free < max(2 * 1024 ** 3, usage.total * .1):
-            raise Failure('Недостаточно места для безопасного скачивания образа')
+        require_free_space(docker_data_root(run), 'Docker Root Dir для скачивания образа')
         reference = f'{REGISTRY}:{sha}'
         run(['docker', 'pull', '--platform', 'linux/amd64', reference], timeout=600)
         record = json.loads(run(['docker', 'image', 'inspect', reference]))[0]
