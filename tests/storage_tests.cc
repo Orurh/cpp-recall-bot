@@ -59,7 +59,8 @@ void CheckSubjectReadBoundary(const char* url) {
           "new subject inherited C++ difficulty");
 
   const auto row = "(" + user + ",";
-  const std::string difficulty = "INSERT INTO subject_learning_state(user_id,subject_id,adaptive_level,unlocked_level) VALUES ";
+  const std::string difficulty =
+      "INSERT INTO subject_learning_state(user_id,subject_id,adaptive_level,unlocked_level) VALUES ";
   ExecuteSql(url, difficulty + row + "'linux',2,3)");
   const std::string reviews = "INSERT INTO question_progress(user_id,question_id,subject_id,correct_count) VALUES ";
   ExecuteSql(url, reviews + row + "'cpp-fixture','cpp',1)," + row + "'linux-fixture','linux',2)");
