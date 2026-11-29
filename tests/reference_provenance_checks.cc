@@ -112,6 +112,13 @@ void CheckReferenceProvenance(const char* url) {
   MustThrow<std::logic_error>([&] {
     static_cast<void>(service.OpenReference(uid, {{"question_id", target->id}, {"reference_id", "vector_storage"}}));
   });
+  boost::json::object first_request{{"question_id", target->id}, {"reference_id", "qa20261125.cstr_access"}};
+  first_request["content_revision"] = target->content_revision;
+  auto wrong_revision = first_request;
+  wrong_revision["content_revision"] = std::string(64, '0');
+  MustThrow<std::logic_error>([&] { static_cast<void>(service.OpenReference(uid, wrong_revision)); });
+  wrong_revision["content_revision"] = 42;
+  MustThrow<std::logic_error>([&] { static_cast<void>(service.OpenReference(uid, wrong_revision)); });
   Check(views().empty() && repository.LoadActiveTrainingSession(uid)->state_json == unassisted->state_json,
         "rejected help changed provenance or assistance");
 
@@ -119,7 +126,6 @@ void CheckReferenceProvenance(const char* url) {
   // the first HTTP response/commit acknowledgement did not reach the caller.
   MiniAppService stale(bank, pool, admin);
   static_cast<void>(stale.CurrentSession(uid));
-  const boost::json::object first_request{{"question_id", target->id}, {"reference_id", "qa20261125.cstr_access"}};
   const auto help = service.OpenReference(uid, first_request);
   const auto first_snapshot = repository.LoadActiveTrainingSession(uid);
   const auto first = views();
