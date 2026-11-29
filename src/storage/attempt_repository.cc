@@ -1052,7 +1052,8 @@ bool AttemptRepository::CheckReady() {
   try {
     auto lease = impl_->pool->impl_->Acquire(std::chrono::milliseconds(250));
     auto* connection = lease.Get();
-    const auto sql = "SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '027_subject_learning_state.sql');";
+    const auto sql =
+        "SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '027_subject_learning_state.sql');";
     Result result(connection->Execute(sql, nullptr, true, std::chrono::seconds(1)));
     const bool ready = PQresultStatus(result.Get()) == PGRES_TUPLES_OK && PQntuples(result.Get()) == 1 &&
                        ParseBool(PQgetvalue(result.Get(), 0, 0));
@@ -1301,7 +1302,8 @@ WHERE user_id = $1 AND subject_id = $2;
   return states;
 }
 
-std::unordered_map<std::string, int> AttemptRepository::LoadTopicLevels(std::int64_t user_id, std::string_view subject_id) {
+std::unordered_map<std::string, int> AttemptRepository::LoadTopicLevels(std::int64_t user_id,
+                                                                        std::string_view subject_id) {
   const auto states = LoadTopicStates(user_id, subject_id);
   std::unordered_map<std::string, int> levels;
   levels.reserve(states.size());
