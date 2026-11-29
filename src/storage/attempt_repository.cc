@@ -1187,7 +1187,8 @@ LEFT JOIN subject_learning_state s ON s.user_id = u.user_id AND s.subject_id = $
 WHERE u.user_id = $1;
 )sql",
                                     {
-                                        std::to_string(user_id), std::string(subject_id),
+                                        std::to_string(user_id),
+                                        std::string(subject_id),
                                     },
                                     true);
 
@@ -1230,7 +1231,8 @@ LEFT JOIN subject_learning_state s ON s.user_id = u.user_id AND s.subject_id = $
 WHERE u.user_id = $1;
 )sql",
                                     {
-                                        std::to_string(user_id), std::string(subject_id),
+                                        std::to_string(user_id),
+                                        std::string(subject_id),
                                     },
                                     true);
 
@@ -1245,7 +1247,8 @@ WHERE u.user_id = $1;
   return level;
 }
 
-std::unordered_map<std::string, AdaptiveLevelState> AttemptRepository::LoadTopicStates(std::int64_t user_id, std::string_view subject_id) {
+std::unordered_map<std::string, AdaptiveLevelState> AttemptRepository::LoadTopicStates(std::int64_t user_id,
+                                                                                       std::string_view subject_id) {
   ValidateCardSubject(subject_id);
   EnsureUser(user_id);
   auto connection = impl_->Acquire();
@@ -1257,7 +1260,8 @@ FROM topic_progress
 WHERE user_id = $1 AND subject_id = $2;
 )sql",
                                     {
-                                        std::to_string(user_id), std::string(subject_id),
+                                        std::to_string(user_id),
+                                        std::string(subject_id),
                                     },
                                     true);
 
@@ -1309,7 +1313,8 @@ std::unordered_map<std::string, int> AttemptRepository::LoadTopicLevels(std::int
   return levels;
 }
 
-std::unordered_map<std::string, QuestionReviewState> AttemptRepository::LoadReviewStates(std::int64_t user_id, std::string_view subject_id) {
+std::unordered_map<std::string, QuestionReviewState> AttemptRepository::LoadReviewStates(std::int64_t user_id,
+                                                                                         std::string_view subject_id) {
   ValidateCardSubject(subject_id);
   EnsureUser(user_id);
   auto connection = impl_->Acquire();
@@ -1327,7 +1332,8 @@ FROM question_progress
 WHERE user_id = $1 AND subject_id = $2;
 )sql",
                                     {
-                                        std::to_string(user_id), std::string(subject_id),
+                                        std::to_string(user_id),
+                                        std::string(subject_id),
                                     },
                                     true);
 
@@ -1360,7 +1366,8 @@ WHERE user_id = $1 AND subject_id = $2;
   return states;
 }
 
-std::unordered_set<std::string> AttemptRepository::LoadSeenQuestionFamilies(std::int64_t user_id, std::string_view subject_id) {
+std::unordered_set<std::string> AttemptRepository::LoadSeenQuestionFamilies(std::int64_t user_id,
+                                                                            std::string_view subject_id) {
   ValidateCardSubject(subject_id);
   EnsureUser(user_id);
   auto connection = impl_->Acquire();
@@ -1380,7 +1387,8 @@ WHERE a.user_id = $1 AND s.subject_id = $2 AND COALESCE(r.content_snapshot->>'qu
   return families;
 }
 
-std::unordered_set<std::string> AttemptRepository::LoadCleanQuestionFamilies(std::int64_t user_id, std::string_view subject_id) {
+std::unordered_set<std::string> AttemptRepository::LoadCleanQuestionFamilies(std::int64_t user_id,
+                                                                             std::string_view subject_id) {
   ValidateCardSubject(subject_id);
   EnsureUser(user_id);
   auto connection = impl_->Acquire();
@@ -1393,7 +1401,8 @@ WHERE user_id = $1 AND subject_id = $2
   AND clean_success = true;
 )sql",
                                     {
-                                        std::to_string(user_id), std::string(subject_id),
+                                        std::to_string(user_id),
+                                        std::string(subject_id),
                                     },
                                     true);
 
