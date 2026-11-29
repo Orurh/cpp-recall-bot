@@ -773,10 +773,11 @@ struct MiniAppService::Impl {
       return current->storage_session_id;
     for (const auto& saved : attempts.LoadSavedTrainingSessions(user_id)) {
       try {
-        if (saved.content_version == kMiniAppSessionContentVersion &&
-            ParseOwnedSession(saved, questions)
-                    .delayed_practice_id == kDelayedPracticeId)
-          return saved.session_id;
+        if (saved.content_version == kMiniAppSessionContentVersion) {
+          const auto snapshot = ParseOwnedSession(saved, questions);
+          if (snapshot.delayed_practice_id == kDelayedPracticeId)
+            return saved.session_id;
+        }
       } catch (const std::exception&) {
         // Preserve incompatible saved sessions; never silently reinterpret them.
       }
@@ -2385,9 +2386,8 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
     if (!active || active->session_id != state.storage_session_id) {
       throw std::logic_error("Не удалось восстановить начатую тренировку. Обнови главный экран.");
     }
-    const auto restored = impl_->StoreSession(
-        user_id,
-        ParseOwnedSession(*active, impl_->questions));
+    auto snapshot = ParseOwnedSession(*active, impl_->questions);
+    const auto restored = impl_->StoreSession(user_id, std::move(snapshot));
     return impl_->OfferSession(user_id, *restored);
   }
   state.snapshot_version = 1;
@@ -2778,16 +2778,14 @@ boost::json::object MiniAppService::StopSession(std::int64_t user_id, const boos
     subject = session->quiz.selection.subject_id;
     if (!session->daily_day.empty()) {
       // Parking a daily task must not destroy its only resumable snapshot.
-      return {{"status", "paused"},
-              {"summary", SerializeProgressSummary(impl_->attempts.LoadProgressSummary(user_id, subject), impl_->questions)}};
+      const auto summary = impl_->attempts.LoadProgressSummary(user_id, subject);
+      return {{"status", "paused"}, {"summary", SerializeProgressSummary(summary, impl_->questions)}};
     }
     impl_->attempts.FinishSession(session->storage_session_id, "miniapp_stopped");
     impl_->EraseSession(user_id);
   }
-  return {
-      {"status", "stopped"},
-      {"summary", SerializeProgressSummary(impl_->attempts.LoadProgressSummary(user_id, subject), impl_->questions)},
-  };
+  const auto summary = impl_->attempts.LoadProgressSummary(user_id, subject);
+  return {{"status", "stopped"}, {"summary", SerializeProgressSummary(summary, impl_->questions)}};
 }
 
 boost::json::object MiniAppService::AcknowledgeAchievement(std::int64_t user_id, const boost::json::object& request) {
