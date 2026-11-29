@@ -140,13 +140,13 @@ void CheckSubjectReadBoundary(const char* url) {
   } catch (const std::runtime_error&) {
     rejected = true;
   }
-  Require(rejected && repository.LoadProgressSummary(uid).answers.attempts == 0 &&
-              repository.GetAdaptiveLevel(uid) == 4,
+  const auto after_rejection = repository.LoadProgressSummary(uid);
+  Require(rejected && after_rejection.answers.attempts == 0 && after_rejection.adaptive_level == 4,
           "foreign session accepted a legacy C++ submission");
   rejected = false;
   try {
-    static_cast<void>(repository.StartActiveTrainingSession(
-        uid, "subject-gate", "cpp-recall-session-v2", R"({"quiz":{"selection":{"subject_id":"linux"}}})"));
+    const auto snapshot = R"({"quiz":{"selection":{"subject_id":"linux"}}})";
+    static_cast<void>(repository.StartActiveTrainingSession(uid, "subject-gate", "cpp-recall-session-v2", snapshot));
   } catch (const std::invalid_argument&) {
     rejected = true;
   }
