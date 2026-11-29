@@ -11,6 +11,7 @@ import sys
 sys.dont_write_bytecode = True
 
 from content_editor_drafts import prepare, apply
+from content_editor_reviews import prepare_review, record_review
 from generate_learning_content import identifier, load_materials, read_json
 from report_content_coverage import load_reviews, review_state
 from review_card_history import replay_card_history
@@ -259,6 +260,11 @@ def main(argv=None):
     application = commands.add_parser("apply-draft", help="apply an exact draft locally without accepting reviews")
     application.add_argument("plan", type=Path)
     application.add_argument("--accept-unreviewed", required=True, action="store_true")
+    review = commands.add_parser("prepare-review", help="prepare an explicit pending review for a draft")
+    review.add_argument("selector")
+    recording = commands.add_parser("record-review", help="record a completed self-review locally")
+    recording.add_argument("review", type=Path)
+    recording.add_argument("--confirm-reviewed", required=True, action="store_true")
     args = parser.parse_args(argv)
     try:
         bank = Bank(args.repo)
@@ -275,8 +281,12 @@ def main(argv=None):
             result = prepare(bank, operation, getattr(args, "selector", None),
                              read_json(args.candidate), [] if args.no_reference else args.reference,
                              REQUIRED, IDENTITY, canonical_digest)
-        else:
+        elif args.command == "apply-draft":
             result = apply(bank, read_json(args.plan), REQUIRED, IDENTITY, canonical_digest, display_json)
+        elif args.command == "prepare-review":
+            result = prepare_review(bank, args.selector)
+        else:
+            result = record_review(bank, read_json(args.review), display_json)
         print(display_json(result))
     except (ValueError, OSError, KeyError, TypeError) as error:
         print(f"content-editor: {error}", file=sys.stderr)
