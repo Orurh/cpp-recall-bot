@@ -149,8 +149,12 @@ constexpr std::array<std::string_view, 3> kLinuxMastery{
 };
 
 constexpr std::array<TrainingContentMode, 6> kCppModes{
-    TrainingContentMode::kTheory, TrainingContentMode::kApi, TrainingContentMode::kCode,
-    TrainingContentMode::kMatching, TrainingContentMode::kWriteCode, TrainingContentMode::kReviewCode,
+    TrainingContentMode::kTheory,
+    TrainingContentMode::kApi,
+    TrainingContentMode::kCode,
+    TrainingContentMode::kMatching,
+    TrainingContentMode::kWriteCode,
+    TrainingContentMode::kReviewCode,
 };
 
 constexpr std::array<TrainingContentMode, 4> kLinuxModes{
@@ -217,8 +221,7 @@ void ValidateSubjectCatalogs(std::span<const SubjectCatalogDefinition> catalogs)
   std::unordered_set<std::string_view> subjects, global_topics, global_skills;
   for (const auto& subject : catalogs) {
     if (!IsKnownSubjectId(subject.id) || subject.id == "system_design" || subject.title.empty() ||
-        !subjects.insert(subject.id).second || subject.topics.empty() || subject.skills.empty() ||
-        subject.modes.empty()) {
+        !subjects.insert(subject.id).second || subject.topics.empty() || subject.skills.empty() || subject.modes.empty()) {
       throw std::logic_error("invalid card subject catalog: " + std::string(subject.id));
     }
     std::unordered_set<std::string_view> topics;
