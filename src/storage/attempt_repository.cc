@@ -1052,7 +1052,7 @@ bool AttemptRepository::CheckReady() {
   try {
     auto lease = impl_->pool->impl_->Acquire(std::chrono::milliseconds(250));
     auto* connection = lease.Get();
-    const auto sql = "SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '026_friend_discovery.sql');";
+    const auto sql = "SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '027_subject_learning_state.sql');";
     Result result(connection->Execute(sql, nullptr, true, std::chrono::seconds(1)));
     const bool ready = PQresultStatus(result.Get()) == PGRES_TUPLES_OK && PQntuples(result.Get()) == 1 &&
                        ParseBool(PQgetvalue(result.Get(), 0, 0));
@@ -1165,18 +1165,29 @@ std::optional<std::int64_t> AttemptRepository::FindSessionByRequest(std::int64_t
   return ParseInt64(PQgetvalue(result.Get(), 0, 0));
 }
 
-AdaptiveLevelState AttemptRepository::GetAdaptiveState(std::int64_t user_id) {
+namespace {
+void ValidateCardSubject(std::string_view subject_id) {
+  if (!IsKnownSubjectId(subject_id) || subject_id == "system_design")
+    throw std::invalid_argument("unknown card subject");
+}
+}  // namespace
+
+AdaptiveLevelState AttemptRepository::GetAdaptiveState(std::int64_t user_id, std::string_view subject_id) {
+  ValidateCardSubject(subject_id);
   EnsureUser(user_id);
   auto connection = impl_->Acquire();
 
   const auto result = ExecuteParams(connection.Get(),
                                     R"sql(
-SELECT adaptive_level, adaptive_evidence, adaptive_promotion::TEXT
-FROM users
-WHERE user_id = $1;
+SELECT CASE WHEN $2 = 'cpp' THEN u.adaptive_level ELSE COALESCE(s.adaptive_level, 3) END,
+       CASE WHEN $2 = 'cpp' THEN u.adaptive_evidence ELSE COALESCE(s.adaptive_evidence, 0) END,
+       CASE WHEN $2 = 'cpp' THEN u.adaptive_promotion::TEXT ELSE COALESCE(s.adaptive_promotion::TEXT, '{}') END
+FROM users u
+LEFT JOIN subject_learning_state s ON s.user_id = u.user_id AND s.subject_id = $2
+WHERE u.user_id = $1;
 )sql",
                                     {
-                                        std::to_string(user_id),
+                                        std::to_string(user_id), std::string(subject_id),
                                     },
                                     true);
 
@@ -1202,22 +1213,24 @@ WHERE user_id = $1;
   return state;
 }
 
-int AttemptRepository::GetAdaptiveLevel(std::int64_t user_id) {
-  return GetAdaptiveState(user_id).level;
+int AttemptRepository::GetAdaptiveLevel(std::int64_t user_id, std::string_view subject_id) {
+  return GetAdaptiveState(user_id, subject_id).level;
 }
 
-int AttemptRepository::GetUnlockedLevel(std::int64_t user_id) {
+int AttemptRepository::GetUnlockedLevel(std::int64_t user_id, std::string_view subject_id) {
+  ValidateCardSubject(subject_id);
   EnsureUser(user_id);
   auto connection = impl_->Acquire();
 
   const auto result = ExecuteParams(connection.Get(),
                                     R"sql(
-SELECT unlocked_level
-FROM users
-WHERE user_id = $1;
+SELECT CASE WHEN $2 = 'cpp' THEN u.unlocked_level ELSE COALESCE(s.unlocked_level, 3) END
+FROM users u
+LEFT JOIN subject_learning_state s ON s.user_id = u.user_id AND s.subject_id = $2
+WHERE u.user_id = $1;
 )sql",
                                     {
-                                        std::to_string(user_id),
+                                        std::to_string(user_id), std::string(subject_id),
                                     },
                                     true);
 
@@ -1232,7 +1245,8 @@ WHERE user_id = $1;
   return level;
 }
 
-std::unordered_map<std::string, AdaptiveLevelState> AttemptRepository::LoadTopicStates(std::int64_t user_id) {
+std::unordered_map<std::string, AdaptiveLevelState> AttemptRepository::LoadTopicStates(std::int64_t user_id, std::string_view subject_id) {
+  ValidateCardSubject(subject_id);
   EnsureUser(user_id);
   auto connection = impl_->Acquire();
 
@@ -1240,10 +1254,10 @@ std::unordered_map<std::string, AdaptiveLevelState> AttemptRepository::LoadTopic
                                     R"sql(
 SELECT topic, adaptive_level, adaptive_evidence, adaptive_promotion::TEXT
 FROM topic_progress
-WHERE user_id = $1;
+WHERE user_id = $1 AND subject_id = $2;
 )sql",
                                     {
-                                        std::to_string(user_id),
+                                        std::to_string(user_id), std::string(subject_id),
                                     },
                                     true);
 
@@ -1283,8 +1297,8 @@ WHERE user_id = $1;
   return states;
 }
 
-std::unordered_map<std::string, int> AttemptRepository::LoadTopicLevels(std::int64_t user_id) {
-  const auto states = LoadTopicStates(user_id);
+std::unordered_map<std::string, int> AttemptRepository::LoadTopicLevels(std::int64_t user_id, std::string_view subject_id) {
+  const auto states = LoadTopicStates(user_id, subject_id);
   std::unordered_map<std::string, int> levels;
   levels.reserve(states.size());
 
@@ -1295,7 +1309,8 @@ std::unordered_map<std::string, int> AttemptRepository::LoadTopicLevels(std::int
   return levels;
 }
 
-std::unordered_map<std::string, QuestionReviewState> AttemptRepository::LoadReviewStates(std::int64_t user_id) {
+std::unordered_map<std::string, QuestionReviewState> AttemptRepository::LoadReviewStates(std::int64_t user_id, std::string_view subject_id) {
+  ValidateCardSubject(subject_id);
   EnsureUser(user_id);
   auto connection = impl_->Acquire();
 
@@ -1309,10 +1324,10 @@ SELECT
     correct_count,
     failed_count
 FROM question_progress
-WHERE user_id = $1;
+WHERE user_id = $1 AND subject_id = $2;
 )sql",
                                     {
-                                        std::to_string(user_id),
+                                        std::to_string(user_id), std::string(subject_id),
                                     },
                                     true);
 
@@ -1345,25 +1360,28 @@ WHERE user_id = $1;
   return states;
 }
 
-std::unordered_set<std::string> AttemptRepository::LoadSeenQuestionFamilies(std::int64_t user_id) {
+std::unordered_set<std::string> AttemptRepository::LoadSeenQuestionFamilies(std::int64_t user_id, std::string_view subject_id) {
+  ValidateCardSubject(subject_id);
   EnsureUser(user_id);
   auto connection = impl_->Acquire();
   const auto result = ExecuteParams(connection.Get(), R"sql(
-SELECT question_family_id FROM skill_evidence WHERE user_id = $1
+SELECT question_family_id FROM skill_evidence WHERE user_id = $1 AND subject_id = $2
 UNION
 SELECT r.content_snapshot->>'question_family_id'
 FROM attempts a
 JOIN question_content_revisions r ON r.question_id = a.question_id AND r.content_revision = a.content_revision
-WHERE a.user_id = $1 AND COALESCE(r.content_snapshot->>'question_family_id', '') <> '';
+JOIN sessions s ON s.id = a.session_id AND s.user_id = a.user_id
+WHERE a.user_id = $1 AND s.subject_id = $2 AND COALESCE(r.content_snapshot->>'question_family_id', '') <> '';
 )sql",
-                                    {std::to_string(user_id)}, true);
+                                    {std::to_string(user_id), std::string(subject_id)}, true);
   std::unordered_set<std::string> families;
   for (int row = 0; row < PQntuples(result.Get()); ++row)
     families.emplace(PQgetvalue(result.Get(), row, 0));
   return families;
 }
 
-std::unordered_set<std::string> AttemptRepository::LoadCleanQuestionFamilies(std::int64_t user_id) {
+std::unordered_set<std::string> AttemptRepository::LoadCleanQuestionFamilies(std::int64_t user_id, std::string_view subject_id) {
+  ValidateCardSubject(subject_id);
   EnsureUser(user_id);
   auto connection = impl_->Acquire();
 
@@ -1371,11 +1389,11 @@ std::unordered_set<std::string> AttemptRepository::LoadCleanQuestionFamilies(std
                                     R"sql(
 SELECT question_family_id
 FROM skill_evidence
-WHERE user_id = $1
+WHERE user_id = $1 AND subject_id = $2
   AND clean_success = true;
 )sql",
                                     {
-                                        std::to_string(user_id),
+                                        std::to_string(user_id), std::string(subject_id),
                                     },
                                     true);
 
@@ -2404,6 +2422,10 @@ RecordSubmissionOutcome AttemptRepository::RecordSubmission(const SubmissionReco
 
 RecordSubmissionOutcome AttemptRepository::RecordSubmissionImpl(const SubmissionRecord& submission,
                                                                 const ActiveSessionUpdate* active_session_update) {
+  // Other subjects remain read-only until all progress writes and summaries
+  // share the same subject boundary. Never fall through to legacy C++ writes.
+  if (submission.subject_id != kCppSubjectId)
+    throw std::invalid_argument("card subject submissions are not enabled");
   if (submission.user_id == 0 || submission.session_id == 0) {
     throw std::invalid_argument("user and session ids must not be zero");
   }
@@ -2581,6 +2603,7 @@ SELECT $1, $2, $3, $4, $5, $6, $7, $8
 FROM sessions
 WHERE id = $2
   AND user_id = $1
+  AND subject_id = 'cpp'
   AND finished_at IS NULL
 ON CONFLICT (session_id, question_id, attempt_number)
 DO NOTHING
