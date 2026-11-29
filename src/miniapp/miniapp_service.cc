@@ -914,7 +914,7 @@ struct MiniAppService::Impl {
       // Keep queue, attempts, assistance and XP; other sessions may have changed progress.
       restored.quiz.adaptive_state = attempts.GetAdaptiveState(user_id);
       restored.quiz.topic_states = attempts.LoadTopicStates(user_id);
-      restored.quiz.review_states = attempts.LoadReviewStates(user_id);
+      // Preserve the review classification of already planned/presented cards.
       try {
         restored.snapshot_version =
             attempts.ResumeTrainingSession(user_id, id, found->state_version, kMiniAppSessionContentVersion,
@@ -2094,7 +2094,7 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
         continue;
       restored->quiz.adaptive_state = impl_->attempts.GetAdaptiveState(user_id);
       restored->quiz.topic_states = impl_->attempts.LoadTopicStates(user_id);
-      restored->quiz.review_states = impl_->attempts.LoadReviewStates(user_id);
+      // Preserve the review classification of already planned/presented cards.
       restored->snapshot_version = impl_->attempts.ResumeTrainingSession(user_id, saved.session_id, saved.state_version,
                                                                          kMiniAppSessionContentVersion,
                                                                          SerializeMiniAppSessionSnapshot(*restored));
@@ -2663,6 +2663,21 @@ boost::json::object MiniAppService::NextQuestion(std::int64_t user_id, const boo
   }
 
   auto next = session;
+  // Manual/legacy practice has no fixed plan. Only future candidates need
+  // current review data; queued and completed cards retain their original role.
+  if (next.quiz.training_plan.questions.empty() && next.quiz.queue.PrimaryEmpty()) {
+    auto retained = next.quiz.queue.ScheduledQuestionIds();
+    retained.insert(retained.end(), next.quiz.completed_question_ids.begin(), next.quiz.completed_question_ids.end());
+    if (retained.size() < next.quiz.session_goal) {
+      auto current_reviews = impl_->attempts.LoadReviewStates(user_id);
+      for (const auto& id : retained) {
+        current_reviews.erase(id);
+        if (const auto found = next.quiz.review_states.find(id); found != next.quiz.review_states.end())
+          current_reviews.emplace(id, found->second);
+      }
+      next.quiz.review_states = std::move(current_reviews);
+    }
+  }
   next.quiz = impl_->quiz.Refill(next.quiz);
   if (next.quiz.queue.Empty()) {
     const auto storage_session_id = session.storage_session_id;
