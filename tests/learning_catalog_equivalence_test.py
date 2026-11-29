@@ -251,6 +251,114 @@ class TheoryCoverageReplayTest(unittest.TestCase):
                 replay()
 
 
+
+class TheorySuccessorReplayTest(unittest.TestCase):
+    def test_successor_chain_and_new_family(self):
+        a, b = "a" * 64, "b" * 64
+        skill = "demo.skill"
+        family = "demo.skill.family"
+        new_family = "demo.skill.new_family"
+        baseline = {"old": {"theory": None}, "legacy": {"theory": "legacy.help"}}
+        legacy_family = "demo.skill.legacy_family"
+        questions = {
+            "old": {"skill_id": skill, "question_family_id": family, "content_revision": b},
+            "added": {"skill_id": skill, "question_family_id": family, "content_revision": a},
+            "fresh": {"skill_id": skill, "question_family_id": new_family, "content_revision": a},
+            "legacy": {"skill_id": skill, "question_family_id": legacy_family, "content_revision": a},
+        }
+
+        def block(tid):
+            return {"id": tid, "skill_id": skill, "primary": False, "title": tid,
+                    "principle": "Rule", "mechanism": "Mechanism", "example": "Example",
+                    "common_mistake": "Mistake", "source_kind": "cpp_standard",
+                    "sources": ["https://timsong-cpp.github.io/cppwp/n4950/basic.life"]}
+
+        first, second, third, fourth = map(block, ("first", "second", "third", "fourth"))
+        blocks = [first, second, third, fourth]
+
+        def scope(qid, revision):
+            return {"id": qid, "content_revision": revision}
+
+        def record(fid, previous, target, cards, **fields):
+            return dict(skill_id=skill, question_family_id=fid, previous_theory_id=previous,
+                        theory_id=target, rationale="Review", questions=cards, **fields)
+
+        def doc(date, articles, families):
+            return {"schema_version": 1, "reviewed_at": date, "standard_document": "N4950",
+                    "scope": "Test", "reviewer": {"name": "Test", "mode": "self_review",
+                                                 "independent": False},
+                    "articles": articles, "families": families}
+
+        initial = record(family, None, "first", [scope("old", a)])
+        replacement = record(family, "first", "second", [scope("old", b), scope("added", a)],
+                             previous_questions=[scope("old", a)])
+        fresh = record(new_family, None, "third", [scope("fresh", a)])
+        legacy = record(legacy_family, "legacy.help", "fourth", [scope("legacy", a)])
+        final_bindings = [{k: item[k] for k in ("skill_id", "question_family_id", "theory_id")}
+                          for item in (replacement, fresh, legacy)]
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            coverage_path = root / "2026-11-28-help-coverage01.json"
+            successor_path = root / "2026-11-29-theory-successor01.json"
+            coverage_path.write_text(json.dumps(doc("2026-11-28", [first], [initial])),
+                                     encoding="utf-8")
+
+            def replay(records=None, articles=None, bindings=None, catalog=None):
+                successor_path.write_text(json.dumps(doc(
+                    "2026-11-29", [second, third, fourth] if articles is None else articles,
+                    [replacement, fresh, legacy] if records is None else records)), encoding="utf-8")
+                return replay_theory_coverage(root, baseline, questions,
+                    blocks if catalog is None else catalog,
+                    final_bindings if bindings is None else bindings)
+
+            expected = {"old": "second", "added": "second", "fresh": "third", "legacy": "fourth"}
+            self.assertEqual(replay(), expected)
+            self.assertEqual(baseline["old"]["theory"], None)
+            for invalid in (
+                dict(replacement, previous_theory_id="stale"),
+                dict(replacement, previous_questions=[scope("old", b)]),
+                {k: v for k, v in replacement.items() if k != "previous_questions"},
+                dict(replacement, questions=[scope("added", a)]),
+                dict(replacement, questions=[scope("old", a), scope("added", a)]),
+                dict(replacement, questions=[scope("old", b)]),
+                dict(replacement, questions=[scope("old", b), scope("added", a), scope("fresh", a)]),
+                dict(replacement, questions=[scope("old", b), scope("added", a), scope("added", a)]),
+            ):
+                with self.subTest(invalid=invalid):
+                    with self.assertRaises(ValueError):
+                        replay([invalid, fresh, legacy])
+            for records in (
+                [replacement, fresh, legacy, replacement],
+                [replacement, dict(fresh, previous_theory_id="unknown"), legacy],
+                [replacement, fresh, dict(legacy, previous_theory_id=None)],
+            ):
+                with self.assertRaises(ValueError):
+                    replay(records)
+            with self.assertRaises(ValueError):
+                replay(articles=[second, third, fourth, first])
+            with self.assertRaises(ValueError):
+                replay(bindings=final_bindings[:2])
+            with self.assertRaises(ValueError):
+                replay(catalog=[dict(first, title="changed"), second, third, fourth])
+
+            replay()
+            # An explicit second successor can re-review changed scope while
+            # keeping the exact same immutable article.
+            later = root / "2026-11-30-theory-successor01.json"
+            update = dict(replacement, previous_theory_id="second",
+                          previous_questions=replacement["questions"])
+            later.write_text(json.dumps(doc("2026-11-30", [second], [update])),
+                             encoding="utf-8")
+            with self.assertRaises(ValueError):
+                replay()
+            questions["old"]["content_revision"] = a
+            update["questions"] = [scope("old", a), scope("added", a)]
+            later.write_text(json.dumps(doc("2026-11-30", [second], [update])),
+                             encoding="utf-8")
+            self.assertEqual(replay(), expected)
+
+
 class CardHistoryReplayTest(unittest.TestCase):
     def test_accepted_successor_chain_and_new_card(self):
         a, b, c = (letter * 64 for letter in 'abc')
@@ -372,6 +480,8 @@ class CompiledCatalogTest(unittest.TestCase):
         for qid, expected in baseline.items():
             self.assertEqual(selections[qid]['theory'],
                              theory_coverage.get(qid, expected['theory']), qid)
+        for qid, theory_id in theory_coverage.items():
+            self.assertEqual(selections[qid]['theory'], theory_id, qid)
 
 
 if __name__ == '__main__':
