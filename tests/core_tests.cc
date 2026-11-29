@@ -228,9 +228,19 @@ void TestSubjectIsolation() {
   selection.preferred_question_ids = {cpp.id};
   Require(bank.Select(selection) == std::vector<std::string>{linux.id}, "preferred card escaped subject filter");
   QuizSessionService service(bank);
+  bool mixed_plan_rejected = false;
+  try {
+    TrainingPlan plan;
+    plan.questions.push_back({cpp.id, TrainingQuestionPurpose::kNewMaterial});
+    static_cast<void>(service.Start(selection, AdaptiveLevelState{.level = 2}, {}, {}, plan));
+  } catch (const std::invalid_argument&) {
+    mixed_plan_rejected = true;
+  }
+  Require(mixed_plan_rejected, "training plan accepted a foreign subject");
   MiniAppSessionState session{
       .quiz = service.Start(selection, 2),
       .modes = {TrainingContentMode::kTheory},
+      .selected_level = 2,
       .option_order = {"a", "b"},
       .questions_started = 1,
   };
@@ -238,7 +248,7 @@ void TestSubjectIsolation() {
   const auto restored = ParseMiniAppSessionSnapshot(json, 42, 7, bank);
   Require(restored.quiz.selection.subject_id == "linux" && restored.quiz.queue.Current() == linux.id,
           "snapshot did not retain subject and queue");
-  for (const std::string subject : {"cpp", "unknown"}) {
+  for (const auto* subject : {"cpp", "unknown"}) {
     auto changed = boost::json::parse(json).as_object();
     changed.at("quiz").as_object().at("selection").as_object()["subject_id"] = subject;
     bool rejected = false;
