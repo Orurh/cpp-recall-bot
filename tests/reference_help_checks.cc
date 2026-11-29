@@ -420,10 +420,22 @@ void CheckGuardedNextTransition(const char* url, std::int64_t uid) {
     Check(repository.LoadActiveTrainingSession(uid)->state_json == before->state_json,
           "invalid transition cursor changed the saved session");
   }
-  const auto second = service->NextQuestion(uid, request);
+  // Model a committed Next whose acknowledgement never reached the original
+  // worker: all three cached workers still hold the old feedback snapshot.
+  MiniAppService reader(bank, pool);
+  MiniAppService home(bank, pool);
+  MiniAppService writer(bank, pool);
+  Check(Text(reader.CurrentSession(uid), "phase") == "feedback", "reader did not cache old feedback");
+  Check(Text(home.CurrentSession(uid), "phase") == "feedback", "home did not cache old feedback");
+  const auto xp_before = repository.LoadProgressSummary(uid).xp_total;
+  const auto second = writer.NextQuestion(uid, request);
   Check(Text(second.at("question").as_object(), "id") == "vector_resize_adds_elements",
         "guarded transition did not select the second card");
   const auto saved = repository.LoadActiveTrainingSession(uid);
+  Check(reader.CurrentSession(uid) == second, "current session did not recover a committed transition");
+  const TelegramMiniAppUser visitor{.id = uid, .first_name = {}, .last_name = {}, .username = {}, .language_code = {}};
+  Check(home.Bootstrap(visitor).at("session") == second, "bootstrap did not recover a committed transition");
+  Check(repository.LoadProgressSummary(uid).xp_total == xp_before, "recovering a transition awarded XP");
   Check(service->NextQuestion(uid, request) == second &&
             repository.LoadActiveTrainingSession(uid)->state_version == saved->state_version,
         "retry advanced twice, reshuffled options or wrote another snapshot");
