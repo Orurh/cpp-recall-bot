@@ -137,6 +137,29 @@ class Bank:
             rows.append(row)
         return rows
 
+    def review_history(self, qid):
+        card_paths = sorted((self.review_root / "content").glob("*.json"))
+        reference_root = self.review_root / "references"
+        manifest = read_json(self.fixtures / "reference_review_history.json")
+        frozen_paths = [reference_root / item["file"] for item in manifest["reviews"]]
+        reference_paths = frozen_paths + sorted(set(reference_root.glob("*.json")) - set(frozen_paths))
+        result = {}
+        for kind, paths, field in (("card", card_paths, "reviews"),
+                                   ("reference", reference_paths, "cards")):
+            entries = []
+            for path in paths:
+                document = read_json(path)
+                for record in document[field]:
+                    if record["question_id"] == qid:
+                        entries.append({
+                            "path": str(path.relative_to(self.root)),
+                            "reviewed_at": document["reviewed_at"],
+                            "reviewer": document["reviewer"],
+                            "record": record,
+                        })
+            result[kind] = entries
+        return result
+
     def show(self, selector):
         qid = self.resolve(selector)
         row = self.summary(qid)
@@ -144,6 +167,7 @@ class Bank:
             "summary": row,
             "card": self.cards[qid],
             "card_review": self.reviews.get(qid),
+            "review_history": self.review_history(qid),
             "reference_review": self.ref_history.get(qid),
             "reference_binding": self.ref_bindings.get(qid),
             "references": [self.references[aid] for aid in row["reference_ids"]],
