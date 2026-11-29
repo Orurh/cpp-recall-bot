@@ -40,14 +40,20 @@ void ValidateSessionSnapshot(std::string_view content_version, std::string_view 
   }
 }
 
-void RequireCppSnapshotSubject(std::string_view content_version, std::string_view state_json) {
+std::string SnapshotSubject(std::string_view content_version, std::string_view state_json) {
   if (content_version != "cpp-recall-session-v2")
-    return;
+    return std::string(kCppSubjectId);
   const auto snapshot = boost::json::parse(state_json);
   const auto& selection = snapshot.as_object().at("quiz").as_object().at("selection").as_object();
   const auto* subject = selection.if_contains("subject_id");
-  if (subject != nullptr && (!subject->is_string() || subject->as_string() != kCppSubjectId))
-    throw std::invalid_argument("snapshot subject is not enabled");
+  if (subject == nullptr)
+    return std::string(kCppSubjectId);
+  if (!subject->is_string())
+    throw std::invalid_argument("invalid snapshot subject");
+  const std::string id(subject->as_string());
+  if (!IsKnownSubjectId(id) || id == "system_design")
+    throw std::invalid_argument("unknown card snapshot subject");
+  return id;
 }
 
 class Result {
@@ -244,7 +250,7 @@ std::int64_t UpdateActiveSessionSnapshot(Transaction& transaction, std::int64_t 
     throw std::invalid_argument("active session identity and version must be positive");
   }
   ValidateSessionSnapshot(content_version, state_json);
-  RequireCppSnapshotSubject(content_version, state_json);
+  const auto subject = SnapshotSubject(content_version, state_json);
 
   const auto result = transaction.ExecuteParams(
       R"sql(
@@ -259,7 +265,7 @@ WHERE user_id = $1
   AND state_version = $3
   AND content_version = $4
   AND expires_at > now()
-  AND EXISTS (SELECT 1 FROM sessions s WHERE s.id = $2 AND s.user_id = $1 AND s.subject_id = 'cpp')
+  AND EXISTS (SELECT 1 FROM sessions s WHERE s.id = $2 AND s.user_id = $1 AND s.subject_id = $6)
 RETURNING state_version;
 )sql",
       {
@@ -268,6 +274,7 @@ RETURNING state_version;
           std::to_string(expected_version),
           std::string(content_version),
           std::string(state_json),
+          subject,
       },
       true);
   if (PQnfields(result.Get()) != 1 || PQntuples(result.Get()) != 1) {
@@ -2048,7 +2055,8 @@ std::optional<ActiveTrainingSessionRecord> AttemptRepository::LoadActiveTraining
 SELECT active.session_id,
        active.state_version,
        active.content_version,
-       active.state_json::TEXT
+       active.state_json::TEXT,
+       session.subject_id
 FROM active_training_sessions AS active
 JOIN sessions AS session
   ON session.id = active.session_id
@@ -2058,7 +2066,7 @@ WHERE active.user_id = $1
   AND session.finished_at IS NULL;
 )sql",
                                     {std::to_string(user_id)}, true);
-  if (PQnfields(result.Get()) != 4 || PQntuples(result.Get()) > 1) {
+  if (PQnfields(result.Get()) != 5 || PQntuples(result.Get()) > 1) {
     throw std::runtime_error("unexpected PostgreSQL result when loading active session");
   }
   if (PQntuples(result.Get()) == 0) {
@@ -2069,6 +2077,7 @@ WHERE active.user_id = $1
       .state_version = ParseInt64(PQgetvalue(result.Get(), 0, 1)),
       .content_version = PQgetvalue(result.Get(), 0, 2),
       .state_json = PQgetvalue(result.Get(), 0, 3),
+      .subject_id = PQgetvalue(result.Get(), 0, 4),
   };
 }
 
@@ -2126,7 +2135,8 @@ WHERE assignment.user_id = $1 AND assignment.local_day = $2::DATE;
 std::int64_t AttemptRepository::StartActiveTrainingSession(std::int64_t user_id, std::string_view mode,
                                                            std::string_view content_version,
                                                            std::string_view state_json, std::string_view request_id,
-                                                           std::optional<DailyPracticeStart> daily) {
+                                                           std::optional<DailyPracticeStart> daily,
+                                                           std::string_view subject_id) {
   if (user_id == 0 || mode.empty()) {
     throw std::invalid_argument("user id and active session mode must not be empty");
   }
@@ -2134,7 +2144,10 @@ std::int64_t AttemptRepository::StartActiveTrainingSession(std::int64_t user_id,
                 daily->selection_reason.empty() || daily->selection_reason.size() > 64))
     throw std::invalid_argument("daily practice selection is required");
   ValidateSessionSnapshot(content_version, state_json);
-  RequireCppSnapshotSubject(content_version, state_json);
+  ValidateCardSubject(subject_id);
+  const auto subject = SnapshotSubject(content_version, state_json);
+  if (subject != subject_id || (daily && subject != kCppSubjectId))
+    throw std::invalid_argument("training subject does not match snapshot or daily practice");
   const auto user_id_text = std::to_string(user_id);
   auto connection = impl_->Acquire();
   Transaction transaction(connection.Get());
@@ -2164,10 +2177,10 @@ std::int64_t AttemptRepository::StartActiveTrainingSession(std::int64_t user_id,
 
   if (!request_id.empty()) {
     const auto previous =
-        transaction.ExecuteParams("SELECT id FROM sessions WHERE user_id = $1 AND client_request_id = $2;",
+        transaction.ExecuteParams("SELECT id, subject_id FROM sessions WHERE user_id = $1 AND client_request_id = $2;",
                                   {user_id_text, std::string(request_id)}, true);
     if (PQntuples(previous.Get()) != 0) {
-      if (daily)
+      if (daily || subject != PQgetvalue(previous.Get(), 0, 1))
         throw std::logic_error("This request already belongs to another training.");
       const auto previous_id = ParseInt64(PQgetvalue(previous.Get(), 0, 0));
       transaction.Commit();
@@ -2191,8 +2204,9 @@ DELETE FROM active_training_sessions WHERE session_id IN (SELECT id FROM expired
   static_cast<void>(
       transaction.ExecuteParams("DELETE FROM active_training_sessions WHERE user_id = $1;", {user_id_text}, false));
   const auto session = transaction.ExecuteParams(
-      "INSERT INTO sessions(user_id, mode, client_request_id) VALUES ($1, $2, NULLIF($3, '')) RETURNING id;",
-      {user_id_text, std::string(mode), std::string(request_id)}, true);
+      "INSERT INTO sessions(user_id, mode, client_request_id, subject_id) "
+      "VALUES ($1, $2, NULLIF($3, ''), $4) RETURNING id;",
+      {user_id_text, std::string(mode), std::string(request_id), subject}, true);
   if (PQntuples(session.Get()) != 1 || PQnfields(session.Get()) != 1) {
     throw std::runtime_error("unexpected PostgreSQL result when starting active session");
   }
@@ -2223,7 +2237,7 @@ VALUES ($1, $2::DATE, $3, $4, $5, $6, $7);
 std::vector<ActiveTrainingSessionRecord> AttemptRepository::LoadSavedTrainingSessions(std::int64_t user_id) {
   auto connection = impl_->Acquire();
   const auto result = ExecuteParams(connection.Get(), R"sql(
-SELECT a.session_id, a.state_version, a.content_version, a.state_json::TEXT
+SELECT a.session_id, a.state_version, a.content_version, a.state_json::TEXT, s.subject_id
 FROM saved_training_sessions a JOIN sessions s ON s.id = a.session_id AND s.user_id = a.user_id
 WHERE a.user_id = $1 AND s.finished_at IS NULL
   AND NOT EXISTS (SELECT 1 FROM active_training_sessions current WHERE current.session_id = a.session_id)
@@ -2235,7 +2249,8 @@ ORDER BY a.updated_at DESC, a.session_id DESC;
     saved.push_back({.session_id = ParseInt64(PQgetvalue(result.Get(), row, 0)),
                      .state_version = ParseInt64(PQgetvalue(result.Get(), row, 1)),
                      .content_version = PQgetvalue(result.Get(), row, 2),
-                     .state_json = PQgetvalue(result.Get(), row, 3)});
+                     .state_json = PQgetvalue(result.Get(), row, 3),
+                     .subject_id = PQgetvalue(result.Get(), row, 4)});
   }
   return saved;
 }
@@ -2244,7 +2259,7 @@ std::int64_t AttemptRepository::ResumeTrainingSession(std::int64_t user_id, std:
                                                       std::int64_t expected_version, std::string_view content_version,
                                                       std::string_view state_json) {
   ValidateSessionSnapshot(content_version, state_json);
-  RequireCppSnapshotSubject(content_version, state_json);
+  const auto subject = SnapshotSubject(content_version, state_json);
   auto connection = impl_->Acquire();
   Transaction transaction(connection.Get());
   const auto owner = std::to_string(user_id);
@@ -2259,11 +2274,11 @@ FROM saved_training_sessions a
 WHERE a.user_id = $1 AND a.session_id = $2 AND a.state_version = $3
   AND a.content_version = $4
   AND EXISTS (SELECT 1 FROM sessions s WHERE s.id = a.session_id AND s.user_id = a.user_id
-              AND s.subject_id = 'cpp' AND s.finished_at IS NULL)
+              AND s.subject_id = $6 AND s.finished_at IS NULL)
 RETURNING state_version;
 )sql",
                                                 {owner, std::to_string(session_id), std::to_string(expected_version),
-                                                 std::string(content_version), std::string(state_json)},
+                                                 std::string(content_version), std::string(state_json), subject},
                                                 true);
   if (PQntuples(result.Get()) != 1)
     throw SavedTrainingSessionConflict();
@@ -2363,7 +2378,8 @@ std::int64_t AttemptRepository::UpdateActiveTrainingSession(std::int64_t user_id
   const auto next_version =
       UpdateActiveSessionSnapshot(transaction, user_id, session_id, expected_version, content_version, state_json);
   if (review_failure) {
-    static_cast<void>(RecordReviewFailure(transaction, user_id, *review_failure));
+    const auto subject = SnapshotSubject(content_version, state_json);
+    static_cast<void>(RecordReviewFailure(transaction, user_id, *review_failure, subject));
   }
   if (reference_view) {
     const auto& view = *reference_view;
@@ -2418,7 +2434,8 @@ INSERT INTO study_contacts(user_id, session_id, question_id, question_content_re
 SELECT a.user_id, a.session_id, $4, NULLIF($5, ''), $6::INTEGER, $7, NULLIF($8, ''), NULLIF($9, '')
 FROM active_training_sessions a
 WHERE a.user_id=$1 AND a.session_id=$2 AND a.state_version=$3
-  AND EXISTS (SELECT 1 FROM sessions s WHERE s.id=a.session_id AND s.user_id=a.user_id AND s.subject_id='cpp')
+  AND EXISTS (SELECT 1 FROM sessions s WHERE s.id=a.session_id AND s.user_id=a.user_id
+      AND s.subject_id=COALESCE(a.state_json #>> '{quiz,selection,subject_id}', 'cpp'))
   AND (a.state_json->>'current_attempt')::INTEGER=$6::INTEGER
   AND $4=CASE WHEN (a.state_json #>> '{quiz,answered}')::BOOLEAN
       THEN a.state_json->>'last_question_id'
@@ -2457,9 +2474,6 @@ RecordSubmissionOutcome AttemptRepository::RecordSubmission(const SubmissionReco
 RecordSubmissionOutcome AttemptRepository::RecordSubmissionImpl(const SubmissionRecord& submission,
                                                                 const ActiveSessionUpdate* active_session_update) {
   ValidateCardSubject(submission.subject_id);
-  // Mini App remains C++-only until the active session lifecycle is subject-aware.
-  if (active_session_update != nullptr && submission.subject_id != kCppSubjectId)
-    throw std::invalid_argument("active card subject is not enabled");
   if (submission.user_id == 0 || submission.session_id == 0) {
     throw std::invalid_argument("user and session ids must not be zero");
   }
@@ -2724,16 +2738,19 @@ WHERE session_id = $1
           std::to_string(expected.topic.level),
           std::to_string(expected.topic.evidence),
           boost::json::serialize(AdaptivePromotionToJson(expected.topic)),
+          subject,
       };
       const auto sql = R"sql(
-SELECT u.adaptive_level = $2::INTEGER AND u.adaptive_evidence = $3::INTEGER
-   AND u.adaptive_promotion = $4::JSONB
+SELECT (CASE WHEN $9='cpp' THEN u.adaptive_level ELSE COALESCE(s.adaptive_level,3) END) = $2::INTEGER
+   AND (CASE WHEN $9='cpp' THEN u.adaptive_evidence ELSE COALESCE(s.adaptive_evidence,0) END) = $3::INTEGER
+   AND (CASE WHEN $9='cpp' THEN u.adaptive_promotion ELSE COALESCE(s.adaptive_promotion,'{}'::JSONB) END) = $4::JSONB
    AND COALESCE((
        SELECT p.adaptive_level = $6::INTEGER AND p.adaptive_evidence = $7::INTEGER
           AND p.adaptive_promotion = $8::JSONB
-       FROM topic_progress p WHERE p.user_id = u.user_id AND p.topic = $5 AND p.subject_id = 'cpp'
+       FROM topic_progress p WHERE p.user_id = u.user_id AND p.topic = $5 AND p.subject_id = $9
    ), $6::INTEGER = 3 AND $7::INTEGER = 0 AND $8::JSONB = '{}'::JSONB)
-FROM users u WHERE u.user_id = $1;
+FROM users u LEFT JOIN subject_learning_state s ON s.user_id=u.user_id AND s.subject_id=$9
+WHERE u.user_id = $1;
 )sql";
       const auto current = transaction.ExecuteParams(sql, params, true);
       if (PQntuples(current.Get()) != 1 || !ParseBool(PQgetvalue(current.Get(), 0, 0))) {
@@ -3134,6 +3151,8 @@ ON CONFLICT (user_id, subject_id) DO UPDATE SET
     };
     if (active_session_update != nullptr) {
       const auto state_json = active_session_update->build_state_json(outcome);
+      if (SnapshotSubject(active_session_update->content_version, state_json) != subject)
+        throw std::invalid_argument("answer snapshot changed training subject");
       static_cast<void>(UpdateActiveSessionSnapshot(transaction, submission.user_id, submission.session_id,
                                                     active_session_update->expected_version,
                                                     active_session_update->content_version, state_json));
@@ -3162,7 +3181,8 @@ WHERE r.user_id = $1 AND r.session_id = $2 AND s.finish_reason = 'completed'
 
 std::string AttemptRepository::CompleteActiveTrainingSession(
     std::int64_t user_id, std::int64_t session_id, std::int64_t expected_version, std::int64_t total_attempts,
-    const std::function<std::string(const UserProgressSummary&)>& build_receipt) {
+    const std::function<std::string(const UserProgressSummary&)>& build_receipt, std::string_view subject_id) {
+  ValidateCardSubject(subject_id);
   if (user_id == 0 || session_id <= 0 || expected_version <= 0 || total_attempts <= 0 || !build_receipt)
     throw std::invalid_argument("completion identity, cursor and builder are required");
   auto connection = impl_->Acquire();
@@ -3174,10 +3194,12 @@ std::string AttemptRepository::CompleteActiveTrainingSession(
       transaction.ExecuteParams("SELECT user_id FROM users WHERE user_id = $1 FOR UPDATE;", {identity[0]}, true);
   if (PQntuples(owner.Get()) != 1)
     throw std::logic_error("training is no longer available");
+  const std::string subject(subject_id);
   const auto previous = transaction.ExecuteParams(
       "SELECT receipt_json::TEXT, total_attempts FROM training_completion_receipts "
-      "WHERE user_id = $1 AND session_id = $2;",
-      {identity[0], identity[1]}, true);
+      "WHERE user_id = $1 AND session_id = $2 AND EXISTS "
+      "(SELECT 1 FROM sessions s WHERE s.id=$2 AND s.user_id=$1 AND s.subject_id=$3);",
+      {identity[0], identity[1], subject}, true);
   if (PQntuples(previous.Get()) != 0) {
     if (ParseInt64(PQgetvalue(previous.Get(), 0, 1)) != total_attempts)
       throw std::logic_error("completion cursor does not match");
@@ -3188,15 +3210,16 @@ std::string AttemptRepository::CompleteActiveTrainingSession(
   const auto finished = transaction.ExecuteParams(R"sql(
 UPDATE sessions s SET finished_at = now(), finish_reason = 'completed'
 FROM active_training_sessions a
-WHERE s.id = $2 AND s.user_id = $1 AND s.finished_at IS NULL AND s.subject_id = 'cpp'
+WHERE s.id = $2 AND s.user_id = $1 AND s.finished_at IS NULL AND s.subject_id = $4
   AND a.user_id = $1 AND a.session_id = s.id AND a.state_version = $3
 RETURNING s.id;
 )sql",
-                                                  {identity[0], identity[1], identity[2]}, true);
+                                                  {identity[0], identity[1], identity[2], subject}, true);
   if (PQntuples(finished.Get()) != 1)
     throw std::logic_error("active training changed or is no longer available");
   GrantQualifiedAchievements(transaction, identity[0]);
-  const auto receipt = build_receipt(ReadProgressSummary(connection.Get(), user_id, ReconnectPolicy::kForbid));
+  const auto summary = ReadProgressSummary(connection.Get(), user_id, ReconnectPolicy::kForbid, subject);
+  const auto receipt = build_receipt(summary);
   ValidateSessionSnapshot("completion-v1", receipt);
   static_cast<void>(transaction.ExecuteParams(R"sql(
 INSERT INTO training_completion_receipts(user_id, session_id, total_attempts, receipt_json)
