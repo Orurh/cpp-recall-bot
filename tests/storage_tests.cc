@@ -88,6 +88,15 @@ void CheckSubjectReadBoundary(const char* url) {
   Require(repository.LoadSeenQuestionFamilies(uid) == std::unordered_set<std::string>{"cpp-family"} &&
               repository.LoadCleanQuestionFamilies(uid, "linux") == std::unordered_set<std::string>{"linux-family"},
           "family evidence leaked across subjects");
+  const auto cpp_summary = repository.LoadProgressSummary(uid);
+  const auto linux_summary = repository.LoadProgressSummary(uid, "linux");
+  Require(cpp_summary.adaptive_level == 4 && cpp_summary.correct_count == 1 && cpp_summary.questions_seen == 1,
+          "C++ summary included foreign progress");
+  Require(linux_summary.adaptive_level == 2 && linux_summary.correct_count == 2 && linux_summary.questions_seen == 1,
+          "Linux summary included foreign progress");
+  Require(cpp_summary.topics.size() == 1 && cpp_summary.topics.front().topic == "cpp-fixture" &&
+              linux_summary.topics.size() == 1 && linux_summary.topics.front().topic == "linux-fixture",
+          "subject summary included foreign topics");
   Require(repository.LoadSeenQuestionFamilies(uid, "algorithms").empty() &&
               repository.LoadReviewStates(uid, "algorithms").empty(),
           "unseen subject received another subject's evidence");
@@ -121,6 +130,27 @@ void CheckSubjectReadBoundary(const char* url) {
   Require(rejected && repository.GetAdaptiveLevel(uid) == 4 &&
               repository.LoadReviewStates(uid, "linux").at("linux-fixture").correct_count == 2,
           "disabled subject changed progress");
+  // A legacy/default caller must not record a C++ answer in a foreign session.
+  const auto session_text = std::to_string(session_id);
+  ExecuteSql(url, "UPDATE sessions SET subject_id='linux' WHERE id=" + session_text);
+  record.subject_id = kCppSubjectId;
+  rejected = false;
+  try {
+    static_cast<void>(repository.RecordSubmission(record));
+  } catch (const std::runtime_error&) {
+    rejected = true;
+  }
+  Require(rejected && repository.LoadProgressSummary(uid).answers.attempts == 0 &&
+              repository.GetAdaptiveLevel(uid) == 4,
+          "foreign session accepted a legacy C++ submission");
+  rejected = false;
+  try {
+    static_cast<void>(repository.StartActiveTrainingSession(
+        uid, "subject-gate", "cpp-recall-session-v2", R"({"quiz":{"selection":{"subject_id":"linux"}}})"));
+  } catch (const std::invalid_argument&) {
+    rejected = true;
+  }
+  Require(rejected && !repository.LoadActiveTrainingSession(uid), "disabled subject created a session");
   repository.FinishSession(session_id, "completed");
 }
 
