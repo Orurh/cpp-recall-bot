@@ -2014,8 +2014,7 @@ RETURNING slot;
   }
 }
 
-std::int64_t AttemptRepository::StartSession(std::int64_t user_id, std::string_view mode,
-                                             std::string_view subject_id) {
+std::int64_t AttemptRepository::StartSession(std::int64_t user_id, std::string_view mode, std::string_view subject_id) {
   ValidateCardSubject(subject_id);
   EnsureUser(user_id);
   auto connection = impl_->Acquire();
@@ -2786,8 +2785,8 @@ DO UPDATE SET
       GrantQualifiedAchievements(transaction, user_id);
     }
     if (!submission.correct && !submission.completed) {
-      mastery_change =
-          RecordReviewFailure(transaction, submission.user_id, {submission.question_id, submission.skill_id}, subject);
+      const ReviewFailureContext failure{submission.question_id, submission.skill_id};
+      mastery_change = RecordReviewFailure(transaction, submission.user_id, failure, subject);
     }
 
     if (submission.completed) {
