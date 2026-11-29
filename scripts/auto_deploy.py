@@ -78,6 +78,21 @@ def docker_data_root(runner):
     return path
 
 
+def mounted_paths():
+    # ismount() alone misses same-filesystem bind mounts. Read the local
+    # Linux mount namespace and fail closed if its topology is unavailable.
+    paths = []
+    for line in Path('/proc/self/mountinfo').read_text(encoding='utf-8').splitlines():
+        fields = line.split()
+        if len(fields) < 10 or '-' not in fields:
+            raise Failure('Не удалось проверить точки монтирования выпусков')
+        mountpoint = re.sub(r'\\([0-7]{3})', lambda match: chr(int(match[1], 8)), fields[4])
+        paths.append(Path(mountpoint))
+    if not paths:
+        raise Failure('Не удалось проверить точки монтирования выпусков')
+    return paths
+
+
 def rotate_release_cache(releases, protected):
     """Only remove our complete SHA-named archives, never arbitrary host files.
 
@@ -88,6 +103,7 @@ def rotate_release_cache(releases, protected):
         return
     if not protected or any(not isinstance(sha, str) or not SHA.fullmatch(sha) for sha in protected):
         raise Failure('Не определены защищённые версии выпусков')
+    mounts = mounted_paths()
     for entry in sorted(releases.iterdir()):
         if entry.name in protected or not SHA.fullmatch(entry.name) or entry.is_symlink() or not entry.is_dir():
             continue
@@ -96,11 +112,9 @@ def rotate_release_cache(releases, protected):
             continue
         if marker.read_text(encoding='ascii') != entry.name:
             continue
-        # Do not recurse across mounted directories in a cache tree.
-        if os.path.ismount(entry) or any(
-                os.path.ismount(Path(root) / child)
-                for root, directories, _ in os.walk(entry, followlinks=False)
-                for child in directories if not (Path(root) / child).is_symlink()):
+        # Never remove a release containing a mountpoint, including bind mounts.
+        absolute = entry.resolve()
+        if any(path.is_relative_to(absolute) for path in mounts):
             continue
         shutil.rmtree(entry)
 
@@ -179,7 +193,7 @@ class Host:
                 raise Failure('Кэш исходников не прошёл проверку')
             return destination
         require_free_space(releases, 'кэш распакованных выпусков')
-        require_free_space(self.args.state_dir, 'Git-кэш выпусков')
+        require_free_space(self.cache, 'Git-кэш выпусков')
         if not self.cache.exists():
             run(['git', 'init', '--bare', str(self.cache)])
         run(['git', '-C', str(self.cache), 'fetch', '--quiet', '--depth=1', REMOTE, 'refs/heads/main'],
