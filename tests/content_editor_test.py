@@ -197,6 +197,74 @@ class EditorialCliTest(unittest.TestCase):
         self.assertEqual(len(detail["review_history"]["reference"]), 1)
         self.run_cli("check", success=False)
 
+    def test_explicit_review_round_trip_and_rejection(self):
+        candidate = write(self.root, "candidate.json", dict(self.card, text="Reviewed new text"))
+        plan = self.run_cli("prepare-edit", "sample_card", str(candidate))
+        plan_path = write(self.root, "plan.json", plan)
+        self.run_cli("apply-draft", str(plan_path), "--accept-unreviewed")
+        review = self.run_cli("prepare-review", "CR-000001")
+        self.assertEqual(review["card_review"]["decision"], "pending")
+        self.assertEqual(review["previous_card_revision"], self.revision)
+        self.assertEqual(review["previous_reference"]["reference_ids"], ["sample.help"])
+        self.assertEqual(review["content_revision"], plan["candidate_content_revision"])
+        review.update(reviewed_at="2026-11-29", reviewer="Test reviewer", scope="Exact draft")
+        review_path = write(self.root, "review.json", review)
+        before = self.snapshot()
+        self.run_cli("record-review", str(review_path), "--confirm-reviewed", success=False)
+        self.assertEqual(before, self.snapshot())
+
+        review["card_review"] = {"decision": "accepted", "rationale": "Reviewed card",
+                                 "sources": [self.source]}
+        review["reference_review"] = {"decision": "accepted", "rationale": "Reviewed help"}
+        for invalid in (
+            dict(review, content_revision="a" * 64),
+            dict(review, previous_card_revision="b" * 64),
+            dict(review, reference_ids=[]),
+            dict(review, reviewed_at="2026-10-01"),
+            dict(review, reviewer=" "),
+            dict(review, card_review=dict(review["card_review"], sources=["https://example.com"])),
+            dict(review, reference_review=dict(review["reference_review"], rationale="")),
+        ):
+            path = write(self.root, "invalid.json", invalid)
+            before = self.snapshot()
+            self.run_cli("record-review", str(path), "--confirm-reviewed", success=False)
+            self.assertEqual(before, self.snapshot())
+
+        review_path = write(self.root, "review.json", review)
+        before = self.snapshot()
+        result = self.run_cli("record-review", str(review_path), "--confirm-reviewed")
+        self.assertFalse(result["independent"])
+        self.assertFalse(result["publication_ready"])
+        self.assertEqual(len(result["paths"]), 2)
+        after = self.snapshot()
+        self.assertEqual(set(after) - set(before), set(result["paths"]))
+        self.assertTrue(all(after[key] == value for key, value in before.items()))
+        self.assertEqual(self.run_cli("check")["status"], "matched")
+        self.assertEqual(len(self.run_cli("show", "sample_card")["review_history"]["card"]), 2)
+        self.run_cli("record-review", str(review_path), "--confirm-reviewed", success=False)
+        self.assertEqual(after, self.snapshot())
+
+    def test_new_card_review_has_no_predecessors(self):
+        candidate = write(self.root, "candidate.json", dict(self.card, id="new_card", public_id=None))
+        plan = self.run_cli("prepare-new", str(candidate))
+        self.run_cli("apply-draft", str(write(self.root, "plan.json", plan)), "--accept-unreviewed")
+        review = self.run_cli("prepare-review", "CR-000003")
+        self.assertIsNone(review["previous_card_revision"])
+        self.assertIsNone(review["previous_reference"])
+        review.update(reviewed_at="2026-11-29", reviewer="Test reviewer", scope="New card")
+        review["card_review"] = {"decision": "accepted", "rationale": "New card reviewed",
+                                 "sources": [self.source]}
+        review["reference_review"] = {"decision": "accepted", "rationale": "No relevant article"}
+        result = self.run_cli("record-review", str(write(self.root, "review.json", review)),
+                              "--confirm-reviewed")
+        for path in result["paths"]:
+            document = json.loads((self.root / path).read_text())
+            if "reviews" in document:
+                self.assertEqual(document["replaces_card_revisions"], {})
+            else:
+                self.assertNotIn("previous_content_revision", document["cards"][0])
+        self.assertEqual(self.run_cli("check")["cards"], 2)
+
     def test_new_draft_rejects_reserved_ids_and_unknown_skills(self):
         for candidate in (
             dict(self.card, id="reserved_card", public_id=None),
