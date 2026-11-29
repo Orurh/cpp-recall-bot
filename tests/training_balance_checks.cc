@@ -186,7 +186,10 @@ void CheckTrainingBalance(const char* url) {
   const auto foreign_session = repository.StartActiveTrainingSession(
       foreign_user, "subject-fixture", kMiniAppSessionContentVersion, initial, {}, std::nullopt, "linux");
   MiniAppService foreign_service(foreign_bank, pool);
-  const auto offered = foreign_service.CurrentSession(foreign_user);
+  const auto parked_by = repository.StartActiveTrainingSession(foreign_user, "park-fixture", "test-v1", "{}");
+  const boost::json::object resume{{"session_id", foreign_session}};
+  const auto offered = foreign_service.ResumeSession(foreign_user, resume);
+  Check(repository.LoadSavedTrainingSessions(foreign_user).size() == 1, "subject resume lost parked session");
   Check(Text(offered, "subject_id") == "linux", "service did not restore subject");
   Check(Text(offered.at("question").as_object(), "id") == foreign_id, "service did not restore card");
   Check(offered.at("question").as_object().at("references").as_array().empty(),
@@ -220,6 +223,7 @@ void CheckTrainingBalance(const char* url) {
     foreign_start_rejected = true;
   }
   Check(foreign_start_rejected, "public start enabled an unreviewed subject");
+  repository.FinishSession(parked_by, "completed");
 
   // Real card metadata, a synthetic account, and exactly three independent
   // families make persistence between HTTP service instances observable.
