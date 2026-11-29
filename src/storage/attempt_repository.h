@@ -46,6 +46,7 @@ struct SubmissionRecord {
   std::string_view content_revision = {};
   AdaptivePromotionEvidence topic_promotion = {};
   AdaptivePromotionEvidence adaptive_promotion = {};
+  std::string_view subject_id = kCppSubjectId;
 };
 
 enum class RecordSubmissionResult : std::uint8_t {
@@ -201,29 +202,31 @@ class AttemptRepository {
   [[nodiscard]] std::optional<std::int64_t> FindSessionByRequest(std::int64_t user_id, std::string_view request_id);
 
   [[nodiscard]]
-  int GetAdaptiveLevel(std::int64_t user_id);
+  int GetAdaptiveLevel(std::int64_t user_id, std::string_view subject_id = kCppSubjectId);
 
   [[nodiscard]]
-  AdaptiveLevelState GetAdaptiveState(std::int64_t user_id);
+  AdaptiveLevelState GetAdaptiveState(std::int64_t user_id, std::string_view subject_id = kCppSubjectId);
 
   [[nodiscard]]
-  int GetUnlockedLevel(std::int64_t user_id);
+  int GetUnlockedLevel(std::int64_t user_id, std::string_view subject_id = kCppSubjectId);
 
   [[nodiscard]]
-  std::unordered_map<std::string, int> LoadTopicLevels(std::int64_t user_id);
+  std::unordered_map<std::string, int> LoadTopicLevels(std::int64_t user_id, std::string_view subject_id = kCppSubjectId);
 
   [[nodiscard]]
-  std::unordered_map<std::string, AdaptiveLevelState> LoadTopicStates(std::int64_t user_id);
+  std::unordered_map<std::string, AdaptiveLevelState> LoadTopicStates(std::int64_t user_id, std::string_view subject_id = kCppSubjectId);
 
   [[nodiscard]]
-  std::unordered_map<std::string, QuestionReviewState> LoadReviewStates(std::int64_t user_id);
+  std::unordered_map<std::string, QuestionReviewState> LoadReviewStates(std::int64_t user_id, std::string_view subject_id = kCppSubjectId);
 
   [[nodiscard]]
-  std::unordered_set<std::string> LoadCleanQuestionFamilies(std::int64_t user_id);
+  std::unordered_set<std::string> LoadCleanQuestionFamilies(std::int64_t user_id, std::string_view subject_id = kCppSubjectId);
 
-  [[nodiscard]] std::unordered_set<std::string> LoadSeenQuestionFamilies(std::int64_t user_id);
+  [[nodiscard]] std::unordered_set<std::string> LoadSeenQuestionFamilies(std::int64_t user_id, std::string_view subject_id = kCppSubjectId);
 
   [[nodiscard]]
+  // Legacy account/C++ summary. Do not enable another card subject until this
+  // query and the transactional submission path are subject-aware.
   UserProgressSummary LoadProgressSummary(std::int64_t user_id);
 
   // Read-only recommendation; a preview does not deliver or assess a question.
