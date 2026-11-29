@@ -3086,9 +3086,10 @@ DO UPDATE SET
           },
           false));
 
-      const std::vector<std::string> difficulty{
-          user_id, std::to_string(submission.adaptive_level), std::to_string(submission.adaptive_level_evidence),
-          boost::json::serialize(AdaptivePromotionToJson(adaptive_state))};
+      const auto level = std::to_string(submission.adaptive_level);
+      const auto evidence_count = std::to_string(submission.adaptive_level_evidence);
+      const auto promotion_json = boost::json::serialize(AdaptivePromotionToJson(adaptive_state));
+      const std::vector<std::string> difficulty{user_id, level, evidence_count, promotion_json};
       if (subject == kCppSubjectId) {
         static_cast<void>(transaction.ExecuteParams(
             R"sql(
