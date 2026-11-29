@@ -103,8 +103,12 @@ class ReferenceHistoryReplayTest(unittest.TestCase):
             reviews.mkdir()
             initial = reviews / "2026-10-26-bindings.json"
             manifest = root / "manifest.json"
-            original = document("2026-10-26", [card("old", a, []), card("other", a, ["existing"])],
-                                [article("existing")])
+            # A pinned initial snapshot can contain earlier re-review fields.
+            # Those fields remain forbidden for newly introduced future cards.
+            original = document("2026-10-26", [
+                card("old", a, [], previous_content_revision=b),
+                card("other", a, ["existing"], previous_reference_ids=[]),
+            ], [article("existing")])
             initial.write_text(json.dumps(original), encoding="utf-8")
             manifest.write_text(json.dumps({"schema_version": 1, "reviews": [
                 {"file": initial.name, "sha256": hashlib.sha256(initial.read_bytes()).hexdigest()}
