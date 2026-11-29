@@ -67,7 +67,7 @@ def apply_review(cards, articles, document, name, historical=False, initial=Fals
             require(("source_kind" in article) == design
                     and (not design or article["source_kind"] == "design_principle"),
                     f"{name}: mixed article source subjects")
-        articles.add(aid)
+        articles[aid] = article["content_revision"]
         new_articles.add(aid)
 
     legacy_map = document.get("replaces_card_revisions", {})
@@ -128,15 +128,15 @@ def apply_review(cards, articles, document, name, historical=False, initial=Fals
             f"{name}: unused new articles")
 
 
-def replay_reference_history(directory, manifest_path):
-    """Return the final reviewed card records, including exact ordered references."""
+def replay_reference_history(directory, manifest_path, *, include_articles=False):
+    """Return reviewed selections and optionally the immutable article revisions."""
     manifest = read_json(manifest_path)
     frozen = manifest["reviews"]
     require(type(manifest["schema_version"]) is int and manifest["schema_version"] == 1
             and isinstance(frozen, list) and frozen and frozen[0]["file"] == INITIAL,
             "invalid reference review history")
     cards = {}
-    articles = set()
+    articles = {}
     seen = set()
     for index, record in enumerate(frozen):
         name, digest = record["file"], record["sha256"]
@@ -153,4 +153,4 @@ def replay_reference_history(directory, manifest_path):
         require(FILENAME.fullmatch(path.name) and path.name > last,
                 f"{path}: new review precedes frozen history or invalid filename")
         apply_review(cards, articles, load_review(path), path.name)
-    return cards
+    return (cards, articles) if include_articles else cards
