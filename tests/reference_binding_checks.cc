@@ -220,7 +220,7 @@ void ApplyReferenceSupplement(boost::json::object& ledger, const boost::json::ob
 }
 
 void CheckReferenceSupplementRejections(const boost::json::object& ledger, const boost::json::object& supplement,
-                                       const std::string& filename) {
+                                        const std::string& filename) {
   // Exercise the strict future format with an actual historical successor.
   auto accepted = ledger;
   ApplyReferenceSupplement(accepted, supplement, filename, false);
@@ -233,9 +233,8 @@ void CheckReferenceSupplementRejections(const boost::json::object& ledger, const
     MustReject([&] { ApplyReferenceSupplement(candidate, invalid, filename, false); });
   };
   reject([](auto& invalid) { invalid.at("reviewer").as_object()["independent"] = true; });
-  reject([](auto& invalid) {
-    invalid.at("cards").as_array().front().as_object()["previous_content_revision"] = "stale";
-  });
+  reject(
+      [](auto& invalid) { invalid.at("cards").as_array().front().as_object()["previous_content_revision"] = "stale"; });
   reject([](auto& invalid) {
     auto& record = invalid.at("cards").as_array().front().as_object();
     record.erase("previous_reference_ids");
@@ -263,8 +262,8 @@ bool IsCoverageReview(const std::string& filename) {
   return true;
 }
 
-void ApplyReviewedFile(boost::json::object& ledger, const boost::json::object& review,
-                       const std::string& filename, bool historical) {
+void ApplyReviewedFile(boost::json::object& ledger, const boost::json::object& review, const std::string& filename,
+                       bool historical) {
   if (IsCoverageReview(filename)) {
     const auto date = filename.substr(0, 10);
     CheckCoverageRejections(ledger, review, date);
