@@ -196,6 +196,93 @@ void CheckSubjectReadBoundary(const char* url) {
   repository.FinishSession(session_id, "completed");
 }
 
+void CheckSubjectActiveLifecycle(const char* url) {
+  AttemptRepository repository(url);
+  const auto uid = -45'000'000'000 - std::chrono::steady_clock::now().time_since_epoch().count() % 1'000'000'000;
+  const auto version = "cpp-recall-session-v2";
+  const auto cpp = R"({"quiz":{"selection":{}}})";
+  const auto linux = R"({"quiz":{"selection":{"subject_id":"linux"}}})";
+  const auto cpp_id = repository.StartActiveTrainingSession(uid, "cpp-test", version, cpp, "cpp-start");
+  const auto linux_id =
+      repository.StartActiveTrainingSession(uid, "linux-test", version, linux, "linux-start", std::nullopt, "linux");
+  Require(repository.LoadActiveTrainingSession(uid)->subject_id == "linux", "active subject not stored");
+  const auto saved = repository.LoadSavedTrainingSessions(uid);
+  Require(saved.size() == 1 && saved.front().session_id == cpp_id && saved.front().subject_id == kCppSubjectId,
+          "subject switch lost the parked C++ session");
+  bool rejected = false;
+  try {
+    static_cast<void>(repository.StartActiveTrainingSession(uid, "cpp-test", version, cpp, "linux-start"));
+  } catch (const std::logic_error&) {
+    rejected = true;
+  }
+  Require(rejected, "cross-subject start request replay accepted");
+  rejected = false;
+  try {
+    static_cast<void>(repository.UpdateActiveTrainingSession(uid, linux_id, 1, version, cpp));
+  } catch (const std::logic_error&) {
+    rejected = true;
+  }
+  Require(rejected && repository.LoadActiveTrainingSession(uid)->state_version == 1,
+          "active snapshot changed subject");
+  SubmissionRecord record{
+      .user_id = uid,
+      .session_id = linux_id,
+      .question_id = "linux-active-card",
+      .topic = "linux-active-topic",
+      .skill_id = "linux-active-skill",
+      .question_family_id = "linux-active-family",
+      .answer = "a",
+      .correct = true,
+      .completed = true,
+      .attempt_number = 1,
+      .subject_id = "linux",
+  };
+  ActiveSessionUpdate update{
+      .expected_version = 1,
+      .content_version = version,
+      .build_state_json = [cpp](const RecordSubmissionOutcome&) { return std::string(cpp); },
+      .expected_progress = AnswerProgressExpectation{},
+  };
+  rejected = false;
+  try {
+    static_cast<void>(repository.RecordSubmission(record, update));
+  } catch (const std::invalid_argument&) {
+    rejected = true;
+  }
+  Require(rejected && repository.LoadProgressSummary(uid, "linux").answers.attempts == 0,
+          "foreign answer snapshot committed partial progress");
+  update.build_state_json = [linux](const RecordSubmissionOutcome&) { return std::string(linux); };
+  const auto outcome = repository.RecordSubmission(record, update);
+  Require(outcome.result == RecordSubmissionResult::kInserted, "subject active answer not committed");
+  Require(repository.LoadActiveTrainingSession(uid)->state_version == 2, "subject answer did not update snapshot");
+  const auto duplicate = repository.RecordSubmission(record, update);
+  Require(duplicate.result == RecordSubmissionResult::kDuplicate && duplicate.xp_gained == 0,
+          "duplicate subject active answer awarded XP");
+  rejected = false;
+  try {
+    static_cast<void>(repository.ResumeTrainingSession(uid, cpp_id, saved.front().state_version, version, linux));
+  } catch (const SavedTrainingSessionConflict&) {
+    rejected = true;
+  }
+  Require(rejected && repository.LoadActiveTrainingSession(uid)->session_id == linux_id,
+          "failed foreign resume lost active training");
+  const auto cpp_version = repository.ResumeTrainingSession(uid, cpp_id, saved.front().state_version, version, cpp);
+  const auto parked = repository.LoadSavedTrainingSessions(uid);
+  Require(parked.size() == 1 && parked.front().session_id == linux_id && parked.front().subject_id == "linux",
+          "Linux snapshot lost when returning to C++");
+  const auto linux_version = repository.ResumeTrainingSession(uid, linux_id, parked.front().state_version, version, linux);
+  Require(cpp_version > 1 && linux_version > 2, "resumed subject lost snapshot cursor");
+  const auto receipt_builder = [](const UserProgressSummary& summary) {
+    Require(summary.answers.attempts == 1 && summary.correct_count == 1, "wrong subject completion summary");
+    return std::string("{}");
+  };
+  const auto receipt = repository.CompleteActiveTrainingSession(uid, linux_id, linux_version, 1, receipt_builder, "linux");
+  Require(receipt == "{}" && !repository.LoadActiveTrainingSession(uid), "subject completion failed");
+  Require(repository.LoadProgressSummary(uid).answers.attempts == 0, "subject completion mixed C++ progress");
+  Require(repository.LoadSavedTrainingSessions(uid).size() == 1, "subject completion discarded saved C++ training");
+  repository.FinishSession(cpp_id, "completed");
+}
+
 void CheckMixedFamilyEvidence(const char* url) {
   AttemptRepository repository(url);
   const auto base = -20'000'000'000 - std::chrono::steady_clock::now().time_since_epoch().count() % 1'000'000'000;
@@ -487,6 +574,7 @@ int main() {
     CheckDatabaseTimeouts(database_url);
     CheckDailyPractice(database_url);
     CheckSubjectReadBoundary(database_url);
+    CheckSubjectActiveLifecycle(database_url);
     CheckMixedFamilyEvidence(database_url);
     CheckAdaptivePromotionPersistence(database_url);
     auto connection_pool = std::make_shared<DatabaseConnectionPool>(database_url, 2);
