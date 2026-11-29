@@ -215,7 +215,11 @@ class DeployTest(unittest.TestCase):
         (outside / 'file').write_text('keep')
         link = releases / ('f' * 40)
         link.symlink_to(outside, target_is_directory=True)
-        deploy.rotate_release_cache(releases, {current, previous, candidate})
+        with patch.object(deploy, 'mounted_paths', return_value=[releases / obsolete / 'mounted']):
+            deploy.rotate_release_cache(releases, {current, previous, candidate})
+        self.assertTrue((releases / obsolete).exists(), "a bind-mounted release was removed")
+        with patch.object(deploy, 'mounted_paths', return_value=[self.root]):
+            deploy.rotate_release_cache(releases, {current, previous, candidate})
         self.assertFalse((releases / obsolete).exists())
         self.assertTrue(all((releases / sha / 'file').exists() for sha in (current, previous, candidate, bad)))
         self.assertTrue(partial.is_dir() and link.is_symlink() and (outside / 'file').exists())
