@@ -87,7 +87,8 @@ constexpr std::string_view TrainingRecommendationReasonName(TrainingRecommendati
 [[nodiscard]]
 TrainingRecommendation RecommendTraining(const QuestionBank& questions, const UserProgressSummary& summary,
                                          const std::unordered_map<std::string, QuestionReviewState>& review_states,
-                                         const std::unordered_set<std::string>& clean_question_families);
+                                         const std::unordered_set<std::string>& clean_question_families,
+                                         std::string_view subject_id = kCppSubjectId);
 
 [[nodiscard]] TrainingPlan PlanRecommendedTraining(
     const QuestionBank& questions, const UserProgressSummary& summary,
