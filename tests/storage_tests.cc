@@ -124,15 +124,15 @@ void CheckSubjectReadBoundary(const char* url) {
   rejected = false;
   try {
     static_cast<void>(repository.RecordSubmission(record));
-  } catch (const std::invalid_argument&) {
+  } catch (const std::runtime_error&) {
     rejected = true;
   }
   Require(rejected && repository.GetAdaptiveLevel(uid) == 4 &&
               repository.LoadReviewStates(uid, "linux").at("linux-fixture").correct_count == 2,
           "disabled subject changed progress");
   // A legacy/default caller must not record a C++ answer in a foreign session.
-  const auto session_text = std::to_string(session_id);
-  ExecuteSql(url, "UPDATE sessions SET subject_id='linux' WHERE id=" + session_text);
+  const auto linux_session = repository.StartSession(uid, "subject-write-test", "linux");
+  record.session_id = linux_session;
   record.subject_id = kCppSubjectId;
   rejected = false;
   try {
@@ -151,6 +151,48 @@ void CheckSubjectReadBoundary(const char* url) {
     rejected = true;
   }
   Require(rejected && !repository.LoadActiveTrainingSession(uid), "disabled subject created a session");
+  record.subject_id = "linux";
+  record.question_id = "linux-new";
+  record.question_family_id = "linux-new-family";
+  record.adaptive_level = 6;
+  record.topic_level = 4;
+  const auto written = repository.RecordSubmission(record);
+  Require(written.result == RecordSubmissionResult::kInserted, "Linux answer not stored");
+  const auto duplicate = repository.RecordSubmission(record);
+  Require(duplicate.result == RecordSubmissionResult::kDuplicate && duplicate.xp_gained == 0,
+          "Linux duplicate awarded progress");
+  const auto cpp_after = repository.LoadProgressSummary(uid);
+  const auto linux_after = repository.LoadProgressSummary(uid, "linux");
+  Require(cpp_after.adaptive_level == 4 && cpp_after.unlocked_level == 5 && cpp_after.correct_count == 1,
+          "Linux answer changed C++ learning state");
+  Require(linux_after.adaptive_level == 6 && linux_after.unlocked_level == 6 && linux_after.correct_count == 3 &&
+              linux_after.answers.attempts == 1 && cpp_after.answers.attempts == 0,
+          "Linux learning state not written independently");
+  Require(cpp_after.xp_total == linux_after.xp_total && written.xp_gained > 0, "account XP did not remain shared");
+
+  // A global card or skill ID cannot be reused under a different subject.
+  record.question_id = "cpp-fixture";
+  rejected = false;
+  try {
+    static_cast<void>(repository.RecordSubmission(record));
+  } catch (const std::runtime_error&) {
+    rejected = true;
+  }
+  Require(rejected, "foreign global question identity accepted");
+  record.question_id = "linux-collision";
+  record.skill_id = "cpp-fixture";
+  rejected = false;
+  try {
+    static_cast<void>(repository.RecordSubmission(record));
+  } catch (const std::runtime_error&) {
+    rejected = true;
+  }
+  Require(rejected, "foreign global skill identity accepted");
+  const auto after_collision = repository.LoadProgressSummary(uid, "linux");
+  Require(after_collision.answers.attempts == 1 && after_collision.correct_count == 3 &&
+              after_collision.xp_total == linux_after.xp_total,
+          "rejected foreign identity changed durable progress");
+  repository.FinishSession(linux_session, "completed");
   repository.FinishSession(session_id, "completed");
 }
 

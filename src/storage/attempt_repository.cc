@@ -451,18 +451,19 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 // Callers hold the user row lock. Keep the due timestamp / XP cycle unchanged:
 // this is a failed attempt, not a completed review or a new review cycle.
 std::optional<SkillMasteryChange> RecordReviewFailure(Transaction& transaction, std::int64_t user_id,
-                                                      const ReviewFailureContext& failure) {
+                                                      const ReviewFailureContext& failure,
+                                                      std::string_view subject_id = kCppSubjectId) {
   const std::vector<std::string> params{std::to_string(user_id), std::string(failure.question_id),
-                                        std::string(failure.skill_id)};
+                                        std::string(failure.skill_id), std::string(subject_id)};
   const auto previous = transaction.ExecuteParams(
       R"sql(
 SELECT status, successful_family_count, clean_family_count, application_family_count, transfer_family_count
 FROM user_skill_state
-WHERE user_id = $1 AND skill_id = $3
+WHERE user_id = $1 AND skill_id = $3 AND subject_id = $4
   AND status IN ('demonstrated', 'retained', 'needs_recovery')
   AND EXISTS (
     SELECT 1 FROM question_progress
-    WHERE user_id = $1 AND question_id = $2 AND next_review_at <= now()
+    WHERE user_id = $1 AND question_id = $2 AND subject_id = $4 AND next_review_at <= now()
   );
 )sql",
       params, true);
@@ -471,9 +472,9 @@ WHERE user_id = $1 AND skill_id = $3
       R"sql(
 UPDATE question_progress
 SET review_stage = LEAST(review_stage, $3::INTEGER), consecutive_correct = 0
-WHERE user_id = $1 AND question_id = $2;
+WHERE user_id = $1 AND question_id = $2 AND subject_id = $4;
 )sql",
-      {params[0], params[1], std::to_string(kMaximumRepairReviewStage)}, false));
+      {params[0], params[1], std::to_string(kMaximumRepairReviewStage), params[3]}, false));
 
   if (PQntuples(previous.Get()) == 0) {
     return std::nullopt;
@@ -493,9 +494,9 @@ WHERE user_id = $1 AND question_id = $2;
       R"sql(
 UPDATE user_skill_state
 SET status = $3, needs_recovery_since = COALESCE(needs_recovery_since, now())
-WHERE user_id = $1 AND skill_id = $2;
+WHERE user_id = $1 AND skill_id = $2 AND subject_id = $4;
 )sql",
-      {params[0], params[2], std::string(SkillMasteryStatusName(mastery.current))}, false));
+      {params[0], params[2], std::string(SkillMasteryStatusName(mastery.current)), params[3]}, false));
   return SkillMasteryChange{
       .skill_id = std::string(failure.skill_id),
       .previous = mastery.previous,
@@ -1721,20 +1722,20 @@ WITH observations AS (
            ) AS clean
     FROM attempts a JOIN sessions s ON s.id=a.session_id AND s.user_id=a.user_id
     LEFT JOIN question_content_revisions r ON r.question_id=a.question_id AND r.content_revision=a.content_revision
-    WHERE a.user_id=$1
+    WHERE a.user_id=$1 AND s.subject_id='cpp'
     UNION ALL
     SELECT c.offered_at, c.session_id, c.question_id, c.question_content_revision,
            r.content_snapshot->>'skill_id', c.kind, FALSE, FALSE
     FROM study_contacts c JOIN sessions s ON s.id=c.session_id AND s.user_id=c.user_id
     LEFT JOIN question_content_revisions r
       ON r.question_id=c.question_id AND r.content_revision=c.question_content_revision
-    WHERE c.user_id=$1
+    WHERE c.user_id=$1 AND s.subject_id='cpp'
     UNION ALL
     SELECT e.occurred_at, e.session_id, e.question_id, e.content_revision,
            r.content_snapshot->>'skill_id', e.event_name, FALSE, FALSE
     FROM learning_events e JOIN sessions s ON s.id=e.session_id AND s.user_id=e.user_id
     LEFT JOIN question_content_revisions r ON r.question_id=e.question_id AND r.content_revision=e.content_revision
-    WHERE e.user_id=$1 AND e.event_name IN ('reference_opened','theory_opened')
+    WHERE e.user_id=$1 AND s.subject_id='cpp' AND e.event_name IN ('reference_opened','theory_opened')
 ), bounded AS (
     SELECT * FROM observations ORDER BY at DESC LIMIT 50001
 ), coverage AS (
@@ -2013,19 +2014,21 @@ RETURNING slot;
   }
 }
 
-std::int64_t AttemptRepository::StartSession(std::int64_t user_id, std::string_view mode) {
+std::int64_t AttemptRepository::StartSession(std::int64_t user_id, std::string_view mode, std::string_view subject_id) {
+  ValidateCardSubject(subject_id);
   EnsureUser(user_id);
   auto connection = impl_->Acquire();
 
   const auto result = ExecuteParams(connection.Get(),
                                     R"sql(
-INSERT INTO sessions(user_id, mode)
-VALUES ($1, $2)
+INSERT INTO sessions(user_id, mode, subject_id)
+VALUES ($1, $2, $3)
 RETURNING id;
 )sql",
                                     {
                                         std::to_string(user_id),
                                         std::string(mode),
+                                        std::string(subject_id),
                                     },
                                     true);
 
@@ -2453,10 +2456,10 @@ RecordSubmissionOutcome AttemptRepository::RecordSubmission(const SubmissionReco
 
 RecordSubmissionOutcome AttemptRepository::RecordSubmissionImpl(const SubmissionRecord& submission,
                                                                 const ActiveSessionUpdate* active_session_update) {
-  // Other subjects remain read-only until all progress writes and summaries
-  // share the same subject boundary. Never fall through to legacy C++ writes.
-  if (submission.subject_id != kCppSubjectId)
-    throw std::invalid_argument("card subject submissions are not enabled");
+  ValidateCardSubject(submission.subject_id);
+  // Mini App remains C++-only until the active session lifecycle is subject-aware.
+  if (active_session_update != nullptr && submission.subject_id != kCppSubjectId)
+    throw std::invalid_argument("active card subject is not enabled");
   if (submission.user_id == 0 || submission.session_id == 0) {
     throw std::invalid_argument("user and session ids must not be zero");
   }
@@ -2499,6 +2502,7 @@ RecordSubmissionOutcome AttemptRepository::RecordSubmissionImpl(const Submission
 
   const auto user_id = std::to_string(submission.user_id);
   const auto session_id = std::to_string(submission.session_id);
+  const std::string subject(submission.subject_id);
   const auto attempt_number = std::to_string(submission.attempt_number);
   const auto correct = submission.correct ? "true" : "false";
   const auto completed_increment = submission.completed ? "1" : "0";
@@ -2534,25 +2538,45 @@ FOR UPDATE;
       throw std::runtime_error("unexpected PostgreSQL result when locking user progress");
     }
 
+    // All writers serialize on the user row. Stable global IDs must never
+    // update progress belonging to a different subject.
+    const auto ownership = transaction.ExecuteParams(
+        R"sql(
+SELECT EXISTS (SELECT 1 FROM sessions WHERE id=$2 AND user_id=$1 AND subject_id=$3)
+   AND NOT EXISTS (SELECT 1 FROM question_progress WHERE user_id=$1 AND question_id=$4 AND subject_id<>$3)
+   AND NOT EXISTS (SELECT 1 FROM topic_progress WHERE user_id=$1 AND topic=$5 AND subject_id<>$3)
+   AND NOT EXISTS (SELECT 1 FROM skill_progress WHERE user_id=$1 AND (skill_id=$6 OR question_id=$4) AND subject_id<>$3)
+   AND NOT EXISTS (SELECT 1 FROM user_skill_state WHERE user_id=$1 AND skill_id=$6 AND subject_id<>$3)
+   AND NOT EXISTS (SELECT 1 FROM skill_evidence WHERE user_id=$1
+                    AND (skill_id=$6 OR question_family_id=$7 OR question_id=$4) AND subject_id<>$3)
+   AND NOT EXISTS (SELECT 1 FROM attempts a JOIN sessions s ON s.id=a.session_id
+                    WHERE a.user_id=$1 AND a.question_id=$4 AND s.subject_id<>$3);
+)sql",
+        {user_id, session_id, subject, std::string(submission.question_id), std::string(submission.topic),
+         std::string(submission.skill_id), std::string(submission.question_family_id)},
+        true);
+    if (PQntuples(ownership.Get()) != 1 || !ParseBool(PQgetvalue(ownership.Get(), 0, 0)))
+      throw std::runtime_error("submission subject conflicts with session or existing learning identity");
+
     const auto context = transaction.ExecuteParams(
         R"sql(
 SELECT
     COALESCE((
         SELECT next_review_at <= now()
         FROM question_progress
-        WHERE user_id = $1
+        WHERE user_id = $1 AND subject_id = $6
           AND question_id = $2
     ), false),
     COALESCE((
         SELECT EXTRACT(EPOCH FROM next_review_at)::BIGINT::TEXT
         FROM question_progress
-        WHERE user_id = $1
+        WHERE user_id = $1 AND subject_id = $6
           AND question_id = $2
     ), ''),
     COALESCE((
         SELECT status
         FROM user_skill_state
-        WHERE user_id = $1
+        WHERE user_id = $1 AND subject_id = $6
           AND skill_id = $3
     ), 'unassessed'),
     EXISTS(
@@ -2561,7 +2585,7 @@ SELECT
         JOIN sessions AS current_session
           ON current_session.id = $5
          AND current_session.user_id = state.user_id
-        WHERE state.user_id = $1
+        WHERE state.user_id = $1 AND state.subject_id = $6
           AND state.skill_id = $3
           AND state.status = 'demonstrated'
           AND state.demonstrated_at <= now() - INTERVAL '1 day'
@@ -2570,7 +2594,7 @@ SELECT
     EXISTS(
         SELECT 1
         FROM user_skill_state
-        WHERE user_id = $1
+        WHERE user_id = $1 AND subject_id = $6
           AND skill_id = $3
           AND status = 'needs_recovery'
           AND needs_recovery_since IS NOT NULL
@@ -2579,18 +2603,18 @@ SELECT
     EXISTS(
         SELECT 1
         FROM skill_evidence
-        WHERE user_id = $1
+        WHERE user_id = $1 AND subject_id = $6
           AND skill_id = $3
           AND question_family_id = $4
     ),
     EXISTS(
         SELECT 1
-        FROM attempts
-        WHERE user_id = $1
-          AND question_id = $2
+        FROM attempts a JOIN sessions s ON s.id=a.session_id AND s.user_id=a.user_id
+        WHERE a.user_id = $1 AND s.subject_id = $6
+          AND a.question_id = $2
     ),
     COALESCE((
-        SELECT review_stage FROM question_progress WHERE user_id = $1 AND question_id = $2
+        SELECT review_stage FROM question_progress WHERE user_id = $1 AND subject_id = $6 AND question_id = $2
     ), 0);
 )sql",
         {
@@ -2599,6 +2623,7 @@ SELECT
             std::string(submission.skill_id),
             std::string(submission.question_family_id),
             session_id,
+            subject,
         },
         true);
 
@@ -2634,7 +2659,7 @@ SELECT $1, $2, $3, $4, $5, $6, $7, $8
 FROM sessions
 WHERE id = $2
   AND user_id = $1
-  AND subject_id = 'cpp'
+  AND subject_id = $9
   AND finished_at IS NULL
 ON CONFLICT (session_id, question_id, attempt_number)
 DO NOTHING
@@ -2649,6 +2674,7 @@ RETURNING id;
             attempt_number,
             assisted,
             std::string(submission.content_revision),
+            subject,
         },
         true);
 
@@ -2661,13 +2687,14 @@ WHERE session_id = $1
   AND question_id = $2
   AND attempt_number = $3
   AND user_id = $4
-  AND EXISTS (SELECT 1 FROM sessions s WHERE s.id = $1 AND s.user_id = $4 AND s.subject_id = 'cpp');
+  AND EXISTS (SELECT 1 FROM sessions s WHERE s.id = $1 AND s.user_id = $4 AND s.subject_id = $5);
 )sql",
           {
               session_id,
               std::string(submission.question_id),
               attempt_number,
               user_id,
+              subject,
           },
           true);
 
@@ -2704,7 +2731,7 @@ SELECT u.adaptive_level = $2::INTEGER AND u.adaptive_evidence = $3::INTEGER
    AND COALESCE((
        SELECT p.adaptive_level = $6::INTEGER AND p.adaptive_evidence = $7::INTEGER
           AND p.adaptive_promotion = $8::JSONB
-       FROM topic_progress p WHERE p.user_id = u.user_id AND p.topic = $5
+       FROM topic_progress p WHERE p.user_id = u.user_id AND p.topic = $5 AND p.subject_id = 'cpp'
    ), $6::INTEGER = 3 AND $7::INTEGER = 0 AND $8::JSONB = '{}'::JSONB)
 FROM users u WHERE u.user_id = $1;
 )sql";
@@ -2724,9 +2751,10 @@ INSERT INTO skill_progress AS progress(
     correct_count,
     failed_count,
     first_try_correct_count,
-    last_answered_at
+    last_answered_at,
+    subject_id
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8)
 ON CONFLICT (user_id, skill_id, question_id)
 DO UPDATE SET
     completed_count = progress.completed_count + EXCLUDED.completed_count,
@@ -2744,6 +2772,7 @@ DO UPDATE SET
             correct_increment,
             failed_increment,
             first_try_increment,
+            subject,
         },
         false));
 
@@ -2756,8 +2785,8 @@ DO UPDATE SET
       GrantQualifiedAchievements(transaction, user_id);
     }
     if (!submission.correct && !submission.completed) {
-      mastery_change =
-          RecordReviewFailure(transaction, submission.user_id, {submission.question_id, submission.skill_id});
+      const ReviewFailureContext failure{submission.question_id, submission.skill_id};
+      mastery_change = RecordReviewFailure(transaction, submission.user_id, failure, subject);
     }
 
     if (submission.completed) {
@@ -2776,9 +2805,10 @@ INSERT INTO skill_evidence AS evidence(
     successful,
     clean_success,
     first_recorded_at,
-    last_recorded_at
+    last_recorded_at,
+    subject_id
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now(), now())
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now(), now(), $9)
 ON CONFLICT (user_id, skill_id, question_family_id)
 DO UPDATE SET
     question_id = EXCLUDED.question_id,
@@ -2801,6 +2831,7 @@ DO UPDATE SET
               transfer,
               submission.correct ? "true" : "false",
               clean_success ? "true" : "false",
+              subject,
           },
           false));
 
@@ -2812,12 +2843,13 @@ SELECT
     COUNT(*) FILTER (WHERE clean_success AND evidence_type = 'application'),
     COUNT(*) FILTER (WHERE clean_success AND transfer)
 FROM skill_evidence
-WHERE user_id = $1
+WHERE user_id = $1 AND subject_id = $3
   AND skill_id = $2;
 )sql",
           {
               user_id,
               std::string(submission.skill_id),
+              subject,
           },
           true);
 
@@ -2854,14 +2886,15 @@ INSERT INTO user_skill_state AS state(
     demonstrated_at,
     retained_at,
     needs_recovery_since,
-    last_evidence_at
+    last_evidence_at,
+    subject_id
 )
 VALUES (
     $1, $2, $3, $4, $5, $6, $7,
     CASE WHEN $3 IN ('demonstrated', 'retained') THEN now() ELSE NULL END,
     CASE WHEN $3 = 'retained' THEN now() ELSE NULL END,
     CASE WHEN $3 = 'needs_recovery' THEN now() ELSE NULL END,
-    now()
+    now(), $8
 )
 ON CONFLICT (user_id, skill_id)
 DO UPDATE SET
@@ -2891,6 +2924,7 @@ DO UPDATE SET
                 std::to_string(evidence_summary.clean_family_count),
                 std::to_string(evidence_summary.application_family_count),
                 std::to_string(evidence_summary.transfer_family_count),
+                subject,
             },
             false));
 
@@ -2966,7 +3000,8 @@ INSERT INTO question_progress AS progress(
     review_stage,
     consecutive_correct,
     next_review_at,
-    last_answered_at
+    last_answered_at,
+    subject_id
 )
 VALUES (
     $1,
@@ -2978,7 +3013,7 @@ VALUES (
     $6,
     $7,
     now() + $8::BIGINT * INTERVAL '1 minute',
-    now()
+    now(), $10
 )
 ON CONFLICT (user_id, question_id)
 DO UPDATE SET
@@ -3006,6 +3041,7 @@ DO UPDATE SET
               first_try_increment,
               std::to_string(review_schedule.delay.count()),
               preserve_review ? "true" : "false",
+              subject,
           },
           false));
 
@@ -3021,9 +3057,10 @@ INSERT INTO topic_progress AS progress(
     failed_count,
     first_try_correct_count,
     last_answered_at,
-    adaptive_promotion
+    adaptive_promotion,
+    subject_id
 )
-VALUES ($1, $2, $3, $4, 1, $5, $6, $7, now(), $8::JSONB)
+VALUES ($1, $2, $3, $4, 1, $5, $6, $7, now(), $8::JSONB, $9)
 ON CONFLICT (user_id, topic)
 DO UPDATE SET
     adaptive_level = EXCLUDED.adaptive_level,
@@ -3045,11 +3082,17 @@ DO UPDATE SET
               failed_increment,
               first_try_increment,
               boost::json::serialize(AdaptivePromotionToJson(topic_state)),
+              subject,
           },
           false));
 
-      static_cast<void>(transaction.ExecuteParams(
-          R"sql(
+      const auto level = std::to_string(submission.adaptive_level);
+      const auto evidence_count = std::to_string(submission.adaptive_level_evidence);
+      const auto promotion_json = boost::json::serialize(AdaptivePromotionToJson(adaptive_state));
+      const std::vector<std::string> difficulty{user_id, level, evidence_count, promotion_json};
+      if (subject == kCppSubjectId) {
+        static_cast<void>(transaction.ExecuteParams(
+            R"sql(
 UPDATE users
 SET adaptive_level = $2,
     adaptive_evidence = $3,
@@ -3057,13 +3100,23 @@ SET adaptive_level = $2,
     adaptive_promotion = $4::JSONB
 WHERE user_id = $1;
 )sql",
-          {
-              user_id,
-              std::to_string(submission.adaptive_level),
-              std::to_string(submission.adaptive_level_evidence),
-              boost::json::serialize(AdaptivePromotionToJson(adaptive_state)),
-          },
-          false));
+            difficulty, false));
+      } else {
+        auto params = difficulty;
+        params.push_back(subject);
+        static_cast<void>(transaction.ExecuteParams(
+            R"sql(
+INSERT INTO subject_learning_state AS state
+    (user_id, subject_id, adaptive_level, adaptive_evidence, adaptive_promotion, unlocked_level)
+VALUES ($1, $5, $2, $3, $4::JSONB, GREATEST(3, $2::INTEGER))
+ON CONFLICT (user_id, subject_id) DO UPDATE SET
+    adaptive_level=EXCLUDED.adaptive_level,
+    adaptive_evidence=EXCLUDED.adaptive_evidence,
+    adaptive_promotion=EXCLUDED.adaptive_promotion,
+    unlocked_level=GREATEST(state.unlocked_level, EXCLUDED.adaptive_level);
+)sql",
+            params, false));
+      }
     }
 
     if (xp_gained > 0) {

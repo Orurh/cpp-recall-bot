@@ -259,7 +259,7 @@ class AttemptRepository {
                                                       std::string_view decision, std::string_view source);
 
   [[nodiscard]]
-  std::int64_t StartSession(std::int64_t user_id, std::string_view mode);
+  std::int64_t StartSession(std::int64_t user_id, std::string_view mode, std::string_view subject_id = kCppSubjectId);
 
   [[nodiscard]]
   std::optional<ActiveTrainingSessionRecord> LoadActiveTrainingSession(std::int64_t user_id);
