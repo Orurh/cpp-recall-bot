@@ -6,6 +6,7 @@ Preflight replays both histories in a temporary directory before any write.
 from datetime import date
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 
 from content_editor_drafts import checked_path, replace_file, require
@@ -24,6 +25,10 @@ def prepare_review(bank, selector):
     row = bank.summary(qid)
     prior_card = bank.reviews.get(qid)
     prior_ref = bank.ref_history.get(qid)
+    selected_revisions = {aid: bank.reference_revisions[aid] for aid in row["reference_ids"]}
+    require(all(revision == bank.reviewed_articles.get(aid)
+                for aid, revision in selected_revisions.items()),
+            "selected reference article differs from reviewed revision; review new article separately")
     card_needed = row["review"]["status"] != "accepted_revision"
     ref_needed = row["reference_status"] != "matched"
     require(card_needed or ref_needed, "card and reference selection already reviewed")
@@ -36,6 +41,7 @@ def prepare_review(bank, selector):
         "public_id": card["public_id"],
         "content_revision": row["content_revision"],
         "reference_ids": row["reference_ids"],
+        "reference_revisions": selected_revisions,
         "previous_card_revision": prior_card["content_revision"] if prior_card else None,
         "previous_reference": prior_ref,
         "reviewed_at": None,
@@ -118,8 +124,21 @@ def documents(bank, review):
     return result
 
 
-def record_review(bank, review, display_json):
+def validate_questions(bank, validator):
+    require(validator.is_file(), "build content_check first: cmake --build build --target content_check")
+    try:
+        result = subprocess.run([str(validator), "--questions-only", str(bank.root / "content/questions")],
+                                cwd=bank.root, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    except subprocess.TimeoutExpired as error:
+        raise ValueError("native question validation timed out") from error
+    require(result.returncode == 0, "native question validation failed: " + result.stderr.strip())
+
+
+def record_review(bank, review, display_json, validator):
     docs = documents(bank, review)
+    require(bank.reference_revisions == bank.reviewed_articles,
+            "reference article revisions differ from reviewed history")
+    validate_questions(bank, validator)
     questions = {qid: dict(card, content_revision=bank.revisions[qid])
                  for qid, card in bank.cards.items()}
     load_materials(bank.root / "content/cpp", questions=questions)
