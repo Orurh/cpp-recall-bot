@@ -1,5 +1,5 @@
-#include "learning/skill_catalog.h"
 #include "app/quiz_session_service.h"
+#include "learning/skill_catalog.h"
 #include "miniapp/miniapp_service.h"
 #include "miniapp/session_snapshot.h"
 #include "storage/attempt_repository.h"
