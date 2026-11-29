@@ -336,8 +336,8 @@ TrainingRecommendation RecommendTraining(const QuestionBank& questions, const Us
   }
 
   const auto best_for_skill = [&](std::string_view id, bool application, bool new_family = false) {
-    return BestQuestionForSkill(questions, id, summary, review_states, clean_question_families, subject_id,
-                                application, new_family);
+    const auto& families = clean_question_families;
+    return BestQuestionForSkill(questions, id, summary, review_states, families, subject_id, application, new_family);
   };
   for (const auto& skill : summary.skills) {
     if (skill.mastery_status != SkillMasteryStatus::kNeedsRecovery) {
