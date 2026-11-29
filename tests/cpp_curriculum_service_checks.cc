@@ -200,6 +200,30 @@ void CheckCppCurriculumService(const char* url) {
               future_before->state_version == future_after->state_version,
           "unqueued help denial mutated training");
 
+  // A changed presented revision makes a parked snapshot unresumable.
+  // It must not deny access to unrelated (or its own) standalone materials.
+  auto invalid = boost::json::parse(future_after->state_json).as_object();
+  invalid["current_content_revision"] = std::string(64, '0');
+  const auto invalid_version = repository.UpdateActiveTrainingSession(
+      uid + 1, future_after->session_id, future_after->state_version, kMiniAppSessionContentVersion,
+      boost::json::serialize(invalid));
+  repository.PreserveUnavailableTraining(uid + 1, future_after->session_id, invalid_version, "snapshot_invalid");
+  const auto unavailable_before = repository.LoadSavedTrainingSessions(uid + 1);
+  Require(unavailable_before.size() == 1 && unavailable_before.front().session_id == future_after->session_id,
+          "missing unavailable saved fixture");
+  MiniAppService unavailable_service(bank, pool);
+  Require(unavailable_service.CppCurriculum(uid + 1, material_request).contains("theories"),
+          "unavailable parked training blocked preparation");
+  Require(unavailable_service.CppCurriculum(uid + 1, {{"topic", "containers"}, {"unit_id", second_unit}})
+              .contains("theories"),
+          "unavailable training blocked its own materials");
+  const auto unavailable_after = repository.LoadSavedTrainingSessions(uid + 1);
+  Require(unavailable_after.size() == unavailable_before.size() &&
+              unavailable_after.front().state_json == unavailable_before.front().state_json &&
+              unavailable_after.front().state_version == unavailable_before.front().state_version &&
+              !repository.LoadActiveTrainingSession(uid + 1),
+          "preparation deleted or modified unavailable training");
+
   repository.EnsureUser(uid + 3);
   const auto review_user = std::to_string(uid + 3);
   sql("UPDATE users SET adaptive_level=4,unlocked_level=7 WHERE user_id=" + review_user);
