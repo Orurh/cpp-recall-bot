@@ -125,6 +125,90 @@ class EditorialCliTest(unittest.TestCase):
         self.assertFalse(unchanged["changed"])
         self.assertEqual(unchanged["diff"], "")
 
+    def test_new_draft_reserves_next_number_only_on_explicit_application(self):
+        candidate = dict(self.card, id="new_card", public_id=None, text="New question")
+        candidate_path = write(self.root, "candidate.json", candidate)
+        before = self.snapshot()
+        plan = self.run_cli("prepare-new", str(candidate_path), "--reference", "sample.help")
+        self.assertEqual(plan["public_id"], "CR-000003")
+        self.assertEqual(plan["status"], "unreviewed_draft")
+        self.assertEqual(plan["review_templates"]["card"]["reviews"][0]["decision"], "pending")
+        self.assertEqual(before, self.snapshot())
+        plan_path = write(self.root, "plan.json", plan)
+        before = self.snapshot()
+
+        # Tampering with a path or reviewed template must invalidate the plan.
+        tampered = json.loads(json.dumps(plan))
+        tampered["changes"][0]["path"] = "../outside.json"
+        tampered_path = write(self.root, "tampered.json", tampered)
+        before = self.snapshot()
+        self.assertIn("stale", self.run_cli("apply-draft", str(tampered_path),
+                                           "--accept-unreviewed", success=False))
+        self.assertEqual(before, self.snapshot())
+        result = self.run_cli("apply-draft", str(plan_path), "--accept-unreviewed")
+        self.assertFalse(result["publication_ready"])
+        registry = json.loads((self.root / "content/question_registry.json").read_text())
+        self.assertEqual(registry["new_card"], "CR-000003")
+        self.assertEqual(registry["reserved_card"], "CR-000002")
+        detail = self.run_cli("show", "CR-000003")
+        self.assertEqual(detail["summary"]["review"]["status"], "missing")
+        self.assertEqual(detail["summary"]["reference_status"], "missing")
+        self.assertEqual(detail["summary"]["reference_ids"], ["sample.help"])
+        self.assertEqual(detail["summary"]["content_revision"], plan["candidate_content_revision"])
+        self.assertEqual(detail["review_history"], {"card": [], "reference": []})
+        self.assertIn("review", self.run_cli("check", success=False))
+        for path, value in before.items():
+            if path.startswith("docs/reviews/") or path.startswith("tests/fixtures/"):
+                self.assertEqual(self.snapshot()[path], value)
+
+    def test_edit_draft_preserves_order_and_requires_fresh_plan(self):
+        candidate_path = write(self.root, "candidate.json", dict(self.card, text="Changed"))
+        plan = self.run_cli("prepare-edit", "CR-000001", str(candidate_path))
+        self.assertEqual(plan["public_id"], "CR-000001")
+        self.assertEqual(plan["review_templates"]["card"]["replaces_card_revisions"],
+                         {"sample_card": self.revision})
+        ref = plan["review_templates"]["reference"]["cards"][0]
+        self.assertEqual(ref["previous_content_revision"], self.revision)
+        self.assertEqual(ref["previous_reference_ids"], ["sample.help"])
+        self.assertEqual(len(plan["changes"]), 2)
+        plan_path = write(self.root, "plan.json", plan)
+        # Even a formatting-only edit changes the raw file precondition.
+        original_bytes = self.card_path.read_bytes()
+        self.card_path.write_bytes(original_bytes + b"\n")
+        before = self.snapshot()
+        self.assertIn("stale", self.run_cli("apply-draft", str(plan_path),
+                                           "--accept-unreviewed", success=False))
+        self.assertEqual(before, self.snapshot())
+        self.card_path.write_bytes(original_bytes)
+
+        for flags in (("--reference", "unknown"), ("--reference", "sample.help",
+                     "--reference", "sample.help"), ("--no-reference",)):
+            before = self.snapshot()
+            self.run_cli("prepare-edit", "sample_card", str(candidate_path), *flags, success=False)
+            self.assertEqual(before, self.snapshot())
+        result = self.run_cli("apply-draft", str(plan_path), "--accept-unreviewed")
+        self.assertEqual(result["status"], "applied_unreviewed_draft")
+        detail = self.run_cli("show", "sample_card")
+        self.assertEqual(detail["summary"]["review"]["status"], "stale")
+        self.assertEqual(detail["reference_binding"]["catalog_order"], 0)
+        self.assertEqual(detail["reference_binding"]["content_revision"],
+                         plan["candidate_content_revision"])
+        self.assertEqual(len(detail["review_history"]["card"]), 1)
+        self.assertEqual(len(detail["review_history"]["reference"]), 1)
+        self.run_cli("check", success=False)
+
+    def test_new_draft_rejects_reserved_ids_and_unknown_skills(self):
+        for candidate in (
+            dict(self.card, id="reserved_card", public_id=None),
+            dict(self.card, id="new_card", public_id="CR-000099"),
+            dict(self.card, id="new_card", public_id=None, skill_id="unknown.skill"),
+            dict(self.card, id="../escape", public_id=None),
+        ):
+            path = write(self.root, "candidate.json", candidate)
+            before = self.snapshot()
+            self.run_cli("prepare-new", str(path), success=False)
+            self.assertEqual(before, self.snapshot())
+
     def test_stale_revision_and_identity_change(self):
         candidate = write(self.root, "candidate.json", dict(self.card, public_id="CR-000002"))
         before = self.snapshot()
