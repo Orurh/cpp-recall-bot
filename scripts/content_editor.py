@@ -78,8 +78,18 @@ class Bank:
         }
         self.primary = {item["skill_id"]: item["id"] for item in self.theory.values() if item["primary"]}
         self.reviews = load_reviews(self.review_root / "content")
-        self.ref_history = replay_reference_history(
-            self.review_root / "references", self.fixtures / "reference_review_history.json")
+        self.ref_history, self.reviewed_articles = replay_reference_history(
+            self.review_root / "references", self.fixtures / "reference_review_history.json",
+            include_articles=True)
+        self.reference_revisions = {}
+        for aid, article in self.references.items():
+            # Match C++ ReferenceContentSnapshot, including the legacy omission
+            # of source_kind for language-standard articles.
+            snapshot = {key: article[key] for key in ("id", "title", "principle", "mechanism",
+                                                     "example", "common_mistake", "sources")}
+            if article["source_kind"] == "design_principle":
+                snapshot["source_kind"] = article["source_kind"]
+            self.reference_revisions[aid] = canonical_digest(snapshot)
 
     def resolve(self, selector):
         qid = self.by_public.get(selector, selector)
@@ -95,7 +105,8 @@ class Bank:
         if (reviewed["public_id"] != self.cards[qid]["public_id"]
                 or reviewed["content_revision"] != self.revisions[qid]
                 or (binding and binding["content_revision"] != self.revisions[qid])
-                or reviewed["reference_ids"] != refs):
+                or reviewed["reference_ids"] != refs
+                or any(self.reference_revisions[aid] != self.reviewed_articles.get(aid) for aid in refs)):
             return "stale", refs
         return "matched", refs
 
@@ -189,6 +200,8 @@ class Bank:
         load_materials(self.root / "content/cpp", questions=questions)
         frozen = read_json(self.fixtures / "learning_materials_legacy.json")
         replay_card_history(self.review_root / "content", frozen["questions"], questions)
+        require(self.reference_revisions == self.reviewed_articles,
+                "reference article revisions differ from reviewed history")
         require(set(self.ref_history) == set(self.cards), "reference review scope differs from bank")
         stale = [qid for qid in self.cards if self.reference_status(qid)[0] != "matched"]
         require(not stale, "missing or stale reference reviews: " + ", ".join(stale))
@@ -265,6 +278,7 @@ def main(argv=None):
     recording = commands.add_parser("record-review", help="record a completed self-review locally")
     recording.add_argument("review", type=Path)
     recording.add_argument("--confirm-reviewed", required=True, action="store_true")
+    recording.add_argument("--content-check", type=Path, help="path to built native content_check")
     args = parser.parse_args(argv)
     try:
         bank = Bank(args.repo)
@@ -286,7 +300,8 @@ def main(argv=None):
         elif args.command == "prepare-review":
             result = prepare_review(bank, args.selector)
         else:
-            result = record_review(bank, read_json(args.review), display_json)
+            validator = args.content_check or bank.root / "build/content_check"
+            result = record_review(bank, read_json(args.review), display_json, validator.resolve())
         print(display_json(result))
     except (ValueError, OSError, KeyError, TypeError) as error:
         print(f"content-editor: {error}", file=sys.stderr)
