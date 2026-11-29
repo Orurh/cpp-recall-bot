@@ -235,6 +235,7 @@ boost::json::object SelectionToJson(const QuestionSelection& selection) {
       {"min_level", selection.min_level},
       {"max_level", selection.max_level},
       {"preferred_question_ids", StringsToJson(selection.preferred_question_ids)},
+      {"subject_id", selection.subject_id},
   };
 }
 
@@ -248,6 +249,11 @@ QuestionSelection ParseSelection(const boost::json::object& object) {
       .max_level = RequireInt(object, "max_level", 1, 10),
       .preferred_question_ids = ParseStrings(RequireArray(object, "preferred_question_ids"), "preferred_question_ids"),
   };
+  if (object.contains("subject_id")) {
+    selection.subject_id = RequireString(object, "subject_id", 64);
+    if (!IsKnownSubjectId(selection.subject_id))
+      throw std::invalid_argument("unknown session subject");
+  }
   if (selection.min_level > selection.max_level) {
     throw std::invalid_argument("session snapshot has an inverted question level range");
   }
@@ -461,7 +467,17 @@ QuizSession ParseQuiz(const boost::json::object& object, const QuestionBank& que
       }
     }
   }
+  for (const auto& id : result.queue.ScheduledQuestionIds()) {
+    if (questions.Get(id).subject_id != result.selection.subject_id)
+      throw std::invalid_argument("session queue contains a question from another subject");
+  }
+  for (const auto& id : result.completed_question_ids) {
+    if (questions.Get(id).subject_id != result.selection.subject_id)
+      throw std::invalid_argument("session completion contains a question from another subject");
+  }
   if (object.if_contains("generated_vector")) {
+    if (result.selection.subject_id != kCppSubjectId)
+      throw std::invalid_argument("generated vector requires C++ subject");
     const auto& generated = RequireObject(object, "generated_vector");
     const auto seed_text = RequireString(generated, "seed", 20);
     std::uint64_t seed = 0;
@@ -576,6 +592,8 @@ void ValidatePresentationState(const MiniAppSessionState& session, const Questio
       session.quiz.generated_vector && session.quiz.generated_vector->question.id == *presented_question_id
           ? session.quiz.generated_vector->question
           : questions.Get(*presented_question_id);
+  if (question.subject_id != session.quiz.selection.subject_id)
+    throw std::invalid_argument("presented question belongs to another subject");
 
   // Matching option IDs do not mean the prompt or key is still the edition
   // originally offered. Preserve the saved training as unavailable rather than
@@ -748,7 +766,8 @@ MiniAppSessionState ParseMiniAppSessionSnapshot(std::string_view json, std::int6
   }
   std::unordered_set<std::string_view> unique_theory_questions;
   for (const auto& question_id : session.theory_viewed_question_ids) {
-    static_cast<void>(questions.Get(question_id));
+    if (questions.Get(question_id).subject_id != session.quiz.selection.subject_id)
+      throw std::invalid_argument("viewed theory belongs to another subject");
     if (!unique_theory_questions.insert(question_id).second) {
       throw std::invalid_argument("session snapshot contains a duplicate viewed theory question");
     }
@@ -761,7 +780,8 @@ MiniAppSessionState ParseMiniAppSessionSnapshot(std::string_view json, std::int6
     session.reference_viewed_question_ids = ParseStrings(references->as_array(), "reference_viewed_question_ids");
     std::unordered_set<std::string_view> unique;
     for (const auto& id : session.reference_viewed_question_ids) {
-      static_cast<void>(questions.Get(id));
+      if (questions.Get(id).subject_id != session.quiz.selection.subject_id)
+        throw std::invalid_argument("viewed reference belongs to another subject");
       if (!unique.insert(id).second) {
         throw std::invalid_argument("duplicate viewed reference question");
       }
