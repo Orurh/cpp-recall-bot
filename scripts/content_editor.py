@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only editorial inspection and revision preview for C++ Recall."""
+"""Editorial inspection, revision preview and explicit local drafts for C++ Recall."""
 import argparse
 import difflib
 import json
@@ -10,6 +10,7 @@ import sys
 # Inspection must not leave generated files in the working tree.
 sys.dont_write_bytecode = True
 
+from content_editor_drafts import prepare, apply
 from generate_learning_content import identifier, load_materials, read_json
 from report_content_coverage import load_reviews, review_state
 from review_card_history import replay_card_history
@@ -247,6 +248,17 @@ def main(argv=None):
     edit = commands.add_parser("plan-edit", help="preview a candidate card JSON without applying it")
     edit.add_argument("selector")
     edit.add_argument("candidate", type=Path)
+    for name in ("prepare-new", "prepare-edit"):
+        draft = commands.add_parser(name, help="prepare an unreviewed single-card draft as JSON")
+        if name == "prepare-edit":
+            draft.add_argument("selector")
+        draft.add_argument("candidate", type=Path)
+        refs = draft.add_mutually_exclusive_group()
+        refs.add_argument("--reference", action="append", help="existing reference ID; repeat in desired order")
+        refs.add_argument("--no-reference", action="store_true")
+    application = commands.add_parser("apply-draft", help="apply an exact draft locally without accepting reviews")
+    application.add_argument("plan", type=Path)
+    application.add_argument("--accept-unreviewed", required=True, action="store_true")
     args = parser.parse_args(argv)
     try:
         bank = Bank(args.repo)
@@ -256,8 +268,15 @@ def main(argv=None):
             result = bank.show(args.selector)
         elif args.command == "check":
             result = bank.check()
-        else:
+        elif args.command == "plan-edit":
             result = bank.plan_edit(args.selector, args.candidate)
+        elif args.command in ("prepare-new", "prepare-edit"):
+            operation = "new" if args.command == "prepare-new" else "edit"
+            result = prepare(bank, operation, getattr(args, "selector", None),
+                             read_json(args.candidate), [] if args.no_reference else args.reference,
+                             REQUIRED, IDENTITY, canonical_digest)
+        else:
+            result = apply(bank, read_json(args.plan), REQUIRED, IDENTITY, canonical_digest, display_json)
         print(display_json(result))
     except (ValueError, OSError, KeyError, TypeError) as error:
         print(f"content-editor: {error}", file=sys.stderr)
