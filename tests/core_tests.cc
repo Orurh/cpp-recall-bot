@@ -10,6 +10,7 @@
 #include "learning/review_state.h"
 #include "learning/skill_catalog.h"
 #include "learning/skill_mastery.h"
+#include "learning/subject_catalog.h"
 #include "learning/theory_catalog.h"
 #include "learning/training_recommendation.h"
 #include "miniapp/session_snapshot.h"
@@ -969,6 +970,79 @@ void TestTopicSelection() {
           "topic catalog must be the source of readable topic names");
 }
 
+void TestSubjectCatalog() {
+  ValidateSubjectCatalogs(CardSubjectCatalogs());
+  const auto* linux = FindSubjectCatalog("linux");
+  Require(linux != nullptr && linux->skills.size() == 3, "missing Linux pilot catalog");
+  Require(FindSubjectCatalog("system_design") == nullptr, "case-based subject entered card catalog");
+  Require(FindSubjectCatalog("networking") == nullptr, "unimplemented subject has a card catalog");
+  const auto root = linux->skills.front().id;
+  Require(FindSkill(root) == nullptr && FindSkill(root, "linux") != nullptr, "skill lookup crossed subjects");
+  Require(!SubjectTopicTitle("cpp", "linux.process_io"), "foreign topic appeared in C++");
+  Require(SubjectTopicTitle("linux", "linux.process_io").has_value(), "Linux topic is missing");
+
+  auto cpp = MakeQuestion("catalog-cpp", "language_core", 2);
+  cpp.skill_id = "core.scope";
+  auto first = MakeQuestion("catalog-linux-root", "linux.process_io", 2);
+  first.subject_id = "linux";
+  first.skill_id = root;
+  first.question_family_id = "linux.process_io.descriptors.fixture";
+  auto second = first;
+  second.id = "catalog-linux-dependent";
+  second.skill_id = linux->skills[1].id;
+  second.question_family_id = "linux.process_io.open_descriptions.fixture";
+  QuestionBank bank({cpp, first, second});
+  QuestionSelection selection;
+  selection.subject_id = "linux";
+  selection.skill_ids = {std::string(root)};
+  Require(bank.Select(selection) == std::vector<std::string>{first.id}, "subject skill selection failed");
+  selection.skill_ids = {"core.scope"};
+  bool rejected = false;
+  try {
+    static_cast<void>(bank.Select(selection));
+  } catch (const std::invalid_argument&) {
+    rejected = true;
+  }
+  Require(rejected, "foreign skill selector accepted");
+  selection.skill_ids.clear();
+
+  UserProgressSummary summary;
+  const auto plan = PlanRecommendedTraining(bank, summary, {}, {}, selection);
+  Require(plan.questions.size() == 1 && plan.questions.front().question_id == first.id,
+          "Linux plan bypassed prerequisites or mixed subjects");
+  const auto recommendation = RecommendTraining(bank, summary, {}, {}, "linux");
+  Require(recommendation.question_id == first.id, "Linux recommendation selected a foreign or locked card");
+  const auto legacy = RecommendTraining(bank, summary, {}, {});
+  Require(legacy.question_id == cpp.id, "C++ recommendation selected Linux");
+  summary.skills.push_back({.skill_id = std::string(root), .mastery_status = SkillMasteryStatus::kDemonstrated});
+  Require(CanIntroduceTrainingQuestion(second, summary), "confirmed Linux prerequisite did not unlock next skill");
+
+  const auto invalid = [](const auto& catalogs) {
+    bool failed = false;
+    try {
+      ValidateSubjectCatalogs(catalogs);
+    } catch (const std::logic_error&) {
+      failed = true;
+    }
+    return failed;
+  };
+  const auto* cpp_catalog = FindSubjectCatalog("cpp");
+  auto duplicate = *linux;
+  duplicate.topics = cpp_catalog->topics;
+  const std::array duplicates{*cpp_catalog, duplicate};
+  Require(invalid(duplicates), "global topic collision was accepted");
+  auto bad = *linux;
+  std::vector<SkillDefinition> skills(linux->skills.begin(), linux->skills.end());
+  bad.skills = skills;
+  skills.front().prerequisites = {"core.scope"};
+  Require(invalid(std::array{*cpp_catalog, bad}), "cross-subject prerequisite was accepted");
+  skills.front().prerequisites = {skills[1].id};
+  Require(invalid(std::array{bad}), "prerequisite cycle was accepted");
+  skills.front().prerequisites.clear();
+  skills[1].id = skills.front().id;
+  Require(invalid(std::array{bad}), "duplicate skill was accepted");
+}
+
 void TestSkillCatalogAndSelection() {
   ValidateSkillCatalog();
   ValidateLearningModuleCatalog();
@@ -1303,6 +1377,7 @@ int main() {
     CheckRecoveryPriorityScenarios();
     CheckCppCurriculum();
     TestTopicSelection();
+    TestSubjectCatalog();
     TestSkillCatalogAndSelection();
     TestMiniAppMenuRenderer();
     TestProgressSummaryRenderer();
