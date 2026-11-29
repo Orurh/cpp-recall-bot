@@ -46,6 +46,114 @@ void ExecuteSql(const char* database_url, const std::string& sql) {
   }
 }
 
+void CheckSubjectReadBoundary(const char* url) {
+  AttemptRepository repository(url);
+  const auto uid = -40'000'000'000 - std::chrono::steady_clock::now().time_since_epoch().count() % 1'000'000'000;
+  repository.EnsureUser(uid);
+  const auto user = std::to_string(uid);
+  ExecuteSql(url, "UPDATE users SET adaptive_level=4, unlocked_level=5 WHERE user_id=" + user);
+  Require(repository.GetAdaptiveLevel(uid) == 4 && repository.GetUnlockedLevel(uid) == 5,
+          "legacy C++ difficulty changed");
+  Require(repository.GetAdaptiveState(uid, "linux") == AdaptiveLevelState{} &&
+              repository.GetUnlockedLevel(uid, "linux") == 3,
+          "new subject inherited C++ difficulty");
+
+  const auto row = "(" + user + ",";
+  const std::string difficulty =
+      "INSERT INTO subject_learning_state(user_id,subject_id,adaptive_level,unlocked_level) VALUES ";
+  ExecuteSql(url, difficulty + row + "'linux',2,3)");
+  const std::string reviews = "INSERT INTO question_progress(user_id,question_id,subject_id,correct_count) VALUES ";
+  ExecuteSql(url, reviews + row + "'cpp-fixture','cpp',1)," + row + "'linux-fixture','linux',2)");
+  const std::string topics = "INSERT INTO topic_progress(user_id,topic,subject_id,adaptive_level) VALUES ";
+  ExecuteSql(url, topics + row + "'cpp-fixture','cpp',4)," + row + "'linux-fixture','linux',2)");
+  const std::string families =
+      "INSERT INTO skill_evidence(user_id,skill_id,question_family_id,question_id,evidence_type,"
+      "transfer,successful,clean_success,subject_id,first_recorded_at,last_recorded_at) VALUES ";
+  const std::string cpp_family =
+      "'cpp-fixture','cpp-family','cpp-fixture','recognition',false,true,true,'cpp',now(),now())";
+  const std::string linux_family =
+      "'linux-fixture','linux-family','linux-fixture','recognition',false,true,true,'linux',now(),now())";
+  ExecuteSql(url, families + row + cpp_family + "," + row + linux_family);
+  Require(repository.GetAdaptiveLevel(uid) == 4 && repository.GetUnlockedLevel(uid) == 5 &&
+              repository.GetAdaptiveLevel(uid, "linux") == 2 && repository.GetUnlockedLevel(uid, "linux") == 3,
+          "subject difficulty read leaked across subjects");
+  Require(repository.LoadReviewStates(uid).size() == 1 && repository.LoadReviewStates(uid).contains("cpp-fixture") &&
+              repository.LoadReviewStates(uid, "linux").size() == 1 &&
+              repository.LoadReviewStates(uid, "linux").at("linux-fixture").correct_count == 2,
+          "review candidates leaked across subjects");
+  Require(repository.LoadTopicLevels(uid).size() == 1 && repository.LoadTopicLevels(uid).at("cpp-fixture") == 4 &&
+              repository.LoadTopicLevels(uid, "linux").size() == 1 &&
+              repository.LoadTopicLevels(uid, "linux").at("linux-fixture") == 2,
+          "topic state leaked across subjects");
+  Require(repository.LoadSeenQuestionFamilies(uid) == std::unordered_set<std::string>{"cpp-family"} &&
+              repository.LoadCleanQuestionFamilies(uid, "linux") == std::unordered_set<std::string>{"linux-family"},
+          "family evidence leaked across subjects");
+  const auto cpp_summary = repository.LoadProgressSummary(uid);
+  const auto linux_summary = repository.LoadProgressSummary(uid, "linux");
+  Require(cpp_summary.adaptive_level == 4 && cpp_summary.correct_count == 1 && cpp_summary.questions_seen == 1,
+          "C++ summary included foreign progress");
+  Require(linux_summary.adaptive_level == 2 && linux_summary.correct_count == 2 && linux_summary.questions_seen == 1,
+          "Linux summary included foreign progress");
+  Require(cpp_summary.topics.size() == 1 && cpp_summary.topics.front().topic == "cpp-fixture" &&
+              linux_summary.topics.size() == 1 && linux_summary.topics.front().topic == "linux-fixture",
+          "subject summary included foreign topics");
+  Require(repository.LoadSeenQuestionFamilies(uid, "algorithms").empty() &&
+              repository.LoadReviewStates(uid, "algorithms").empty(),
+          "unseen subject received another subject's evidence");
+  bool rejected = false;
+  try {
+    static_cast<void>(repository.GetAdaptiveState(uid, "unknown"));
+  } catch (const std::invalid_argument&) {
+    rejected = true;
+  }
+  Require(rejected, "unknown subject was accepted");
+
+  const auto session_id = repository.StartSession(uid, "subject-write-gate");
+  SubmissionRecord record;
+  record.user_id = uid;
+  record.session_id = session_id;
+  record.question_id = "linux-fixture";
+  record.topic = "linux-fixture";
+  record.skill_id = "linux-fixture";
+  record.question_family_id = "linux-family";
+  record.answer = "a";
+  record.correct = true;
+  record.completed = true;
+  record.attempt_number = 1;
+  record.subject_id = "linux";
+  rejected = false;
+  try {
+    static_cast<void>(repository.RecordSubmission(record));
+  } catch (const std::invalid_argument&) {
+    rejected = true;
+  }
+  Require(rejected && repository.GetAdaptiveLevel(uid) == 4 &&
+              repository.LoadReviewStates(uid, "linux").at("linux-fixture").correct_count == 2,
+          "disabled subject changed progress");
+  // A legacy/default caller must not record a C++ answer in a foreign session.
+  const auto session_text = std::to_string(session_id);
+  ExecuteSql(url, "UPDATE sessions SET subject_id='linux' WHERE id=" + session_text);
+  record.subject_id = kCppSubjectId;
+  rejected = false;
+  try {
+    static_cast<void>(repository.RecordSubmission(record));
+  } catch (const std::runtime_error&) {
+    rejected = true;
+  }
+  const auto after_rejection = repository.LoadProgressSummary(uid);
+  Require(rejected && after_rejection.answers.attempts == 0 && after_rejection.adaptive_level == 4,
+          "foreign session accepted a legacy C++ submission");
+  rejected = false;
+  try {
+    const auto snapshot = R"({"quiz":{"selection":{"subject_id":"linux"}}})";
+    static_cast<void>(repository.StartActiveTrainingSession(uid, "subject-gate", "cpp-recall-session-v2", snapshot));
+  } catch (const std::invalid_argument&) {
+    rejected = true;
+  }
+  Require(rejected && !repository.LoadActiveTrainingSession(uid), "disabled subject created a session");
+  repository.FinishSession(session_id, "completed");
+}
+
 void CheckMixedFamilyEvidence(const char* url) {
   AttemptRepository repository(url);
   const auto base = -20'000'000'000 - std::chrono::steady_clock::now().time_since_epoch().count() % 1'000'000'000;
@@ -336,6 +444,7 @@ int main() {
   try {
     CheckDatabaseTimeouts(database_url);
     CheckDailyPractice(database_url);
+    CheckSubjectReadBoundary(database_url);
     CheckMixedFamilyEvidence(database_url);
     CheckAdaptivePromotionPersistence(database_url);
     auto connection_pool = std::make_shared<DatabaseConnectionPool>(database_url, 2);

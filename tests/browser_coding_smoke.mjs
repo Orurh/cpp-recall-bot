@@ -1,11 +1,11 @@
 // Standalone UI SIMULATION: fake API, synthetic identity, no database or external network.
 // Node 22+ and Chromium. Run inside an isolated network namespace for strict egress isolation.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { launchChromium } from './browser_launch.mjs';
 import { checkCodingReports } from './browser_coding_check_checks.mjs';
 import { checkDelayedPractice } from './browser_delayed_practice_checks.mjs';
 import { checkCppCurriculum, curriculumResponse } from './browser_cpp_curriculum_checks.mjs';
@@ -104,16 +104,9 @@ const until = async (check, description, timeoutMs = 10000) => {
   throw new Error(`Timed out: ${description}`);
 };
 try {
-  browser = spawn(process.env.CHROMIUM || 'chromium', ['--headless', '--no-sandbox', '--disable-dev-shm-usage',
-    '--disable-background-networking', '--no-first-run', '--no-default-browser-check',
-    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
-    '--remote-debugging-port=0', `--user-data-dir=${path.join(artifacts, 'chromium')}`, 'about:blank'], { stdio: 'ignore' });
-  browser.on('error', error => errors.push(error.message));
-  let debugPort;
-  await until(async () => {
-    debugPort = Number((await readFile(path.join(artifacts, 'chromium/DevToolsActivePort'), 'utf8')).split('\n')[0]);
-    return debugPort > 0;
-  }, 'Chromium', 30000);
+  const launched = await launchChromium(artifacts);
+  browser = launched.browser;
+  const debugPort = launched.port;
   const target = await (await fetch(`http://127.0.0.1:${debugPort}/json/new?about:blank`, { method: 'PUT' })).json();
   ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { ws.addEventListener('open', resolve, { once: true }); ws.addEventListener('error', reject, { once: true }); });

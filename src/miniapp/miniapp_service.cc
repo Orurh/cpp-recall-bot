@@ -1263,6 +1263,7 @@ struct MiniAppService::Impl {
             .content_revision = question.content_revision,
             .topic_promotion = next_topic_state.promotion,
             .adaptive_promotion = submission.session.adaptive_state.promotion,
+            .subject_id = question.subject_id,
         },
         ActiveSessionUpdate{
             .expected_version = session.snapshot_version,
@@ -1955,6 +1956,8 @@ boost::json::object MiniAppService::CppCurriculum(std::int64_t user_id, const bo
 
 boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boost::json::object& request) {
   [[maybe_unused]] auto user_operation = impl_->user_operations.Acquire(user_id);
+  if (request.contains("subject_id") && RequireString(request, "subject_id", 64) != kCppSubjectId)
+    throw std::invalid_argument("Этот предмет пока недоступен.");
   const auto unit_id =
       request.contains("learning_unit_id") ? RequireString(request, "learning_unit_id", 128) : std::string{};
   const bool unit_practice = !unit_id.empty();
