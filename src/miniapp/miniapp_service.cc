@@ -809,17 +809,18 @@ struct MiniAppService::Impl {
                               : "Это задание пока выше доступной сложности. Можно начать с подходящей практики."}};
   }
 
-  void RestoreSession(std::int64_t user_id) {
-    {
-      std::scoped_lock lock(sessions_mutex);
-      if (sessions.contains(user_id)) {
-        return;
-      }
-    }
-    const auto stored = attempts.LoadActiveTrainingSession(user_id);
-    if (!stored) {
+  void RestoreSession(std::int64_t user_id, bool refresh = false) {
+    const auto cached = FindSession(user_id);
+    if (cached && !refresh)
       return;
-    }
+    const auto stored = attempts.LoadActiveTrainingSession(user_id);
+    if (cached && stored && stored->session_id == cached->storage_session_id &&
+        stored->state_version == cached->snapshot_version && stored->content_version == kMiniAppSessionContentVersion)
+      return;
+    if (cached)
+      EraseSession(user_id);
+    if (!stored)
+      return;
     if (stored->content_version != kMiniAppSessionContentVersion) {
       spdlog::warn("event=session_restore outcome=incompatible");
       attempts.PreserveUnavailableTraining(user_id, stored->session_id, stored->state_version, "snapshot_incompatible");
@@ -1677,7 +1678,7 @@ boost::json::object MiniAppService::Bootstrap(const TelegramMiniAppUser& user, s
                                               std::int64_t launch_auth_date) {
   [[maybe_unused]] auto user_operation = impl_->user_operations.Acquire(user.id);
   impl_->attempts.EnsureUser(user.id);
-  impl_->RestoreSession(user.id);
+  impl_->RestoreSession(user.id, true);
   const auto summary = impl_->attempts.LoadProgressSummary(user.id);
   const auto reward_account = impl_->attempts.LoadRewardAccount(user.id);
   const auto review_states = impl_->attempts.LoadReviewStates(user.id);
@@ -2362,6 +2363,7 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
 
 boost::json::object MiniAppService::CurrentSession(std::int64_t user_id) {
   [[maybe_unused]] auto user_operation = impl_->user_operations.Acquire(user_id);
+  impl_->RestoreSession(user_id, true);
   return impl_->OfferSession(user_id, *impl_->RequireSession(user_id));
 }
 
@@ -2656,6 +2658,10 @@ boost::json::object MiniAppService::NextQuestion(std::int64_t user_id, const boo
       return boost::json::parse(*receipt).as_object();
     }
   }
+  // A committed intermediate transition may not have reached this worker's
+  // cache (lost COMMIT acknowledgement or another worker). The durable
+  // snapshot owns the presentation, including its exact option order.
+  impl_->RestoreSession(user_id, true);
   const auto stored = impl_->RequireSession(user_id);
   auto& session = *stored;
   ValidateRequestedSession(session, request);
@@ -2709,7 +2715,14 @@ boost::json::object MiniAppService::NextQuestion(std::int64_t user_id, const boo
   }
 
   impl_->PrepareCurrent(next);
-  impl_->PersistSession(user_id, next);
+  try {
+    impl_->PersistSession(user_id, next);
+  } catch (...) {
+    // The transaction outcome may be unknown. Never keep a known-stale
+    // candidate in memory or attempt a second write using its old version.
+    impl_->EraseSession(user_id);
+    throw;
+  }
   session = std::move(next);
   return impl_->OfferSession(user_id, session);
 }
