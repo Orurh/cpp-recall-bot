@@ -1,8 +1,9 @@
-# Linux pilot — preview only
+# Linux pilot
 
-This directory is reserved for the Linux process/file-I/O pilot. It does not
-enable Linux in production. Existing startup still calls `LoadQuestions` for
-`content/questions`; existing C++ JSON and CR identifiers are unchanged.
+This directory contains the Linux process/file-I/O pilot. Runtime startup loads
+both C++ and Linux packages. Linux discovery and new training starts are enabled
+by default; `MINI_APP_LINUX_ENABLED=0` disables new starts without erasing saved
+sessions or progress. Existing C++ JSON and CR identifiers are unchanged.
 
 ## Package format
 
@@ -46,8 +47,8 @@ content_check --linux-draft /path/to/question.json
 The draft check uses the production parser and per-card validator. It does not
 check registry membership, package coverage, pinned archive sections or editorial
 acceptance; those remain separate release gates. Literal answer keys must be
-nonempty with no surrounding ASCII whitespace; internal whitespace is significant. Public API, editor/review tooling, theory/reference
-binding and UI activation are separate gates.
+nonempty with no surrounding ASCII whitespace; internal whitespace is significant. The subject API and Mini App selector are available; Linux-specific theory/reference
+binding and further educational coverage remain separate work.
 
 ## Pinned source and editorial gate
 
