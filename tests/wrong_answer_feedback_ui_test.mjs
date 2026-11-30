@@ -39,7 +39,8 @@ const sandbox = {
   URL, AbortController, console,
   localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
   document: { getElementById: byId, documentElement: node(), body: node(),
-    createElement: () => node(), querySelectorAll: () => [], addEventListener() {} },
+    createElement: () => node(), createTextNode: text => ({ nodeType: 3, textContent: String(text) }),
+    querySelectorAll: () => [], addEventListener() {} },
   window: { location: { href: 'https://local.invalid/' }, crypto: { randomUUID: () => 'local-test' },
     AudioContext: FakeAudioContext,
     Telegram: { WebApp: { initData: 'synthetic-init-data', ready() {}, expand() {}, isVersionAtLeast: () => true,
@@ -58,8 +59,17 @@ const sandbox = {
 // Exercise the complete production script and event wiring, replacing only boot.
 assert.equal(source.split('  boot();').length, 2);
 vm.runInNewContext(source.replace('  boot();',
-  '  globalThis.testUI = {state, renderFeedback, renderTheory, closeTheory, revealAnswer, bugHunterLines, renderBugHunter, renderSession, selectMatch, celebrateAnswer, celebrateCompletion, haptic, profileXpRank, renderXpRank};'), sandbox);
+  '  globalThis.testUI = {state, renderFeedback, renderTheory, closeTheory, revealAnswer, bugHunterLines, renderBugHunter, renderCodeSample, renderSession, selectMatch, celebrateAnswer, celebrateCompletion, haptic, profileXpRank, renderXpRank};'), sandbox);
 const ui = sandbox.testUI;
+// Highlighting preserves literal source and never uses innerHTML.
+for (const language of ['c', 'cpp', 'shell']) {
+  const code = node();
+  const sample = 'int fd = 1; // <img src=x onerror=alert(1)>\n';
+  ui.renderCodeSample(code, sample, language);
+  assert.equal(code.children.map(child => child.textContent).join(''), sample);
+  assert(code.children.some(child => child.nodeType === 3));
+}
+
 const bugCard = JSON.parse(readFileSync('content/questions/containers/vector/vector_reserve_bug_line.json', 'utf8'));
 // This fixture models the public payload: no key, explanation or source is sent.
 const bug = { kind: bugCard.kind, tags: bugCard.tags, code: bugCard.code,
