@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-30",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Four practical concurrency code-reading cards; exact local compiler verification; author self-review.",
+  "reviews": [
+    {
+      "question_id": "concurrency_producer_consumer_drain",
+      "public_id": "CR-000297",
+      "content_revision": "cca43f5ae96e362b14ed5b7063e3b5d0821c1df0f563b93cdd884da2daa7d06d",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.producer_consumer_drain",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Предикат допускает продолжение при наличии работы или закрытии. Пока очередь непуста, потребитель извлекает элементы, даже если closed уже true. Только пустая закрытая очередь завершает цикл. Сумма и размер читаются после join; оба элемента обработаны.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "verification": "Exact code SHA-256 f4883c7344d37cb05c0b3917af5145ca4b8e2f0fccd817a9a3779e24172dd8c9; GCC 14.2 and Clang 17 compiled C++23 with -pthread -Wall -Wextra -pedantic-errors; 10 runs per compiler matched expected output. Execution is not proof of scheduling guarantees.",
+      "independent": false
+    },
+    {
+      "question_id": "concurrency_bounded_slot_backpressure",
+      "public_id": "CR-000298",
+      "content_revision": "27f3a2ca74acb80cd5b80c7af0573775c3f091352e0ae12d144b8f0471477ea5",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.bounded_slot_backpressure",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Производитель ждёт пустого слота и не может перезаписать непрочитанное значение. Потребитель ждёт заполненного слота и освобождает его после чтения. Обе проверки и изменения защищены одним mutex; notify_all позволяет повторно проверить предикаты. Значения передаются в порядке 1, 2, 3, а последний reset оставляет слот пустым.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar",
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.observe",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "verification": "Exact code SHA-256 24b131da635c508d00d1a14a114bff6e9ff7bdcaee74fae578039d2c1d8e80b8; GCC 14.2 and Clang 17 compiled C++23 with -pthread -Wall -Wextra -pedantic-errors; 10 runs per compiler matched expected output. Execution is not proof of scheduling guarantees.",
+      "independent": false
+    },
+    {
+      "question_id": "concurrency_stop_aware_wait",
+      "public_id": "CR-000299",
+      "content_revision": "8bb9d19c81a82ff6c2086074aeca9ea33352a2199f42b5ec70603624c341b6f6",
+      "standard": "C++23",
+      "skill_id": "concurrency.execution",
+      "question_family_id": "concurrency.execution.stop_aware_wait",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Перегрузка condition_variable_any::wait с stop_token учитывает запрос остановки, в том числе сделанный до начала ожидания. Предикат всё время false, поскольку pending никто не меняет. После запроса остановки wait возвращает false, и worker записывает -1. Join обеспечивает видимость записи в управляющем потоке.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvarany",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.jthread.stop",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "verification": "Exact code SHA-256 c95f7d6f92988f0f800bf8655dff57f97387b69b952d91b149bdbde29169c06f; GCC 14.2 and Clang 17 compiled C++23 with -pthread -Wall -Wextra -pedantic-errors; 10 runs per compiler matched expected output. Execution is not proof of scheduling guarantees.",
+      "independent": false
+    },
+    {
+      "question_id": "concurrency_scoped_lock_transfer",
+      "public_id": "CR-000300",
+      "content_revision": "a209cd33a6f9ed7df83356275d1d7c4f985addf0b5f9642c24c418bd7a166e7c",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.scoped_lock_transfer",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Каждый перевод удерживает оба различных mutex, поэтому обе записи защищены и перевод не пересекается с другим переводом. Scoped_lock использует std::lock для совместного захвата, избегая взаимной блокировки при обратном порядке. После join всех потоков a = 100 - 30 + 20, b = 100 + 30 - 20; общая сумма сохраняется.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.scoped",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.algorithm",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "verification": "Exact code SHA-256 aa7dcf77945863f42e141a35e02e224bdf68c823169a5b527b29a70068bf1710; GCC 14.2 and Clang 17 compiled C++23 with -pthread -Wall -Wextra -pedantic-errors; 10 runs per compiler matched expected output. Execution is not proof of scheduling guarantees.",
+      "independent": false
+    }
+  ]
+}

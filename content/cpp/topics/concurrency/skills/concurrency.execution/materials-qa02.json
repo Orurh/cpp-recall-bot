@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.execution",
+  "theory": [
+    {
+      "id": "qa20261130.stop_aware_wait.theory",
+      "title": "Ожидание с stop_token",
+      "principle": "Признак готовности и запрос остановки — независимые причины завершить ожидание.",
+      "mechanism": "Найди конкретную перегрузку condition_variable_any::wait с stop_token. Проверь, что означает возвращаемое булево значение, какое состояние имеет предикат, и что произойдёт при запросе остановки до либо во время ожидания. Не смешивай этот контракт с обычной condition_variable. После ответа выпиши инвариант и обоснуй, почему произвольное допустимое чередование потоков не меняет итог.",
+      "example": "Рабочий поток ожидает появления работы; управляющий поток может отменить ожидание. Проследи ветви при наличии работы и при остановке без работы.",
+      "common_mistake": "Считать возвращаемое значение wait признаком получения уведомления или считать любую перегрузку wait автоматически прерываемой.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvarany",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.jthread.stop",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 73
+    }
+  ],
+  "references": [
+    {
+      "id": "qa20261130.stop_aware_wait",
+      "title": "Ожидание с stop_token",
+      "principle": "Признак готовности и запрос остановки — независимые причины завершить ожидание.",
+      "mechanism": "Найди конкретную перегрузку condition_variable_any::wait с stop_token. Проверь, что означает возвращаемое булево значение, какое состояние имеет предикат, и что произойдёт при запросе остановки до либо во время ожидания. Не смешивай этот контракт с обычной condition_variable.",
+      "example": "Рабочий поток ожидает появления работы; управляющий поток может отменить ожидание. Проследи ветви при наличии работы и при остановке без работы.",
+      "common_mistake": "Считать возвращаемое значение wait признаком получения уведомления или считать любую перегрузку wait автоматически прерываемой.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvarany",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.jthread.stop",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "catalog_order": 162,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 90,
+      "question_family_id": "concurrency.execution.stop_aware_wait",
+      "theory_id": "qa20261130.stop_aware_wait.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 181,
+      "question_id": "concurrency_stop_aware_wait",
+      "content_revision": "8bb9d19c81a82ff6c2086074aeca9ea33352a2199f42b5ec70603624c341b6f6",
+      "reference_ids": [
+        "qa20261130.stop_aware_wait"
+      ]
+    }
+  ]
+}

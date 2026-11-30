@@ -294,5 +294,9 @@
   "special_members_rule_zero_unique_ptr_move": "CR-000293",
   "special_members_raw_pointer_alias_copy": "CR-000294",
   "special_members_copy_before_commit_failure": "CR-000295",
-  "special_members_assignment_partial_commit_failure": "CR-000296"
+  "special_members_assignment_partial_commit_failure": "CR-000296",
+  "concurrency_producer_consumer_drain": "CR-000297",
+  "concurrency_bounded_slot_backpressure": "CR-000298",
+  "concurrency_stop_aware_wait": "CR-000299",
+  "concurrency_scoped_lock_transfer": "CR-000300"
 }
