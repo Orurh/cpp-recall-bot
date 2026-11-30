@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-30",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-01: explicit empty pre-answer reference selection for new cards; no suitable address-specific article authored in this batch.",
+  "references": [],
+  "cards": [
+    {
+      "question_id": "concurrency_join_visibility",
+      "public_id": "CR-000264",
+      "content_revision": "fce11dfb65f26b434af639c3448e6bf2b6460418b4a6b6c2c8821fae87e7c549",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_disjoint_array_elements",
+      "public_id": "CR-000265",
+      "content_revision": "f8f5177adea9630d4d28fb6a1443e0f0d4970989fc5677f1118d3f1499907415",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_unsynchronized_increment",
+      "public_id": "CR-000266",
+      "content_revision": "1a5446f0c3a639e4a174358dd573a62bcd7c85dcb9d688d5b4f01c80bc448db6",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_thread_creation_visibility",
+      "public_id": "CR-000267",
+      "content_revision": "ae040391d39237c14f06907dc245f2f0e5297fe3f650900028a8b744af56d161",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_try_lock_failure_ownership",
+      "public_id": "CR-000268",
+      "content_revision": "c018073e042d95fed4a9858121b092d98750da618884b5fc41a190ca3c7a00e1",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_unique_lock_deferred",
+      "public_id": "CR-000269",
+      "content_revision": "e203e96c8bfbeb43fe682b4a02165cfee2d70bdffb5818ddccfd15f57d360e1f",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_opposite_mutex_order",
+      "public_id": "CR-000270",
+      "content_revision": "c95e8d17b83f8c4931488a84308be2c9e67472993b32add883ae6ec5dcd43e5e",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_scoped_lock_scope",
+      "public_id": "CR-000271",
+      "content_revision": "82d946e06fc3cb8c97e77e9e60b304e715807e0339cc04a57fe9de3c04576f5f",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_cv_predicate_initial_true",
+      "public_id": "CR-000272",
+      "content_revision": "49b9bbc6dc376f6aff7b144ba3ac5d805fb71610f362089c3bd1714fffae3edc",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_cv_wait_returns_locked",
+      "public_id": "CR-000273",
+      "content_revision": "117f76a2d6a2fff6ba2b24a3e1d925913f740db2ff56257873bd1d75546f5651",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_cv_spurious_predicate",
+      "public_id": "CR-000274",
+      "content_revision": "fd4b96ddcbf8917ab554d7991fe7965f4d51211f1b72ae4ff6bb5239d99dde95",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_cv_notify_not_stored",
+      "public_id": "CR-000275",
+      "content_revision": "94e54feb90eea78ba1c5e197ffaf5ab0c913821878fd9ddd5afc725a9109932a",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_relaxed_fetch_add_total",
+      "public_id": "CR-000276",
+      "content_revision": "44715a9858bfbfd31c8cbc23f64f54614a321ee4007ca115e06d84c3881bf2a2",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_exchange_previous_value",
+      "public_id": "CR-000277",
+      "content_revision": "8893f084df18d77a41c550164cf93e091fb9a3aa50b11e4b21bb8f929e0365a9",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_relaxed_flag_nonatomic_payload",
+      "public_id": "CR-000278",
+      "content_revision": "fec43e8e6a9540c2be032146295a9f3e73539943d64df0b1bfd291c2fe5bbb5f",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_thread_move_joinable",
+      "public_id": "CR-000279",
+      "content_revision": "19d3b6dd4329043cdb8d2389f1111d210ac274ff4860f9734bff95815c6764dd",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_stop_request_is_cooperative",
+      "public_id": "CR-000280",
+      "content_revision": "ee3640f2f0612a8aa92bb01701004f68fa8d26ef75ff5dc4a43cdc6e870e38b9",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    },
+    {
+      "question_id": "concurrency_thread_destructor_joinable",
+      "public_id": "CR-000281",
+      "content_revision": "030bb7f9c58a46c7d77cb34e885d030836870c7cf54899441e5f1654e7693d73",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка для этого сценария пока не подготовлена. Не подставляем статью по совпадению темы и не раскрываем ключ."
+    }
+  ]
+}
