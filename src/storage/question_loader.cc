@@ -311,12 +311,12 @@ std::vector<Question> LoadQuestions(const std::filesystem::path& directory) {
   return questions;
 }
 
-std::vector<Question> LoadQuestionPackages(const std::filesystem::path& root, std::span<const std::string_view> subjects) {
-  if (subjects.empty())
+std::vector<Question> LoadQuestionPackages(const std::filesystem::path& root, std::span<const std::string_view> ids) {
+  if (ids.empty())
     throw std::invalid_argument("at least one subject package is required");
   std::unordered_set<std::string_view> seen;
   std::vector<Question> questions;
-  for (const auto subject : subjects) {
+  for (const auto subject : ids) {
     if ((subject != kCppSubjectId && subject != "linux") || !seen.insert(subject).second)
       throw std::invalid_argument("unknown or duplicate subject package");
     const auto directory = subject == kCppSubjectId ? root / "questions" : root / subject / "questions";
