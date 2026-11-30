@@ -301,7 +301,6 @@ void ValidateRegistry(const std::vector<Question>& questions, const std::filesys
       throw std::invalid_argument("question public_id disagrees with the registry: " + question.id);
     }
   }
-
 }
 
 }  // namespace
@@ -312,8 +311,7 @@ std::vector<Question> LoadQuestions(const std::filesystem::path& directory) {
   return questions;
 }
 
-std::vector<Question> LoadQuestionPackages(const std::filesystem::path& root,
-                                           std::span<const std::string_view> subjects) {
+std::vector<Question> LoadQuestionPackages(const std::filesystem::path& root, std::span<const std::string_view> subjects) {
   if (subjects.empty())
     throw std::invalid_argument("at least one subject package is required");
   std::unordered_set<std::string_view> seen;
