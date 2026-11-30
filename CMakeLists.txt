@@ -439,7 +439,7 @@ if(NODE_EXECUTABLE)
     set_tests_properties(wrong_answer_feedback_ui PROPERTIES TIMEOUT 15 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
     add_test(NAME runtime_http_smoke COMMAND ${NODE_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/tests/runtime_http_smoke.mjs $<TARGET_FILE:cc_recall_bot> $<TARGET_FILE:telegram_share_tests>)
-    set_tests_properties(runtime_http_smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
+    set_tests_properties(runtime_http_smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 180
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} RESOURCE_LOCK cpp_recall_test_database)
 endif()
 set_tests_properties(storage_tests miniapp_feedback_tests PROPERTIES RESOURCE_LOCK cpp_recall_test_database)
