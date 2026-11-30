@@ -1,0 +1,43 @@
+{
+  "id": "linux.read_error",
+  "public_id": "CR-000239",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.descriptors",
+  "question_family_id": "linux.process_io.descriptors.read_error",
+  "evidence_type": "recognition",
+  "transfer": false,
+  "kind": "api_knowledge",
+  "level": 2,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "read",
+    "descriptors"
+  ],
+  "text": "read вернул -1, errno равен EINTR. Что означает эта ошибка согласно read(2)?",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Получена вся запрошенная порция"
+      },
+      {
+        "id": "b",
+        "text": "Вызов прерван сигналом до получения данных"
+      },
+      {
+        "id": "c",
+        "text": "Достигнут конец файла"
+      },
+      {
+        "id": "d",
+        "text": "Файл обязательно открыт только для записи"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "EINTR для read означает прерывание сигналом до чтения данных. EOF и положительное число прочитанных байтов имеют другие результаты.",
+  "source": "https://man7.org/linux/man-pages/man2/read.2.html",
+  "source_section": "ERRORS"
+}

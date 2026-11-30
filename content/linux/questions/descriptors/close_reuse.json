@@ -1,0 +1,43 @@
+{
+  "id": "linux.close_reuse",
+  "public_id": "CR-000238",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.descriptors",
+  "question_family_id": "linux.process_io.descriptors.close_reuse",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 2,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "close",
+    "descriptors"
+  ],
+  "text": "После успешного close(fd) программа сохранила число fd. Что верно относительно этого числа?",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Оно может быть назначено другому открытому файлу"
+      },
+      {
+        "id": "b",
+        "text": "Оно навсегда зарезервировано за прежним файлом"
+      },
+      {
+        "id": "c",
+        "text": "Оно автоматически становится -1"
+      },
+      {
+        "id": "d",
+        "text": "Оно гарантированно обозначает прежний файл до конца процесса"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "close освобождает номер дескриптора, и ОС может использовать его снова. Значение переменной в пользовательской памяти автоматически не меняется.",
+  "source": "https://man7.org/linux/man-pages/man2/close.2.html",
+  "source_section": "DESCRIPTION"
+}

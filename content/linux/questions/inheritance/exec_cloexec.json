@@ -1,0 +1,43 @@
+{
+  "id": "linux.exec_cloexec",
+  "public_id": "CR-000249",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.inheritance",
+  "question_family_id": "linux.process_io.inheritance.exec_cloexec",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 2,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "execve",
+    "inheritance"
+  ],
+  "text": "Перед успешным execve дескриптор 5 помечен FD_CLOEXEC, дескриптор 6 не помечен. Оба относятся к обычным файлам, повышения привилегий нет. Какие из них закрывает сам execve?",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Оба"
+      },
+      {
+        "id": "b",
+        "text": "Только 6"
+      },
+      {
+        "id": "c",
+        "text": "Только 5"
+      },
+      {
+        "id": "d",
+        "text": "Ни один"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Успешный execve закрывает дескрипторы с close-on-exec, остальные сохраняет. Это свойство конкретного дескриптора.",
+  "source": "https://man7.org/linux/man-pages/man2/execve.2.html",
+  "source_section": "DESCRIPTION"
+}

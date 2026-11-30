@@ -1,0 +1,43 @@
+{
+  "id": "linux.fork_result",
+  "public_id": "CR-000250",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.inheritance",
+  "question_family_id": "linux.process_io.inheritance.fork_result",
+  "evidence_type": "recognition",
+  "transfer": false,
+  "kind": "api_knowledge",
+  "level": 1,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "fork",
+    "inheritance"
+  ],
+  "text": "Какое значение возвращает успешный fork в дочернем процессе?",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "-1"
+      },
+      {
+        "id": "b",
+        "text": "PID родителя"
+      },
+      {
+        "id": "c",
+        "text": "PID ребёнка"
+      },
+      {
+        "id": "d",
+        "text": "0"
+      }
+    ],
+    "correct_option_id": "d"
+  },
+  "explanation": "В ребёнке успешный fork возвращает 0, в родителе — PID ребёнка. При ошибке в родителе возвращается -1 и ребёнок не создаётся.",
+  "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+  "source_section": "RETURN VALUE"
+}

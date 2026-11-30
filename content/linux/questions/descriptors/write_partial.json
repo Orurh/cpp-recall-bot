@@ -1,0 +1,45 @@
+{
+  "id": "linux.write_partial",
+  "public_id": "CR-000237",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.descriptors",
+  "question_family_id": "linux.process_io.descriptors.write_partial",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "write",
+    "descriptors"
+  ],
+  "text": "Буфер содержит 10 байтов. write вернул 4. Сколько байтов осталось передать, чтобы записать весь буфер?",
+  "code": "ssize_t n = write(fd, buf, 10);",
+  "sample_language": "c",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "0"
+      },
+      {
+        "id": "b",
+        "text": "4"
+      },
+      {
+        "id": "c",
+        "text": "10"
+      },
+      {
+        "id": "d",
+        "text": "6"
+      }
+    ],
+    "correct_option_id": "d"
+  },
+  "explanation": "Успешный write может передать меньше запрошенного. Уже переданы первые 4 байта; при продолжении нужно начать с buf + 4 и запросить оставшиеся 6.",
+  "source": "https://man7.org/linux/man-pages/man2/write.2.html",
+  "source_section": "RETURN VALUE"
+}

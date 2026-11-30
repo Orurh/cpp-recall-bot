@@ -1,0 +1,43 @@
+{
+  "id": "linux.fork_close_child",
+  "public_id": "CR-000247",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.inheritance",
+  "question_family_id": "linux.process_io.inheritance.fork_close_child",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 2,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "fork",
+    "inheritance"
+  ],
+  "text": "После успешного fork ребёнок закрывает унаследованный дескриптор. Родитель его не закрывал. Что происходит с дескриптором родителя?",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Остаётся открытым"
+      },
+      {
+        "id": "b",
+        "text": "Автоматически закрывается"
+      },
+      {
+        "id": "c",
+        "text": "Номер становится -1"
+      },
+      {
+        "id": "d",
+        "text": "Переназначается на другой файл"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "fork копирует таблицу дескрипторов, а не делает её общей. Закрытие ссылки в ребёнке не удаляет запись из таблицы родителя.",
+  "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+  "source_section": "DESCRIPTION"
+}

@@ -1,0 +1,43 @@
+{
+  "id": "linux.dup_flags",
+  "public_id": "CR-000242",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.open_descriptions",
+  "question_family_id": "linux.process_io.open_descriptions.dup_flags",
+  "evidence_type": "recognition",
+  "transfer": false,
+  "kind": "theory",
+  "level": 3,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "dup",
+    "open_descriptions"
+  ],
+  "text": "Исходный дескриптор имеет FD_CLOEXEC. dup успешно создаёт его копию. Каково состояние FD_CLOEXEC у нового дескриптора?",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Установлен, как у исходного"
+      },
+      {
+        "id": "b",
+        "text": "Зависит от текущего offset"
+      },
+      {
+        "id": "c",
+        "text": "Зависит от O_RDONLY"
+      },
+      {
+        "id": "d",
+        "text": "Сброшен"
+      }
+    ],
+    "correct_option_id": "d"
+  },
+  "explanation": "Флаги дескриптора не разделяются между копиями. Обычный dup создаёт дескриптор со сброшенным close-on-exec.",
+  "source": "https://man7.org/linux/man-pages/man2/dup.2.html",
+  "source_section": "DESCRIPTION"
+}

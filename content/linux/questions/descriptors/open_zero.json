@@ -1,0 +1,45 @@
+{
+  "id": "linux.open_zero",
+  "public_id": "CR-000234",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.descriptors",
+  "question_family_id": "linux.process_io.descriptors.open_zero",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 1,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "open",
+    "descriptors"
+  ],
+  "text": "В однопоточном процессе дескриптор 0 свободен, остальные операции открытия отсутствуют. Вызов успешен. Какое значение получит fd?",
+  "code": "int fd = open(\"data.txt\", O_RDONLY);",
+  "sample_language": "c",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "0"
+      },
+      {
+        "id": "b",
+        "text": "-1"
+      },
+      {
+        "id": "c",
+        "text": "1"
+      },
+      {
+        "id": "d",
+        "text": "3"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "open возвращает наименьший свободный номер дескриптора. Ноль является допустимым результатом, а не признаком ошибки.",
+  "source": "https://man7.org/linux/man-pages/man2/open.2.html",
+  "source_section": "DESCRIPTION"
+}

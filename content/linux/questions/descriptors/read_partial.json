@@ -1,0 +1,45 @@
+{
+  "id": "linux.read_partial",
+  "public_id": "CR-000235",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.descriptors",
+  "question_family_id": "linux.process_io.descriptors.read_partial",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "read",
+    "descriptors"
+  ],
+  "text": "Вызов вернул 3. Сколько байтов из buf можно считать полученными именно этим вызовом?",
+  "code": "char buf[8];\nssize_t n = read(fd, buf, sizeof buf);",
+  "sample_language": "c",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "8"
+      },
+      {
+        "id": "b",
+        "text": "3"
+      },
+      {
+        "id": "c",
+        "text": "0"
+      },
+      {
+        "id": "d",
+        "text": "5"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Положительный результат read — фактическое количество полученных байтов. Остальная часть буфера этим вызовом не заполнена; короткое чтение само по себе не ошибка.",
+  "source": "https://man7.org/linux/man-pages/man2/read.2.html",
+  "source_section": "RETURN VALUE"
+}
