@@ -1,0 +1,43 @@
+{
+  "id": "linux.exec_preserve",
+  "public_id": "CR-000248",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.inheritance",
+  "question_family_id": "linux.process_io.inheritance.exec_preserve",
+  "evidence_type": "recognition",
+  "transfer": false,
+  "kind": "theory",
+  "level": 1,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "execve",
+    "inheritance"
+  ],
+  "text": "Открыт дескриптор обычного файла, FD_CLOEXEC не установлен. Успешный execve запускает обычную программу без повышения привилегий. Что происходит с этим дескриптором при execve?",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Закрывается всегда"
+      },
+      {
+        "id": "b",
+        "text": "Остаётся открытым"
+      },
+      {
+        "id": "c",
+        "text": "Копируется в родительский процесс"
+      },
+      {
+        "id": "d",
+        "text": "Получает случайный номер"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "При execve дескрипторы без close-on-exec сохраняются. Замена программы не равнозначна закрытию всей таблицы.",
+  "source": "https://man7.org/linux/man-pages/man2/execve.2.html",
+  "source_section": "DESCRIPTION"
+}

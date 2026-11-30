@@ -1,0 +1,43 @@
+{
+  "id": "linux.fork_shared_offset",
+  "public_id": "CR-000246",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.inheritance",
+  "question_family_id": "linux.process_io.inheritance.fork_shared_offset",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 2,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "fork",
+    "inheritance"
+  ],
+  "text": "До fork обычный файл открыт на чтение, позиция 0. Родитель успешно читает 2 байта. Затем, после явной синхронизации, ребёнок читает через унаследованный дескриптор. Какова позиция перед чтением ребёнка?",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "0"
+      },
+      {
+        "id": "b",
+        "text": "1"
+      },
+      {
+        "id": "c",
+        "text": "Не определена при любом порядке"
+      },
+      {
+        "id": "d",
+        "text": "2"
+      }
+    ],
+    "correct_option_id": "d"
+  },
+  "explanation": "После fork соответствующие дескрипторы родителя и ребёнка указывают на одно открытое описание. При заданном порядке чтений позиция уже сдвинута на 2.",
+  "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+  "source_section": "DESCRIPTION"
+}

@@ -1,0 +1,43 @@
+{
+  "id": "linux.read_eof",
+  "public_id": "CR-000236",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.descriptors",
+  "question_family_id": "linux.process_io.descriptors.read_eof",
+  "evidence_type": "recognition",
+  "transfer": false,
+  "kind": "api_knowledge",
+  "level": 1,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "read",
+    "descriptors"
+  ],
+  "text": "При чтении обычного файла с ненулевым размером запроса read вернул 0. Что это означает?",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Ошибка доступа"
+      },
+      {
+        "id": "b",
+        "text": "Прочитан один нулевой байт"
+      },
+      {
+        "id": "c",
+        "text": "Достигнут конец файла"
+      },
+      {
+        "id": "d",
+        "text": "Весь запрошенный буфер заполнен"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "При ненулевом запросе к обычному файлу нулевой результат означает конец файла, а не чтение байта со значением 0.",
+  "source": "https://man7.org/linux/man-pages/man2/read.2.html",
+  "source_section": "RETURN VALUE"
+}

@@ -1,0 +1,43 @@
+{
+  "id": "linux.exec_two_aliases",
+  "public_id": "CR-000251",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.inheritance",
+  "question_family_id": "linux.process_io.inheritance.exec_two_aliases",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 3,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "execve",
+    "inheritance"
+  ],
+  "text": "Дескрипторы 5 и 6 ссылаются на одно открытое описание. FD_CLOEXEC установлен только у 5. Успешный execve обычной программы не меняет остальные дескрипторы. Что остаётся сразу после execve?",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "6 сохраняет ссылку на прежнее описание"
+      },
+      {
+        "id": "b",
+        "text": "Оба закрыты, потому что описание общее"
+      },
+      {
+        "id": "c",
+        "text": "5 остаётся, 6 закрывается"
+      },
+      {
+        "id": "d",
+        "text": "6 получает новое независимое описание"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "Close-on-exec относится к записи дескриптора, а не ко всему открытому описанию. Закрывается 5, ссылка 6 сохраняет описание.",
+  "source": "https://man7.org/linux/man-pages/man2/execve.2.html",
+  "source_section": "DESCRIPTION"
+}

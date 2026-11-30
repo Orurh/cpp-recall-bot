@@ -1,0 +1,43 @@
+{
+  "id": "linux.dup2_atomic",
+  "public_id": "CR-000245",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.open_descriptions",
+  "question_family_id": "linux.process_io.open_descriptions.dup2_atomic",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 3,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "dup",
+    "open_descriptions"
+  ],
+  "text": "Многопоточной программе нужно заменить открытый дескриптор 7 ссылкой на fd (fd отличается от 7). Какой вызов обеспечивает атомарное закрытие и переназначение номера 7?",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "close(7); dup(fd);"
+      },
+      {
+        "id": "b",
+        "text": "dup(fd); close(7);"
+      },
+      {
+        "id": "c",
+        "text": "dup2(fd, 7);"
+      },
+      {
+        "id": "d",
+        "text": "dup(7);"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "dup2 атомарно закрывает прежнюю ссылку и переназначает указанный номер. Отдельные close и dup допускают захват свободного номера другим потоком.",
+  "source": "https://man7.org/linux/man-pages/man2/dup.2.html",
+  "source_section": "DESCRIPTION"
+}

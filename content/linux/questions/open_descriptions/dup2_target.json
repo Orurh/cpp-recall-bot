@@ -1,0 +1,45 @@
+{
+  "id": "linux.dup2_target",
+  "public_id": "CR-000241",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.open_descriptions",
+  "question_family_id": "linux.process_io.open_descriptions.dup2_target",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "dup",
+    "open_descriptions"
+  ],
+  "text": "a и b — разные действительные дескрипторы. dup2(a, b) завершился успешно. На что теперь ссылается b?",
+  "code": "dup2(a, b);",
+  "sample_language": "c",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "На прежнее описание b"
+      },
+      {
+        "id": "b",
+        "text": "На новое независимое описание того же файла"
+      },
+      {
+        "id": "c",
+        "text": "На то же открытое файловое описание, что и a"
+      },
+      {
+        "id": "d",
+        "text": "Ни на что"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "dup2 заменяет назначение указанного номера b: прежняя ссылка закрывается, а b становится ссылкой на описание a. Новый независимый offset не создаётся.",
+  "source": "https://man7.org/linux/man-pages/man2/dup.2.html",
+  "source_section": "DESCRIPTION"
+}

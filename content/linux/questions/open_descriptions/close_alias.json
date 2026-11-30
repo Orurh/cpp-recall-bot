@@ -1,0 +1,45 @@
+{
+  "id": "linux.close_alias",
+  "public_id": "CR-000244",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.open_descriptions",
+  "question_family_id": "linux.process_io.open_descriptions.close_alias",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "close",
+    "open_descriptions"
+  ],
+  "text": "a и b — разные дескрипторы одного открытого файлового описания, созданные через dup. close(a) успешен. Каково состояние b?",
+  "code": "close(a);",
+  "sample_language": "c",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "b автоматически закрыт"
+      },
+      {
+        "id": "b",
+        "text": "b по-прежнему ссылается на открытое описание"
+      },
+      {
+        "id": "c",
+        "text": "b теперь имеет другое открытое описание"
+      },
+      {
+        "id": "d",
+        "text": "b получает значение -1"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Закрытие одного дескриптора не уничтожает описание, пока осталась другая ссылка. b остаётся действительным.",
+  "source": "https://man7.org/linux/man-pages/man2/close.2.html",
+  "source_section": "DESCRIPTION"
+}
