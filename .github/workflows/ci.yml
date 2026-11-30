@@ -92,6 +92,11 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
+      - name: Report mixed-subject load metrics
+        run: |
+          set -euo pipefail
+          grep '^SUBJECT_LOAD ' build/Testing/Temporary/LastTest.log
+
       - name: Static analysis
         run: cmake --build build --target cppcheck
 
