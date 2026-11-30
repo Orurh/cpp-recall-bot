@@ -254,6 +254,9 @@ class AttemptRepository {
                                                                     std::string_view question_content_revision);
   [[nodiscard]] std::optional<CardFeedbackRecord> FindCardFeedback(std::int64_t user_id, std::string_view request_id);
   [[nodiscard]] CardFeedbackRecord SaveCardFeedback(const CardFeedbackSubmission& submission);
+  [[nodiscard]] std::unordered_map<std::string, std::string> LoadCatalogReviews(std::int64_t user_id);
+  [[nodiscard]] std::unordered_map<std::string, std::int64_t> LoadOpenCardFeedbackCounts();
+  void SetCatalogReviewed(std::int64_t user_id, std::string_view question_id, std::string_view revision, bool reviewed);
   [[nodiscard]] std::vector<CardFeedbackRecord> ListCardFeedback(std::string_view status, std::int64_t before_id);
   [[nodiscard]] CardFeedbackRecord ReviewCardFeedback(std::int64_t feedback_id, std::int64_t expected_version,
                                                       std::int64_t reviewer_id, std::string_view status,

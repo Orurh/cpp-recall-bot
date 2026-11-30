@@ -4,23 +4,40 @@
   "topic": "concurrency",
   "skill_id": "concurrency.execution",
   "question_family_id": "concurrency.execution.thread_destructor_joinable",
-  "evidence_type": "application",
+  "evidence_type": "recognition",
   "transfer": false,
-  "kind": "theory",
-  "level": 4,
+  "kind": "code_reading",
+  "level": 2,
   "standard": "C++23",
   "tags": [
     "concurrency",
     "execution",
     "thread_destructor_joinable"
   ],
-  "text": "Функция рабочего std::thread уже завершилась, но объект всё ещё joinable. Какую функцию вызывает его деструктор? Введи полное квалифицированное имя функции без скобок.",
+  "text": "Что произойдёт при уничтожении объекта t, даже если запущенный поток уже завершил выполнение? Предположи, что создание потока прошло успешно.",
   "task": {
-    "type": "short_answer",
-    "accepted_answers": [
-      "std::terminate"
-    ]
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Деструктор автоматически вызовет join()."
+      },
+      {
+        "id": "b",
+        "text": "Деструктор автоматически вызовет detach()."
+      },
+      {
+        "id": "c",
+        "text": "Будет вызвана std::terminate()."
+      },
+      {
+        "id": "d",
+        "text": "Объект будет уничтожен без дополнительных действий."
+      }
+    ],
+    "correct_option_id": "c"
   },
-  "explanation": "Завершение функции не меняет joinable. Деструктор joinable std::thread вызывает terminate независимо от того, выполняется ли ещё функция.",
-  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.destr"
+  "explanation": "После успешного создания t остаётся joinable, даже если рабочая функция уже завершилась. Деструктор std::thread вызывает std::terminate(), когда joinable() == true. Нужно заранее выполнить join() или detach() либо передать владение другому объекту. Этот пример не нужно запускать для проверки ответа.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.destr",
+  "code": "#include <thread>\n\nint main() {\n    std::thread t([] {});\n}"
 }

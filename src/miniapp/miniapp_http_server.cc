@@ -65,6 +65,9 @@ std::string_view MetricRoute(std::string_view target) {
                                          "/api/v1/card-feedback",
                                          "/api/v1/admin/card-feedback",
                                          "/api/v1/admin/card-feedback/review",
+                                         "/api/v1/admin/cards",
+                                         "/api/v1/admin/cards/detail",
+                                         "/api/v1/admin/cards/reviewed",
                                          "/",
                                          "/index.html",
                                          "/app.js",
@@ -456,6 +459,12 @@ struct MiniAppHttpServer::Impl {
         result = service.SaveTrainingPreset(auth->user.id, ParseObjectBody(request));
       } else if (*relative == "/api/v1/card-feedback") {
         result = service.SubmitCardFeedback(auth->user.id, ParseObjectBody(request));
+      } else if (*relative == "/api/v1/admin/cards") {
+        result = service.AdminCardCatalog(auth->user.id, ParseObjectBody(request));
+      } else if (*relative == "/api/v1/admin/cards/detail") {
+        result = service.AdminCardDetail(auth->user.id, ParseObjectBody(request));
+      } else if (*relative == "/api/v1/admin/cards/reviewed") {
+        result = service.AdminCardReviewed(auth->user.id, ParseObjectBody(request));
       } else if (*relative == "/api/v1/admin/card-feedback") {
         result = service.ListCardFeedback(auth->user.id, ParseObjectBody(request));
       } else if (*relative == "/api/v1/admin/card-feedback/review") {

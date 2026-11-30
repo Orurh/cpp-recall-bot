@@ -1629,6 +1629,8 @@ boost::json::object MiniAppService::SubmitCardFeedback(std::int64_t user_id, con
   const auto phase = RequireString(request, "phase", 16);
   const auto category = RequireString(request, "category", 32);
   const auto comment = RequireString(request, "comment", 8000);
+  if (phase == "catalog" && !IsFeedbackAdmin(user_id))
+    throw FeedbackAccessDenied("Каталог карточек доступен только владельцу приложения.");
   // A lost response can be retried even after the session has finished or the bank has changed.
   if (const auto existing = impl_->attempts.FindCardFeedback(user_id, request_id)) {
     const auto& first = existing->submission;
@@ -1637,6 +1639,24 @@ boost::json::object MiniAppService::SubmitCardFeedback(std::int64_t user_id, con
       throw std::logic_error("Этот номер запроса уже использован для другого отзыва.");
     }
     return FeedbackReceipt(*existing);
+  }
+  if (phase == "catalog") {
+    const auto* question = impl_->questions.Find(question_id);
+    if (!question || question->content_revision != revision)
+      throw std::logic_error("Редакция карточки изменилась. Обнови каталог.");
+    impl_->attempts.EnsureUser(user_id);
+    return FeedbackReceipt(impl_->attempts.SaveCardFeedback({
+        .user_id = user_id,
+        .session_id = 0,
+        .request_id = request_id,
+        .question_id = question_id,
+        .public_id = question->public_id,
+        .content_revision = revision,
+        .content_snapshot_json = question->content_snapshot_json,
+        .phase = phase,
+        .category = category,
+        .comment = comment,
+    }));
   }
   const auto session = impl_->RequireSession(user_id);
   const auto expected_phase = session->quiz.answered ? "feedback" : "question";
@@ -1676,6 +1696,70 @@ boost::json::object MiniAppService::SubmitCardFeedback(std::int64_t user_id, con
       .comment = comment,
   });
   return FeedbackReceipt(record);
+}
+
+boost::json::object MiniAppService::AdminCardCatalog(std::int64_t user_id, const boost::json::object&) {
+  if (!IsFeedbackAdmin(user_id))
+    throw FeedbackAccessDenied("Каталог карточек доступен только владельцу приложения.");
+  const auto reviews = impl_->attempts.LoadCatalogReviews(user_id);
+  const auto counts = impl_->attempts.LoadOpenCardFeedbackCounts();
+  std::vector<const Question*> cards;
+  for (const auto& id : impl_->questions.QuestionIds())
+    cards.push_back(&impl_->questions.Get(id));
+  std::ranges::sort(cards, {}, [](const Question* q) { return q->public_id; });
+  boost::json::array items;
+  for (const auto* q : cards) {
+    const auto reviewed = reviews.find(q->id);
+    const auto count = counts.find(q->id);
+    items.emplace_back(boost::json::object{
+        {"id", q->id},
+        {"public_id", q->public_id},
+        {"subject_id", q->subject_id},
+        {"topic", q->topic},
+        {"level", q->level},
+        {"kind", QuestionKindName(q->kind)},
+        {"text", q->text},
+        {"code", q->code.value_or("")},
+        {"content_revision", q->content_revision},
+        {"has_reference", !ReferencesForQuestion(*q).empty()},
+        {"has_theory", FindTheoryForQuestion(q->skill_id, q->question_family_id) != nullptr},
+        {"reviewed", reviewed != reviews.end() && reviewed->second == q->content_revision},
+        {"open_feedback", count == counts.end() ? std::int64_t{0} : count->second},
+    });
+  }
+  return {{"items", std::move(items)}};
+}
+
+boost::json::object MiniAppService::AdminCardDetail(std::int64_t user_id, const boost::json::object& request) {
+  if (!IsFeedbackAdmin(user_id))
+    throw FeedbackAccessDenied("Каталог карточек доступен только владельцу приложения.");
+  const auto* q = impl_->questions.Find(RequireString(request, "question_id", 256));
+  if (!q)
+    throw std::invalid_argument("Карточка не найдена.");
+  boost::json::array references;
+  for (const auto* entry : ReferencesForQuestion(*q))
+    references.emplace_back(SerializeTheory(*entry));
+  boost::json::value theory;
+  if (const auto* block = FindTheoryForQuestion(q->skill_id, q->question_family_id))
+    theory = SerializeTheory(*block);
+  return {{"content", boost::json::parse(q->content_snapshot_json)},
+          {"content_revision", q->content_revision},
+          {"references", std::move(references)},
+          {"theory", std::move(theory)}};
+}
+
+boost::json::object MiniAppService::AdminCardReviewed(std::int64_t user_id, const boost::json::object& request) {
+  if (!IsFeedbackAdmin(user_id))
+    throw FeedbackAccessDenied("Каталог карточек доступен только владельцу приложения.");
+  const auto* q = impl_->questions.Find(RequireString(request, "question_id", 256));
+  if (!q || q->content_revision != RequireString(request, "content_revision", 64))
+    throw std::logic_error("Редакция карточки изменилась. Обнови каталог.");
+  const auto* value = request.if_contains("reviewed");
+  if (!value || !value->is_bool())
+    throw std::invalid_argument("reviewed must be boolean");
+  impl_->attempts.EnsureUser(user_id);
+  impl_->attempts.SetCatalogReviewed(user_id, q->id, q->content_revision, value->as_bool());
+  return {{"reviewed", value->as_bool()}, {"content_revision", q->content_revision}};
 }
 
 boost::json::object MiniAppService::ListCardFeedback(std::int64_t user_id, const boost::json::object& request) {

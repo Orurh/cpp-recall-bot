@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-01",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Re-review same theory for revised CR-000281",
+  "articles": [
+    {
+      "id": "qa20261130.thread_lifecycle.theory",
+      "title": "Время жизни объекта thread",
+      "principle": "Объект std::thread и выполняемая функция имеют разные жизненные циклы.",
+      "mechanism": "Отслеживай идентификатор представляемого потока и состояние joinable объекта после создания, перемещения, join, detach и завершения функции. Уничтожение объекта имеет собственное предусловие безопасного завершения владения. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Работа может закончиться до возврата в управляющий код. Проследи отдельно завершение функции и переходы объектов-обёрток при передаче владения.",
+      "common_mistake": "Приравнивать завершение работы к автоматическому join.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.constr",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.destr"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.execution"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "concurrency.execution",
+      "question_family_id": "concurrency.execution.thread_destructor_joinable",
+      "previous_theory_id": "qa20261130.thread_lifecycle.theory",
+      "theory_id": "qa20261130.thread_lifecycle.theory",
+      "questions": [
+        {
+          "id": "concurrency_thread_destructor_joinable",
+          "content_revision": "4b78d1cd952da2b3b4e90e1e36bee99d6aee3c4e913657afc9bff72a51ce435c"
+        }
+      ],
+      "rationale": "Тот же контракт деструктора проверяется в конкретном коде.",
+      "previous_questions": [
+        {
+          "id": "concurrency_thread_destructor_joinable",
+          "content_revision": "030bb7f9c58a46c7d77cb34e885d030836870c7cf54899441e5f1654e7693d73"
+        }
+      ]
+    }
+  ]
+}

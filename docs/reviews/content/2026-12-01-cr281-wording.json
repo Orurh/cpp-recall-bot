@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-01",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Owner-requested clarification of CR-000281",
+  "replaces_card_revisions": {
+    "concurrency_thread_destructor_joinable": "030bb7f9c58a46c7d77cb34e885d030836870c7cf54899441e5f1654e7693d73"
+  },
+  "reviews": [
+    {
+      "question_id": "concurrency_thread_destructor_joinable",
+      "public_id": "CR-000281",
+      "content_revision": "4b78d1cd952da2b3b4e90e1e36bee99d6aee3c4e913657afc9bff72a51ce435c",
+      "standard": "C++23",
+      "skill_id": "concurrency.execution",
+      "question_family_id": "concurrency.execution.thread_destructor_joinable",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Конкретный пример, однозначный вопрос, четыре правдоподобных варианта. Проверка узнавания контракта, L2. Программа намеренно вызывает terminate; не запускается в регрессии.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.destr"
+      ]
+    }
+  ]
+}
