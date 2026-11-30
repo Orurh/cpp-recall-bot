@@ -836,3 +836,10 @@ footer a { color: var(--tg-theme-link-color, var(--blue)); overflow-wrap: anywhe
   .profile-pane > .panel { padding:12px; }
   .friends-panel .friends-actions .primary { flex-basis:140px; }
 }
+
+/* Language-aware code samples; text nodes preserve the original code. */
+#question-code .syntax-keyword { color: var(--blue); font-weight: 650; }
+#question-code .syntax-string { color: var(--text); font-style: italic; }
+#question-code .syntax-number { color: var(--blue); }
+#question-code .syntax-comment { color: var(--muted); font-style: italic; }
+.skill-map-layout:has(#skill-map-chart[hidden]) { grid-template-columns: minmax(0, 1fr); }
