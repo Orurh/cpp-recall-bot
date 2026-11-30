@@ -11,5 +11,4 @@ Question LoadQuestion(const std::filesystem::path& path, std::string_view subjec
 std::vector<Question> LoadQuestions(const std::filesystem::path& directory);
 
 // Explicit preview/loading boundary. Normal application startup still uses LoadQuestions.
-std::vector<Question> LoadQuestionPackages(const std::filesystem::path& root,
-                                           std::span<const std::string_view> subjects);
+std::vector<Question> LoadQuestionPackages(const std::filesystem::path& root, std::span<const std::string_view> subjects);
