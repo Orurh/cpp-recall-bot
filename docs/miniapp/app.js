@@ -34,6 +34,7 @@
   let cardReturnSubject = 'cpp';
   let cardSubjects = [];
   let subjectSwitching = false;
+  let savedSessionsDirty = false;
 
   function directions() {
     const entries = (cppBootstrap?.directions || state.bootstrap?.directions || []).filter(entry => ['cpp', 'system_design'].includes(entry.id));
@@ -111,6 +112,7 @@
   async function reloadCardHome() {
     const selected = state.direction === 'linux' ? 'linux' : 'cpp';
     cppBootstrap = await api('bootstrap');
+    savedSessionsDirty = false;
     state.bootstrap = cppBootstrap;
     state.session = cppBootstrap.session;
     await loadSubjectCatalog();
@@ -136,6 +138,11 @@
       } else {
         await systemDesign?.flush();
         rememberCppDraft();
+        if (savedSessionsDirty) {
+          cppBootstrap = await api('bootstrap');
+          state.session = cppBootstrap.session;
+          savedSessionsDirty = false;
+        }
         await selectCardSubject(next);
         visitId = newRequestId(); activitySequence = 0;
         if (previous === 'system_design' && next === cardReturnSubject) {
@@ -381,6 +388,7 @@
         const error = new Error((payload.message || `HTTP ${response.status}`) + reference);
         error.status = response.status; throw error;
       }
+      if (path === 'sessions' || path === 'session/resume') savedSessionsDirty = true;
       return payload;
     } catch (error) {
       if (error.name === 'AbortError') throw new Error('Сервер не ответил вовремя. Попробуй ещё раз.');
@@ -1818,7 +1826,7 @@
 
     byId('topic-list').replaceChildren(...data.topics.map((topic) => chip(topic, 'topic', false)));
     if (!linux) renderPresets();
-    const saved = [...(data.saved_sessions || [])];
+    const saved = [...(cppBootstrap?.saved_sessions || data.saved_sessions || [])];
     if (state.session && sessionSubject() !== state.direction && !saved.some(item => item.id === state.session.session_id)) {
       const progress = state.session.progress || {};
       saved.unshift({ id: state.session.session_id, subject_id: sessionSubject(), available: true,
@@ -2295,7 +2303,13 @@
 
   async function alignSessionSubject() {
     const next = sessionSubject();
-    if (next !== state.direction) await selectCardSubject(next);
+    if (next === state.direction) return;
+    if (next === 'linux') {
+      // A durable session is independent of discovery/new-start availability.
+      if (!cardSubjects.some(item => item.id === next)) return;
+      try { await selectCardSubject(next); }
+      catch { /* The saved presentation is sufficient to continue training. */ }
+    } else await selectCardSubject(next);
   }
 
   function renderSession(scrollTop = 0) {
