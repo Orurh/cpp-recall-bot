@@ -1,3 +1,4 @@
+#include "learning/skill_catalog.h"
 #include "miniapp/miniapp_service.h"
 #include "storage/attempt_repository.h"
 #include "storage/question_loader.h"
@@ -72,7 +73,9 @@ void CheckReviewRecovery(const char* url) {
 
   for (std::size_t kind = 0; kind < 4; ++kind) {
     const auto card = std::ranges::find_if(
-        questions, [kind](const Question& question) { return question.task.index() == kind && question.level <= 3; });
+        questions, [kind](const Question& question) {
+          return question.task.index() == kind && question.level <= 3 && IsMasteryPilotSkill(question.skill_id);
+        });
     Check(card != questions.end(), "review recovery task fixture missing");
     const auto uid = base - static_cast<std::int64_t>(kind);
     QuestionBank bank({*card});
@@ -177,7 +180,8 @@ void CheckReviewRecovery(const char* url) {
 
   // Voluntary early practice must not declare a retained skill lost.
   const auto& card = *std::ranges::find_if(questions, [](const auto& question) {
-    return question.level <= 3 && std::holds_alternative<SingleChoiceTask>(question.task);
+    return question.level <= 3 && IsMasteryPilotSkill(question.skill_id) &&
+           std::holds_alternative<SingleChoiceTask>(question.task);
   });
   const auto uid = base - 10;
   SeedRetained(repository, db.get(), uid, card, false);
