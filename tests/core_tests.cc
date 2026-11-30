@@ -1063,10 +1063,12 @@ void TestLinuxPackagePreview() {
     unreachable = true;
   }
   Require(unreachable, "pilot mastery requires two reachable families");
+  cards.back().level = 2;
 
   // A temporary package root exercises the same loader and global registry.
   const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
   const auto root = std::filesystem::temp_directory_path() / ("subject-preview-" + std::to_string(stamp));
+  Require(std::filesystem::create_directory(root), "temporary package directory already exists");
   struct Cleanup {
     std::filesystem::path path;
     ~Cleanup() {
