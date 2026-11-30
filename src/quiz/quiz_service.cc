@@ -464,7 +464,8 @@ AnswerResult CheckMultipleChoice(const MultipleChoiceTask& task, std::span<const
 }  // namespace
 
 AnswerResult CheckAnswer(const Question& question, std::string_view answer) {
-  if (std::ranges::find(question.tags, "generated_vector_size") != question.tags.end()) {
+  if (question.subject_id == kCppSubjectId &&
+      std::ranges::find(question.tags, "generated_vector_size") != question.tags.end()) {
     answer = TrimAsciiWhitespace(answer);
     unsigned value = 0;
     const auto [end, error] = std::from_chars(answer.data(), answer.data() + answer.size(), value);
@@ -474,8 +475,9 @@ AnswerResult CheckAnswer(const Question& question, std::string_view answer) {
                ? AnswerResult::kCorrect
                : AnswerResult::kIncorrect;
   }
-  if (question.kind == QuestionKind::kImplementation) {
-    if (const auto* task = std::get_if<ShortAnswerTask>(&question.task); task != nullptr) {
+  if (question.subject_id == kCppSubjectId && question.kind == QuestionKind::kImplementation) {
+    if (const auto* task = std::get_if<ShortAnswerTask>(&question.task);
+        task != nullptr && task->grading == ShortAnswerGrading::kLegacy) {
       const auto answer_tokens = TokenizeCpp(answer);
       if (!answer_tokens) {
         return AnswerResult::kIncorrect;
