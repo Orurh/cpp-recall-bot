@@ -974,7 +974,7 @@ void TestTopicSelection() {
 
 void TestLinuxPackagePreview() {
   // Fixture content checks ownership, not the correctness of teaching material.
-  auto card = boost::json::parse(R"json({
+  const auto fixture = R"json({
     "id":"linux.fixture.0","subject_id":"linux","topic":"linux.process_io",
     "skill_id":"linux.process_io.descriptors","question_family_id":"linux.process_io.descriptors.fixture",
     "public_id":"CR-990001","level":2,"standard":"Linux man-pages 6.15","kind":"code_reading",
@@ -982,7 +982,8 @@ void TestLinuxPackagePreview() {
     "code":"echo fixture","sample_language":"shell","source":"https://man7.org/linux/man-pages/man2/open.2.html",
     "source_section":"DESCRIPTION","task":{"type":"short_answer","grading":"literal","accepted_answers":["a + b"]},
     "explanation":"Fixture"
-  })json").as_object();
+  })json";
+  auto card = boost::json::parse(fixture).as_object();
   const auto parse = [](const boost::json::object& value) {
     return ParseQuestionContent(boost::json::serialize(value), "linux");
   };
