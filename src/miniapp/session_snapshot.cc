@@ -602,6 +602,21 @@ void ValidatePresentationState(const MiniAppSessionState& session, const Questio
   if (!presented_question_id) {
     throw std::invalid_argument("session snapshot has no presented question");
   }
+  // Completed feedback is durable history, not a pending presentation.
+  // Never restore a missing question that still requires another answer.
+  if (session.quiz.answered && IsRetiredCompletion(session.quiz, questions, *presented_question_id)) {
+    const auto& feedback = *session.last_feedback;
+    const auto* id = feedback.if_contains("question_id");
+    const auto* revision = feedback.if_contains("content_revision");
+    const auto* completed = feedback.if_contains("completed");
+    const auto* correct = feedback.if_contains("correct");
+    if (!id || !id->is_string() || id->as_string() != *presented_question_id || !revision || !revision->is_string() ||
+        revision->as_string().size() != 64 || revision->as_string() != session.current_content_revision ||
+        !completed || !completed->is_bool() || !completed->as_bool() || !correct || !correct->is_bool()) {
+      throw std::invalid_argument("retired feedback has no valid completed presentation");
+    }
+    return;
+  }
   const auto& question =
       session.quiz.generated_vector && session.quiz.generated_vector->question.id == *presented_question_id
           ? session.quiz.generated_vector->question
