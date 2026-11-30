@@ -31,13 +31,14 @@
   let cppReturnScreen = 'home', cppReturnScroll = 0;
   let curriculumOperation = 0;
   let cppBootstrap = null;
+  let cardReturnSubject = 'cpp';
   let cardSubjects = [];
   let subjectSwitching = false;
 
   function directions() {
     const entries = (cppBootstrap?.directions || state.bootstrap?.directions || []).filter(entry => ['cpp', 'system_design'].includes(entry.id));
     const linux = cardSubjects.find(entry => entry.id === 'linux');
-    return linux ? [...entries, linux] : entries;
+    return linux ? [...(entries.some(entry => entry.id === 'cpp') ? entries : [{ id: 'cpp', title: 'C++ Engineering' }, ...entries]), linux] : entries;
   }
 
   function cppDraftKey() {
@@ -127,7 +128,7 @@
     try {
       if (next === 'system_design') {
         if (!window.CppRecallSystemDesign) throw new Error('Не удалось загрузить раздел. Открой приложение заново.');
-        rememberCppDraft(); cppReturnScreen = currentScreen; cppReturnScroll = window.scrollY;
+        rememberCppDraft(); cardReturnSubject = state.direction; cppReturnScreen = currentScreen; cppReturnScroll = window.scrollY;
         if (!systemDesign) systemDesign = window.CppRecallSystemDesign.create({
           root: byId('system-design'), api: directionApi, userId: state.bootstrap.user.id, requestId: newRequestId,
         });
@@ -137,9 +138,11 @@
         rememberCppDraft();
         await selectCardSubject(next);
         visitId = newRequestId(); activitySequence = 0;
-        if (previous === 'system_design' && next === 'cpp' && sessionSubject() === 'cpp'
-            && ['training', 'feedback'].includes(cppReturnScreen) && state.session) renderSession(cppReturnScroll);
-        else renderHome();
+        if (previous === 'system_design' && next === cardReturnSubject) {
+          if (['training', 'feedback'].includes(cppReturnScreen) && state.session && sessionSubject() === next) renderSession(cppReturnScroll);
+          else if (next === 'cpp' && cppReturnScreen === 'coding') show('coding', cppReturnScroll);
+          else renderHome();
+        } else renderHome();
         if (next === 'cpp') void loadDaily();
       }
       select.value = state.direction;
@@ -203,6 +206,8 @@
   function updateQuickStart() {
     const continuing = Boolean(state.session && sessionSubject() === state.direction && !trainingSelectionChanged);
     byId('quick-start').textContent = continuing ? 'Продолжить тренировку' : 'Тренировать';
+    if (state.direction === 'linux') byId('quick-start').disabled = !continuing && !trainingSelectionChanged && !state.bootstrap.recommendation;
+    else byId('quick-start').disabled = false;
     byId('next-action-title').textContent = continuing ? 'Начатая тренировка'
       : trainingSelectionChanged ? 'Тренировка по выбору' : 'Твоя тренировка';
   }
@@ -1781,8 +1786,10 @@
     byId('daily-task').hidden = linux;
     byId('cpp-presets').hidden = linux;
     byId('skill-map-chart').hidden = linux;
+    document.querySelector('.skill-map-key').hidden = linux;
+    document.querySelector('.map-explainer').hidden = linux;
     byId('skill-map-breakdown').querySelector('summary').textContent = linux ? 'Навыки Linux' : 'По направлениям';
-    byId('skill-map-breakdown').open = true;
+    if (linux) byId('skill-map-breakdown').open = true;
     renderSummary(data.summary);
     renderLearningRoute(data);
     renderRewardNotice();
@@ -2395,6 +2402,26 @@
     return root;
   }
 
+  function renderCodeSample(node, source, language) {
+    node.textContent = source;
+    if (!['c', 'cpp', 'shell'].includes(language)) return;
+    const pattern = language === 'shell'
+      ? /#[^\n]*|'[^'\n]*'|"[^"\n]*"|\b(?:if|then|else|fi|for|do|done|case|esac|while|export|echo|exec)\b|\$\w+|\b\d+\b/g
+      : /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:int|char|void|long|short|unsigned|signed|float|double|const|static|struct|enum|return|if|else|for|while|switch|case|break|continue|sizeof|auto|bool|class|template|typename|namespace|nullptr|true|false)\b|\b\d+\b/g;
+    let offset = 0;
+    const fragments = [];
+    for (const match of source.matchAll(pattern)) {
+      fragments.push(document.createTextNode(source.slice(offset, match.index)));
+      const value = match[0];
+      const kind = /^(?:\/\/|\/\*|#)/.test(value) ? 'comment' : /^['"]/.test(value) ? 'string'
+        : /^\d/.test(value) ? 'number' : 'keyword';
+      fragments.push(element('span', 'syntax-' + kind, value));
+      offset = match.index + value.length;
+    }
+    fragments.push(document.createTextNode(source.slice(offset)));
+    node.replaceChildren(...fragments);
+  }
+
   function renderQuestion(question, progress, scrollTop = 0) {
     ++shareOperation;
     setShareActionDisabled(byId('share-question'), false);
@@ -2427,8 +2454,8 @@
     const code = byId('question-code');
     code.hidden = !question.code || Boolean(lineChoices);
     const codeText = code.querySelector('code');
-    codeText.textContent = question.code || '';
     codeText.dataset.language = question.sample_language || 'cpp';
+    renderCodeSample(codeText, question.code || '', codeText.dataset.language);
     byId('answer-error').textContent = '';
 
     const area = byId('answer-area');
@@ -3048,8 +3075,9 @@
     byId('back-home').textContent = completedChallengeSessionId || dailyCompleted ? 'На главную' : 'К новой тренировке';
     byId('back-home').className = completedChallengeSessionId || dailyCompleted ? 'secondary' : 'primary';
     forgetNext();
+    const completedSubject = receipt?.subject_id || sessionSubject();
     state.session = null;
-    state.bootstrap.summary = summary;
+    if (completedSubject === state.direction) state.bootstrap.summary = summary;
     const confirmed = summary.skill_mastery.demonstrated + summary.skill_mastery.retained;
     const xpCopy = xpGained ? ` · +${xpGained} XP за тренировку` : '';
     const learningCopy = learning
