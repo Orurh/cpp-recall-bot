@@ -96,7 +96,7 @@
     {
       "catalog_order": 161,
       "question_id": "concurrency_thread_destructor_joinable",
-      "content_revision": "030bb7f9c58a46c7d77cb34e885d030836870c7cf54899441e5f1654e7693d73",
+      "content_revision": "4b78d1cd952da2b3b4e90e1e36bee99d6aee3c4e913657afc9bff72a51ce435c",
       "reference_ids": [
         "qa20261130.thread_lifecycle"
       ]
