@@ -7,8 +7,8 @@
 
 #include <array>
 #include <cstdlib>
-#include <string_view>
 #include <exception>
+#include <string_view>
 
 int main() {
   InitializeLogging();
