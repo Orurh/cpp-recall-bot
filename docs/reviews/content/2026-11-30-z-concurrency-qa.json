@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-30",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-01 QA: revision chain and evidence classification; no independent review.",
+  "replaces_card_revisions": {
+    "concurrency_disjoint_array_elements": "f8f5177adea9630d4d28fb6a1443e0f0d4970989fc5677f1118d3f1499907415",
+    "concurrency_unsynchronized_increment": "1a5446f0c3a639e4a174358dd573a62bcd7c85dcb9d688d5b4f01c80bc448db6",
+    "concurrency_try_lock_failure_ownership": "c018073e042d95fed4a9858121b092d98750da618884b5fc41a190ca3c7a00e1",
+    "concurrency_unique_lock_deferred": "e203e96c8bfbeb43fe682b4a02165cfee2d70bdffb5818ddccfd15f57d360e1f",
+    "concurrency_opposite_mutex_order": "c95e8d17b83f8c4931488a84308be2c9e67472993b32add883ae6ec5dcd43e5e",
+    "concurrency_cv_predicate_initial_true": "49b9bbc6dc376f6aff7b144ba3ac5d805fb71610f362089c3bd1714fffae3edc",
+    "concurrency_cv_wait_returns_locked": "117f76a2d6a2fff6ba2b24a3e1d925913f740db2ff56257873bd1d75546f5651",
+    "concurrency_cv_spurious_predicate": "fd4b96ddcbf8917ab554d7991fe7965f4d51211f1b72ae4ff6bb5239d99dde95",
+    "concurrency_cv_notify_not_stored": "94e54feb90eea78ba1c5e197ffaf5ab0c913821878fd9ddd5afc725a9109932a",
+    "concurrency_relaxed_flag_nonatomic_payload": "fec43e8e6a9540c2be032146295a9f3e73539943d64df0b1bfd291c2fe5bbb5f",
+    "concurrency_stop_request_is_cooperative": "ee3640f2f0612a8aa92bb01701004f68fa8d26ef75ff5dc4a43cdc6e870e38b9"
+  },
+  "reviews": [
+    {
+      "question_id": "concurrency_disjoint_array_elements",
+      "public_id": "CR-000265",
+      "content_revision": "1c5afda203707db449098dfdabd76588b830722e5080bfd18a3cdaa1161681c1",
+      "standard": "C++23",
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.disjoint_array_elements",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Повторная авторская экспертиза: повысить различимость ответа и уточнить контракт; Каждый элемент int — отдельный скалярный объект и отдельная memory location. Поэтому эти две записи не конфликтуют, несмотря на общий массив.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.memory"
+      ]
+    },
+    {
+      "question_id": "concurrency_unsynchronized_increment",
+      "public_id": "CR-000266",
+      "content_revision": "fd8b07c3294b1da4c47bd734a98f792e4a086da537b188027ac98d04bb4e3ff3",
+      "standard": "C++23",
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.unsynchronized_increment",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Повторная авторская экспертиза: повысить различимость ответа и уточнить контракт; Каждый инкремент читает и изменяет одну memory location, операции конфликтуют, хотя бы одна неатомарна, и нет happens-before. Data race приводит к UB.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ]
+    },
+    {
+      "question_id": "concurrency_try_lock_failure_ownership",
+      "public_id": "CR-000268",
+      "content_revision": "1ab5c1a0f060d15283d4d48f064a8cc5aeb1d1adb7603c148aa37d1800a37fe9",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.try_lock_failure_ownership",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Повторная авторская экспертиза: повысить различимость ответа и уточнить контракт; try_lock выполняет неблокирующую попытку захвата. False не означает владение; unlock без владения нарушает предусловие. Возможен и ложный отказ try_lock.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements.mutex"
+      ]
+    },
+    {
+      "question_id": "concurrency_unique_lock_deferred",
+      "public_id": "CR-000269",
+      "content_revision": "74c7cc946b774088f9daac99b48bfc86286ced0fc0f838855227f44f422c9199",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.unique_lock_deferred",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Повторная авторская экспертиза: повысить различимость ответа и уточнить контракт; defer_lock связывает lock с m без захвата; lock() приобретает владение; unlock() освобождает его. Связь с mutex сохраняется.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.unique"
+      ]
+    },
+    {
+      "question_id": "concurrency_opposite_mutex_order",
+      "public_id": "CR-000270",
+      "content_revision": "48015b4e2f45356642ecf115e9237732fb9a4e629ca1a94b964d87e7483424ff",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.opposite_mutex_order",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Повторная авторская экспертиза: повысить различимость ответа и уточнить контракт; Возникает цикл ожидания: каждый поток удерживает mutex, необходимый другому. Общее упорядочивание захвата либо совместный захват двух свободно приобретаемых mutex через std::lock устраняет этот сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements.mutex"
+      ]
+    },
+    {
+      "question_id": "concurrency_cv_predicate_initial_true",
+      "public_id": "CR-000272",
+      "content_revision": "385398425a8981e84961710059a9c20357c161de715d6ae3db8db94abacec685",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.cv_predicate_initial_true",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Повторная авторская экспертиза: повысить различимость ответа и уточнить контракт; Каждая предикатная перегрузка эквивалентна while (!pred()) wait(lock). Оба предиката сразу возвращают true, поэтому выполняются по одному разу и ожидания нет.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+      ]
+    },
+    {
+      "question_id": "concurrency_cv_wait_returns_locked",
+      "public_id": "CR-000273",
+      "content_revision": "8035a361a44c880fe47fe66660665df4c629bd0d990550b27c699342c6c714ff",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.cv_wait_returns_locked",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Повторная авторская экспертиза: повысить различимость ответа и уточнить контракт; owns_lock() проверяет владение. wait атомарно освобождает mutex и блокируется, а до успешного возврата снова захватывает mutex.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+      ]
+    },
+    {
+      "question_id": "concurrency_cv_spurious_predicate",
+      "public_id": "CR-000274",
+      "content_revision": "8f82d19182a5683d674a3a80f97453c156eb712e244144bdc435fab8e3821fec",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.cv_spurious_predicate",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Повторная авторская экспертиза: повысить различимость ответа и уточнить контракт; while проверяет состояние после каждого возврата. Возможны ложные пробуждения, а при настоящем уведомлении другой потребитель может успеть забрать элемент.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+      ]
+    },
+    {
+      "question_id": "concurrency_cv_notify_not_stored",
+      "public_id": "CR-000275",
+      "content_revision": "4b5eba281e83b699c799a96a07161799ad1b4caaf9b6503be4d29dbafd97073a",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.cv_notify_not_stored",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Повторная авторская экспертиза: повысить различимость ответа и уточнить контракт; Предикат отражает состояние, а не факт получения уведомления. condition_variable не накапливает уведомления. Предикатная перегрузка проверяет состояние до ожидания и после пробуждений.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+      ]
+    },
+    {
+      "question_id": "concurrency_relaxed_flag_nonatomic_payload",
+      "public_id": "CR-000278",
+      "content_revision": "9007f22907045ece4d138cede1d1b1b6af216aad18edbda72e3135aa9b75d123",
+      "standard": "C++23",
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.release_acquire_publishes_data",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Повторная авторская экспертиза: повысить различимость ответа и уточнить контракт; Relaxed store/load не образуют synchronizes-with даже при чтении true от writer. Запись и чтение обычного int конфликтуют без happens-before. Последующие join не упорядочивают эти обращения друг относительно друга. Data race означает UB.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ]
+    },
+    {
+      "question_id": "concurrency_stop_request_is_cooperative",
+      "public_id": "CR-000280",
+      "content_revision": "b4ac186f33116f2941cd50ca3657fff360a161227b848564291bd0bde8b3cc2f",
+      "standard": "C++23",
+      "skill_id": "concurrency.execution",
+      "question_family_id": "concurrency.execution.jthread_destructor_stop_and_join",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Повторная авторская экспертиза: повысить различимость ответа и уточнить контракт; Остановка кооперативная. Запрос устанавливает состояние остановки и вызывает зарегистрированные callbacks, но не завершает рабочую функцию принудительно.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.jthread.stop"
+      ]
+    }
+  ]
+}

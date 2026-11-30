@@ -14,13 +14,13 @@
     "primitives",
     "opposite_mutex_order"
   ],
-  "text": "Поток A захватил m1, поток B захватил m2. Затем A блокирующе захватывает m2, B — m1. Ни один не освобождает первый mutex до захвата второго. Как называется взаимная блокировка? Введи deadlock или livelock.",
+  "text": "Поток A уже удерживает m1, поток B — m2. A вызывает m2.lock(), B — m1.lock(). Каждый освободит первый mutex только после возврата второго lock(). Как называется состояние, в котором ни один из этих двух вызовов не может вернуться? Введите английский термин.",
   "task": {
     "type": "short_answer",
     "accepted_answers": [
       "deadlock"
     ]
   },
-  "explanation": "Каждый поток ждёт ресурс, удерживаемый другим. std::lock или scoped_lock с обоими mutex используют алгоритм избегания такой взаимной блокировки.",
-  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.algorithm"
+  "explanation": "Возникает цикл ожидания: каждый поток удерживает mutex, необходимый другому. Общее упорядочивание захвата либо совместный захват двух свободно приобретаемых mutex через std::lock устраняет этот сценарий.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements.mutex"
 }

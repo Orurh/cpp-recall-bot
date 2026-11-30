@@ -6,7 +6,7 @@
   "question_family_id": "concurrency.primitives.cv_predicate_initial_true",
   "evidence_type": "application",
   "transfer": false,
-  "kind": "theory",
+  "kind": "code_reading",
   "level": 3,
   "standard": "C++23",
   "tags": [
@@ -14,13 +14,14 @@
     "primitives",
     "cv_predicate_initial_true"
   ],
-  "text": "У потока есть unique_lock на mutex. Предикат ready при первом вызове уже true. Что делает cv.wait(lock, predicate) в этой ситуации? Введи 1, если он обязан выполнить хотя бы одно блокирующее ожидание, иначе 0.",
+  "text": "Что выведет программа при успешном выполнении операций?",
   "task": {
     "type": "short_answer",
     "accepted_answers": [
-      "0"
+      "4"
     ]
   },
-  "explanation": "Предикатная перегрузка эквивалентна while (!pred()) wait(lock). При true цикл не выполняется.",
-  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+  "explanation": "Каждая предикатная перегрузка эквивалентна while (!pred()) wait(lock). Оба предиката сразу возвращают true, поэтому выполняются по одному разу и ожидания нет.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar",
+  "code": "#include <condition_variable>\n#include <iostream>\n#include <mutex>\nint main() {\n  std::mutex m;\n  std::condition_variable cv;\n  std::unique_lock lock(m);\n  int calls = 0;\n  cv.wait(lock, [&] { ++calls; return true; });\n  cv.wait(lock, [&] { calls += 3; return true; });\n  std::cout << calls;\n}"
 }

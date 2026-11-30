@@ -6,7 +6,7 @@
   "question_family_id": "concurrency.atomics.release_acquire_publishes_data",
   "evidence_type": "application",
   "transfer": false,
-  "kind": "theory",
+  "kind": "code_reading",
   "level": 6,
   "standard": "C++23",
   "tags": [
@@ -14,13 +14,15 @@
     "atomics",
     "relaxed_flag_nonatomic_payload"
   ],
-  "text": "Писатель записывает обычный int data, затем ready.store(true, relaxed). Читатель выходит из цикла после relaxed load(true), затем читает data. Другой синхронизации между ними нет. Введи UB или OK.",
+  "text": "Предположи, что reader выходит из цикла и читает data, а оба потока выполняются успешно. Как называется нарушение модели памяти? Введите английский термин. Код с возможным UB запускать для проверки нельзя.",
   "task": {
     "type": "short_answer",
     "accepted_answers": [
-      "UB"
+      "data race",
+      "data_race"
     ]
   },
-  "explanation": "Relaxed load, даже прочитав значение relaxed store, не создаёт synchronizes-with. Конфликтующие неатомарные обращения к data не упорядочены happens-before. Это не просто возможность увидеть устаревшее значение.",
-  "source": "https://timsong-cpp.github.io/cppwp/n4950/atomics.order"
+  "explanation": "Relaxed store/load не образуют synchronizes-with даже при чтении true от writer. Запись и чтение обычного int конфликтуют без happens-before. Последующие join не упорядочивают эти обращения друг относительно друга. Data race означает UB.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/intro.races",
+  "code": "#include <atomic>\n#include <thread>\nint main() {\n  int data = 0;\n  std::atomic<bool> ready{false};\n  std::thread writer([&] {\n    data = 42;\n    ready.store(true, std::memory_order_relaxed);\n  });\n  std::thread reader([&] {\n    while (!ready.load(std::memory_order_relaxed)) {}\n    int value = data;\n    (void)value;\n  });\n  writer.join();\n  reader.join();\n}"
 }

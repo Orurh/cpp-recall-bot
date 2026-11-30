@@ -4,23 +4,23 @@
   "topic": "concurrency",
   "skill_id": "concurrency.primitives",
   "question_family_id": "concurrency.primitives.cv_notify_not_stored",
-  "evidence_type": "application",
+  "evidence_type": "recognition",
   "transfer": false,
   "kind": "theory",
-  "level": 4,
+  "level": 3,
   "standard": "C++23",
   "tags": [
     "concurrency",
     "primitives",
     "cv_notify_not_stored"
   ],
-  "text": "Вызов cv.notify_one() завершён, ожидающих потоков тогда не было. Позже другой поток вызывает cv.wait(lock) без предиката. Гарантирует ли прошлое уведомление его возврат? Введи 1 для да, 0 для нет.",
+  "text": "Уведомление отправлено до того, как потребитель вошёл в wait. Для запоминания готовности к обработке требуется защищённое mutex состояние, проверяемое при ожидании. Как называется функция-проверка этого состояния, которую принимает перегрузка wait? Введите английский термин.",
   "task": {
     "type": "short_answer",
     "accepted_answers": [
-      "0"
+      "predicate"
     ]
   },
-  "explanation": "condition_variable не хранит уведомления как разрешения. Нужен предикат состояния, защищённый mutex.",
+  "explanation": "Предикат отражает состояние, а не факт получения уведомления. condition_variable не накапливает уведомления. Предикатная перегрузка проверяет состояние до ожидания и после пробуждений.",
   "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
 }
