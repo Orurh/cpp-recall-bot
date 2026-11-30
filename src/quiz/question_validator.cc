@@ -6,7 +6,6 @@
 #include "quiz/topic_catalog.h"
 
 #include <algorithm>
-#include <array>
 #include <charconv>
 #include <stdexcept>
 #include <string>
@@ -225,17 +224,10 @@ void ValidateLinuxMetadata(const Question& question) {
   if (!question.source || !std::string_view(*question.source).starts_with(prefix))
     ValidationError(question, "Linux source must be an approved man2 page");
   const auto page = std::string_view(*question.source).substr(prefix.size());
-  constexpr std::array<std::string_view, 8> pages{
-      "open.2.html",  // Opening a file.
-      "close.2.html",
-      "read.2.html",
-      "write.2.html",
-      "dup.2.html",  // Descriptor duplication.
-      "fcntl.2.html",
-      "fork.2.html",  // Inheritance.
-      "execve.2.html",
-  };
-  if (std::ranges::find(pages, page) == pages.end())
+  const bool io = page == "open.2.html" || page == "close.2.html" || page == "read.2.html" || page == "write.2.html";
+  const bool descriptors = page == "dup.2.html" || page == "fcntl.2.html";
+  const bool processes = page == "fork.2.html" || page == "execve.2.html";
+  if (!io && !descriptors && !processes)
     ValidationError(question, "Linux source page is outside the pilot");
   if (!question.source_section)
     ValidationError(question, "Linux source section is required");
