@@ -111,7 +111,7 @@ bool OptionalBoolean(const boost::json::object& object, std::string_view key) {
   return value->as_bool();
 }
 
-std::size_t LevelQuestionCount(const QuestionBank& questions, int level) {
+std::size_t LevelQuestionCount(const QuestionBank& questions, int level, std::string_view sid = kCppSubjectId) {
   return questions
       .Select(QuestionSelection{
           .topics = {},
@@ -121,6 +121,7 @@ std::size_t LevelQuestionCount(const QuestionBank& questions, int level) {
           .min_level = level,
           .max_level = level,
           .preferred_question_ids = {},
+          .subject_id = std::string(sid),
       })
       .size();
 }
@@ -209,7 +210,7 @@ std::vector<TrainingContentMode> ParseModes(const boost::json::object& request) 
   return modes;
 }
 
-std::vector<std::string> ParseTopics(const boost::json::object& request) {
+std::vector<std::string> ParseTopics(const boost::json::object& request, std::string_view sid = kCppSubjectId) {
   const auto* value = request.if_contains("topics");
   if (value == nullptr || !value->is_array()) {
     throw std::invalid_argument("topics must be an array");
@@ -220,7 +221,7 @@ std::vector<std::string> ParseTopics(const boost::json::object& request) {
       throw std::invalid_argument("every topic must be a string");
     }
     auto topic = CopyString(item.as_string());
-    if (!IsKnownTopic(topic)) {
+    if (!SubjectTopicTitle(sid, topic)) {
       throw std::invalid_argument("unknown training topic");
     }
     if (std::ranges::find(topics, topic) == topics.end()) {
@@ -736,12 +737,13 @@ struct MiniAppService::Impl {
   }
 
   Impl(const QuestionBank& question_bank, std::shared_ptr<DatabaseConnectionPool> connection_pool,
-       std::int64_t admin_id, std::string username)
+       std::int64_t admin_id, std::string username, bool enable_linux)
       : questions(question_bank),
         quiz(question_bank),
         attempts(std::move(connection_pool)),
         feedback_admin_id(admin_id),
-        bot_username(std::move(username)) {
+        bot_username(std::move(username)),
+        linux_enabled(enable_linux) {
     if (!bot_username.empty() && !IsValidBotUsername(bot_username))
       throw std::invalid_argument("invalid sharing bot username");
     std::vector<const Question*> content;
@@ -756,6 +758,7 @@ struct MiniAppService::Impl {
   AttemptRepository attempts;
   const std::int64_t feedback_admin_id;
   const std::string bot_username;
+  const bool linux_enabled;
 
   boost::json::object VectorGeneratorAvailability(
       const UserProgressSummary& summary, const std::unordered_map<std::string, QuestionReviewState>& reviews) const {
@@ -1098,6 +1101,8 @@ struct MiniAppService::Impl {
     };
     if (question.code)
       result["code"] = *question.code;
+    if (question.sample_language)
+      result["sample_language"] = *question.sample_language;
     boost::json::array references;
     if (question.subject_id == kCppSubjectId) {
       for (const auto* entry : ReferencesForQuestion(question))
@@ -1352,7 +1357,7 @@ struct MiniAppService::Impl {
                   }
                   if (outcome.skill_mastery) {
                     const auto& mastery = *outcome.skill_mastery;
-                    const auto* skill = FindSkill(mastery.skill_id);
+                    const auto* skill = FindSkill(mastery.skill_id, subject);
                     feedback["skill_mastery"] = boost::json::object{
                         {"skill_id", mastery.skill_id},
                         {"skill_title", skill == nullptr ? mastery.skill_id : std::string(skill->title)},
@@ -1405,14 +1410,14 @@ struct MiniAppService::Impl {
 };
 
 MiniAppService::MiniAppService(const QuestionBank& questions, std::string database_url, std::int64_t feedback_admin_id,
-                               std::string bot_username)
+                               std::string bot_username, bool linux_enabled)
     : MiniAppService(questions, std::make_shared<DatabaseConnectionPool>(std::move(database_url), 1), feedback_admin_id,
-                     std::move(bot_username)) {}
+                     std::move(bot_username), linux_enabled) {}
 
 MiniAppService::MiniAppService(const QuestionBank& questions, std::shared_ptr<DatabaseConnectionPool> connection_pool,
-                               std::int64_t feedback_admin_id, std::string bot_username)
-    : impl_(std::make_unique<Impl>(questions, std::move(connection_pool), feedback_admin_id, std::move(bot_username))) {
-}
+                               std::int64_t feedback_admin_id, std::string bot_username, bool linux_enabled)
+    : impl_(std::make_unique<Impl>(questions, std::move(connection_pool), feedback_admin_id, std::move(bot_username),
+                                   linux_enabled)) {}
 
 MiniAppService::~MiniAppService() = default;
 
@@ -1992,10 +1997,96 @@ boost::json::object MiniAppService::CppCurriculum(std::int64_t user_id, const bo
   return {{"unit_id", unit_id}, {"theories", std::move(theories)}, {"references", std::move(references)}};
 }
 
+boost::json::object MiniAppService::Subjects(std::int64_t user_id, const boost::json::object& request) {
+  [[maybe_unused]] auto user_operation = impl_->user_operations.Acquire(user_id);
+  const auto sid =
+      request.contains("subject_id") ? RequireString(request, "subject_id", 64) : std::string(kCppSubjectId);
+  boost::json::array subjects;
+  for (const auto& catalog : CardSubjectCatalogs()) {
+    if (catalog.id != kCppSubjectId && (!impl_->linux_enabled || catalog.id != "linux"))
+      continue;
+    QuestionSelection filter;
+    filter.subject_id = catalog.id;
+    if (!impl_->questions.Select(filter).empty())
+      subjects.emplace_back(boost::json::object{{"id", catalog.id}, {"title", catalog.title}});
+  }
+  const auto* catalog = FindSubjectCatalog(sid);
+  if (!catalog || (sid != kCppSubjectId && (!impl_->linux_enabled || sid != "linux")))
+    throw std::invalid_argument("Этот предмет пока недоступен.");
+  QuestionSelection filter;
+  filter.subject_id = sid;
+  if (impl_->questions.Select(filter).empty())
+    throw std::invalid_argument("Этот предмет пока недоступен.");
+  impl_->attempts.EnsureUser(user_id);
+  const auto summary = impl_->attempts.LoadProgressSummary(user_id, sid);
+  const auto reviews = impl_->attempts.LoadReviewStates(user_id, sid);
+  boost::json::array topics, skills, modes, levels;
+  for (const auto& topic : catalog->topics)
+    topics.emplace_back(boost::json::object{{"id", topic.id}, {"title", topic.title}});
+  for (const auto& skill : catalog->skills) {
+    boost::json::array prerequisites;
+    for (const auto prerequisite : skill.prerequisites)
+      prerequisites.emplace_back(prerequisite);
+    boost::json::object item;
+    item["id"] = skill.id;
+    item["title"] = skill.title;
+    item["topic"] = skill.topic;
+    item["prerequisites"] = std::move(prerequisites);
+    skills.emplace_back(std::move(item));
+  }
+  for (const auto mode : catalog->modes) {
+    auto selection = QuestionSelectionForModes(std::array{mode});
+    selection.subject_id = sid;
+    if (!impl_->questions.Select(selection).empty())
+      modes.emplace_back(TrainingModeName(mode));
+  }
+  for (int level = 1; level <= 10; ++level) {
+    const auto count = LevelQuestionCount(impl_->questions, level, sid);
+    if (count == 0)
+      continue;
+    const bool ready = count >= kMinimumQuestionsForSelectableLevel;
+    boost::json::object item;
+    item["level"] = level;
+    item["question_count"] = count;
+    item["ready"] = ready;
+    item["unlocked"] = ready && level <= summary.unlocked_level;
+    levels.emplace_back(std::move(item));
+  }
+  boost::json::value recommendation = nullptr;
+  try {
+    const auto clean = impl_->attempts.LoadCleanQuestionFamilies(user_id, sid);
+    const auto recommended = RecommendTraining(impl_->questions, summary, reviews, clean, sid);
+    auto item = SerializeTrainingRecommendation(recommended);
+    item["topic_title"] = std::string(SubjectTopicTitle(sid, item.at("topic").as_string()).value_or(""));
+    const auto plan = PlanRecommendedTraining(impl_->questions, summary, reviews,
+                                              impl_->attempts.LoadSeenQuestionFamilies(user_id, sid), filter);
+    item["plan"] = SerializeTrainingPlan(plan);
+    recommendation = std::move(item);
+  } catch (const NoTrainingQuestion&) {
+    // A valid subject can temporarily have no eligible recommendation.
+  }
+  return {{"subjects", std::move(subjects)},
+          {"subject_id", sid},
+          {"topics", std::move(topics)},
+          {"skills", std::move(skills)},
+          {"modes", std::move(modes)},
+          {"levels", std::move(levels)},
+          {"summary", SummaryJson(summary, impl_->questions, sid)},
+          {"recommendation", std::move(recommendation)}};
+}
+
 boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boost::json::object& request) {
   [[maybe_unused]] auto user_operation = impl_->user_operations.Acquire(user_id);
-  if (request.contains("subject_id") && RequireString(request, "subject_id", 64) != kCppSubjectId)
-    throw std::invalid_argument("Этот предмет пока недоступен.");
+  const auto sid =
+      request.contains("subject_id") ? RequireString(request, "subject_id", 64) : std::string(kCppSubjectId);
+  if (sid != kCppSubjectId) {
+    if (sid != "linux" || !impl_->linux_enabled)
+      throw std::invalid_argument("Этот предмет пока недоступен.");
+    for (const auto key : {"learning_unit_id", "delayed_practice", "exercise_generator", "daily", "challenge_id",
+                           "after_challenge_session_id", "route_id"})
+      if (request.contains(key))
+        throw std::invalid_argument("Этот формат доступен только для C++.");
+  }
   const auto unit_id =
       request.contains("learning_unit_id") ? RequireString(request, "learning_unit_id", 128) : std::string{};
   const bool unit_practice = !unit_id.empty();
@@ -2102,7 +2193,7 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
         throw std::logic_error("Эта тренировка уже завершена. Обнови главный экран.");
       }
       auto snapshot = ParseOwnedSession(*active, impl_->questions);
-      if (snapshot.quiz.selection.subject_id != kCppSubjectId)
+      if (snapshot.quiz.selection.subject_id != sid)
         throw std::logic_error("Этот запрос уже относится к другому предмету.");
       if (snapshot.shared_challenge_id != challenge_id || snapshot.after_challenge_session_id != after_challenge ||
           snapshot.quiz.generated_vector.has_value() != generated || snapshot.delayed_practice_id != delayed_id)
@@ -2121,7 +2212,7 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
   const bool routed = !route_id.empty();
   if (delayed) {
     impl_->RestoreSession(user_id);
-    const auto summary = impl_->attempts.LoadProgressSummary(user_id);
+    const auto summary = impl_->attempts.LoadProgressSummary(user_id, sid);
     const auto available = impl_->DelayedPracticeAvailability(user_id, summary);
     if (available.is_null())
       throw std::invalid_argument("Проверка пока недоступна. Обнови главный экран или выбери обычную тренировку.");
@@ -2136,7 +2227,7 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
     const auto* question = impl_->ChallengeQuestion(challenge_id);
     if (question == nullptr)
       throw std::invalid_argument("Это задание больше недоступно по ссылке.");
-    const auto summary = impl_->attempts.LoadProgressSummary(user_id);
+    const auto summary = impl_->attempts.LoadProgressSummary(user_id, sid);
     if (!CanIntroduceTrainingQuestion(*question, summary))
       throw std::invalid_argument("Это задание пока выше доступной сложности. Начни с подходящей практики.");
     impl_->RestoreSession(user_id);
@@ -2169,8 +2260,8 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
     if (current && current->learning_route_id == route_id)
       return impl_->OfferSession(user_id, *current);
   }
-  const auto unlocked_level = impl_->attempts.GetUnlockedLevel(user_id);
-  auto review_states = impl_->attempts.LoadReviewStates(user_id);
+  const auto unlocked_level = impl_->attempts.GetUnlockedLevel(user_id, sid);
+  auto review_states = impl_->attempts.LoadReviewStates(user_id, sid);
 
   std::vector<TrainingContentMode> modes;
   std::vector<std::string> topics;
@@ -2180,8 +2271,8 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
   TrainingPlan training_plan;
 
   if (unit_practice) {
-    unit_questions = CppLearningUnitQuestions(impl_->questions, impl_->attempts.LoadProgressSummary(user_id), unit_id,
-                                              review_states);
+    const auto summary = impl_->attempts.LoadProgressSummary(user_id, sid);
+    unit_questions = CppLearningUnitQuestions(impl_->questions, summary, unit_id, review_states);
     const auto& question = impl_->questions.Get(unit_questions.front());
     modes = {TrainingContentMode::kTheory, TrainingContentMode::kApi, TrainingContentMode::kCode};
     topics = {question.topic};
@@ -2198,7 +2289,7 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
         ++training_plan.new_question_target;
     }
   } else if (generated) {
-    const auto summary = impl_->attempts.LoadProgressSummary(user_id);
+    const auto summary = impl_->attempts.LoadProgressSummary(user_id, sid);
     const auto availability = impl_->VectorGeneratorAvailability(summary, review_states);
     if (!availability.at("available").as_bool())
       throw std::invalid_argument(CopyString(availability.at("reason").as_string()));
@@ -2222,10 +2313,10 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
     selection.preferred_question_ids = {question.id};
     training_plan.questions.push_back({question.id, TrainingQuestionPurpose::kDueReview});
   } else if (daily) {
-    const auto summary = impl_->attempts.LoadProgressSummary(user_id);
+    const auto summary = impl_->attempts.LoadProgressSummary(user_id, sid);
     try {
       recommendation = RecommendTraining(impl_->questions, summary, review_states,
-                                         impl_->attempts.LoadCleanQuestionFamilies(user_id));
+                                         impl_->attempts.LoadCleanQuestionFamilies(user_id, sid));
     } catch (const NoTrainingQuestion&) {
       throw std::invalid_argument("Подходящего задания пока нет. Можно выбрать тему самостоятельно.");
     }
@@ -2236,7 +2327,8 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
     selection = QuestionSelectionForModes(modes, topics);
     selection.preferred_question_ids = {question.id};
     const auto review = review_states.find(question.id);
-    const bool seen_family = impl_->attempts.LoadSeenQuestionFamilies(user_id).contains(question.question_family_id);
+    const auto seen_families = impl_->attempts.LoadSeenQuestionFamilies(user_id, sid);
+    const bool seen_family = seen_families.contains(question.question_family_id);
     auto purpose = seen_family ? TrainingQuestionPurpose::kFamiliarVariant : TrainingQuestionPurpose::kNewMaterial;
     if (review != review_states.end())
       purpose = review->second.due ? TrainingQuestionPurpose::kDueReview : TrainingQuestionPurpose::kEarlyReview;
@@ -2272,17 +2364,17 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
     selected_level = unlocked_level;
     selection = QuestionSelectionForModes(modes, topics);
     selection.max_level = selected_level;
-    const auto summary = impl_->attempts.LoadProgressSummary(user_id);
+    const auto summary = impl_->attempts.LoadProgressSummary(user_id, sid);
     training_plan = PlanRecommendedTraining(impl_->questions, summary, review_states,
-                                            impl_->attempts.LoadSeenQuestionFamilies(user_id), selection);
+                                            impl_->attempts.LoadSeenQuestionFamilies(user_id, sid), selection);
     std::erase_if(training_plan.questions, [&](const auto& entry) { return entry.question_id == question.id; });
     training_plan.new_question_target = std::min(training_plan.new_question_target, training_plan.questions.size());
     if (training_plan.questions.empty())
       throw std::invalid_argument("Похожих заданий на доступной сложности пока нет. Можно выбрать другую тему.");
   } else if (routed) {
-    const auto summary = impl_->attempts.LoadProgressSummary(user_id);
+    const auto summary = impl_->attempts.LoadProgressSummary(user_id, sid);
     auto route = PlanLearningRoute(route_id, impl_->questions, summary, review_states,
-                                   impl_->attempts.LoadCleanQuestionFamilies(user_id));
+                                   impl_->attempts.LoadCleanQuestionFamilies(user_id, sid));
     if (route.status != "ready" || route.plan.questions.empty()) {
       throw std::invalid_argument(route.description);
     }
@@ -2295,26 +2387,33 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
     selected_level = unlocked_level;
     selection = QuestionSelectionForModes(modes, topics);
   } else if (recommended) {
-    const auto summary = impl_->attempts.LoadProgressSummary(user_id);
-    const auto clean_question_families = impl_->attempts.LoadCleanQuestionFamilies(user_id);
-    recommendation = RecommendTraining(impl_->questions, summary, review_states, clean_question_families);
+    const auto summary = impl_->attempts.LoadProgressSummary(user_id, sid);
+    const auto clean_question_families = impl_->attempts.LoadCleanQuestionFamilies(user_id, sid);
+    recommendation = RecommendTraining(impl_->questions, summary, review_states, clean_question_families, sid);
+    QuestionSelection filter;
+    filter.subject_id = sid;
     training_plan = PlanRecommendedTraining(impl_->questions, summary, review_states,
-                                            impl_->attempts.LoadSeenQuestionFamilies(user_id));
+                                            impl_->attempts.LoadSeenQuestionFamilies(user_id, sid), filter);
     modes = {TrainingContentMode::kTheory, TrainingContentMode::kApi, TrainingContentMode::kCode};
     selected_level = summary.unlocked_level;
     selection = QuestionSelectionForModes(modes, topics);
   } else {
     modes = ParseModes(request);
-    topics = ParseTopics(request);
+    topics = ParseTopics(request, sid);
+    const auto* catalog = FindSubjectCatalog(sid);
+    for (const auto mode : modes)
+      if (!ContainsTrainingMode(catalog->modes, mode))
+        throw std::invalid_argument("Формат недоступен для предмета.");
     selected_level = RequireLevel(request, "level");
     selection = QuestionSelectionForModes(modes, topics);
   }
 
+  selection.subject_id = sid;
   if (selected_level > unlocked_level) {
     throw std::invalid_argument("этот уровень ещё не открыт");
   }
   if (!unit_practice && !generated && !daily && !delayed && !recommended && !routed && !shared && !after_challenge &&
-      LevelQuestionCount(impl_->questions, selected_level) < kMinimumQuestionsForSelectableLevel) {
+      LevelQuestionCount(impl_->questions, selected_level, sid) < kMinimumQuestionsForSelectableLevel) {
     throw std::invalid_argument("для этого уровня пока недостаточно вопросов");
   }
   selection.min_level = daily || delayed || recommended || routed || shared || after_challenge ? 1 : selected_level;
@@ -2322,14 +2421,14 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
   if (balanced && !recommended) {
     // User-selected topics and formats restrict BOTH new material and reviews.
     // A chosen difficulty is a ceiling, not permission to exceed prerequisites.
-    auto summary = impl_->attempts.LoadProgressSummary(user_id);
+    auto summary = impl_->attempts.LoadProgressSummary(user_id, sid);
     summary.unlocked_level = selected_level;
     summary.adaptive_level = std::min(summary.adaptive_level, selected_level);
     for (auto& topic : summary.topics)
       topic.adaptive_level = std::min(topic.adaptive_level, selected_level);
     selection.min_level = 1;
     training_plan = PlanRecommendedTraining(impl_->questions, summary, review_states,
-                                            impl_->attempts.LoadSeenQuestionFamilies(user_id), selection);
+                                            impl_->attempts.LoadSeenQuestionFamilies(user_id, sid), selection);
   }
   if ((recommended || balanced) && training_plan.questions.empty())
     throw std::invalid_argument("Для выбранных тем, форматов и сложности пока нет подходящих заданий.");
@@ -2337,8 +2436,8 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
     throw std::invalid_argument("на выбранном уровне нет вопросов для этих тем и форматов");
   }
 
-  auto adaptive_state = impl_->attempts.GetAdaptiveState(user_id);
-  auto topic_states = impl_->attempts.LoadTopicStates(user_id);
+  auto adaptive_state = impl_->attempts.GetAdaptiveState(user_id, sid);
+  auto topic_states = impl_->attempts.LoadTopicStates(user_id, sid);
   auto quiz = impl_->quiz.Start(selection, adaptive_state, std::move(topic_states), std::move(review_states),
                                 std::move(training_plan));
   if (generated) {

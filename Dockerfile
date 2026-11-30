@@ -41,6 +41,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=build /src/build/cc_recall_bot ./cc_recall_bot
 COPY content/questions ./content/questions
+COPY content/linux/questions ./content/linux/questions
 COPY content/question_registry.json ./content/question_registry.json
 COPY migrations ./migrations
 COPY docs/miniapp ./docs/miniapp

@@ -5,8 +5,10 @@
 
 #include <spdlog/spdlog.h>
 
+#include <array>
 #include <cstdlib>
 #include <exception>
+#include <string_view>
 
 int main() {
   InitializeLogging();
@@ -31,7 +33,8 @@ int main() {
     SignalWatcher signals;
     signals.Start();
 
-    Application app(token, LoadQuestions("content/questions"), database_url);
+    constexpr std::array<std::string_view, 2> subjects{"cpp", "linux"};
+    Application app(token, LoadQuestionPackages("content", subjects), database_url);
 
     app.Run(signals.GetStopToken());
 

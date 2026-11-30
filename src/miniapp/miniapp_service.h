@@ -14,9 +14,9 @@
 class MiniAppService {
  public:
   MiniAppService(const QuestionBank& questions, std::string database_url, std::int64_t feedback_admin_id = 0,
-                 std::string bot_username = {});
+                 std::string bot_username = {}, bool linux_enabled = false);
   MiniAppService(const QuestionBank& questions, std::shared_ptr<DatabaseConnectionPool> connection_pool,
-                 std::int64_t feedback_admin_id = 0, std::string bot_username = {});
+                 std::int64_t feedback_admin_id = 0, std::string bot_username = {}, bool linux_enabled = false);
   ~MiniAppService();
 
   MiniAppService(const MiniAppService&) = delete;
@@ -28,6 +28,7 @@ class MiniAppService {
   boost::json::object Friends(std::int64_t user_id, const boost::json::object& request);
   boost::json::object ShareAchievement(std::int64_t user_id, const boost::json::object& request);
   boost::json::object CppCurriculum(std::int64_t user_id, const boost::json::object& request);
+  boost::json::object Subjects(std::int64_t user_id, const boost::json::object& request);
   boost::json::object StartSession(std::int64_t user_id, const boost::json::object& request);
   boost::json::object DailyPractice(std::int64_t user_id, const boost::json::object& request);
   boost::json::object CurrentSession(std::int64_t user_id);

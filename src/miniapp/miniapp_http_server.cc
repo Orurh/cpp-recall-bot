@@ -42,6 +42,7 @@ std::string_view MetricRoute(std::string_view target) {
   constexpr std::string_view routes[] = {"/health/live",
                                          "/health/ready",
                                          "/api/v1/bootstrap",
+                                         "/api/v1/subjects",
                                          "/api/v1/curriculum",
                                          "/api/v1/daily",
                                          "/api/v1/sessions",
@@ -283,6 +284,11 @@ std::optional<MiniAppServerConfig> LoadMiniAppServerConfig() {
       throw std::invalid_argument("MINI_APP_FEEDBACK_ADMIN_ID must be a positive Telegram user ID");
     }
   }
+  if (const auto value = Environment("MINI_APP_LINUX_ENABLED")) {
+    if (*value != "0" && *value != "1")
+      throw std::invalid_argument("MINI_APP_LINUX_ENABLED must be 0 or 1");
+    config.linux_enabled = *value == "1";
+  }
   return config;
 }
 
@@ -292,7 +298,7 @@ struct MiniAppHttpServer::Impl {
       : config(std::move(server_config)),
         bot_token(std::move(token)),
         pool(std::move(connection_pool)),
-        service(questions, pool, config.feedback_admin_id, config.bot_username),
+        service(questions, pool, config.feedback_admin_id, config.bot_username, config.linux_enabled),
         system_design(pool, config.feedback_admin_id),
         telegram_share(bot_token) {}
 
@@ -394,6 +400,8 @@ struct MiniAppHttpServer::Impl {
         result =
             system_design.Handle(auth->user.id, relative->substr(std::string_view("/api/v1/system-design/").size()),
                                  ParseObjectBody(request));
+      } else if (*relative == "/api/v1/subjects") {
+        result = service.Subjects(auth->user.id, ParseObjectBody(request));
       } else if (*relative == "/api/v1/daily") {
         result = service.DailyPractice(auth->user.id, ParseObjectBody(request));
       } else if (*relative == "/api/v1/curriculum") {

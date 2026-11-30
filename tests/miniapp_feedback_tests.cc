@@ -10,6 +10,7 @@
 #include <boost/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdlib>
 #include <future>
@@ -55,6 +56,38 @@ void RequireThrows(Callable&& callable, std::string_view message) {
 
 std::string Text(const boost::json::object& object, std::string_view key) {
   return std::string(object.at(key).as_string());
+}
+
+void CheckLinuxSubjectApi(const char* url) {
+  constexpr std::array<std::string_view, 2> subjects{"cpp", "linux"};
+  QuestionBank bank(LoadQuestionPackages("content", subjects));
+  auto pool = std::make_shared<DatabaseConnectionPool>(url, 3);
+  const auto uid = 18'000'000'000 + std::chrono::steady_clock::now().time_since_epoch().count() % 1'000'000'000;
+  MiniAppService disabled(bank, pool);
+  const boost::json::object request{{"subject_id", "linux"}, {"recommended", true}};
+  Require(disabled.Subjects(uid, {}).at("subjects").as_array().size() == 1, "disabled Linux advertised");
+  RequireThrows<std::invalid_argument>([&] { static_cast<void>(disabled.StartSession(uid, request)); },
+                                       "disabled Linux training started");
+  MiniAppService enabled(bank, pool, 0, "", true);
+  const auto catalog = enabled.Subjects(uid, {{"subject_id", "linux"}});
+  Require(catalog.at("subjects").as_array().size() == 2, "Linux subject missing");
+  Require(catalog.at("skills").as_array().size() == 3, "Linux skill catalog missing");
+  auto invalid = request;
+  invalid["daily"] = true;
+  RequireThrows<std::invalid_argument>([&] { static_cast<void>(enabled.StartSession(uid, invalid)); },
+                                       "Linux accepted C++ daily practice");
+  auto session = enabled.StartSession(uid, request);
+  Require(Text(session, "subject_id") == "linux", "Linux start returned foreign subject");
+  const auto& question = bank.Get(Text(session.at("question").as_object(), "id"));
+  Require(question.subject_id == "linux", "Linux start returned C++ card");
+  const auto& task = std::get<SingleChoiceTask>(question.task);
+  const auto answer = enabled.SubmitAnswer(uid, {{"question_id", question.id}, {"answer", task.correct_option_id}});
+  const auto& feedback = answer.at("session").as_object().at("feedback").as_object();
+  Require(feedback.at("correct").as_bool(), "Linux answer failed");
+  AttemptRepository repository(pool);
+  Require(repository.LoadProgressSummary(uid, "linux").completed_count == 1, "Linux progress not saved");
+  Require(repository.LoadProgressSummary(uid).completed_count == 0, "Linux answer changed C++ progress");
+  static_cast<void>(enabled.StopSession(uid));
 }
 
 void CheckCodingPractice(const char* url) {
@@ -275,6 +308,7 @@ int main() {
     CheckWrongAnswerHelp(url);
     CheckDailyPracticeService(url);
     CheckCodingPractice(url);
+    CheckLinuxSubjectApi(url);
     CheckBugHunter(url);
     CheckGeneratedVector(url);
     CheckSystemDesign(url);
