@@ -60,6 +60,10 @@ void CheckStudyContacts(const char* url) {
     if (card.level == target->level && card.topic != target->topic)
       fixture.push_back(card);
   }
+  // Keep the five level-specific cards, but ensure Bootstrap has a beginner-safe recommendation.
+  const auto introductory = std::ranges::find(cards, "block_scope_destruction_order", &Question::id);
+  Check(introductory != cards.end(), "study contact introductory fixture missing");
+  fixture.push_back(*introductory);
   QuestionBank bank(std::move(fixture));
   auto pool = std::make_shared<DatabaseConnectionPool>(url, 3);
   AttemptRepository repository(pool);
