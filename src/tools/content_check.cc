@@ -10,6 +10,7 @@
 
 #include <boost/json.hpp>
 
+#include <array>
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
@@ -130,6 +131,22 @@ boost::json::object CoverageCatalog(const std::vector<Question>& questions) {
 }  // namespace
 
 int main(int argc, char* argv[]) {
+  if (argc > 1 && std::string_view(argv[1]) == "--linux-preview") {
+    if (argc > 3) {
+      std::cerr << "usage: content_check --linux-preview [content_root]\n";
+      return EXIT_FAILURE;
+    }
+    try {
+      const std::filesystem::path root = argc == 3 ? argv[2] : "content";
+      constexpr std::array<std::string_view, 2> subjects{kCppSubjectId, "linux"};
+      const auto questions = LoadQuestionPackages(root, subjects);
+      std::cout << "subject-package-check: OK (" << questions.size() << " cards)\n";
+      return EXIT_SUCCESS;
+    } catch (const std::exception& error) {
+      std::cerr << error.what() << '\n';
+      return EXIT_FAILURE;
+    }
+  }
   const bool coverage = argc > 1 && std::string_view(argv[1]) == "--coverage-json";
   const bool questions_only = argc > 1 && std::string_view(argv[1]) == "--questions-only";
   if (argc > (coverage || questions_only ? 3 : 2)) {

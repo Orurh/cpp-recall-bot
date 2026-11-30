@@ -22,8 +22,11 @@ struct MultipleChoiceTask {
   std::vector<std::string> correct_option_ids;
 };
 
+enum class ShortAnswerGrading : std::uint8_t { kLegacy, kLiteral };
+
 struct ShortAnswerTask {
   std::vector<std::string> accepted_answers;
+  ShortAnswerGrading grading = ShortAnswerGrading::kLegacy;
 };
 
 struct MatchingPair {
@@ -90,4 +93,6 @@ struct Question {
   std::string content_revision = {};
   std::string content_snapshot_json = {};
   std::string subject_id = std::string(kCppSubjectId);
+  std::optional<std::string> sample_language = std::nullopt;
+  std::optional<std::string> source_section = std::nullopt;
 };

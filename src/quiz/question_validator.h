@@ -4,5 +4,5 @@
 
 #include <vector>
 
-void ValidateQuestion(const Question& question);
-void ValidateQuestions(const std::vector<Question>& questions);
+void ValidateQuestion(const Question& question, std::string_view subject_id = kCppSubjectId);
+void ValidateQuestions(const std::vector<Question>& questions, std::string_view subject_id = kCppSubjectId);
