@@ -1,7 +1,10 @@
 #include "skill_catalog.h"
 
+#include "learning/subject_catalog.h"
 #include "quiz/topic_catalog.h"
 
+#include <algorithm>
+#include <array>
 #include <functional>
 #include <stdexcept>
 #include <string>
@@ -123,96 +126,172 @@ const std::vector<std::string_view> kMasteryPilotSkills{
     "special_members.copy_construction",
 };
 
+constexpr std::array<TopicDefinition, 1> kLinuxTopics{{
+    {"linux.process_io", "Процессы и файловый ввод-вывод"},
+}};
+
+const std::vector<SkillDefinition> kLinuxSkills{
+    {"linux.process_io.descriptors", "linux.process_io", "Файловые дескрипторы", {}},
+    {"linux.process_io.open_descriptions",
+     "linux.process_io",
+     "Открытые файловые описания",
+     {"linux.process_io.descriptors"}},
+    {"linux.process_io.inheritance",
+     "linux.process_io",
+     "Наследование дескрипторов",
+     {"linux.process_io.open_descriptions"}},
+};
+
+constexpr std::array<std::string_view, 3> kLinuxMastery{
+    "linux.process_io.descriptors",
+    "linux.process_io.open_descriptions",
+    "linux.process_io.inheritance",
+};
+
+constexpr std::array<TrainingContentMode, 6> kCppModes{
+    TrainingContentMode::kTheory,   TrainingContentMode::kApi,       TrainingContentMode::kCode,
+    TrainingContentMode::kMatching, TrainingContentMode::kWriteCode, TrainingContentMode::kReviewCode,
+};
+
+constexpr std::array<TrainingContentMode, 4> kLinuxModes{
+    TrainingContentMode::kTheory,
+    TrainingContentMode::kApi,
+    TrainingContentMode::kCode,
+    TrainingContentMode::kMatching,
+};
+
+const std::array<SubjectCatalogDefinition, 2> kSubjects{{
+    {"cpp", "C++ Engineering", kTopicCatalog, kSkills, kCppModes, kMasteryPilotSkills},
+    {"linux", "Linux", kLinuxTopics, kLinuxSkills, kLinuxModes, kLinuxMastery},
+}};
+
 }  // namespace
 
-std::span<const SkillDefinition> SkillCatalog() {
-  return kSkills;
+std::span<const SubjectCatalogDefinition> CardSubjectCatalogs() {
+  return kSubjects;
 }
 
-std::span<const std::string_view> MasteryPilotSkillIds() {
-  return kMasteryPilotSkills;
-}
-
-bool IsMasteryPilotSkill(std::string_view id) {
-  return std::ranges::find(kMasteryPilotSkills, id) != kMasteryPilotSkills.end();
-}
-
-const SkillDefinition* FindSkill(std::string_view id) {
-  for (const auto& skill : kSkills) {
-    if (skill.id == id) {
-      return &skill;
-    }
+const SubjectCatalogDefinition* FindSubjectCatalog(std::string_view subject_id) {
+  for (const auto& subject : kSubjects) {
+    if (subject.id == subject_id)
+      return &subject;
   }
   return nullptr;
 }
 
+std::optional<std::string_view> SubjectTopicTitle(std::string_view subject_id, std::string_view topic_id) {
+  const auto* subject = FindSubjectCatalog(subject_id);
+  if (subject != nullptr) {
+    for (const auto& topic : subject->topics) {
+      if (topic.id == topic_id)
+        return topic.title;
+    }
+  }
+  return std::nullopt;
+}
+
+std::span<const SkillDefinition> SkillCatalog(std::string_view subject_id) {
+  const auto* subject = FindSubjectCatalog(subject_id);
+  return subject == nullptr ? std::span<const SkillDefinition>{} : subject->skills;
+}
+
+std::span<const std::string_view> MasteryPilotSkillIds(std::string_view subject_id) {
+  const auto* subject = FindSubjectCatalog(subject_id);
+  return subject == nullptr ? std::span<const std::string_view>{} : subject->mastery_skills;
+}
+
+bool IsMasteryPilotSkill(std::string_view id, std::string_view subject_id) {
+  const auto skills = MasteryPilotSkillIds(subject_id);
+  return std::ranges::find(skills, id) != skills.end();
+}
+
+const SkillDefinition* FindSkill(std::string_view id, std::string_view subject_id) {
+  const auto* subject = FindSubjectCatalog(subject_id);
+  if (subject == nullptr)
+    return nullptr;
+  // The catalog and its backing skill vectors have static storage duration.
+  for (const auto& skill : subject->skills) {
+    if (skill.id == id)
+      return &skill;
+  }
+  return nullptr;
+}
+
+void ValidateSubjectCatalogs(std::span<const SubjectCatalogDefinition> catalogs) {
+  std::unordered_set<std::string_view> subjects, global_topics, global_skills;
+  for (const auto& subject : catalogs) {
+    const bool empty = subject.topics.empty() || subject.skills.empty() || subject.modes.empty();
+    if (!IsKnownSubjectId(subject.id) || subject.id == "system_design" || subject.title.empty() ||
+        !subjects.insert(subject.id).second || empty) {
+      throw std::logic_error("invalid card subject catalog: " + std::string(subject.id));
+    }
+    std::unordered_set<std::string_view> topics;
+    for (const auto& topic : subject.topics) {
+      if (topic.id.empty() || topic.title.empty() || !global_topics.insert(topic.id).second)
+        throw std::logic_error("invalid or duplicate topic identity: " + std::string(topic.id));
+      topics.insert(topic.id);
+    }
+
+    std::unordered_map<std::string_view, const SkillDefinition*> by_id;
+    for (const auto& skill : subject.skills) {
+      if (skill.id.empty() || skill.title.empty() || !topics.contains(skill.topic) ||
+          !global_skills.insert(skill.id).second) {
+        throw std::logic_error("invalid or duplicate skill identity: " + std::string(skill.id));
+      }
+      by_id.emplace(skill.id, &skill);
+    }
+
+    for (const auto& skill : subject.skills) {
+      std::unordered_set<std::string_view> unique;
+      for (const auto prerequisite : skill.prerequisites) {
+        if (prerequisite == skill.id || !by_id.contains(prerequisite) || !unique.insert(prerequisite).second)
+          throw std::logic_error("invalid subject prerequisite: " + std::string(prerequisite));
+      }
+    }
+
+    enum class VisitState { kVisiting, kVisited };
+    std::unordered_map<std::string_view, VisitState> state;
+    const std::function<void(const SkillDefinition&)> visit = [&](const SkillDefinition& skill) {
+      const auto current = state.find(skill.id);
+      if (current != state.end()) {
+        if (current->second == VisitState::kVisiting)
+          throw std::logic_error("skill prerequisite cycle contains: " + std::string(skill.id));
+        return;
+      }
+      state.emplace(skill.id, VisitState::kVisiting);
+      for (const auto prerequisite : skill.prerequisites)
+        visit(*by_id.at(prerequisite));
+      state.insert_or_assign(skill.id, VisitState::kVisited);
+    };
+    for (const auto& skill : subject.skills)
+      visit(skill);
+
+    std::unordered_set<std::string_view> mastery;
+    for (const auto id : subject.mastery_skills) {
+      if (!by_id.contains(id) || !mastery.insert(id).second)
+        throw std::logic_error("invalid subject mastery identity: " + std::string(id));
+    }
+    std::unordered_set<TrainingContentMode> modes;
+    for (const auto mode : subject.modes) {
+      switch (mode) {
+        case TrainingContentMode::kTheory:
+        case TrainingContentMode::kApi:
+        case TrainingContentMode::kCode:
+        case TrainingContentMode::kMatching:
+        case TrainingContentMode::kWriteCode:
+        case TrainingContentMode::kReviewCode:
+          break;
+        default:
+          throw std::logic_error("unknown subject training mode");
+      }
+      if (!modes.insert(mode).second)
+        throw std::logic_error("duplicate subject training mode");
+    }
+  }
+}
+
 void ValidateSkillCatalog() {
-  std::unordered_map<std::string_view, const SkillDefinition*> by_id;
-  by_id.reserve(kSkills.size());
-
-  for (const auto& skill : kSkills) {
-    if (skill.id.empty() || skill.title.empty()) {
-      throw std::logic_error("skill id and title must not be empty");
-    }
-    if (!IsKnownTopic(skill.topic)) {
-      throw std::logic_error("skill '" + std::string(skill.id) + "' has unknown topic");
-    }
-    if (!by_id.emplace(skill.id, &skill).second) {
-      throw std::logic_error("duplicate skill id: " + std::string(skill.id));
-    }
-  }
-
-  for (const auto& skill : kSkills) {
-    std::unordered_set<std::string_view> unique;
-    for (const auto prerequisite : skill.prerequisites) {
-      if (prerequisite == skill.id) {
-        throw std::logic_error("skill cannot depend on itself: " + std::string(skill.id));
-      }
-      if (!by_id.contains(prerequisite)) {
-        throw std::logic_error("skill '" + std::string(skill.id) +
-                               "' has unknown prerequisite: " + std::string(prerequisite));
-      }
-      if (!unique.insert(prerequisite).second) {
-        throw std::logic_error("skill '" + std::string(skill.id) + "' has duplicate prerequisite");
-      }
-    }
-  }
-
-  enum class VisitState { kVisiting, kVisited };
-  std::unordered_map<std::string_view, VisitState> state;
-  state.reserve(kSkills.size());
-
-  const std::function<void(const SkillDefinition&)> visit = [&](const SkillDefinition& skill) {
-    const auto current = state.find(skill.id);
-    if (current != state.end()) {
-      if (current->second == VisitState::kVisiting) {
-        throw std::logic_error("skill prerequisite cycle contains: " + std::string(skill.id));
-      }
-      return;
-    }
-
-    state.emplace(skill.id, VisitState::kVisiting);
-    for (const auto prerequisite : skill.prerequisites) {
-      visit(*by_id.at(prerequisite));
-    }
-    state.insert_or_assign(skill.id, VisitState::kVisited);
-  };
-
-  for (const auto& skill : kSkills) {
-    visit(skill);
-  }
-
-  if (kMasteryPilotSkills.size() < 15 || kMasteryPilotSkills.size() > 25) {
+  ValidateSubjectCatalogs(CardSubjectCatalogs());
+  if (kMasteryPilotSkills.size() < 15 || kMasteryPilotSkills.size() > 25)
     throw std::logic_error("mastery pilot must contain between 15 and 25 skills");
-  }
-
-  std::unordered_set<std::string_view> pilot_skills;
-  for (const auto skill_id : kMasteryPilotSkills) {
-    if (!by_id.contains(skill_id)) {
-      throw std::logic_error("mastery pilot references unknown skill: " + std::string(skill_id));
-    }
-    if (!pilot_skills.insert(skill_id).second) {
-      throw std::logic_error("mastery pilot contains duplicate skill: " + std::string(skill_id));
-    }
-  }
 }

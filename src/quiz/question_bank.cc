@@ -42,7 +42,7 @@ void ValidateSelection(const QuestionSelection& selection) {
 
   for (std::size_t i = 0; i < selection.skill_ids.size(); ++i) {
     const auto& skill_id = selection.skill_ids[i];
-    if (FindSkill(skill_id) == nullptr) {
+    if (FindSkill(skill_id, selection.subject_id) == nullptr) {
       throw std::invalid_argument("unknown question selection skill: " + skill_id);
     }
     if (std::ranges::find(selection.skill_ids.begin(), selection.skill_ids.begin() + static_cast<std::ptrdiff_t>(i),
