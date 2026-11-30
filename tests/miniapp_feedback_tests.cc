@@ -361,8 +361,9 @@ int main() {
     Require(service.SubmitCardFeedback(admin_id, catalog_note).at("feedback_id") == catalog_receipt.at("feedback_id"),
             "catalog feedback retry duplicated");
     const auto catalog_record = repository.FindCardFeedback(admin_id, "20000000-0000-4000-8000-000000000001");
-    Require(catalog_record && catalog_record->submission.session_id == 0 && catalog_record->submission.phase == "catalog",
-            "catalog feedback created a training session");
+    Require(catalog_record.has_value(), "catalog feedback not persisted");
+    Require(catalog_record->submission.session_id == 0, "catalog feedback created a training session");
+    Require(catalog_record->submission.phase == "catalog", "catalog feedback has wrong phase");
     boost::json::object catalog_decision{
         {"feedback_id", catalog_receipt.at("feedback_id")},
         {"version", 1},

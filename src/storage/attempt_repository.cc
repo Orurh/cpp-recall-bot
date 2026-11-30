@@ -836,11 +836,14 @@ SELECT question_id, count(*) FROM card_feedback WHERE status IN ('new', 'in_revi
 void AttemptRepository::SetCatalogReviewed(std::int64_t user_id, std::string_view question_id,
                                            std::string_view revision, bool reviewed) {
   auto connection = impl_->Acquire();
-  const auto sql =
-      reviewed
-          ? "INSERT INTO card_owner_reviews(user_id, question_id, content_revision) VALUES ($1, $2, $3) "
-            "ON CONFLICT (user_id, question_id, content_revision) DO UPDATE SET reviewed_at = now();"
-          : "DELETE FROM card_owner_reviews WHERE user_id = $1 AND question_id = $2 AND content_revision = $3;";
+  const auto insert_sql = R"sql(
+INSERT INTO card_owner_reviews(user_id, question_id, content_revision) VALUES ($1, $2, $3)
+ON CONFLICT (user_id, question_id, content_revision) DO UPDATE SET reviewed_at = now();
+)sql";
+  const auto delete_sql = R"sql(
+DELETE FROM card_owner_reviews WHERE user_id = $1 AND question_id = $2 AND content_revision = $3;
+)sql";
+  const auto sql = reviewed ? insert_sql : delete_sql;
   static_cast<void>(ExecuteParams(connection.Get(), sql,
                                   {std::to_string(user_id), std::string(question_id), std::string(revision)}, false));
 }
