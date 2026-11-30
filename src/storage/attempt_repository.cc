@@ -639,7 +639,8 @@ AttemptRepository& AttemptRepository::operator=(AttemptRepository&&) noexcept = 
 namespace {
 
 constexpr const char* kFeedbackColumns =
-    "id, user_id, COALESCE(session_id, 0), request_id, question_id, public_id, content_revision, content_snapshot::TEXT, "
+    "id, user_id, COALESCE(session_id, 0), request_id, question_id, public_id, content_revision, "
+    "content_snapshot::TEXT, "
     "phase, category, comment, status, decision, source, state_version, "
     "to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'), "
     "to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'), reference_context::TEXT";
@@ -812,7 +813,8 @@ std::unordered_map<std::string, std::string> AttemptRepository::LoadCatalogRevie
 SELECT DISTINCT ON (question_id) question_id, content_revision
 FROM card_owner_reviews WHERE user_id = $1
 ORDER BY question_id, reviewed_at DESC, content_revision DESC;
-)sql", {std::to_string(user_id)}, true);
+)sql",
+                                    {std::to_string(user_id)}, true);
   std::unordered_map<std::string, std::string> reviews;
   for (int row = 0; row < PQntuples(result.Get()); ++row)
     reviews.emplace(PQgetvalue(result.Get(), row, 0), PQgetvalue(result.Get(), row, 1));
@@ -823,7 +825,8 @@ std::unordered_map<std::string, std::int64_t> AttemptRepository::LoadOpenCardFee
   auto connection = impl_->Acquire();
   const auto result = ExecuteParams(connection.Get(), R"sql(
 SELECT question_id, count(*) FROM card_feedback WHERE status IN ('new', 'in_review') GROUP BY question_id;
-)sql", {}, true);
+)sql",
+                                    {}, true);
   std::unordered_map<std::string, std::int64_t> counts;
   for (int row = 0; row < PQntuples(result.Get()); ++row)
     counts.emplace(PQgetvalue(result.Get(), row, 0), ParseInt64(PQgetvalue(result.Get(), row, 1)));
@@ -833,12 +836,13 @@ SELECT question_id, count(*) FROM card_feedback WHERE status IN ('new', 'in_revi
 void AttemptRepository::SetCatalogReviewed(std::int64_t user_id, std::string_view question_id,
                                            std::string_view revision, bool reviewed) {
   auto connection = impl_->Acquire();
-  const auto sql = reviewed
-      ? "INSERT INTO card_owner_reviews(user_id, question_id, content_revision) VALUES ($1, $2, $3) "
-        "ON CONFLICT (user_id, question_id, content_revision) DO UPDATE SET reviewed_at = now();"
-      : "DELETE FROM card_owner_reviews WHERE user_id = $1 AND question_id = $2 AND content_revision = $3;";
+  const auto sql =
+      reviewed
+          ? "INSERT INTO card_owner_reviews(user_id, question_id, content_revision) VALUES ($1, $2, $3) "
+            "ON CONFLICT (user_id, question_id, content_revision) DO UPDATE SET reviewed_at = now();"
+          : "DELETE FROM card_owner_reviews WHERE user_id = $1 AND question_id = $2 AND content_revision = $3;";
   static_cast<void>(ExecuteParams(connection.Get(), sql,
-      {std::to_string(user_id), std::string(question_id), std::string(revision)}, false));
+                                  {std::to_string(user_id), std::string(question_id), std::string(revision)}, false));
 }
 
 std::vector<CardFeedbackRecord> AttemptRepository::ListCardFeedback(std::string_view status, std::int64_t before_id) {
@@ -1109,8 +1113,7 @@ bool AttemptRepository::CheckReady() {
   try {
     auto lease = impl_->pool->impl_->Acquire(std::chrono::milliseconds(250));
     auto* connection = lease.Get();
-    const auto sql =
-        "SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '028_admin_card_catalog.sql');";
+    const auto sql = "SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '028_admin_card_catalog.sql');";
     Result result(connection->Execute(sql, nullptr, true, std::chrono::seconds(1)));
     const bool ready = PQresultStatus(result.Get()) == PGRES_TUPLES_OK && PQntuples(result.Get()) == 1 &&
                        ParseBool(PQgetvalue(result.Get(), 0, 0));
