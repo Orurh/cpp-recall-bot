@@ -47,6 +47,9 @@ class MiniAppService {
   [[nodiscard]] bool IsFeedbackAdmin(std::int64_t user_id) const noexcept;
   boost::json::object SubmitCardFeedback(std::int64_t user_id, const boost::json::object& request);
   boost::json::object ListCardFeedback(std::int64_t user_id, const boost::json::object& request);
+  boost::json::object AdminCardCatalog(std::int64_t user_id, const boost::json::object& request);
+  boost::json::object AdminCardDetail(std::int64_t user_id, const boost::json::object& request);
+  boost::json::object AdminCardReviewed(std::int64_t user_id, const boost::json::object& request);
   boost::json::object ReviewCardFeedback(std::int64_t user_id, const boost::json::object& request);
   [[nodiscard]] bool CheckReady();
   boost::json::object RecordActivity(std::int64_t user_id, const boost::json::object& request);
