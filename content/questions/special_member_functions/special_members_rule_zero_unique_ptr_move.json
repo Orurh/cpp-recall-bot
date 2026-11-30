@@ -1,0 +1,27 @@
+{
+  "id": "special_members_rule_zero_unique_ptr_move",
+  "public_id": "CR-000293",
+  "topic": "special_member_functions",
+  "skill_id": "special_members.resource_ownership",
+  "question_family_id": "special_members.resource_ownership.rule_zero_unique_ptr_move",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "special_members",
+    "resource_ownership",
+    "rule_zero_unique_ptr_move"
+  ],
+  "text": "Что выведет программа? Введите результат без пробелов.",
+  "code": "#include <memory>\n#include <iostream>\n#include <utility>\nstruct X { std::unique_ptr<int> ptr; };\nint main() {\n  X a{std::make_unique<int>(8)};\n  X b(std::move(a));\n  std::cout << (a.ptr == nullptr) << *b.ptr;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "18"
+    ]
+  },
+  "explanation": "Класс делегирует владение unique_ptr. Неявный move-конструктор переносит владение; у unique_ptr есть специальное постусловие: источник пуст. Никаких пользовательских специальных функций не требуется.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+}

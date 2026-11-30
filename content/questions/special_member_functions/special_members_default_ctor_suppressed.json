@@ -1,0 +1,27 @@
+{
+  "id": "special_members_default_ctor_suppressed",
+  "public_id": "CR-000282",
+  "topic": "special_member_functions",
+  "skill_id": "special_members.generation",
+  "question_family_id": "special_members.generation.default_ctor_suppressed",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "C++23",
+  "tags": [
+    "special_members",
+    "generation",
+    "default_ctor_suppressed"
+  ],
+  "text": "Что выведет программа? Введите результат без пробелов.",
+  "code": "#include <iostream>\n#include <type_traits>\nstruct X { explicit X(int) {} };\nint main() { std::cout << std::is_default_constructible_v<X>; }",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "0"
+    ]
+  },
+  "explanation": "Пользовательски объявленный конструктор подавляет неявное объявление default constructor. Проверяется возможность конструирования без аргументов.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.default.ctor"
+}

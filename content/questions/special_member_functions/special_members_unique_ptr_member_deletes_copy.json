@@ -1,0 +1,27 @@
+{
+  "id": "special_members_unique_ptr_member_deletes_copy",
+  "public_id": "CR-000287",
+  "topic": "special_member_functions",
+  "skill_id": "special_members.generation",
+  "question_family_id": "special_members.generation.unique_ptr_member_deletes_copy",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "special_members",
+    "generation",
+    "unique_ptr_member_deletes_copy"
+  ],
+  "text": "Что выведет программа? Введите результат без пробелов.",
+  "code": "#include <iostream>\n#include <memory>\n#include <type_traits>\nstruct X { std::unique_ptr<int> ptr; };\nint main() { std::cout << std::is_copy_constructible_v<X>; }",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "0"
+    ]
+  },
+  "explanation": "Неявное копирование X требует копирования unique_ptr, чей copy-конструктор удалён. Поэтому copy-конструктор X определяется как deleted.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+}

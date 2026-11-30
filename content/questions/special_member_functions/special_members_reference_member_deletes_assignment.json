@@ -1,0 +1,27 @@
+{
+  "id": "special_members_reference_member_deletes_assignment",
+  "public_id": "CR-000291",
+  "topic": "special_member_functions",
+  "skill_id": "special_members.assignment",
+  "question_family_id": "special_members.assignment.reference_member_deletes_assignment",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "special_members",
+    "assignment",
+    "reference_member_deletes_assignment"
+  ],
+  "text": "Что выведет программа? Введите результат без пробелов.",
+  "code": "#include <iostream>\n#include <type_traits>\nstruct X { int& ref; };\nint main() { std::cout << std::is_copy_assignable_v<X>; }",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "0"
+    ]
+  },
+  "explanation": "Неявно определяемый copy assignment удалён из-за нестатического члена-ссылки. Копирующее конструирование ссылки и присваивание существующей ссылке — разные операции.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign"
+}

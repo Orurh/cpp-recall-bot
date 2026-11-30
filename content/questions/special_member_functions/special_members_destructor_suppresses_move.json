@@ -1,0 +1,27 @@
+{
+  "id": "special_members_destructor_suppresses_move",
+  "public_id": "CR-000284",
+  "topic": "special_member_functions",
+  "skill_id": "special_members.generation",
+  "question_family_id": "special_members.generation.destructor_suppresses_move",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "special_members",
+    "generation",
+    "destructor_suppresses_move"
+  ],
+  "text": "Что выведет программа? Введите результат без пробелов.",
+  "code": "#include <iostream>\n#include <utility>\nstruct Member {\n  Member() = default;\n  Member(const Member&) { std::cout << 'C'; }\n  Member(Member&&) { std::cout << 'M'; }\n};\nstruct X { Member m; ~X() = default; };\nint main() { X a; X b(std::move(a)); }",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "C"
+    ]
+  },
+  "explanation": "Даже defaulted пользовательски объявленный деструктор подавляет неявное объявление move-конструктора X. Выбирается copy-конструктор X, копирующий Member.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+}

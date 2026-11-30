@@ -1,0 +1,27 @@
+{
+  "id": "special_members_move_assignment_member_trace",
+  "public_id": "CR-000292",
+  "topic": "special_member_functions",
+  "skill_id": "special_members.assignment",
+  "question_family_id": "special_members.assignment.move_assignment_member_trace",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "special_members",
+    "assignment",
+    "move_assignment_member_trace"
+  ],
+  "text": "Что выведет программа? Введите результат без пробелов.",
+  "code": "#include <iostream>\n#include <utility>\nstruct Member {\n  Member& operator=(const Member&) { std::cout << 'C'; return *this; }\n  Member& operator=(Member&&) { std::cout << 'M'; return *this; }\n};\nstruct X { Member m; };\nint main() { X a; X b; b = std::move(a); }",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "M"
+    ]
+  },
+  "explanation": "У X не объявлены пользовательские специальные функции, препятствующие генерации move assignment. Его неявное определение присваивает члену m из xvalue и выбирает Member::operator=(Member&&).",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign"
+}

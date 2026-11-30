@@ -1,0 +1,27 @@
+{
+  "id": "special_members_copy_assignment_trace",
+  "public_id": "CR-000289",
+  "topic": "special_member_functions",
+  "skill_id": "special_members.assignment",
+  "question_family_id": "special_members.assignment.copy_assignment_trace",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "C++23",
+  "tags": [
+    "special_members",
+    "assignment",
+    "copy_assignment_trace"
+  ],
+  "text": "Что выведет программа? Введите результат без пробелов.",
+  "code": "#include <iostream>\nstruct X {\n  X() = default;\n  X(const X&) { std::cout << 'C'; }\n  X& operator=(const X&) { std::cout << 'A'; return *this; }\n};\nint main() { X a; X b = a; b = a; }",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "CA"
+    ]
+  },
+  "explanation": "Объявление b создаёт новый объект и вызывает copy-конструктор. Последующее присваивание уже существующему b вызывает operator=.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign"
+}

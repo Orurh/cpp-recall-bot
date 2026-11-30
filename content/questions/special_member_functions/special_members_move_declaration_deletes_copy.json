@@ -1,0 +1,27 @@
+{
+  "id": "special_members_move_declaration_deletes_copy",
+  "public_id": "CR-000286",
+  "topic": "special_member_functions",
+  "skill_id": "special_members.generation",
+  "question_family_id": "special_members.generation.move_declaration_deletes_copy",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "special_members",
+    "generation",
+    "move_declaration_deletes_copy"
+  ],
+  "text": "Что выведет программа? Введите результат без пробелов.",
+  "code": "#include <iostream>\n#include <type_traits>\nstruct X { X() = default; X(X&&) = default; };\nint main() { std::cout << std::is_copy_constructible_v<X>; }",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "0"
+    ]
+  },
+  "explanation": "При объявленном move-конструкторе неявно объявленный copy-конструктор определяется как deleted.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+}

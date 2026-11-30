@@ -279,5 +279,20 @@
   "concurrency_relaxed_flag_nonatomic_payload": "CR-000278",
   "concurrency_thread_move_joinable": "CR-000279",
   "concurrency_stop_request_is_cooperative": "CR-000280",
-  "concurrency_thread_destructor_joinable": "CR-000281"
+  "concurrency_thread_destructor_joinable": "CR-000281",
+  "special_members_default_ctor_suppressed": "CR-000282",
+  "special_members_default_ctor_restored": "CR-000283",
+  "special_members_destructor_suppresses_move": "CR-000284",
+  "special_members_explicit_move_restores_member_move": "CR-000285",
+  "special_members_move_declaration_deletes_copy": "CR-000286",
+  "special_members_unique_ptr_member_deletes_copy": "CR-000287",
+  "special_members_deleted_move_blocks_copy_fallback": "CR-000288",
+  "special_members_copy_assignment_trace": "CR-000289",
+  "special_members_const_member_deletes_assignment": "CR-000290",
+  "special_members_reference_member_deletes_assignment": "CR-000291",
+  "special_members_move_assignment_member_trace": "CR-000292",
+  "special_members_rule_zero_unique_ptr_move": "CR-000293",
+  "special_members_raw_pointer_alias_copy": "CR-000294",
+  "special_members_copy_before_commit_failure": "CR-000295",
+  "special_members_assignment_partial_commit_failure": "CR-000296"
 }

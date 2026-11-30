@@ -1,0 +1,27 @@
+{
+  "id": "special_members_default_ctor_restored",
+  "public_id": "CR-000283",
+  "topic": "special_member_functions",
+  "skill_id": "special_members.generation",
+  "question_family_id": "special_members.generation.default_ctor_suppressed",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "C++23",
+  "tags": [
+    "special_members",
+    "generation",
+    "default_ctor_restored"
+  ],
+  "text": "Что выведет программа? Введите результат без пробелов.",
+  "code": "#include <iostream>\n#include <type_traits>\nstruct X { X() = default; explicit X(int) {} };\nint main() { std::cout << std::is_default_constructible_v<X>; }",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "1"
+    ]
+  },
+  "explanation": "Явное = default объявляет конструктор без аргументов; у X нет подобъектов, препятствующих его определению.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.default.ctor"
+}

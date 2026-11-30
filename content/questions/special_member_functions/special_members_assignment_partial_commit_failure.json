@@ -1,0 +1,27 @@
+{
+  "id": "special_members_assignment_partial_commit_failure",
+  "public_id": "CR-000296",
+  "topic": "special_member_functions",
+  "skill_id": "special_members.resource_ownership",
+  "question_family_id": "special_members.resource_ownership.copy_before_commit_failure",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "special_members",
+    "resource_ownership",
+    "assignment_partial_commit_failure"
+  ],
+  "text": "Что выведет программа? Введите результат без пробелов.",
+  "code": "#include <iostream>\nstruct X {\n  int first, second;\n  X& operator=(const X& other) {\n    first = other.first;\n    if (other.second < 0) throw 1;\n    second = other.second;\n    return *this;\n  }\n};\nint main() {\n  X a{2, 3}, b{8, -1};\n  try { a = b; } catch (int) {}\n  std::cout << a.first << a.second;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "83"
+    ]
+  },
+  "explanation": "Первое присваивание уже выполнено к моменту исключения. Обработчик исключения не откатывает изменения автоматически. Strong exception guarantee здесь отсутствует; оба поля остаются допустимыми int.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/except.handle"
+}
