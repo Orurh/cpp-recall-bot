@@ -45,6 +45,32 @@ const server = createServer(async (request, response) => {
     const body = JSON.parse(Buffer.concat(chunks).toString() || '{}');
     const id = Number(request.headers.authorization?.replace('tma fake-', ''));
     calls.push({ route, id, body });
+    if (route === 'subjects') {
+      const linux = id === 401 && body.subject_id === 'linux';
+      const subjects = [{ id: 'cpp', title: 'C++ Engineering' }];
+      if (id === 401) subjects.push({ id: 'linux', title: 'Linux' });
+      const data = { subjects, subject_id: linux ? 'linux' : 'cpp',
+        summary: { ...fixture(id).summary, due_review: linux ? 7 : 0 },
+        skills: linux ? [{ id: 'linux.process_io.descriptors', title: 'Дескрипторы', topic: 'linux.process_io' }] : [],
+        topics: linux ? [{ id: 'linux.process_io', title: 'Процессы и ввод-вывод' }] : [],
+        modes: linux ? ['theory', 'code'] : [],
+        levels: linux ? [{ level: 1, question_count: 6, ready: true }] : [],
+        recommendation: linux ? { plan: { new_shortage: false } } : null };
+      response.writeHead(200, {'Content-Type':'application/json'});
+      response.end(JSON.stringify(data)); return;
+    }
+    if (id === 401 && (route === 'sessions' || route === 'session/resume')) {
+      const linux = route === 'sessions' ? body.subject_id === 'linux' : body.session_id === 402;
+      const question = { id: linux ? 'linux.test' : 'cpp.test', public_id: 'CR-000001',
+        content_revision: 'a'.repeat(64), level: 1, topic_title: linux ? 'Процессы' : 'C++',
+        standard: linux ? 'Linux man-pages 6.15' : 'C++23', text: 'Тест',
+        code: 'int fd = 1;', sample_language: linux ? 'c' : 'cpp',
+        kind: 'code_reading', task: { type: 'single_choice', options: [{ id: 'a', text: 'Один' }, { id: 'b', text: 'Два' }] } };
+      response.writeHead(200, {'Content-Type':'application/json'});
+      response.end(JSON.stringify({ session_id: linux ? 402 : 88, subject_id: linux ? 'linux' : 'cpp',
+        status: 'active', phase: 'question', question, progress: { question_number: 1, session_goal: 3, completed: 0, attempt: 1 } }));
+      return;
+    }
     if (route === 'friends') {
       if (body.action === 'discovery' || body.action === 'discovery_set') {
         if (body.action === 'discovery_set') simulatedDiscovery.set(id, body.enabled);
@@ -348,13 +374,13 @@ try {
   await takeShot('coding-export-fallback-390.png');
   await checkCodingReports({ send, evaluate, until, input, artifacts });
   assert(calls.some(call => call.route === 'activity' && call.body.context === 'coding'));
-  assert.deepEqual(calls.filter(call => !['bootstrap', 'daily', 'activity', 'system-design/bootstrap', 'system-design/current'].includes(call.route)), [], 'coding emitted mutation API calls');
+  assert.deepEqual(calls.filter(call => !['bootstrap', 'subjects', 'daily', 'activity', 'system-design/bootstrap', 'system-design/current'].includes(call.route)), [], 'coding emitted mutation API calls');
   assert.deepEqual(errors, [], 'browser runtime errors');
   await checkDelayedPractice({send, evaluate, until, origin, artifacts});
   assert.deepEqual(errors, [], 'delayed-practice browser runtime errors');
   const beforeCurriculum = calls.length;
   await checkCppCurriculum({send,evaluate,until,origin,artifacts});
-  assert(calls.slice(beforeCurriculum).every(call => ['bootstrap','daily','activity','curriculum','system-design/bootstrap','system-design/current'].includes(call.route)), 'curriculum browsing emitted a training mutation');
+  assert(calls.slice(beforeCurriculum).every(call => ['bootstrap','subjects','daily','activity','curriculum','system-design/bootstrap','system-design/current'].includes(call.route)), 'curriculum browsing emitted a training mutation');
   assert.deepEqual(errors, [], 'curriculum browser runtime errors');
   // The required browser job exercises the real busy guard, not merely the API shape.
   await send('Page.navigate', { url: `${origin}?user=110` }); await home();
@@ -466,9 +492,30 @@ try {
   await send('Page.reload');
   await home();
   assert.equal(await evaluate(`sessionStorage.getItem('${recoveryKey}')`), null);
-  assert(calls.slice(recoveryStart).every(call => ['bootstrap', 'daily', 'activity', 'session/result'].includes(call.route)), 'recovery emitted training mutation');
+  assert(calls.slice(recoveryStart).every(call => ['bootstrap', 'subjects', 'daily', 'activity', 'session/result'].includes(call.route)), 'recovery emitted training mutation');
   assert.equal(calls.slice(recoveryStart).filter(call => call.route === 'session/result' && call.id === 301 && call.body.session_id === 9001).length, 4);
   assert.deepEqual(errors, [], 'completion recovery browser runtime errors');
+  await send('Page.navigate', { url: `${origin}?user=401` }); await home();
+  const chooseSubject = async subject => {
+    await evaluate(`{ const select = document.getElementById('education-direction'); select.value = ${JSON.stringify(subject)}; select.dispatchEvent(new Event('change')); }`);
+    await until(() => evaluate(`!document.getElementById('home').hidden && document.getElementById('greeting').textContent === 'Практика ${subject === 'linux' ? 'Linux' : 'C++'}'`), 'subject home');
+  };
+  await chooseSubject('linux');
+  assert.equal(await evaluate('document.getElementById("stat-due").textContent'), '7');
+  assert.equal(await evaluate('document.getElementById("daily-task").hidden && document.getElementById("cpp-presets").hidden && document.getElementById("open-curriculum").hidden'), true);
+  assert.equal(await evaluate('document.getElementById("skill-map-legend").textContent.includes("Дескрипторы")'), true);
+  await evaluate('document.getElementById("quick-start").click()');
+  await until(() => evaluate('!document.getElementById("training").hidden'), 'Linux question');
+  assert(calls.some(call => call.id === 401 && call.route === 'sessions' && call.body.subject_id === 'linux'));
+  assert.equal(await evaluate('document.querySelector("#question-code code").dataset.language'), 'c');
+  assert.equal(await evaluate('document.querySelector("#question-code code").textContent'), 'int fd = 1;');
+  await chooseSubject('cpp');
+  assert.equal(await evaluate('document.getElementById("stat-due").textContent'), '0');
+  assert.equal(await evaluate('document.getElementById("daily-task").hidden'), false);
+  await evaluate('document.querySelector("[data-session-id=\\\"402\\\"]").click()');
+  await until(() => evaluate('!document.getElementById("training").hidden'), 'cross-subject resume');
+  assert.equal(await evaluate('document.getElementById("education-direction").value'), 'linux');
+  assert.deepEqual(errors, [], 'subject browser runtime errors');
 
   console.log(`PASS coding UI SIMULATION: draft/reload, identity/revision, assistance, recovery, blocked storage, export fallback, six viewports, reduced motion, no training writes; screenshots: ${artifacts}`);
 } finally {

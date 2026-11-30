@@ -30,25 +30,31 @@
   let systemDesign = null;
   let cppReturnScreen = 'home', cppReturnScroll = 0;
   let curriculumOperation = 0;
+  let cppBootstrap = null;
+  let cardReturnSubject = 'cpp';
+  let cardSubjects = [];
+  let subjectSwitching = false;
 
   function directions() {
-    return (state.bootstrap?.directions || []).filter(entry => ['cpp', 'system_design'].includes(entry.id));
+    const entries = (cppBootstrap?.directions || state.bootstrap?.directions || []).filter(entry => ['cpp', 'system_design'].includes(entry.id));
+    const linux = cardSubjects.find(entry => entry.id === 'linux');
+    return linux ? [...(entries.some(entry => entry.id === 'cpp') ? entries : [{ id: 'cpp', title: 'C++ Engineering' }, ...entries]), linux] : entries;
   }
 
   function cppDraftKey() {
     const question = state.session?.question;
-    if (!directions().some(entry => entry.id === 'system_design') || !question?.content_revision) return null;
+    if (directions().length < 2 || !question?.content_revision) return null;
     return `cpp-recall-direction-draft-v1:${state.bootstrap.user.id}:${state.session.session_id}:${question.id}:${question.content_revision}`;
   }
 
   function rememberCppDraft() {
-    if (state.direction !== 'cpp' || currentScreen !== 'training') return;
+    if (state.direction === 'system_design' || currentScreen !== 'training') return;
     const key = cppDraftKey(); if (!key) return;
     const values = [...byId('answer-area').querySelectorAll('input,textarea')].map(input => ({
       type: input.type, value: input.value, checked: input.checked,
     }));
     try { localStorage.setItem(key, JSON.stringify(values)); }
-    catch { byId('direction-error').textContent = 'Черновик C++ остаётся в этом окне; сохранить на устройстве не удалось.'; }
+    catch { byId('direction-error').textContent = 'Черновик остаётся в этом окне; сохранить на устройстве не удалось.'; }
   }
 
   function restoreCppDraft() {
@@ -72,32 +78,79 @@
     return api(path, body);
   }
 
+  const subjectModeTitles = { theory: 'Теория', api: 'Системные вызовы (API)', code: 'Разбор кода', matching: 'Сопоставление' };
+  const sessionSubject = (session = state.session) => session?.subject_id || 'cpp';
+
+  async function loadSubjectCatalog() {
+    try {
+      const data = await api('subjects');
+      cardSubjects = Array.isArray(data.subjects) ? data.subjects : [];
+    } catch {
+      cardSubjects = [];
+    }
+  }
+
+  async function selectCardSubject(next) {
+    if (next === 'cpp') {
+      state.bootstrap = cppBootstrap;
+    } else {
+      const data = await api('subjects', { subject_id: next });
+      if (data.subject_id !== next) throw new Error('Сервер вернул другой предмет.');
+      state.bootstrap = {
+        ...cppBootstrap, ...data,
+        modes: data.modes.map(id => ({ id, title: subjectModeTitles[id] || id })),
+        skills: data.skills.map(skill => ({ ...skill, assessable: true })),
+        modules: [], learning_route: null, learning_routes: [],
+        coding_practice: null, delayed_practice: null, vector_generator: null,
+      };
+    }
+    state.direction = next;
+    byId('education-direction').value = next;
+  }
+
+  async function reloadCardHome() {
+    const selected = state.direction === 'linux' ? 'linux' : 'cpp';
+    cppBootstrap = await api('bootstrap');
+    state.bootstrap = cppBootstrap;
+    state.session = cppBootstrap.session;
+    await loadSubjectCatalog();
+    await selectCardSubject(selected === 'linux' && cardSubjects.some(item => item.id === 'linux') ? 'linux' : 'cpp');
+    setupDirections();
+  }
+
   async function switchDirection(next) {
     const select = byId('education-direction');
-    if (next === state.direction) return;
+    if (next === state.direction || subjectSwitching || state.busy) { select.value = state.direction; return; }
     if (!directions().some(entry => entry.id === next)) { select.value = state.direction; return; }
     byId('direction-error').textContent = '';
+    subjectSwitching = true;
+    const previous = state.direction;
     try {
       if (next === 'system_design') {
         if (!window.CppRecallSystemDesign) throw new Error('Не удалось загрузить раздел. Открой приложение заново.');
-        rememberCppDraft(); cppReturnScreen = currentScreen; cppReturnScroll = window.scrollY;
+        rememberCppDraft(); cardReturnSubject = state.direction; cppReturnScreen = currentScreen; cppReturnScroll = window.scrollY;
         if (!systemDesign) systemDesign = window.CppRecallSystemDesign.create({
           root: byId('system-design'), api: directionApi, userId: state.bootstrap.user.id, requestId: newRequestId,
         });
         state.direction = next; show('system-design'); await systemDesign.enter();
       } else {
         await systemDesign?.flush();
-        state.direction = next;
-        // A new presence segment prevents time spent in SD being counted as C++ work.
+        rememberCppDraft();
+        await selectCardSubject(next);
         visitId = newRequestId(); activitySequence = 0;
-        show(cppReturnScreen); window.scrollTo({ top: cppReturnScroll, behavior: 'auto' });
+        if (previous === 'system_design' && next === cardReturnSubject) {
+          if (['training', 'feedback'].includes(cppReturnScreen) && state.session && sessionSubject() === next) renderSession(cppReturnScroll);
+          else if (next === 'cpp') show(cppReturnScreen, cppReturnScroll);
+          else renderHome();
+        } else renderHome();
+        if (next === 'cpp') void loadDaily();
       }
       select.value = state.direction;
       try { localStorage.setItem(`cpp-recall-direction-v1:${state.bootstrap.user.id}`, state.direction); }
       catch { /* Selection is optional; educational progress is server-side. */ }
     } catch (error) {
       select.value = state.direction; byId('direction-error').textContent = error.message;
-    }
+    } finally { subjectSwitching = false; }
   }
 
   function setupDirections() {
@@ -106,7 +159,7 @@
     byId('education-direction').replaceChildren(...available.map(entry => {
       const option = document.createElement('option'); option.value = entry.id; option.textContent = entry.title; return option;
     }));
-    byId('education-direction').value = 'cpp';
+    byId('education-direction').value = state.direction;
   }
 
   byId('education-direction').addEventListener('change', event => { void switchDirection(event.target.value); });
@@ -151,8 +204,10 @@
   }
 
   function updateQuickStart() {
-    const continuing = Boolean(state.session && !trainingSelectionChanged);
+    const continuing = Boolean(state.session && sessionSubject() === state.direction && !trainingSelectionChanged);
     byId('quick-start').textContent = continuing ? 'Продолжить тренировку' : 'Тренировать';
+    if (state.direction === 'linux') byId('quick-start').disabled = !continuing && !trainingSelectionChanged && !state.bootstrap.recommendation;
+    else byId('quick-start').disabled = false;
     byId('next-action-title').textContent = continuing ? 'Начатая тренировка'
       : trainingSelectionChanged ? 'Тренировка по выбору' : 'Твоя тренировка';
   }
@@ -248,6 +303,7 @@
     byId('statistics-tab').hidden = !state.bootstrap?.feedback_admin;
     byId('main-tabs').classList.toggle('with-editorial', Boolean(state.bootstrap?.feedback_admin));
     for (const button of document.querySelectorAll('.tab-button')) {
+      if (button.dataset.tab === 'curriculum') button.hidden = state.direction === 'linux';
       button.classList.toggle('active', button.dataset.tab === name);
       if (button.dataset.tab === name) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
@@ -273,7 +329,7 @@
       show('statistics');
       loadStatistics();
     } else if (name === 'achievements') renderAchievements();
-    else if (name === 'curriculum') { show('curriculum'); void loadCurriculum(); }
+    else if (name === 'curriculum' && state.direction === 'cpp') { show('curriculum'); void loadCurriculum(); }
     else show('home');
   }
 
@@ -735,7 +791,20 @@
       byId('reward-fill').style.transform = 'scaleX(1)';
     }
 
-    renderSkillMap(summary);
+    if (state.direction === 'linux') {
+      const progress = new Map(summary.skills.map(skill => [skill.id, skill]));
+      const legend = byId('skill-map-legend');
+      legend.replaceChildren(...state.bootstrap.skills.map(skill => {
+        const row = element('article', 'topic-row');
+        row.append(element('strong', '', skill.title), element('small', '', {
+          unassessed: 'Не проверен', encountered: 'Знакомство', applying: 'Применение',
+          demonstrated: 'Подтверждён', retained: 'Закреплён', needs_recovery: 'Нужно повторить',
+        }[progress.get(skill.id)?.mastery_status || 'unassessed']));
+        return row;
+      }));
+      byId('skill-map-total').textContent = `${summary.skill_mastery.demonstrated + summary.skill_mastery.retained} из ${state.bootstrap.skills.length}`;
+      byId('skill-map-chart').replaceChildren();
+    } else renderSkillMap(summary);
     const container = byId('topic-progress');
     container.replaceChildren();
     if (!summary.topics.length) return;
@@ -1711,7 +1780,16 @@
     const data = state.bootstrap;
     state.activeTab = 'home';
     renderProfileAppearance();
-    byId('greeting').textContent = 'Практика C++';
+    const linux = state.direction === 'linux';
+    byId('greeting').textContent = linux ? 'Практика Linux' : 'Практика C++';
+    byId('open-curriculum').hidden = linux;
+    byId('daily-task').hidden = linux;
+    byId('cpp-presets').hidden = linux;
+    byId('skill-map-chart').hidden = linux;
+    document.querySelector('.skill-map-key').hidden = linux;
+    document.querySelector('.map-explainer').hidden = linux;
+    byId('skill-map-breakdown').querySelector('summary').textContent = linux ? 'Навыки Linux' : 'По направлениям';
+    if (linux) byId('skill-map-breakdown').open = true;
     renderSummary(data.summary);
     renderLearningRoute(data);
     renderRewardNotice();
@@ -1739,8 +1817,13 @@
     };
 
     byId('topic-list').replaceChildren(...data.topics.map((topic) => chip(topic, 'topic', false)));
-    renderPresets();
-    const saved = data.saved_sessions || [];
+    if (!linux) renderPresets();
+    const saved = [...(data.saved_sessions || [])];
+    if (state.session && sessionSubject() !== state.direction && !saved.some(item => item.id === state.session.session_id)) {
+      const progress = state.session.progress || {};
+      saved.unshift({ id: state.session.session_id, subject_id: sessionSubject(), available: true,
+        completed: progress.completed || 0, total: progress.session_goal || 0, topics: [] });
+    }
     byId('saved-trainings').hidden = !saved.length;
     byId('saved-training-count').textContent = String(saved.length);
     byId('saved-training-list').replaceChildren(...saved.map((training) => {
@@ -1750,7 +1833,8 @@
       button.dataset.sessionId = String(training.id);
       const route = data.learning_routes?.find(item => item.id === training.learning_route_id);
       const copy = element('span', 'saved-training-copy');
-      const title = training.available ? route?.title || training.topics?.join(' · ') || 'Все темы' : 'Сохранённая тренировка';
+      const subjectTitle = training.subject_id === 'linux' ? 'Linux' : 'C++';
+      const title = subjectTitle + ' · ' + (training.available ? route?.title || training.topics?.join(' · ') || 'Все темы' : 'Сохранённая тренировка');
       const formats = (training.modes || []).map(id => data.modes.find(mode => mode.id === id)?.title).filter(Boolean);
       copy.append(element('span', 'saved-training-title', title),
         element('span', 'saved-training-detail', training.available
@@ -1760,6 +1844,7 @@
       button.addEventListener('click', async () => {
         try {
           state.session = await api('session/resume', { session_id: training.id });
+          await alignSessionSubject();
           renderSession();
         } catch (error) { byId('home-error').textContent = error.message; }
       });
@@ -2082,7 +2167,7 @@
   }
 
   async function loadDaily() {
-    if (!state.bootstrap || !tg?.initData) return;
+    if (!state.bootstrap || !tg?.initData || state.direction !== 'cpp') return;
     const daily = dailyState();
     const bootstrap = state.bootstrap;
     const operation = ++daily.operation;
@@ -2200,11 +2285,17 @@
   });
 
   async function requestSession(body) {
+    if (state.direction === 'linux') body = { ...body, subject_id: 'linux' };
     const signature = JSON.stringify(body);
     if (!startDraft || startDraft.signature !== signature) startDraft = { signature, requestId: newRequestId() };
     const result = await api('sessions', { ...body, request_id: startDraft.requestId });
     startDraft = null;
     return result;
+  }
+
+  async function alignSessionSubject() {
+    const next = sessionSubject();
+    if (next !== state.direction) await selectCardSubject(next);
   }
 
   function renderSession(scrollTop = 0) {
@@ -2311,6 +2402,26 @@
     return root;
   }
 
+  function renderCodeSample(node, source, language) {
+    node.textContent = source;
+    if (!['c', 'cpp', 'shell'].includes(language)) return;
+    const pattern = language === 'shell'
+      ? /#[^\n]*|'[^'\n]*'|"[^"\n]*"|\b(?:if|then|else|fi|for|do|done|case|esac|while|export|echo|exec)\b|\$\w+|\b\d+\b/g
+      : /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:int|char|void|long|short|unsigned|signed|float|double|const|static|struct|enum|return|if|else|for|while|switch|case|break|continue|sizeof|auto|bool|class|template|typename|namespace|nullptr|true|false)\b|\b\d+\b/g;
+    let offset = 0;
+    const fragments = [];
+    for (const match of source.matchAll(pattern)) {
+      fragments.push(document.createTextNode(source.slice(offset, match.index)));
+      const value = match[0];
+      const kind = /^(?:\/\/|\/\*|#)/.test(value) ? 'comment' : /^['"]/.test(value) ? 'string'
+        : /^\d/.test(value) ? 'number' : 'keyword';
+      fragments.push(element('span', 'syntax-' + kind, value));
+      offset = match.index + value.length;
+    }
+    fragments.push(document.createTextNode(source.slice(offset)));
+    node.replaceChildren(...fragments);
+  }
+
   function renderQuestion(question, progress, scrollTop = 0) {
     ++shareOperation;
     setShareActionDisabled(byId('share-question'), false);
@@ -2342,7 +2453,9 @@
     const lineChoices = bugHunterLines(question);
     const code = byId('question-code');
     code.hidden = !question.code || Boolean(lineChoices);
-    code.querySelector('code').textContent = question.code || '';
+    const codeText = code.querySelector('code');
+    codeText.dataset.language = question.sample_language || 'cpp';
+    renderCodeSample(codeText, question.code || '', codeText.dataset.language);
     byId('answer-error').textContent = '';
 
     const area = byId('answer-area');
@@ -2364,7 +2477,8 @@
       byId('instructions').textContent = implementation
         ? 'Допиши только недостающий C++-фрагмент.'
         : numeric ? 'Введи итоговый размер — целое неотрицательное число.'
-                  : 'Напиши короткий ответ. Регистр важен только там, где это существенно для C++.';
+                  : sessionSubject() === 'linux' ? 'Напиши короткий ответ. Регистр и внутренние пробелы важны.'
+                    : 'Напиши короткий ответ. Регистр важен только там, где это существенно для C++.';
       const input = document.createElement(numeric ? 'input' : 'textarea');
       input.id = 'short-answer';
       input.setAttribute('aria-label', numeric ? 'Итоговый размер вектора' : 'Твой ответ');
@@ -2636,8 +2750,8 @@
           renderCompleted(result.summary, result.xp_gained, result.learning, result);
           return;
         }
-        state.bootstrap = await api('bootstrap');
-        state.session = state.bootstrap.session;
+        await reloadCardHome();
+        if (state.session?.session_id === previous.session_id) await alignSessionSubject();
         void loadDaily();
         renderProfileAppearance();
         if (state.session?.session_id === previous.session_id) {
@@ -2961,8 +3075,9 @@
     byId('back-home').textContent = completedChallengeSessionId || dailyCompleted ? 'На главную' : 'К новой тренировке';
     byId('back-home').className = completedChallengeSessionId || dailyCompleted ? 'secondary' : 'primary';
     forgetNext();
+    const completedSubject = receipt?.subject_id || sessionSubject();
     state.session = null;
-    state.bootstrap.summary = summary;
+    if (completedSubject === state.direction) state.bootstrap.summary = summary;
     const confirmed = summary.skill_mastery.demonstrated + summary.skill_mastery.retained;
     const xpCopy = xpGained ? ` · +${xpGained} XP за тренировку` : '';
     const learningCopy = learning
@@ -3004,8 +3119,7 @@
   }
 
   async function refreshHome() {
-    state.bootstrap = await api('bootstrap');
-    state.session = state.bootstrap.session;
+    await reloadCardHome();
     void loadDaily();
     renderProfileAppearance();
     renderHome();
@@ -3027,8 +3141,10 @@
       return;
     }
     try {
-      state.bootstrap = await api('bootstrap');
-      state.session = state.bootstrap.session;
+      cppBootstrap = await api('bootstrap');
+      state.bootstrap = cppBootstrap;
+      state.session = cppBootstrap.session;
+      await loadSubjectCatalog();
       setupDirections();
       void loadDaily();
       byId('connection').textContent = 'Защищённый вход';
@@ -3038,11 +3154,13 @@
         try {
           const result = await loadCompletionReceipt(interrupted);
           if (result) {
+            if (result.subject_id === 'linux' && cardSubjects.some(item => item.id === 'linux')) await selectCardSubject('linux');
             renderCompleted(result.summary, result.xp_gained, result.learning, result);
             return;
           }
           forgetNext();
           if (state.session?.session_id === interrupted) {
+            await alignSessionSubject();
             renderSession();
             return;
           }
@@ -3063,7 +3181,7 @@
         renderHome();
         let preferred = new URL(window.location.href).searchParams.get('direction');
         try { preferred ||= localStorage.getItem(`cpp-recall-direction-v1:${state.bootstrap.user.id}`); } catch { /* Optional. */ }
-        if (preferred === 'system_design' && directions().some(entry => entry.id === preferred)) await switchDirection(preferred);
+        if (['linux', 'system_design'].includes(preferred) && directions().some(entry => entry.id === preferred)) await switchDirection(preferred);
       }
     } catch (error) {
       byId('auth-error-text').textContent = error.message;
@@ -3235,7 +3353,7 @@
   byId('report-feedback').addEventListener('click', () => queueMicrotask(recordActivity));
   window.setInterval(recordActivity, 5000);
   byId('quick-start').addEventListener('click', () => {
-    if (state.session && !trainingSelectionChanged) renderSession();
+    if (state.session && sessionSubject() === state.direction && !trainingSelectionChanged) renderSession();
     else if (trainingSelectionChanged || byId('training-settings').open || selectedValues('topic').length) startSession('home-error');
     else startRecommendedSession();
   });
