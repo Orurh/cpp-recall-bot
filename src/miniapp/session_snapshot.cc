@@ -611,8 +611,8 @@ void ValidatePresentationState(const MiniAppSessionState& session, const Questio
     const auto* completed = feedback.if_contains("completed");
     const auto* correct = feedback.if_contains("correct");
     if (!id || !id->is_string() || id->as_string() != *presented_question_id || !revision || !revision->is_string() ||
-        revision->as_string().size() != 64 || revision->as_string() != session.current_content_revision ||
-        !completed || !completed->is_bool() || !completed->as_bool() || !correct || !correct->is_bool()) {
+        revision->as_string().size() != 64 || revision->as_string() != session.current_content_revision || !completed ||
+        !completed->is_bool() || !completed->as_bool() || !correct || !correct->is_bool()) {
       throw std::invalid_argument("retired feedback has no valid completed presentation");
     }
     return;
