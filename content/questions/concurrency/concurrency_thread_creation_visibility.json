@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_thread_creation_visibility",
+  "public_id": "CR-000267",
+  "topic": "concurrency",
+  "skill_id": "concurrency.memory_model",
+  "question_family_id": "concurrency.memory_model.thread_creation_visibility",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "memory_model",
+    "thread_creation_visibility"
+  ],
+  "text": "Главный поток записывает 19 в обычный int x, затем создаёт std::thread, функция которого читает x. После создания никто x не меняет. Что прочитает рабочий поток? Введи число.",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "19"
+    ]
+  },
+  "explanation": "Завершение конструктора thread synchronizes-with началом вызова копии функции в новом потоке. Предшествующая запись видима.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.constr"
+}

@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_cv_wait_returns_locked",
+  "public_id": "CR-000273",
+  "topic": "concurrency",
+  "skill_id": "concurrency.primitives",
+  "question_family_id": "concurrency.primitives.cv_wait_returns_locked",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 2,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "primitives",
+    "cv_wait_returns_locked"
+  ],
+  "text": "Поток успешно вернулся из cv.wait(lock), где lock — unique_lock на mutex. Введи 1, если этот поток снова владеет mutex, иначе 0.",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "1"
+    ]
+  },
+  "explanation": "wait атомарно освобождает mutex и блокируется, а перед возвратом снова захватывает mutex.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+}

@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_cv_predicate_initial_true",
+  "public_id": "CR-000272",
+  "topic": "concurrency",
+  "skill_id": "concurrency.primitives",
+  "question_family_id": "concurrency.primitives.cv_predicate_initial_true",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "primitives",
+    "cv_predicate_initial_true"
+  ],
+  "text": "У потока есть unique_lock на mutex. Предикат ready при первом вызове уже true. Что делает cv.wait(lock, predicate) в этой ситуации? Введи 1, если он обязан выполнить хотя бы одно блокирующее ожидание, иначе 0.",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "0"
+    ]
+  },
+  "explanation": "Предикатная перегрузка эквивалентна while (!pred()) wait(lock). При true цикл не выполняется.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+}

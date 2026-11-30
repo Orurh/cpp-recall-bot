@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_thread_move_joinable",
+  "public_id": "CR-000279",
+  "topic": "concurrency",
+  "skill_id": "concurrency.execution",
+  "question_family_id": "concurrency.execution.thread_move_joinable",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "execution",
+    "thread_move_joinable"
+  ],
+  "text": "std::thread a([]{}); std::thread b(std::move(a)); Ни join, ни detach не вызывались. Конструкторы успешны. Сколько объектов из a и b имеют joinable()==true?",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "1"
+    ]
+  },
+  "explanation": "Перемещающий конструктор передаёт представление потока в b; a становится неприсоединяемым. Завершение функции само не снимает joinable.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.constr"
+}

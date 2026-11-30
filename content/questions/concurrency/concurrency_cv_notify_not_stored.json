@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_cv_notify_not_stored",
+  "public_id": "CR-000275",
+  "topic": "concurrency",
+  "skill_id": "concurrency.primitives",
+  "question_family_id": "concurrency.primitives.cv_notify_not_stored",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "primitives",
+    "cv_notify_not_stored"
+  ],
+  "text": "Вызов cv.notify_one() завершён, ожидающих потоков тогда не было. Позже другой поток вызывает cv.wait(lock) без предиката. Гарантирует ли прошлое уведомление его возврат? Введи 1 для да, 0 для нет.",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "0"
+    ]
+  },
+  "explanation": "condition_variable не хранит уведомления как разрешения. Нужен предикат состояния, защищённый mutex.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+}

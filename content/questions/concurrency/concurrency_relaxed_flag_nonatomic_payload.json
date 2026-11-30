@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_relaxed_flag_nonatomic_payload",
+  "public_id": "CR-000278",
+  "topic": "concurrency",
+  "skill_id": "concurrency.atomics",
+  "question_family_id": "concurrency.atomics.release_acquire_publishes_data",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 6,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "atomics",
+    "relaxed_flag_nonatomic_payload"
+  ],
+  "text": "Писатель записывает обычный int data, затем ready.store(true, relaxed). Читатель выходит из цикла после relaxed load(true), затем читает data. Другой синхронизации между ними нет. Введи UB или OK.",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "UB"
+    ]
+  },
+  "explanation": "Relaxed load, даже прочитав значение relaxed store, не создаёт synchronizes-with. Конфликтующие неатомарные обращения к data не упорядочены happens-before. Это не просто возможность увидеть устаревшее значение.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/atomics.order"
+}
