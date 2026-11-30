@@ -172,7 +172,7 @@ std::span<const SubjectCatalogDefinition> CardSubjectCatalogs() {
 }
 
 const SubjectCatalogDefinition* FindSubjectCatalog(std::string_view subject_id) {
-  for (const auto& subject : CardSubjectCatalogs()) {
+  for (const auto& subject : kSubjects) {
     if (subject.id == subject_id)
       return &subject;
   }
@@ -206,7 +206,11 @@ bool IsMasteryPilotSkill(std::string_view id, std::string_view subject_id) {
 }
 
 const SkillDefinition* FindSkill(std::string_view id, std::string_view subject_id) {
-  for (const auto& skill : SkillCatalog(subject_id)) {
+  const auto* subject = FindSubjectCatalog(subject_id);
+  if (subject == nullptr)
+    return nullptr;
+  // The catalog and its backing skill vectors have static storage duration.
+  for (const auto& skill : subject->skills) {
     if (skill.id == id)
       return &skill;
   }
