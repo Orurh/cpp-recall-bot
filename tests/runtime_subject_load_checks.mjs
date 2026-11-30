@@ -48,7 +48,7 @@ export async function checkSubjectLoad({ api, sql, firstUser, users = 8, concurr
     return data.summary;
   }
   async function start(user, sid) {
-    const body = { subject_id: sid, request_id: randomUUID(), modes: ['theory'], topics: [], level: 1 };
+    const body = { subject_id: sid, request_id: randomUUID(), modes: sid === 'linux' ? ['theory', 'api', 'code'] : ['theory'], topics: sid === 'cpp' ? ['language_core'] : [], level: 1 };
     const session = await request('sessions', user, body);
     assert.equal(session.subject_id, sid);
     assert.equal(session.phase, 'question');
