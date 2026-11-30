@@ -35,6 +35,9 @@ const fixture = id => ({ user: { id, first_name: 'Проверка' }, feedback_
     available: id !== 103, reason: 'Сначала закрепи основы работы с вектором.' },
 });
 let recoveryResult = {};
+let mixedActive = null;
+const mixedSaved = new Map();
+let linuxAvailable = true;
 const simulatedFriends = new Map();
 const simulatedDiscovery = new Map();
 const server = createServer(async (request, response) => {
@@ -47,8 +50,12 @@ const server = createServer(async (request, response) => {
     calls.push({ route, id, body });
     if (route === 'subjects') {
       const linux = id === 401 && body.subject_id === 'linux';
+      if (linux && !linuxAvailable) {
+        response.writeHead(400, {'Content-Type':'application/json'});
+        response.end(JSON.stringify({ message: 'Subject disabled' })); return;
+      }
       const subjects = [{ id: 'cpp', title: 'C++ Engineering' }];
-      if (id === 401) subjects.push({ id: 'linux', title: 'Linux' });
+      if (id === 401 && linuxAvailable) subjects.push({ id: 'linux', title: 'Linux' });
       const data = { subjects, subject_id: linux ? 'linux' : 'cpp',
         summary: { ...fixture(id).summary, due_review: linux ? 7 : 0 },
         skills: linux ? [{ id: 'linux.process_io.descriptors', title: 'Дескрипторы', topic: 'linux.process_io' }] : [],
@@ -67,9 +74,21 @@ const server = createServer(async (request, response) => {
         code: 'int fd = 1;', sample_language: linux ? 'c' : 'cpp',
         kind: 'code_reading', task: { type: 'single_choice', options: [{ id: 'a', text: 'Один' }, { id: 'b', text: 'Два' }] } };
       response.writeHead(200, {'Content-Type':'application/json'});
-      response.end(JSON.stringify({ session_id: linux ? 402 : 88, subject_id: linux ? 'linux' : 'cpp',
-        status: 'active', phase: 'question', question, progress: { question_number: 1, session_goal: 3, completed: 0, attempt: 1 } }));
+      const next = { session_id: linux ? 402 : 88, subject_id: linux ? 'linux' : 'cpp',
+        status: 'active', phase: 'question', question, progress: { question_number: 1, session_goal: 3, completed: 0, attempt: 1 } };
+      if (mixedActive && mixedActive.session_id !== next.session_id) mixedSaved.set(mixedActive.session_id, mixedActive);
+      mixedSaved.delete(next.session_id);
+      mixedActive = next;
+      response.end(JSON.stringify(next));
       return;
+    }
+    if (id === 401 && route === 'bootstrap') {
+      const data = fixture(id);
+      data.session = mixedActive;
+      data.saved_sessions = [...mixedSaved.values()].map(s => ({ id: s.session_id, subject_id: s.subject_id,
+        available: true, completed: s.progress.completed, total: s.progress.session_goal, topics: [], modes: [] }));
+      response.writeHead(200, {'Content-Type':'application/json'});
+      response.end(JSON.stringify(data)); return;
     }
     if (route === 'friends') {
       if (body.action === 'discovery' || body.action === 'discovery_set') {
@@ -515,6 +534,21 @@ try {
   await evaluate('document.querySelector("[data-session-id=\\\"402\\\"]").click()');
   await until(() => evaluate('!document.getElementById("training").hidden'), 'cross-subject resume');
   assert.equal(await evaluate('document.getElementById("education-direction").value'), 'linux');
+  await chooseSubject('cpp');
+  await evaluate('document.getElementById("quick-start").click()');
+  await until(() => evaluate('!document.getElementById("training").hidden'), 'C++ training parks Linux');
+  await chooseSubject('linux');
+  await chooseSubject('cpp');
+  assert.equal(await evaluate('Boolean(document.querySelector("[data-session-id=\\\"402\\\"]"))'), true,
+    'parked Linux missing before reload');
+  linuxAvailable = false;
+  await send('Page.reload'); await home();
+  await evaluate('document.querySelector("[data-session-id=\\\"402\\\"]").click()');
+  await until(() => evaluate('!document.getElementById("training").hidden'), 'disabled parked Linux resumes');
+  assert.equal(await evaluate('document.querySelector("#question-code code").dataset.language'), 'c');
+  await send('Page.reload'); await home();
+  await evaluate('document.querySelector("[data-session-id=\\\"402\\\"]").click()');
+  await until(() => evaluate('!document.getElementById("training").hidden'), 'disabled active Linux resumes');
   assert.deepEqual(errors, [], 'subject browser runtime errors');
 
   console.log(`PASS coding UI SIMULATION: draft/reload, identity/revision, assistance, recovery, blocked storage, export fallback, six viewports, reduced motion, no training writes; screenshots: ${artifacts}`);

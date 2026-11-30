@@ -113,10 +113,10 @@
       "skill_id": "linux.process_io.open_descriptions",
       "question_family_id": "linux.process_io.open_descriptions.dup2_target",
       "archive_sha256": "03d8ebf618bd5df57cb4bf355efa3f4cd3a00b771efd623d4fd042b5dceb4465",
-      "content_revision": "2c2eebfd51f70f7c516c16f1a0e6875d536726330f9ec3648080faa8f28554d2",
+      "content_revision": "e448cca6d6cd3ee11340fc1186c3a4be5a45aee687c6c6b9c14097e937b9c937",
       "decision": "accepted",
       "reviewer_mode": "self_review",
-      "rationale": "Сверка с текстом официального издания man-pages 6.15, dup.2.html / DESCRIPTION. dup2 заменяет назначение указанного номера b: прежняя ссылка закрывается, а b становится ссылкой на описание a. Новый независимый offset не создаётся."
+      "rationale": "Сверка с текстом официального издания man-pages 6.15, dup.2.html / DESCRIPTION. dup2 заменяет назначение указанного номера b: прежняя ссылка закрывается, а b становится ссылкой на описание a. Новый независимый offset не создаётся. Уточнено, что исходные открытые файловые описания различны: иначе вариант о прежнем описании b также был бы верен."
     },
     {
       "question_id": "linux.dup_flags",

@@ -341,6 +341,30 @@ void TestMiniAppSessionSnapshot() {
     rejected_foreign_history = true;
   }
   Require(rejected_foreign_history, "completed foreign card escaped ownership validation");
+  auto retired_feedback = retired;
+  retired_feedback.quiz.answered = true;
+  retired_feedback.last_question_id = "retired-card";
+  retired_feedback.current_content_revision = std::string(64, 'a');
+  retired_feedback.last_feedback = boost::json::object{
+      {"question_id", "retired-card"},
+      {"content_revision", retired_feedback.current_content_revision},
+      {"completed", true},
+      {"correct", true},
+      {"explanation", "pinned explanation"},
+  };
+  const auto retired_feedback_json = SerializeMiniAppSessionSnapshot(retired_feedback);
+  const auto feedback_resumed = ParseMiniAppSessionSnapshot(retired_feedback_json, 42, 7, bank);
+  Require(feedback_resumed.last_feedback == retired_feedback.last_feedback, "retired feedback lost");
+  Require(service.Refill(feedback_resumed.quiz).queue.Current() == "snapshot-question",
+          "retired feedback blocked next card");
+  retired_feedback.last_feedback->at("completed") = false;
+  bool rejected_incomplete_feedback = false;
+  try {
+    static_cast<void>(ParseMiniAppSessionSnapshot(SerializeMiniAppSessionSnapshot(retired_feedback), 42, 7, bank));
+  } catch (const std::invalid_argument&) {
+    rejected_incomplete_feedback = true;
+  }
+  Require(rejected_incomplete_feedback, "retired incomplete feedback was accepted");
   session.quiz.adaptive_state.promotion = {.level = 2, .families = {{"snapshot.clean", true}}};
   session.quiz.topic_states["core"] = {.level = 2, .promotion = {.level = 2, .families = {{"snapshot.topic", false}}}};
   session.quiz.review_states["snapshot-question"] = {.due = false, .stage = 2, .correct_count = 3};
