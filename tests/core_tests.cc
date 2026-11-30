@@ -310,6 +310,38 @@ void TestMiniAppSessionSnapshot() {
   };
 
   session.reference_viewed_question_ids = {"snapshot-question"};
+  // A retired completed card is history, never a candidate for another answer.
+  auto retired = session;
+  retired.quiz.session_goal = 2;
+  retired.quiz.completed_question_ids = {"retired-card"};
+  retired.quiz.mastered_questions = 1;
+  retired.quiz.total_attempts = 1;
+  retired.quiz.correct_attempts = 1;
+  retired.quiz.training_plan.questions = {
+      {"retired-card", TrainingQuestionPurpose::kNewMaterial},
+      {"snapshot-question", TrainingQuestionPurpose::kNewMaterial},
+  };
+  retired.theory_viewed_question_ids.push_back("retired-card");
+  retired.reference_viewed_question_ids.push_back("retired-card");
+  const auto retired_json = SerializeMiniAppSessionSnapshot(retired);
+  const auto resumed = ParseMiniAppSessionSnapshot(retired_json, 42, 7, bank);
+  Require(resumed.quiz.completed_question_ids == retired.quiz.completed_question_ids &&
+              resumed.quiz.queue.Current() == "snapshot-question" &&
+              resumed.quiz.training_plan.questions.size() == 2,
+          "retired completed card blocked restoration");
+  Require(resumed.theory_viewed_question_ids == retired.theory_viewed_question_ids &&
+              resumed.reference_viewed_question_ids == retired.reference_viewed_question_ids,
+          "retired card lost its assistance history");
+  auto foreign = MakeQuestion("retired-card", "core", 2);
+  foreign.subject_id = "linux";
+  QuestionBank foreign_bank({MakeQuestion("snapshot-question", "core", 2), foreign});
+  bool rejected_foreign_history = false;
+  try {
+    static_cast<void>(ParseMiniAppSessionSnapshot(retired_json, 42, 7, foreign_bank));
+  } catch (const std::invalid_argument&) {
+    rejected_foreign_history = true;
+  }
+  Require(rejected_foreign_history, "completed foreign card escaped ownership validation");
   session.quiz.adaptive_state.promotion = {.level = 2, .families = {{"snapshot.clean", true}}};
   session.quiz.topic_states["core"] = {.level = 2, .promotion = {.level = 2, .families = {{"snapshot.topic", false}}}};
   session.quiz.review_states["snapshot-question"] = {.due = false, .stage = 2, .correct_count = 3};

@@ -352,6 +352,20 @@ boost::json::object QuizToJson(const MiniAppSessionState& session) {
   return result;
 }
 
+// Only completed history may refer to a removed card. A live foreign card
+// must still be rejected, and unknown pending cards must never be restored.
+bool IsRetiredCompletion(const QuizSession& quiz, const QuestionBank& questions, std::string_view id) {
+  return questions.Find(id) == nullptr &&
+         std::ranges::find(quiz.completed_question_ids, id) != quiz.completed_question_ids.end();
+}
+
+void ValidateHistoricalQuestion(const QuizSession& quiz, const QuestionBank& questions, std::string_view id) {
+  if (IsRetiredCompletion(quiz, questions, id))
+    return;
+  if (questions.Get(id).subject_id != quiz.selection.subject_id)
+    throw std::invalid_argument("historical question belongs to another subject");
+}
+
 QuizSession ParseQuiz(const boost::json::object& object, const QuestionBank& questions) {
   const auto parse_queue = [&object, &questions](std::string_view field) {
     std::vector<LearningQueue::Entry> result;
@@ -446,7 +460,9 @@ QuizSession ParseQuiz(const boost::json::object& object, const QuestionBank& que
           purpose = candidate;
         }
       }
-      if (!purpose || !planned_ids.insert(id).second || std::ranges::find(available, id) == available.end()) {
+      const bool available_or_retired =
+          std::ranges::find(available, id) != available.end() || IsRetiredCompletion(result, questions, id);
+      if (!purpose || !planned_ids.insert(id).second || !available_or_retired) {
         throw std::invalid_argument("invalid, duplicate or unavailable training plan question");
       }
       result.training_plan.questions.push_back({id, *purpose});
@@ -471,10 +487,8 @@ QuizSession ParseQuiz(const boost::json::object& object, const QuestionBank& que
     if (questions.Get(id).subject_id != result.selection.subject_id)
       throw std::invalid_argument("session queue contains a question from another subject");
   }
-  for (const auto& id : result.completed_question_ids) {
-    if (questions.Get(id).subject_id != result.selection.subject_id)
-      throw std::invalid_argument("session completion contains a question from another subject");
-  }
+  for (const auto& id : result.completed_question_ids)
+    ValidateHistoricalQuestion(result, questions, id);
   if (object.if_contains("generated_vector")) {
     if (result.selection.subject_id != kCppSubjectId)
       throw std::invalid_argument("generated vector requires C++ subject");
@@ -766,8 +780,7 @@ MiniAppSessionState ParseMiniAppSessionSnapshot(std::string_view json, std::int6
   }
   std::unordered_set<std::string_view> unique_theory_questions;
   for (const auto& question_id : session.theory_viewed_question_ids) {
-    if (questions.Get(question_id).subject_id != session.quiz.selection.subject_id)
-      throw std::invalid_argument("viewed theory belongs to another subject");
+    ValidateHistoricalQuestion(session.quiz, questions, question_id);
     if (!unique_theory_questions.insert(question_id).second) {
       throw std::invalid_argument("session snapshot contains a duplicate viewed theory question");
     }
@@ -780,8 +793,7 @@ MiniAppSessionState ParseMiniAppSessionSnapshot(std::string_view json, std::int6
     session.reference_viewed_question_ids = ParseStrings(references->as_array(), "reference_viewed_question_ids");
     std::unordered_set<std::string_view> unique;
     for (const auto& id : session.reference_viewed_question_ids) {
-      if (questions.Get(id).subject_id != session.quiz.selection.subject_id)
-        throw std::invalid_argument("viewed reference belongs to another subject");
+      ValidateHistoricalQuestion(session.quiz, questions, id);
       if (!unique.insert(id).second) {
         throw std::invalid_argument("duplicate viewed reference question");
       }
