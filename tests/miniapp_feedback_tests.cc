@@ -82,8 +82,8 @@ void CheckLinuxSubjectApi(const char* url) {
   Require(question.subject_id == "linux", "Linux start returned C++ card");
   const auto& task = std::get<SingleChoiceTask>(question.task);
   const auto answer = enabled.SubmitAnswer(uid, {{"question_id", question.id}, {"answer", task.correct_option_id}});
-  Require(answer.at("session").as_object().at("feedback").as_object().at("correct").as_bool(),
-          "Linux answer failed");
+  const auto& feedback = answer.at("session").as_object().at("feedback").as_object();
+  Require(feedback.at("correct").as_bool(), "Linux answer failed");
   AttemptRepository repository(pool);
   Require(repository.LoadProgressSummary(uid, "linux").completed_count == 1, "Linux progress not saved");
   Require(repository.LoadProgressSummary(uid).completed_count == 0, "Linux answer changed C++ progress");
