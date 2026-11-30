@@ -4,23 +4,23 @@
   "topic": "concurrency",
   "skill_id": "concurrency.primitives",
   "question_family_id": "concurrency.primitives.try_lock_failure_ownership",
-  "evidence_type": "application",
+  "evidence_type": "recognition",
   "transfer": false,
   "kind": "theory",
-  "level": 2,
+  "level": 1,
   "standard": "C++23",
   "tags": [
     "concurrency",
     "primitives",
     "try_lock_failure_ownership"
   ],
-  "text": "Поток не владеет mutex. Вызов m.try_lock() вернул false. Сколько вызовов m.unlock() требуется от этого потока для освобождения именно этой попытки захвата?",
+  "text": "Поток не владеет std::mutex, его try_lock() вернул false. Как называется операция, которую он должен повторить для новой неблокирующей попытки захвата? Введите имя метода без скобок.",
   "task": {
     "type": "short_answer",
     "accepted_answers": [
-      "0"
+      "try_lock"
     ]
   },
-  "explanation": "Неудачный try_lock не приобретает владение; unlock без владения нарушает предусловие.",
+  "explanation": "try_lock выполняет неблокирующую попытку захвата. False не означает владение; unlock без владения нарушает предусловие. Возможен и ложный отказ try_lock.",
   "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements.mutex"
 }

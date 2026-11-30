@@ -6,7 +6,7 @@
   "question_family_id": "concurrency.primitives.unique_lock_deferred",
   "evidence_type": "application",
   "transfer": false,
-  "kind": "theory",
+  "kind": "code_reading",
   "level": 3,
   "standard": "C++23",
   "tags": [
@@ -14,13 +14,14 @@
     "primitives",
     "unique_lock_deferred"
   ],
-  "text": "Создан std::unique_lock<std::mutex> lock(m, std::defer_lock). Других операций с lock не было. Что вернёт lock.owns_lock()? Введи 1 для true или 0 для false.",
+  "text": "Что выведет программа? Введите цифры подряд.",
   "task": {
     "type": "short_answer",
     "accepted_answers": [
-      "0"
+      "010"
     ]
   },
-  "explanation": "defer_lock сохраняет связь с mutex, но не захватывает его.",
-  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.unique.cons"
+  "explanation": "defer_lock связывает lock с m без захвата; lock() приобретает владение; unlock() освобождает его. Связь с mutex сохраняется.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.unique",
+  "code": "#include <iostream>\n#include <mutex>\nint main() {\n  std::mutex m;\n  std::unique_lock lock(m, std::defer_lock);\n  std::cout << lock.owns_lock();\n  lock.lock();\n  std::cout << lock.owns_lock();\n  lock.unlock();\n  std::cout << lock.owns_lock();\n}"
 }

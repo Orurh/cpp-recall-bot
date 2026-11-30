@@ -1,0 +1,475 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-30",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-01/02: targeted pre-answer reference articles, including two existing family members; self-review only.",
+  "references": [
+    {
+      "id": "qa20261130.hb",
+      "content_revision": "80af0a5be70eb2b8783038fde64e895aa8080f13ae12ec07befd47e75a4d48ad",
+      "example": "Рабочий поток формирует результат, управляющий поток начинает его использовать на одном из этапов запуска или завершения. Отметь границы этих этапов на графе."
+    },
+    {
+      "id": "qa20261130.locations",
+      "content_revision": "32178e3f4201bf20f0c74b647911cfb6fb0d7c89e0549958cc65fb13b45658b5",
+      "example": "В структуре два обычных поля int и два соседних ненулевых bit-field. Для каждой пары записей выясни, какие области затронуты и какие связи синхронизации существуют."
+    },
+    {
+      "id": "qa20261130.ownership",
+      "content_revision": "cdfc7aab279c35d0082088f36961d02ac842c57482965e36e91111a58b52b3f1",
+      "example": "Нарисуй таблицу: операция, связанный mutex, владелец, возможное освобождение. Заполни её для последовательности операций из условия."
+    },
+    {
+      "id": "qa20261130.ordering",
+      "content_revision": "7e7d4f461b9e192b355f94a7c0d807c3179310e0524e96f981e5a6b601d3c9a5",
+      "example": "Три работника используют ресурсы A, B, C. Нарисуй граф владения и ожидания для конкретного чередования действий; проверь наличие циклов."
+    },
+    {
+      "id": "qa20261130.condition",
+      "content_revision": "706cabcb03a17928b26c3e3d143a321596a6bc2fea45edcf8c591390999628ae",
+      "example": "Потребители и производитель работают с буфером. Проследи отдельно заполненность буфера, владение mutex и факт уведомления на нескольких возможных расписаниях."
+    },
+    {
+      "id": "qa20261130.rmw",
+      "content_revision": "be9f98335ab39f6e1e393b6d9df4030ed2c06e38a7fb056d830344ebe8037aab",
+      "example": "Два работника обновляют атомарный счётчик. Составь таблицу допустимого порядка обновлений и отдельно отследи возвращаемые значения каждого вызова."
+    },
+    {
+      "id": "qa20261130.publication",
+      "content_revision": "3d6db569122c29ff43daad98636d858c9ac551ec0d1d80cb111fada692508c48",
+      "example": "Представь граф из четырёх событий: запись данных, запись флага, чтение флага, чтение данных. Отметь существующие рёбра и проверь, образуется ли путь между обращениями к данным."
+    },
+    {
+      "id": "qa20261130.thread_lifecycle",
+      "content_revision": "cbb79fc344681ad608658696d85136526bde0348d1fbf209b9c0fb3b36b8f2bf",
+      "example": "Работа может закончиться до возврата в управляющий код. Проследи отдельно завершение функции и переходы объектов-обёрток при передаче владения."
+    },
+    {
+      "id": "qa20261130.stop",
+      "content_revision": "631cb603349b1c448c6e17d8830814f31a8ab1a38f3f89f90f4d2f1381b196be",
+      "example": "Рабочий цикл обрабатывает задания и иногда проверяет признак остановки. Нарисуй отдельные временные линии для запроса, реакции рабочего цикла и освобождения владельца."
+    },
+    {
+      "id": "qa20261130.default",
+      "content_revision": "c00902f607728452d087995e098244ec7551c13cd97a0ea67f314fa09b6e14c2",
+      "example": "Сравни классы с конструктором из двух аргументов, с явно defaulted конструктором и с членом, который нельзя конструировать без аргументов."
+    },
+    {
+      "id": "qa20261130.copy_move",
+      "content_revision": "ac478c754ab021ddf718267e62a6c17860b3327747c7d8adfe9b34795554e04f",
+      "example": "Для внешнего класса с членом, у которого копирование и перемещение имеют разные контракты, составь таблицу операций внешнего класса. Проверь отдельно инициализацию из lvalue и rvalue."
+    },
+    {
+      "id": "qa20261130.member_constraints",
+      "content_revision": "294b602afc641606183a9388afc83d3ac9a9d6395521b7e308a5f49b695ad0dc",
+      "example": "Внешний объект содержит один перемещаемый, но некопируемый член и обычное число. Проследи, какие операции должны выполнить его конструкторы."
+    },
+    {
+      "id": "qa20261130.assignment",
+      "content_revision": "d198b9ebc7f42bf8326f40299cd016b5a80eff5e4f3c2c4fc4cd1531e239d731",
+      "example": "Сравни объявление переменной с инициализатором и последующую отдельную запись с operator=. Проверь класс с const-полем или ссылкой в обеих ситуациях."
+    },
+    {
+      "id": "qa20261130.owners",
+      "content_revision": "07f3ac8a1e9d628b81348c8060ea29b551993b5abf600fc3b8eb16f77dc2fbc1",
+      "example": "Два объекта содержат указатели на один ресурс. Отдельно сравни адреса, идентичность ресурса, владельцев и допустимость удаления при различных типах членов."
+    },
+    {
+      "id": "qa20261130.exception",
+      "content_revision": "709330f9104225dcbb06c374d6b3213b4e1016e19aa962752ae28c408d950f47",
+      "example": "Для объекта с двумя полями выпиши снимок состояния после каждой записи и у каждого потенциального throw; сравни состояние в обработчике с исходным."
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "concurrency_join_visibility",
+      "public_id": "CR-000264",
+      "content_revision": "fce11dfb65f26b434af639c3448e6bf2b6460418b4a6b6c2c8821fae87e7c549",
+      "previous_content_revision": "fce11dfb65f26b434af639c3448e6bf2b6460418b4a6b6c2c8821fae87e7c549",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.hb"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_thread_creation_visibility",
+      "public_id": "CR-000267",
+      "content_revision": "ae040391d39237c14f06907dc245f2f0e5297fe3f650900028a8b744af56d161",
+      "previous_content_revision": "ae040391d39237c14f06907dc245f2f0e5297fe3f650900028a8b744af56d161",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.hb"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_disjoint_array_elements",
+      "public_id": "CR-000265",
+      "content_revision": "1c5afda203707db449098dfdabd76588b830722e5080bfd18a3cdaa1161681c1",
+      "previous_content_revision": "1c5afda203707db449098dfdabd76588b830722e5080bfd18a3cdaa1161681c1",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.locations"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_unsynchronized_increment",
+      "public_id": "CR-000266",
+      "content_revision": "fd8b07c3294b1da4c47bd734a98f792e4a086da537b188027ac98d04bb4e3ff3",
+      "previous_content_revision": "fd8b07c3294b1da4c47bd734a98f792e4a086da537b188027ac98d04bb4e3ff3",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.locations"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_try_lock_failure_ownership",
+      "public_id": "CR-000268",
+      "content_revision": "1ab5c1a0f060d15283d4d48f064a8cc5aeb1d1adb7603c148aa37d1800a37fe9",
+      "previous_content_revision": "1ab5c1a0f060d15283d4d48f064a8cc5aeb1d1adb7603c148aa37d1800a37fe9",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.ownership"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_unique_lock_deferred",
+      "public_id": "CR-000269",
+      "content_revision": "74c7cc946b774088f9daac99b48bfc86286ced0fc0f838855227f44f422c9199",
+      "previous_content_revision": "74c7cc946b774088f9daac99b48bfc86286ced0fc0f838855227f44f422c9199",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.ownership"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_scoped_lock_scope",
+      "public_id": "CR-000271",
+      "content_revision": "82d946e06fc3cb8c97e77e9e60b304e715807e0339cc04a57fe9de3c04576f5f",
+      "previous_content_revision": "82d946e06fc3cb8c97e77e9e60b304e715807e0339cc04a57fe9de3c04576f5f",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.ownership"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_opposite_mutex_order",
+      "public_id": "CR-000270",
+      "content_revision": "48015b4e2f45356642ecf115e9237732fb9a4e629ca1a94b964d87e7483424ff",
+      "previous_content_revision": "48015b4e2f45356642ecf115e9237732fb9a4e629ca1a94b964d87e7483424ff",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.ordering"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_cv_predicate_initial_true",
+      "public_id": "CR-000272",
+      "content_revision": "385398425a8981e84961710059a9c20357c161de715d6ae3db8db94abacec685",
+      "previous_content_revision": "385398425a8981e84961710059a9c20357c161de715d6ae3db8db94abacec685",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.condition"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_cv_wait_returns_locked",
+      "public_id": "CR-000273",
+      "content_revision": "8035a361a44c880fe47fe66660665df4c629bd0d990550b27c699342c6c714ff",
+      "previous_content_revision": "8035a361a44c880fe47fe66660665df4c629bd0d990550b27c699342c6c714ff",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.condition"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_cv_spurious_predicate",
+      "public_id": "CR-000274",
+      "content_revision": "8f82d19182a5683d674a3a80f97453c156eb712e244144bdc435fab8e3821fec",
+      "previous_content_revision": "8f82d19182a5683d674a3a80f97453c156eb712e244144bdc435fab8e3821fec",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.condition"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_cv_notify_not_stored",
+      "public_id": "CR-000275",
+      "content_revision": "4b5eba281e83b699c799a96a07161799ad1b4caaf9b6503be4d29dbafd97073a",
+      "previous_content_revision": "4b5eba281e83b699c799a96a07161799ad1b4caaf9b6503be4d29dbafd97073a",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.condition"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_relaxed_fetch_add_total",
+      "public_id": "CR-000276",
+      "content_revision": "44715a9858bfbfd31c8cbc23f64f54614a321ee4007ca115e06d84c3881bf2a2",
+      "previous_content_revision": "44715a9858bfbfd31c8cbc23f64f54614a321ee4007ca115e06d84c3881bf2a2",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.rmw"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_exchange_previous_value",
+      "public_id": "CR-000277",
+      "content_revision": "8893f084df18d77a41c550164cf93e091fb9a3aa50b11e4b21bb8f929e0365a9",
+      "previous_content_revision": "8893f084df18d77a41c550164cf93e091fb9a3aa50b11e4b21bb8f929e0365a9",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.rmw"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_relaxed_flag_nonatomic_payload",
+      "public_id": "CR-000278",
+      "content_revision": "9007f22907045ece4d138cede1d1b1b6af216aad18edbda72e3135aa9b75d123",
+      "previous_content_revision": "9007f22907045ece4d138cede1d1b1b6af216aad18edbda72e3135aa9b75d123",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.publication"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "release_acquire_publishes_data",
+      "public_id": "CR-000116",
+      "content_revision": "e90627222accbabb842caa83b73df7750aa5804e73d902b70c5b5b48153438b9",
+      "previous_content_revision": "e90627222accbabb842caa83b73df7750aa5804e73d902b70c5b5b48153438b9",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.publication"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_thread_move_joinable",
+      "public_id": "CR-000279",
+      "content_revision": "19d3b6dd4329043cdb8d2389f1111d210ac274ff4860f9734bff95815c6764dd",
+      "previous_content_revision": "19d3b6dd4329043cdb8d2389f1111d210ac274ff4860f9734bff95815c6764dd",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.thread_lifecycle"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_thread_destructor_joinable",
+      "public_id": "CR-000281",
+      "content_revision": "030bb7f9c58a46c7d77cb34e885d030836870c7cf54899441e5f1654e7693d73",
+      "previous_content_revision": "030bb7f9c58a46c7d77cb34e885d030836870c7cf54899441e5f1654e7693d73",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.thread_lifecycle"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "concurrency_stop_request_is_cooperative",
+      "public_id": "CR-000280",
+      "content_revision": "b4ac186f33116f2941cd50ca3657fff360a161227b848564291bd0bde8b3cc2f",
+      "previous_content_revision": "b4ac186f33116f2941cd50ca3657fff360a161227b848564291bd0bde8b3cc2f",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.stop"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "jthread_destructor_stop_and_join",
+      "public_id": "CR-000043",
+      "content_revision": "9b8889fd338394991260477eae94e8ea260e5b0cf95fb7f3dacb1ead7365d1f5",
+      "previous_content_revision": "9b8889fd338394991260477eae94e8ea260e5b0cf95fb7f3dacb1ead7365d1f5",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.stop"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "special_members_default_ctor_suppressed",
+      "public_id": "CR-000282",
+      "content_revision": "f9e52f4bac4c4af431d54d0895f1613643b3728a1d412ffa5ae2414cde5f2d7c",
+      "previous_content_revision": "f9e52f4bac4c4af431d54d0895f1613643b3728a1d412ffa5ae2414cde5f2d7c",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.default"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "special_members_default_ctor_restored",
+      "public_id": "CR-000283",
+      "content_revision": "8efe9a92aace0f817e4c092e4ca91ce7914351a6bc75ec95350363afd45cde56",
+      "previous_content_revision": "8efe9a92aace0f817e4c092e4ca91ce7914351a6bc75ec95350363afd45cde56",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.default"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "special_members_destructor_suppresses_move",
+      "public_id": "CR-000284",
+      "content_revision": "9bc0daef0984c8b72bf0f797055ab303f10878eccbf8c05678ac2d0143d74d8b",
+      "previous_content_revision": "9bc0daef0984c8b72bf0f797055ab303f10878eccbf8c05678ac2d0143d74d8b",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.copy_move"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "special_members_explicit_move_restores_member_move",
+      "public_id": "CR-000285",
+      "content_revision": "d0f617405b0090f65e6dd7bca134f653f739ca643bb9d4dd09e356013a461187",
+      "previous_content_revision": "d0f617405b0090f65e6dd7bca134f653f739ca643bb9d4dd09e356013a461187",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.copy_move"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "special_members_move_declaration_deletes_copy",
+      "public_id": "CR-000286",
+      "content_revision": "09254f565f7cd3264ce93558e7a0166dfdb0dd9b7a16cd6cd57ef404553ddcb7",
+      "previous_content_revision": "09254f565f7cd3264ce93558e7a0166dfdb0dd9b7a16cd6cd57ef404553ddcb7",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.copy_move"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "special_members_deleted_move_blocks_copy_fallback",
+      "public_id": "CR-000288",
+      "content_revision": "7bd55736a3d3c5e0f87874614e27c2d8fb836094687f85d098f2623a59e48db0",
+      "previous_content_revision": "7bd55736a3d3c5e0f87874614e27c2d8fb836094687f85d098f2623a59e48db0",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.copy_move"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "special_members_unique_ptr_member_deletes_copy",
+      "public_id": "CR-000287",
+      "content_revision": "f8d61376e3fc3521ecb1d468c00ef0fd272dbaf5f532f21322bbbe5657a4f660",
+      "previous_content_revision": "f8d61376e3fc3521ecb1d468c00ef0fd272dbaf5f532f21322bbbe5657a4f660",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.member_constraints"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "special_members_copy_assignment_trace",
+      "public_id": "CR-000289",
+      "content_revision": "e6f57084de290d50c20db721b0bd4dfb89b002772157ceb2862d60cac86332bd",
+      "previous_content_revision": "e6f57084de290d50c20db721b0bd4dfb89b002772157ceb2862d60cac86332bd",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.assignment"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "special_members_const_member_deletes_assignment",
+      "public_id": "CR-000290",
+      "content_revision": "769ed700e255a891494e246c9d071717671c8ebda1318d55eb4eda5fb8ef5c9b",
+      "previous_content_revision": "769ed700e255a891494e246c9d071717671c8ebda1318d55eb4eda5fb8ef5c9b",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.assignment"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "special_members_reference_member_deletes_assignment",
+      "public_id": "CR-000291",
+      "content_revision": "d8fdfd2095ef87c6117e7b4603e96f194223d9ca230c0e5fed8401ecb8d13985",
+      "previous_content_revision": "d8fdfd2095ef87c6117e7b4603e96f194223d9ca230c0e5fed8401ecb8d13985",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.assignment"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "special_members_move_assignment_member_trace",
+      "public_id": "CR-000292",
+      "content_revision": "6d0aa7d90869184a1906adef1347afbee683f919c6a529c1042f7e3e12eaac87",
+      "previous_content_revision": "6d0aa7d90869184a1906adef1347afbee683f919c6a529c1042f7e3e12eaac87",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.assignment"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "special_members_rule_zero_unique_ptr_move",
+      "public_id": "CR-000293",
+      "content_revision": "1dd9c21fb5c1d261a57f99bf4f7417af25eb462ab47b617ff9ce4463167d54ac",
+      "previous_content_revision": "1dd9c21fb5c1d261a57f99bf4f7417af25eb462ab47b617ff9ce4463167d54ac",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.owners"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "special_members_raw_pointer_alias_copy",
+      "public_id": "CR-000294",
+      "content_revision": "e5199fd7d1eb21c016532f2ba088c8718d859ba77fa11c976c4d8321bf40d0de",
+      "previous_content_revision": "e5199fd7d1eb21c016532f2ba088c8718d859ba77fa11c976c4d8321bf40d0de",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.owners"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "special_members_copy_before_commit_failure",
+      "public_id": "CR-000295",
+      "content_revision": "91d594a6171443bc664a0a520efe1c48bebc0e4621ce117278fcfaa1c0a9f2be",
+      "previous_content_revision": "91d594a6171443bc664a0a520efe1c48bebc0e4621ce117278fcfaa1c0a9f2be",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.exception"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    },
+    {
+      "question_id": "special_members_assignment_partial_commit_failure",
+      "public_id": "CR-000296",
+      "content_revision": "6fb6263ce523c75be67b7c4a70bc8a41d38c471ead3bbbc630f2b422e73252ed",
+      "previous_content_revision": "6fb6263ce523c75be67b7c4a70bc8a41d38c471ead3bbbc630f2b422e73252ed",
+      "previous_reference_ids": [],
+      "reference_ids": [
+        "qa20261130.exception"
+      ],
+      "rationale": "Адресный алгоритм анализа проверяемого контракта; пример не воспроизводит готовый ответ."
+    }
+  ]
+}

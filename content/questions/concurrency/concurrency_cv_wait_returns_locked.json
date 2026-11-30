@@ -4,7 +4,7 @@
   "topic": "concurrency",
   "skill_id": "concurrency.primitives",
   "question_family_id": "concurrency.primitives.cv_wait_returns_locked",
-  "evidence_type": "application",
+  "evidence_type": "recognition",
   "transfer": false,
   "kind": "theory",
   "level": 2,
@@ -14,13 +14,13 @@
     "primitives",
     "cv_wait_returns_locked"
   ],
-  "text": "Поток успешно вернулся из cv.wait(lock), где lock — unique_lock на mutex. Введи 1, если этот поток снова владеет mutex, иначе 0.",
+  "text": "Поток успешно вернулся из cv.wait(lock), где lock — unique_lock на mutex. Назови метод unique_lock, позволяющий проверить владение, без скобок.",
   "task": {
     "type": "short_answer",
     "accepted_answers": [
-      "1"
+      "owns_lock"
     ]
   },
-  "explanation": "wait атомарно освобождает mutex и блокируется, а перед возвратом снова захватывает mutex.",
+  "explanation": "owns_lock() проверяет владение. wait атомарно освобождает mutex и блокируется, а до успешного возврата снова захватывает mutex.",
   "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
 }

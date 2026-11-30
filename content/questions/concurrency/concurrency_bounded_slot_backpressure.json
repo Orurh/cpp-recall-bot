@@ -1,0 +1,27 @@
+{
+  "id": "concurrency_bounded_slot_backpressure",
+  "public_id": "CR-000298",
+  "topic": "concurrency",
+  "skill_id": "concurrency.primitives",
+  "question_family_id": "concurrency.primitives.bounded_slot_backpressure",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 6,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "primitives",
+    "bounded_slot_backpressure"
+  ],
+  "text": "Что выведет программа при успешном выполнении операций? Введите два числа через пробел.",
+  "code": "#include <condition_variable>\n#include <iostream>\n#include <mutex>\n#include <optional>\n#include <thread>\nint main() {\n  std::mutex m;\n  std::condition_variable cv;\n  std::optional<int> slot;\n  int result = 0;\n  std::thread producer([&] {\n    for (int i = 1; i <= 3; ++i) {\n      std::unique_lock lock(m);\n      cv.wait(lock, [&] { return !slot.has_value(); });\n      slot = i;\n      lock.unlock();\n      cv.notify_all();\n    }\n  });\n  std::thread consumer([&] {\n    for (int i = 0; i < 3; ++i) {\n      std::unique_lock lock(m);\n      cv.wait(lock, [&] { return slot.has_value(); });\n      result = result * 10 + *slot;\n      slot.reset();\n      lock.unlock();\n      cv.notify_all();\n    }\n  });\n  producer.join();\n  consumer.join();\n  std::cout << result << ' ' << slot.has_value();\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "123 0"
+    ]
+  },
+  "explanation": "Производитель ждёт пустого слота и не может перезаписать непрочитанное значение. Потребитель ждёт заполненного слота и освобождает его после чтения. Обе проверки и изменения защищены одним mutex; notify_all позволяет повторно проверить предикаты. Значения передаются в порядке 1, 2, 3, а последний reset оставляет слот пустым.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+}

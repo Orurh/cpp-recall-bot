@@ -14,13 +14,13 @@
     "memory_model",
     "disjoint_array_elements"
   ],
-  "text": "Два потока без синхронизации записывают соответственно a[0] и a[1] обычного массива int a[2]. Других обращений нет. Есть ли data race? Введи 1 для да, 0 для нет.",
+  "text": "Два потока записывают в a[0] и a[1] массива int a[2]. Массив существует до запуска обоих потоков и до их завершения. Назови число различных memory locations, которые изменяют потоки.",
   "task": {
     "type": "short_answer",
     "accepted_answers": [
-      "0"
+      "2"
     ]
   },
-  "explanation": "Элементы массива int — разные memory locations. Конфликтующих обращений к одной области памяти нет.",
-  "source": "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+  "explanation": "Каждый элемент int — отдельный скалярный объект и отдельная memory location. Поэтому эти две записи не конфликтуют, несмотря на общий массив.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/intro.memory"
 }

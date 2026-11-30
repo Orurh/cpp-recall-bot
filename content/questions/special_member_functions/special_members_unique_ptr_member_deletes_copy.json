@@ -14,14 +14,14 @@
     "generation",
     "unique_ptr_member_deletes_copy"
   ],
-  "text": "Что выведет программа? Введите результат без пробелов.",
-  "code": "#include <iostream>\n#include <memory>\n#include <type_traits>\nstruct X { std::unique_ptr<int> ptr; };\nint main() { std::cout << std::is_copy_constructible_v<X>; }",
+  "text": "Что выведет программа? Введите две цифры подряд.",
+  "code": "#include <iostream>\n#include <memory>\n#include <type_traits>\nstruct X { std::unique_ptr<int> ptr; };\nint main() { std::cout << std::is_copy_constructible_v<X> << std::is_move_constructible_v<X>; }",
   "task": {
     "type": "short_answer",
     "accepted_answers": [
-      "0"
+      "01"
     ]
   },
-  "explanation": "Неявное копирование X требует копирования unique_ptr, чей copy-конструктор удалён. Поэтому copy-конструктор X определяется как deleted.",
+  "explanation": "Член unique_ptr запрещает неявное копирование X, но допускает перемещение. Сгенерированный move-конструктор X перемещает этот член.",
   "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
 }

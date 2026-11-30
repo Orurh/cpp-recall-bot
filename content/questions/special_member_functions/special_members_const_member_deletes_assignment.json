@@ -14,14 +14,14 @@
     "assignment",
     "const_member_deletes_assignment"
   ],
-  "text": "Что выведет программа? Введите результат без пробелов.",
-  "code": "#include <iostream>\n#include <type_traits>\nstruct X { const int value = 1; };\nint main() { std::cout << std::is_copy_assignable_v<X>; }",
+  "text": "Что выведет программа? Введите две цифры подряд.",
+  "code": "#include <iostream>\n#include <type_traits>\nstruct X { const int value = 1; };\nint main() { std::cout << std::is_copy_constructible_v<X> << std::is_copy_assignable_v<X>; }",
   "task": {
     "type": "short_answer",
     "accepted_answers": [
-      "0"
+      "10"
     ]
   },
-  "explanation": "Defaulted copy assignment удаляется, если класс имеет нестатический const-член неклассового типа. Копирующее конструирование при этом может оставаться допустимым.",
+  "explanation": "Конструирование копии инициализирует const int, но defaulted copy assignment удаляется из-за нестатического const-члена неклассового типа.",
   "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign"
 }

@@ -1,0 +1,27 @@
+{
+  "id": "concurrency_producer_consumer_drain",
+  "public_id": "CR-000297",
+  "topic": "concurrency",
+  "skill_id": "concurrency.primitives",
+  "question_family_id": "concurrency.primitives.producer_consumer_drain",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "primitives",
+    "producer_consumer_drain"
+  ],
+  "text": "Что выведет программа при успешном выполнении операций? Введите два числа через пробел.",
+  "code": "#include <condition_variable>\n#include <iostream>\n#include <mutex>\n#include <queue>\n#include <thread>\nint main() {\n  std::mutex m;\n  std::condition_variable cv;\n  std::queue<int> q;\n  bool closed = false;\n  int sum = 0;\n  std::thread consumer([&] {\n    std::unique_lock lock(m);\n    for (;;) {\n      cv.wait(lock, [&] { return closed || !q.empty(); });\n      if (q.empty()) break;\n      sum += q.front();\n      q.pop();\n    }\n  });\n  {\n    std::lock_guard lock(m);\n    q.push(3);\n    q.push(7);\n    closed = true;\n  }\n  cv.notify_all();\n  consumer.join();\n  std::cout << sum << ' ' << q.size();\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "10 0"
+    ]
+  },
+  "explanation": "Предикат допускает продолжение при наличии работы или закрытии. Пока очередь непуста, потребитель извлекает элементы, даже если closed уже true. Только пустая закрытая очередь завершает цикл. Сумма и размер читаются после join; оба элемента обработаны.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+}

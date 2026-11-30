@@ -1,0 +1,27 @@
+{
+  "id": "concurrency_scoped_lock_transfer",
+  "public_id": "CR-000300",
+  "topic": "concurrency",
+  "skill_id": "concurrency.primitives",
+  "question_family_id": "concurrency.primitives.scoped_lock_transfer",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "primitives",
+    "scoped_lock_transfer"
+  ],
+  "text": "Что выведет программа при успешном выполнении операций? Введите два числа через пробел.",
+  "code": "#include <iostream>\n#include <mutex>\n#include <thread>\nstruct Account {\n  std::mutex mutex;\n  int balance = 100;\n};\nvoid transfer(Account& from, Account& to, int amount) {\n  std::scoped_lock lock(from.mutex, to.mutex);\n  from.balance -= amount;\n  to.balance += amount;\n}\nint main() {\n  Account a, b;\n  std::thread first([&] {\n    for (int i = 0; i < 10; ++i) transfer(a, b, 3);\n  });\n  std::thread second([&] {\n    for (int i = 0; i < 10; ++i) transfer(b, a, 2);\n  });\n  first.join();\n  second.join();\n  std::cout << a.balance << ' ' << b.balance;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "90 110"
+    ]
+  },
+  "explanation": "Каждый перевод удерживает оба различных mutex, поэтому обе записи защищены и перевод не пересекается с другим переводом. Scoped_lock использует std::lock для совместного захвата, избегая взаимной блокировки при обратном порядке. После join всех потоков a = 100 - 30 + 20, b = 100 + 30 - 20; общая сумма сохраняется.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.scoped"
+}

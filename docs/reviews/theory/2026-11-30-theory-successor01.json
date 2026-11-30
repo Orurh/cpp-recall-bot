@@ -1,0 +1,660 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-30",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-01/02: explicit non-primary family explanations; author self-review only.",
+  "articles": [
+    {
+      "id": "qa20261130.hb.theory",
+      "title": "Порядок событий между потоками",
+      "principle": "Различай порядок внутри потока и связи синхронизации между потоками.",
+      "mechanism": "Построй граф событий: sequenced-before внутри каждого потока, synchronizes-with между ними, затем транзитивное замыкание happens-before. Конструктор thread и успешный join имеют отдельные гарантии синхронизации. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Рабочий поток формирует результат, управляющий поток начинает его использовать на одном из этапов запуска или завершения. Отметь границы этих этапов на графе.",
+      "common_mistake": "Считать, что произвольная задержка или завершение функции без join заменяет синхронизацию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.constr",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.memory_model"
+    },
+    {
+      "id": "qa20261130.locations.theory",
+      "title": "Области памяти и конфликтующие действия",
+      "principle": "Гонка данных определяется конфликтом действий над memory location, а не просто наличием нескольких потоков.",
+      "mechanism": "Определи объекты, которые читаются или изменяются, их memory locations, наличие атомарных операций и happens-before. Скалярный объект образует memory location; соседние bit-fields могут составлять одну область. Не путай объект с адресом содержащего его агрегата. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "В структуре два обычных поля int и два соседних ненулевых bit-field. Для каждой пары записей выясни, какие области затронуты и какие связи синхронизации существуют.",
+      "common_mistake": "Считать всякий параллельный доступ к одному агрегату гонкой или считать ++ одной атомарной операцией.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.memory",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.memory_model"
+    },
+    {
+      "id": "qa20261130.ownership.theory",
+      "title": "Владение mutex и RAII",
+      "principle": "Успешное приобретение и освобождение mutex образуют протокол владения.",
+      "mechanism": "Отдельно веди состояние mutex и состояние объекта-обёртки. Учитывай успешность захвата, теги конструктора, область жизни владельца и предусловия освобождения. Связь обёртки с mutex не обязательно означает владение. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Нарисуй таблицу: операция, связанный mutex, владелец, возможное освобождение. Заполни её для последовательности операций из условия.",
+      "common_mistake": "Считать, что наличие объекта lock доказывает захват, или вызывать unlock без владения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements.mutex",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.unique",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.scoped"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.primitives"
+    },
+    {
+      "id": "qa20261130.ordering.theory",
+      "title": "Граф ожидания блокировок",
+      "principle": "Для анализа нескольких mutex важно учитывать уже приобретённые блокировки.",
+      "mechanism": "Построй граф с рёбрами от ожидающего потока к удерживаемому ресурсу и от ресурса к владельцу. Отдельно выясни, когда каждый ресурс будет освобождён. При проектировании проверь единый порядок захвата либо совместный захват нескольких mutex через std::lock. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Три работника используют ресурсы A, B, C. Нарисуй граф владения и ожидания для конкретного чередования действий; проверь наличие циклов.",
+      "common_mistake": "Делать вывод о взаимной блокировке только по наличию двух mutex, без анализа порядка и владения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements.mutex",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.algorithm"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.primitives"
+    },
+    {
+      "id": "qa20261130.condition.theory",
+      "title": "Ожидание состояния под mutex",
+      "principle": "Условная переменная координирует ожидание; фактическую готовность задаёт состояние программы.",
+      "mechanism": "Раздели проверку состояния, отпускание mutex при блокировке, пробуждение и повторное приобретение mutex. Учитывай возможность ложных пробуждений, нескольких потребителей и уведомлений в отсутствие ожидающих. Сравни контракт перегрузок wait с предикатом и без него. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Потребители и производитель работают с буфером. Проследи отдельно заполненность буфера, владение mutex и факт уведомления на нескольких возможных расписаниях.",
+      "common_mistake": "Приравнивать одно уведомление к зарезервированному элементу очереди.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.primitives"
+    },
+    {
+      "id": "qa20261130.rmw.theory",
+      "title": "Read-modify-write и порядок модификаций",
+      "principle": "Атомарность операции над одним объектом и межпоточная упорядоченность — разные свойства.",
+      "mechanism": "Для каждой операции выдели исходное значение, возвращаемое значение и новую запись. Учитывай единый modification order данного атомарного объекта. Отдельно проверь синхронизацию итогового чтения с рабочими потоками. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Два работника обновляют атомарный счётчик. Составь таблицу допустимого порядка обновлений и отдельно отследи возвращаемые значения каждого вызова.",
+      "common_mistake": "Считать результатом любой атомарной операции значение после изменения или распространять атомарность на соседние обычные объекты.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.atomics"
+    },
+    {
+      "id": "qa20261130.publication.theory",
+      "title": "Публикация обычных данных через атомарный объект",
+      "principle": "Безопасность доступа к обычным данным требует happens-before между конфликтующими действиями.",
+      "mechanism": "Проверь порядок записи payload и операции над флагом, затем порядок чтения флага и payload. Для release/acquire выясни, откуда load получил значение; одного совпадения значений недостаточно. Relaxed обеспечивает атомарность самого флага, но не добавляет необходимую связь публикации. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Представь граф из четырёх событий: запись данных, запись флага, чтение флага, чтение данных. Отметь существующие рёбра и проверь, образуется ли путь между обращениями к данным.",
+      "common_mistake": "Считать atomic<bool> автоматической защитой всех окружающих обычных переменных.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.atomics"
+    },
+    {
+      "id": "qa20261130.thread_lifecycle.theory",
+      "title": "Время жизни объекта thread",
+      "principle": "Объект std::thread и выполняемая функция имеют разные жизненные циклы.",
+      "mechanism": "Отслеживай идентификатор представляемого потока и состояние joinable объекта после создания, перемещения, join, detach и завершения функции. Уничтожение объекта имеет собственное предусловие безопасного завершения владения. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Работа может закончиться до возврата в управляющий код. Проследи отдельно завершение функции и переходы объектов-обёрток при передаче владения.",
+      "common_mistake": "Приравнивать завершение работы к автоматическому join.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.constr",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.destr"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.execution"
+    },
+    {
+      "id": "qa20261130.stop.theory",
+      "title": "Запрос остановки и завершение работы",
+      "principle": "Запрос остановки и фактическое завершение рабочего потока являются отдельными событиями.",
+      "mechanism": "Раздели shared stop-state, проверку запроса рабочей функцией, вызовы stop callbacks и ожидание завершения. У jthread деструктор при joinable выполняет запрос остановки и join; это не принудительная отмена произвольной функции. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Рабочий цикл обрабатывает задания и иногда проверяет признак остановки. Нарисуй отдельные временные линии для запроса, реакции рабочего цикла и освобождения владельца.",
+      "common_mistake": "Считать request_stop аналогом насильственного завершения потока.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.jthread.stop",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.jthread.cons",
+        "https://timsong-cpp.github.io/cppwp/n4950/stoptoken"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.execution"
+    },
+    {
+      "id": "qa20261130.default.theory",
+      "title": "Объявление конструкторов и проверка допустимости",
+      "principle": "Наличие пользовательских конструкторов влияет на генерацию других конструкторов.",
+      "mechanism": "Сначала выпиши явно объявленные конструкторы, затем правила неявного объявления и удаления. Для is_constructible отдельно проверь конкретный список аргументов и доступность выбранной операции. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Сравни классы с конструктором из двух аргументов, с явно defaulted конструктором и с членом, который нельзя конструировать без аргументов.",
+      "common_mistake": "Считать, что любой класс всегда получает конструктор без аргументов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.default.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.prop"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "special_members.generation"
+    },
+    {
+      "id": "qa20261130.copy_move.theory",
+      "title": "Генерация и разрешение перегрузок copy/move",
+      "principle": "Объявление, определение как deleted и выбор перегрузки — разные этапы.",
+      "mechanism": "Выпиши пользовательски объявленные специальные функции; определи неявные объявления, возможное удаление из-за членов и баз, затем разреши перегрузку для конкретной категории аргумента. Отличай явно удалённый move от defaulted move, определённого как deleted. Type trait проверяет выражение, а не наличие конкретного метода. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Для внешнего класса с членом, у которого копирование и перемещение имеют разные контракты, составь таблицу операций внешнего класса. Проверь отдельно инициализацию из lvalue и rvalue.",
+      "common_mistake": "Считать, что std::move обязательно выбирает move-конструктор или что любой deleted move исключается из overload resolution.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.prop",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match.best.general"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "special_members.generation"
+    },
+    {
+      "id": "qa20261130.member_constraints.theory",
+      "title": "Специальные функции и ограничения подобъектов",
+      "principle": "Defaulted операции внешнего класса зависят от доступных операций подобъектов.",
+      "mechanism": "Проверь операции каждого члена и базы при требуемой категории аргумента. Недоступная или удалённая необходимая операция может привести к определению внешней операции как deleted. Сравни отдельно copy и move. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Внешний объект содержит один перемещаемый, но некопируемый член и обычное число. Проследи, какие операции должны выполнить его конструкторы.",
+      "common_mistake": "Предполагать, что defaulted означает всегда доступную функцию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.prop"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "special_members.generation"
+    },
+    {
+      "id": "qa20261130.assignment.theory",
+      "title": "Создание объекта и присваивание",
+      "principle": "Инициализация нового объекта и изменение существующего используют разные специальные функции.",
+      "mechanism": "Отметь, начинается ли время жизни нового объекта. При присваивании проверь ограничения членов и баз, а затем правила генерации и выбор overload operator=. Для defaulted операций проследи поэлементное действие. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Сравни объявление переменной с инициализатором и последующую отдельную запись с operator=. Проверь класс с const-полем или ссылкой в обеих ситуациях.",
+      "common_mistake": "Считать символ = достаточным для выбора оператора присваивания.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.prop"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "special_members.assignment"
+    },
+    {
+      "id": "qa20261130.owners.theory",
+      "title": "Владение ресурсом и наблюдение",
+      "principle": "Копирование значения указателя не обязательно означает копирование ресурса.",
+      "mechanism": "Различай владельца и наблюдателя. Установи, какие операции выполняет каждый член при copy/move и какие постусловия обещаны типом. Rule of Zero означает делегирование управления членам с подходящими контрактами, а не универсальную копируемость. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Два объекта содержат указатели на один ресурс. Отдельно сравни адреса, идентичность ресурса, владельцев и допустимость удаления при различных типах членов.",
+      "common_mistake": "Удалять ресурс через невладеющий указатель или обобщать гарантию пустого moved-from unique_ptr на все типы.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/lib.types.movedfrom"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "special_members.resource_ownership"
+    },
+    {
+      "id": "qa20261130.exception.theory",
+      "title": "Состояние объекта при исключении",
+      "principle": "Исключение не выполняет автоматический откат обычных записей.",
+      "mechanism": "Раздели операции до возможного throw и после него; проверь состояние целевого объекта на каждой границе. Strong guarantee требует отсутствия наблюдаемого изменения при неудаче; basic guarantee требует сохранения инвариантов и отсутствия утечек. Конкретный контракт класса важнее названия идиомы. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Для объекта с двумя полями выпиши снимок состояния после каждой записи и у каждого потенциального throw; сравни состояние в обработчике с исходным.",
+      "common_mistake": "Считать try/catch транзакцией или считать strong guarantee гарантией отсутствия исключений.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.throw",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "special_members.resource_ownership"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.join_visibility",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.hb.theory",
+      "questions": [
+        {
+          "id": "concurrency_join_visibility",
+          "content_revision": "fce11dfb65f26b434af639c3448e6bf2b6460418b4a6b6c2c8821fae87e7c549"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.thread_creation_visibility",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.hb.theory",
+      "questions": [
+        {
+          "id": "concurrency_thread_creation_visibility",
+          "content_revision": "ae040391d39237c14f06907dc245f2f0e5297fe3f650900028a8b744af56d161"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.disjoint_array_elements",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.locations.theory",
+      "questions": [
+        {
+          "id": "concurrency_disjoint_array_elements",
+          "content_revision": "1c5afda203707db449098dfdabd76588b830722e5080bfd18a3cdaa1161681c1"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.unsynchronized_increment",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.locations.theory",
+      "questions": [
+        {
+          "id": "concurrency_unsynchronized_increment",
+          "content_revision": "fd8b07c3294b1da4c47bd734a98f792e4a086da537b188027ac98d04bb4e3ff3"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.try_lock_failure_ownership",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.ownership.theory",
+      "questions": [
+        {
+          "id": "concurrency_try_lock_failure_ownership",
+          "content_revision": "1ab5c1a0f060d15283d4d48f064a8cc5aeb1d1adb7603c148aa37d1800a37fe9"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.unique_lock_deferred",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.ownership.theory",
+      "questions": [
+        {
+          "id": "concurrency_unique_lock_deferred",
+          "content_revision": "74c7cc946b774088f9daac99b48bfc86286ced0fc0f838855227f44f422c9199"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.scoped_lock_scope",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.ownership.theory",
+      "questions": [
+        {
+          "id": "concurrency_scoped_lock_scope",
+          "content_revision": "82d946e06fc3cb8c97e77e9e60b304e715807e0339cc04a57fe9de3c04576f5f"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.opposite_mutex_order",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.ordering.theory",
+      "questions": [
+        {
+          "id": "concurrency_opposite_mutex_order",
+          "content_revision": "48015b4e2f45356642ecf115e9237732fb9a4e629ca1a94b964d87e7483424ff"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.cv_predicate_initial_true",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.condition.theory",
+      "questions": [
+        {
+          "id": "concurrency_cv_predicate_initial_true",
+          "content_revision": "385398425a8981e84961710059a9c20357c161de715d6ae3db8db94abacec685"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.cv_wait_returns_locked",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.condition.theory",
+      "questions": [
+        {
+          "id": "concurrency_cv_wait_returns_locked",
+          "content_revision": "8035a361a44c880fe47fe66660665df4c629bd0d990550b27c699342c6c714ff"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.cv_spurious_predicate",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.condition.theory",
+      "questions": [
+        {
+          "id": "concurrency_cv_spurious_predicate",
+          "content_revision": "8f82d19182a5683d674a3a80f97453c156eb712e244144bdc435fab8e3821fec"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.cv_notify_not_stored",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.condition.theory",
+      "questions": [
+        {
+          "id": "concurrency_cv_notify_not_stored",
+          "content_revision": "4b5eba281e83b699c799a96a07161799ad1b4caaf9b6503be4d29dbafd97073a"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.relaxed_fetch_add_total",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.rmw.theory",
+      "questions": [
+        {
+          "id": "concurrency_relaxed_fetch_add_total",
+          "content_revision": "44715a9858bfbfd31c8cbc23f64f54614a321ee4007ca115e06d84c3881bf2a2"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.exchange_previous_value",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.rmw.theory",
+      "questions": [
+        {
+          "id": "concurrency_exchange_previous_value",
+          "content_revision": "8893f084df18d77a41c550164cf93e091fb9a3aa50b11e4b21bb8f929e0365a9"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.release_acquire_publishes_data",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.publication.theory",
+      "questions": [
+        {
+          "id": "concurrency_relaxed_flag_nonatomic_payload",
+          "content_revision": "9007f22907045ece4d138cede1d1b1b6af216aad18edbda72e3135aa9b75d123"
+        },
+        {
+          "id": "release_acquire_publishes_data",
+          "content_revision": "e90627222accbabb842caa83b73df7750aa5804e73d902b70c5b5b48153438b9"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.execution",
+      "question_family_id": "concurrency.execution.thread_move_joinable",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.thread_lifecycle.theory",
+      "questions": [
+        {
+          "id": "concurrency_thread_move_joinable",
+          "content_revision": "19d3b6dd4329043cdb8d2389f1111d210ac274ff4860f9734bff95815c6764dd"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.execution",
+      "question_family_id": "concurrency.execution.thread_destructor_joinable",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.thread_lifecycle.theory",
+      "questions": [
+        {
+          "id": "concurrency_thread_destructor_joinable",
+          "content_revision": "030bb7f9c58a46c7d77cb34e885d030836870c7cf54899441e5f1654e7693d73"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "concurrency.execution",
+      "question_family_id": "concurrency.execution.jthread_destructor_stop_and_join",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.stop.theory",
+      "questions": [
+        {
+          "id": "concurrency_stop_request_is_cooperative",
+          "content_revision": "b4ac186f33116f2941cd50ca3657fff360a161227b848564291bd0bde8b3cc2f"
+        },
+        {
+          "id": "jthread_destructor_stop_and_join",
+          "content_revision": "9b8889fd338394991260477eae94e8ea260e5b0cf95fb7f3dacb1ead7365d1f5"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "special_members.generation",
+      "question_family_id": "special_members.generation.default_ctor_suppressed",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.default.theory",
+      "questions": [
+        {
+          "id": "special_members_default_ctor_suppressed",
+          "content_revision": "f9e52f4bac4c4af431d54d0895f1613643b3728a1d412ffa5ae2414cde5f2d7c"
+        },
+        {
+          "id": "special_members_default_ctor_restored",
+          "content_revision": "8efe9a92aace0f817e4c092e4ca91ce7914351a6bc75ec95350363afd45cde56"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "special_members.generation",
+      "question_family_id": "special_members.generation.destructor_suppresses_move",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.copy_move.theory",
+      "questions": [
+        {
+          "id": "special_members_destructor_suppresses_move",
+          "content_revision": "9bc0daef0984c8b72bf0f797055ab303f10878eccbf8c05678ac2d0143d74d8b"
+        },
+        {
+          "id": "special_members_explicit_move_restores_member_move",
+          "content_revision": "d0f617405b0090f65e6dd7bca134f653f739ca643bb9d4dd09e356013a461187"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "special_members.generation",
+      "question_family_id": "special_members.generation.move_declaration_deletes_copy",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.copy_move.theory",
+      "questions": [
+        {
+          "id": "special_members_move_declaration_deletes_copy",
+          "content_revision": "09254f565f7cd3264ce93558e7a0166dfdb0dd9b7a16cd6cd57ef404553ddcb7"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "special_members.generation",
+      "question_family_id": "special_members.generation.deleted_move_blocks_copy_fallback",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.copy_move.theory",
+      "questions": [
+        {
+          "id": "special_members_deleted_move_blocks_copy_fallback",
+          "content_revision": "7bd55736a3d3c5e0f87874614e27c2d8fb836094687f85d098f2623a59e48db0"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "special_members.generation",
+      "question_family_id": "special_members.generation.unique_ptr_member_deletes_copy",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.member_constraints.theory",
+      "questions": [
+        {
+          "id": "special_members_unique_ptr_member_deletes_copy",
+          "content_revision": "f8d61376e3fc3521ecb1d468c00ef0fd272dbaf5f532f21322bbbe5657a4f660"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "special_members.assignment",
+      "question_family_id": "special_members.assignment.copy_assignment_trace",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.assignment.theory",
+      "questions": [
+        {
+          "id": "special_members_copy_assignment_trace",
+          "content_revision": "e6f57084de290d50c20db721b0bd4dfb89b002772157ceb2862d60cac86332bd"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "special_members.assignment",
+      "question_family_id": "special_members.assignment.const_member_deletes_assignment",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.assignment.theory",
+      "questions": [
+        {
+          "id": "special_members_const_member_deletes_assignment",
+          "content_revision": "769ed700e255a891494e246c9d071717671c8ebda1318d55eb4eda5fb8ef5c9b"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "special_members.assignment",
+      "question_family_id": "special_members.assignment.reference_member_deletes_assignment",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.assignment.theory",
+      "questions": [
+        {
+          "id": "special_members_reference_member_deletes_assignment",
+          "content_revision": "d8fdfd2095ef87c6117e7b4603e96f194223d9ca230c0e5fed8401ecb8d13985"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "special_members.assignment",
+      "question_family_id": "special_members.assignment.move_assignment_member_trace",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.assignment.theory",
+      "questions": [
+        {
+          "id": "special_members_move_assignment_member_trace",
+          "content_revision": "6d0aa7d90869184a1906adef1347afbee683f919c6a529c1042f7e3e12eaac87"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "special_members.resource_ownership",
+      "question_family_id": "special_members.resource_ownership.rule_zero_unique_ptr_move",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.owners.theory",
+      "questions": [
+        {
+          "id": "special_members_rule_zero_unique_ptr_move",
+          "content_revision": "1dd9c21fb5c1d261a57f99bf4f7417af25eb462ab47b617ff9ce4463167d54ac"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "special_members.resource_ownership",
+      "question_family_id": "special_members.resource_ownership.raw_pointer_alias_copy",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.owners.theory",
+      "questions": [
+        {
+          "id": "special_members_raw_pointer_alias_copy",
+          "content_revision": "e5199fd7d1eb21c016532f2ba088c8718d859ba77fa11c976c4d8321bf40d0de"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    },
+    {
+      "skill_id": "special_members.resource_ownership",
+      "question_family_id": "special_members.resource_ownership.copy_before_commit_failure",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.exception.theory",
+      "questions": [
+        {
+          "id": "special_members_copy_before_commit_failure",
+          "content_revision": "91d594a6171443bc664a0a520efe1c48bebc0e4621ce117278fcfaa1c0a9f2be"
+        },
+        {
+          "id": "special_members_assignment_partial_commit_failure",
+          "content_revision": "6fb6263ce523c75be67b7c4a70bc8a41d38c471ead3bbbc630f2b422e73252ed"
+        }
+      ],
+      "rationale": "Первый явный разбор семейства; проверяемый контракт указан в статье."
+    }
+  ]
+}

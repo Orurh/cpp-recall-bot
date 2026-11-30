@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.primitives",
+  "theory": [
+    {
+      "id": "qa20261130.ownership.theory",
+      "title": "Владение mutex и RAII",
+      "principle": "Успешное приобретение и освобождение mutex образуют протокол владения.",
+      "mechanism": "Отдельно веди состояние mutex и состояние объекта-обёртки. Учитывай успешность захвата, теги конструктора, область жизни владельца и предусловия освобождения. Связь обёртки с mutex не обязательно означает владение. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Нарисуй таблицу: операция, связанный mutex, владелец, возможное освобождение. Заполни её для последовательности операций из условия.",
+      "common_mistake": "Считать, что наличие объекта lock доказывает захват, или вызывать unlock без владения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements.mutex",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.unique",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.scoped"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 58
+    },
+    {
+      "id": "qa20261130.ordering.theory",
+      "title": "Граф ожидания блокировок",
+      "principle": "Для анализа нескольких mutex важно учитывать уже приобретённые блокировки.",
+      "mechanism": "Построй граф с рёбрами от ожидающего потока к удерживаемому ресурсу и от ресурса к владельцу. Отдельно выясни, когда каждый ресурс будет освобождён. При проектировании проверь единый порядок захвата либо совместный захват нескольких mutex через std::lock. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Три работника используют ресурсы A, B, C. Нарисуй граф владения и ожидания для конкретного чередования действий; проверь наличие циклов.",
+      "common_mistake": "Делать вывод о взаимной блокировке только по наличию двух mutex, без анализа порядка и владения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements.mutex",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.algorithm"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 59
+    },
+    {
+      "id": "qa20261130.condition.theory",
+      "title": "Ожидание состояния под mutex",
+      "principle": "Условная переменная координирует ожидание; фактическую готовность задаёт состояние программы.",
+      "mechanism": "Раздели проверку состояния, отпускание mutex при блокировке, пробуждение и повторное приобретение mutex. Учитывай возможность ложных пробуждений, нескольких потребителей и уведомлений в отсутствие ожидающих. Сравни контракт перегрузок wait с предикатом и без него. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Потребители и производитель работают с буфером. Проследи отдельно заполненность буфера, владение mutex и факт уведомления на нескольких возможных расписаниях.",
+      "common_mistake": "Приравнивать одно уведомление к зарезервированному элементу очереди.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 60
+    }
+  ],
+  "references": [
+    {
+      "id": "qa20261130.ownership",
+      "title": "Владение mutex и RAII",
+      "principle": "Успешное приобретение и освобождение mutex образуют протокол владения.",
+      "mechanism": "Отдельно веди состояние mutex и состояние объекта-обёртки. Учитывай успешность захвата, теги конструктора, область жизни владельца и предусловия освобождения. Связь обёртки с mutex не обязательно означает владение.",
+      "example": "Нарисуй таблицу: операция, связанный mutex, владелец, возможное освобождение. Заполни её для последовательности операций из условия.",
+      "common_mistake": "Считать, что наличие объекта lock доказывает захват, или вызывать unlock без владения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements.mutex",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.unique",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.scoped"
+      ],
+      "catalog_order": 147,
+      "source_kind": "cpp_standard"
+    },
+    {
+      "id": "qa20261130.ordering",
+      "title": "Граф ожидания блокировок",
+      "principle": "Для анализа нескольких mutex важно учитывать уже приобретённые блокировки.",
+      "mechanism": "Построй граф с рёбрами от ожидающего потока к удерживаемому ресурсу и от ресурса к владельцу. Отдельно выясни, когда каждый ресурс будет освобождён. При проектировании проверь единый порядок захвата либо совместный захват нескольких mutex через std::lock.",
+      "example": "Три работника используют ресурсы A, B, C. Нарисуй граф владения и ожидания для конкретного чередования действий; проверь наличие циклов.",
+      "common_mistake": "Делать вывод о взаимной блокировке только по наличию двух mutex, без анализа порядка и владения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements.mutex",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.algorithm"
+      ],
+      "catalog_order": 148,
+      "source_kind": "cpp_standard"
+    },
+    {
+      "id": "qa20261130.condition",
+      "title": "Ожидание состояния под mutex",
+      "principle": "Условная переменная координирует ожидание; фактическую готовность задаёт состояние программы.",
+      "mechanism": "Раздели проверку состояния, отпускание mutex при блокировке, пробуждение и повторное приобретение mutex. Учитывай возможность ложных пробуждений, нескольких потребителей и уведомлений в отсутствие ожидающих. Сравни контракт перегрузок wait с предикатом и без него.",
+      "example": "Потребители и производитель работают с буфером. Проследи отдельно заполненность буфера, владение mutex и факт уведомления на нескольких возможных расписаниях.",
+      "common_mistake": "Приравнивать одно уведомление к зарезервированному элементу очереди.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition"
+      ],
+      "catalog_order": 149,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 62,
+      "question_family_id": "concurrency.primitives.try_lock_failure_ownership",
+      "theory_id": "qa20261130.ownership.theory"
+    },
+    {
+      "catalog_order": 63,
+      "question_family_id": "concurrency.primitives.unique_lock_deferred",
+      "theory_id": "qa20261130.ownership.theory"
+    },
+    {
+      "catalog_order": 64,
+      "question_family_id": "concurrency.primitives.scoped_lock_scope",
+      "theory_id": "qa20261130.ownership.theory"
+    },
+    {
+      "catalog_order": 65,
+      "question_family_id": "concurrency.primitives.opposite_mutex_order",
+      "theory_id": "qa20261130.ordering.theory"
+    },
+    {
+      "catalog_order": 66,
+      "question_family_id": "concurrency.primitives.cv_predicate_initial_true",
+      "theory_id": "qa20261130.condition.theory"
+    },
+    {
+      "catalog_order": 67,
+      "question_family_id": "concurrency.primitives.cv_wait_returns_locked",
+      "theory_id": "qa20261130.condition.theory"
+    },
+    {
+      "catalog_order": 68,
+      "question_family_id": "concurrency.primitives.cv_spurious_predicate",
+      "theory_id": "qa20261130.condition.theory"
+    },
+    {
+      "catalog_order": 69,
+      "question_family_id": "concurrency.primitives.cv_notify_not_stored",
+      "theory_id": "qa20261130.condition.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 148,
+      "question_id": "concurrency_try_lock_failure_ownership",
+      "content_revision": "1ab5c1a0f060d15283d4d48f064a8cc5aeb1d1adb7603c148aa37d1800a37fe9",
+      "reference_ids": [
+        "qa20261130.ownership"
+      ]
+    },
+    {
+      "catalog_order": 149,
+      "question_id": "concurrency_unique_lock_deferred",
+      "content_revision": "74c7cc946b774088f9daac99b48bfc86286ced0fc0f838855227f44f422c9199",
+      "reference_ids": [
+        "qa20261130.ownership"
+      ]
+    },
+    {
+      "catalog_order": 150,
+      "question_id": "concurrency_scoped_lock_scope",
+      "content_revision": "82d946e06fc3cb8c97e77e9e60b304e715807e0339cc04a57fe9de3c04576f5f",
+      "reference_ids": [
+        "qa20261130.ownership"
+      ]
+    },
+    {
+      "catalog_order": 151,
+      "question_id": "concurrency_opposite_mutex_order",
+      "content_revision": "48015b4e2f45356642ecf115e9237732fb9a4e629ca1a94b964d87e7483424ff",
+      "reference_ids": [
+        "qa20261130.ordering"
+      ]
+    },
+    {
+      "catalog_order": 152,
+      "question_id": "concurrency_cv_predicate_initial_true",
+      "content_revision": "385398425a8981e84961710059a9c20357c161de715d6ae3db8db94abacec685",
+      "reference_ids": [
+        "qa20261130.condition"
+      ]
+    },
+    {
+      "catalog_order": 153,
+      "question_id": "concurrency_cv_wait_returns_locked",
+      "content_revision": "8035a361a44c880fe47fe66660665df4c629bd0d990550b27c699342c6c714ff",
+      "reference_ids": [
+        "qa20261130.condition"
+      ]
+    },
+    {
+      "catalog_order": 154,
+      "question_id": "concurrency_cv_spurious_predicate",
+      "content_revision": "8f82d19182a5683d674a3a80f97453c156eb712e244144bdc435fab8e3821fec",
+      "reference_ids": [
+        "qa20261130.condition"
+      ]
+    },
+    {
+      "catalog_order": 155,
+      "question_id": "concurrency_cv_notify_not_stored",
+      "content_revision": "4b5eba281e83b699c799a96a07161799ad1b4caaf9b6503be4d29dbafd97073a",
+      "reference_ids": [
+        "qa20261130.condition"
+      ]
+    }
+  ]
+}

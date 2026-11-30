@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-30",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Targeted references for four new practical concurrency cards.",
+  "references": [
+    {
+      "id": "qa20261130.producer_consumer_drain",
+      "content_revision": "8c54fbb0b7c0e455f84fc25f08fdc4ceaa0175f9cc022a83874acd77d74320e5",
+      "example": "Система обработки сообщений перестала принимать новые сообщения, но в очереди может оставаться работа. Построй таблицу из четырёх сочетаний признаков закрытия и непустоты, затем проследи допустимые переходы."
+    },
+    {
+      "id": "qa20261130.bounded_slot_backpressure",
+      "content_revision": "9b4a9ddfd47661c6c305684dfb9ee7d2594c9b4ce223757474d811753ff6db6f",
+      "example": "Устройство передаёт элементы через ограниченный буфер. Выпиши состояние до и после помещения и извлечения, затем проверь, может ли более быстрый производитель обойти ограничение ёмкости."
+    },
+    {
+      "id": "qa20261130.stop_aware_wait",
+      "content_revision": "f138c34cbcef683ed13a12fc501ca189dc3fb60f2b45350005ba826650733356",
+      "example": "Рабочий поток ожидает появления работы; управляющий поток может отменить ожидание. Проследи ветви при наличии работы и при остановке без работы."
+    },
+    {
+      "id": "qa20261130.scoped_lock_transfer",
+      "content_revision": "08729c39c748540b1cc6dab25d8adf6f2dc46884a15da7c1051656a47ccfe484",
+      "example": "Два независимых работника перераспределяют величину между парой объектов. Нарисуй изменения обоих полей и проверь, какое соотношение сохраняется после каждой завершённой операции."
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "concurrency_producer_consumer_drain",
+      "public_id": "CR-000297",
+      "content_revision": "cca43f5ae96e362b14ed5b7063e3b5d0821c1df0f563b93cdd884da2daa7d06d",
+      "reference_ids": [
+        "qa20261130.producer_consumer_drain"
+      ],
+      "rationale": "Справка раскрывает способ анализа состояния и контракт синхронизации, но не готовый вывод."
+    },
+    {
+      "question_id": "concurrency_bounded_slot_backpressure",
+      "public_id": "CR-000298",
+      "content_revision": "27f3a2ca74acb80cd5b80c7af0573775c3f091352e0ae12d144b8f0471477ea5",
+      "reference_ids": [
+        "qa20261130.bounded_slot_backpressure"
+      ],
+      "rationale": "Справка раскрывает способ анализа состояния и контракт синхронизации, но не готовый вывод."
+    },
+    {
+      "question_id": "concurrency_stop_aware_wait",
+      "public_id": "CR-000299",
+      "content_revision": "8bb9d19c81a82ff6c2086074aeca9ea33352a2199f42b5ec70603624c341b6f6",
+      "reference_ids": [
+        "qa20261130.stop_aware_wait"
+      ],
+      "rationale": "Справка раскрывает способ анализа состояния и контракт синхронизации, но не готовый вывод."
+    },
+    {
+      "question_id": "concurrency_scoped_lock_transfer",
+      "public_id": "CR-000300",
+      "content_revision": "a209cd33a6f9ed7df83356275d1d7c4f985addf0b5f9642c24c418bd7a166e7c",
+      "reference_ids": [
+        "qa20261130.scoped_lock_transfer"
+      ],
+      "rationale": "Справка раскрывает способ анализа состояния и контракт синхронизации, но не готовый вывод."
+    }
+  ]
+}

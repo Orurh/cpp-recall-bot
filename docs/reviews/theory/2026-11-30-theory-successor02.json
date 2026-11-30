@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-30",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Explicit family theory for four practical concurrency cards.",
+  "articles": [
+    {
+      "id": "qa20261130.producer_consumer_drain.theory",
+      "title": "Закрытие очереди и опустошение буфера",
+      "principle": "Закрытие входа и отсутствие оставшейся работы — разные состояния.",
+      "mechanism": "Для очереди отдельно отметь непустоту и признак закрытия. Проверь, когда предикат разрешает потребителю продолжить работу, а когда условие выхода позволяет завершить цикл. Убедись, что каждое изменение состояния защищено тем же mutex и что уведомление не заменяет проверку очереди. После ответа выпиши инвариант и обоснуй, почему произвольное допустимое чередование потоков не меняет итог.",
+      "example": "Система обработки сообщений перестала принимать новые сообщения, но в очереди может оставаться работа. Построй таблицу из четырёх сочетаний признаков закрытия и непустоты, затем проследи допустимые переходы.",
+      "common_mistake": "Прерывать обработку сразу после закрытия, не проверив оставшиеся элементы.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.primitives"
+    },
+    {
+      "id": "qa20261130.bounded_slot_backpressure.theory",
+      "title": "Ограниченный буфер и обратное давление",
+      "principle": "Производитель и потребитель проверяют разные условия допустимости операции.",
+      "mechanism": "Отдельно определи состояние свободной ёмкости и наличие данных. На каждой итерации проверь предикат, удержание mutex, изменение буфера и уведомление. Для однопозиционного буфера проследи переходы между пустым и занятым состояниями; порядок значений зависит от правил передачи, а не от скорости потоков. После ответа выпиши инвариант и обоснуй, почему произвольное допустимое чередование потоков не меняет итог.",
+      "example": "Устройство передаёт элементы через ограниченный буфер. Выпиши состояние до и после помещения и извлечения, затем проверь, может ли более быстрый производитель обойти ограничение ёмкости.",
+      "common_mistake": "Считать notify разрешением на запись без проверки свободного места.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar",
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.observe",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.primitives"
+    },
+    {
+      "id": "qa20261130.stop_aware_wait.theory",
+      "title": "Ожидание с stop_token",
+      "principle": "Признак готовности и запрос остановки — независимые причины завершить ожидание.",
+      "mechanism": "Найди конкретную перегрузку condition_variable_any::wait с stop_token. Проверь, что означает возвращаемое булево значение, какое состояние имеет предикат, и что произойдёт при запросе остановки до либо во время ожидания. Не смешивай этот контракт с обычной condition_variable. После ответа выпиши инвариант и обоснуй, почему произвольное допустимое чередование потоков не меняет итог.",
+      "example": "Рабочий поток ожидает появления работы; управляющий поток может отменить ожидание. Проследи ветви при наличии работы и при остановке без работы.",
+      "common_mistake": "Считать возвращаемое значение wait признаком получения уведомления или считать любую перегрузку wait автоматически прерываемой.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvarany",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.jthread.stop",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.execution"
+    },
+    {
+      "id": "qa20261130.scoped_lock_transfer.theory",
+      "title": "Инвариант нескольких объектов под блокировкой",
+      "principle": "Операция над несколькими объектами должна защищать все затронутые части общего состояния.",
+      "mechanism": "Проследи, какие mutex удерживаются во время каждой записи. Для нескольких разных mutex сравни совместный захват и последовательный захват по единому порядку. Для итогового результата отдельно выпиши вклады каждой операции и проверь общий инвариант после join. После ответа выпиши инвариант и обоснуй, почему произвольное допустимое чередование потоков не меняет итог.",
+      "example": "Два независимых работника перераспределяют величину между парой объектов. Нарисуй изменения обоих полей и проверь, какое соотношение сохраняется после каждой завершённой операции.",
+      "common_mistake": "Защищать только один из изменяемых объектов или захватывать одну и ту же блокировку дважды.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.scoped",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.algorithm",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.primitives"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.producer_consumer_drain",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.producer_consumer_drain.theory",
+      "questions": [
+        {
+          "id": "concurrency_producer_consumer_drain",
+          "content_revision": "cca43f5ae96e362b14ed5b7063e3b5d0821c1df0f563b93cdd884da2daa7d06d"
+        }
+      ],
+      "rationale": "Первый разбор нового семейства."
+    },
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.bounded_slot_backpressure",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.bounded_slot_backpressure.theory",
+      "questions": [
+        {
+          "id": "concurrency_bounded_slot_backpressure",
+          "content_revision": "27f3a2ca74acb80cd5b80c7af0573775c3f091352e0ae12d144b8f0471477ea5"
+        }
+      ],
+      "rationale": "Первый разбор нового семейства."
+    },
+    {
+      "skill_id": "concurrency.execution",
+      "question_family_id": "concurrency.execution.stop_aware_wait",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.stop_aware_wait.theory",
+      "questions": [
+        {
+          "id": "concurrency_stop_aware_wait",
+          "content_revision": "8bb9d19c81a82ff6c2086074aeca9ea33352a2199f42b5ec70603624c341b6f6"
+        }
+      ],
+      "rationale": "Первый разбор нового семейства."
+    },
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.scoped_lock_transfer",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.scoped_lock_transfer.theory",
+      "questions": [
+        {
+          "id": "concurrency_scoped_lock_transfer",
+          "content_revision": "a209cd33a6f9ed7df83356275d1d7c4f985addf0b5f9642c24c418bd7a166e7c"
+        }
+      ],
+      "rationale": "Первый разбор нового семейства."
+    }
+  ]
+}

@@ -14,14 +14,14 @@
     "assignment",
     "reference_member_deletes_assignment"
   ],
-  "text": "Что выведет программа? Введите результат без пробелов.",
-  "code": "#include <iostream>\n#include <type_traits>\nstruct X { int& ref; };\nint main() { std::cout << std::is_copy_assignable_v<X>; }",
+  "text": "Что выведет программа? Введите две цифры подряд.",
+  "code": "#include <iostream>\n#include <type_traits>\nstruct X { int& ref; };\nint main() { std::cout << std::is_copy_constructible_v<X> << std::is_copy_assignable_v<X>; }",
   "task": {
     "type": "short_answer",
     "accepted_answers": [
-      "0"
+      "10"
     ]
   },
-  "explanation": "Неявно определяемый copy assignment удалён из-за нестатического члена-ссылки. Копирующее конструирование ссылки и присваивание существующей ссылке — разные операции.",
+  "explanation": "Копирующий конструктор связывает ссылочный член с тем же объектом. Defaulted copy assignment удаляется из-за нестатического члена-ссылки; обычное присваивание через ссылку не меняет её привязку.",
   "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign"
 }

@@ -22,6 +22,6 @@
       "18"
     ]
   },
-  "explanation": "Класс делегирует владение unique_ptr. Неявный move-конструктор переносит владение; у unique_ptr есть специальное постусловие: источник пуст. Никаких пользовательских специальных функций не требуется.",
-  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+  "explanation": "Неявный move-конструктор X перемещает член unique_ptr. Постусловие move-конструктора unique_ptr: исходный указатель пуст, а новый владеет прежним объектом. Это специальная гарантия unique_ptr, не общее правило для moved-from объектов.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
 }

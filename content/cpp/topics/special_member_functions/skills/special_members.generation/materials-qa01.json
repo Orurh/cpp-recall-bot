@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "skill_id": "special_members.generation",
+  "theory": [
+    {
+      "id": "qa20261130.default.theory",
+      "title": "Объявление конструкторов и проверка допустимости",
+      "principle": "Наличие пользовательских конструкторов влияет на генерацию других конструкторов.",
+      "mechanism": "Сначала выпиши явно объявленные конструкторы, затем правила неявного объявления и удаления. Для is_constructible отдельно проверь конкретный список аргументов и доступность выбранной операции. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Сравни классы с конструктором из двух аргументов, с явно defaulted конструктором и с членом, который нельзя конструировать без аргументов.",
+      "common_mistake": "Считать, что любой класс всегда получает конструктор без аргументов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.default.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.prop"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 65
+    },
+    {
+      "id": "qa20261130.copy_move.theory",
+      "title": "Генерация и разрешение перегрузок copy/move",
+      "principle": "Объявление, определение как deleted и выбор перегрузки — разные этапы.",
+      "mechanism": "Выпиши пользовательски объявленные специальные функции; определи неявные объявления, возможное удаление из-за членов и баз, затем разреши перегрузку для конкретной категории аргумента. Отличай явно удалённый move от defaulted move, определённого как deleted. Type trait проверяет выражение, а не наличие конкретного метода. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Для внешнего класса с членом, у которого копирование и перемещение имеют разные контракты, составь таблицу операций внешнего класса. Проверь отдельно инициализацию из lvalue и rvalue.",
+      "common_mistake": "Считать, что std::move обязательно выбирает move-конструктор или что любой deleted move исключается из overload resolution.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.prop",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match.best.general"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 66
+    },
+    {
+      "id": "qa20261130.member_constraints.theory",
+      "title": "Специальные функции и ограничения подобъектов",
+      "principle": "Defaulted операции внешнего класса зависят от доступных операций подобъектов.",
+      "mechanism": "Проверь операции каждого члена и базы при требуемой категории аргумента. Недоступная или удалённая необходимая операция может привести к определению внешней операции как deleted. Сравни отдельно copy и move. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Внешний объект содержит один перемещаемый, но некопируемый член и обычное число. Проследи, какие операции должны выполнить его конструкторы.",
+      "common_mistake": "Предполагать, что defaulted означает всегда доступную функцию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.prop"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 67
+    }
+  ],
+  "references": [
+    {
+      "id": "qa20261130.default",
+      "title": "Объявление конструкторов и проверка допустимости",
+      "principle": "Наличие пользовательских конструкторов влияет на генерацию других конструкторов.",
+      "mechanism": "Сначала выпиши явно объявленные конструкторы, затем правила неявного объявления и удаления. Для is_constructible отдельно проверь конкретный список аргументов и доступность выбранной операции.",
+      "example": "Сравни классы с конструктором из двух аргументов, с явно defaulted конструктором и с членом, который нельзя конструировать без аргументов.",
+      "common_mistake": "Считать, что любой класс всегда получает конструктор без аргументов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.default.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.prop"
+      ],
+      "catalog_order": 154,
+      "source_kind": "cpp_standard"
+    },
+    {
+      "id": "qa20261130.copy_move",
+      "title": "Генерация и разрешение перегрузок copy/move",
+      "principle": "Объявление, определение как deleted и выбор перегрузки — разные этапы.",
+      "mechanism": "Выпиши пользовательски объявленные специальные функции; определи неявные объявления, возможное удаление из-за членов и баз, затем разреши перегрузку для конкретной категории аргумента. Отличай явно удалённый move от defaulted move, определённого как deleted. Type trait проверяет выражение, а не наличие конкретного метода.",
+      "example": "Для внешнего класса с членом, у которого копирование и перемещение имеют разные контракты, составь таблицу операций внешнего класса. Проверь отдельно инициализацию из lvalue и rvalue.",
+      "common_mistake": "Считать, что std::move обязательно выбирает move-конструктор или что любой deleted move исключается из overload resolution.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.prop",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match.best.general"
+      ],
+      "catalog_order": 155,
+      "source_kind": "cpp_standard"
+    },
+    {
+      "id": "qa20261130.member_constraints",
+      "title": "Специальные функции и ограничения подобъектов",
+      "principle": "Defaulted операции внешнего класса зависят от доступных операций подобъектов.",
+      "mechanism": "Проверь операции каждого члена и базы при требуемой категории аргумента. Недоступная или удалённая необходимая операция может привести к определению внешней операции как deleted. Сравни отдельно copy и move.",
+      "example": "Внешний объект содержит один перемещаемый, но некопируемый член и обычное число. Проследи, какие операции должны выполнить его конструкторы.",
+      "common_mistake": "Предполагать, что defaulted означает всегда доступную функцию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.prop"
+      ],
+      "catalog_order": 156,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 76,
+      "question_family_id": "special_members.generation.default_ctor_suppressed",
+      "theory_id": "qa20261130.default.theory"
+    },
+    {
+      "catalog_order": 77,
+      "question_family_id": "special_members.generation.destructor_suppresses_move",
+      "theory_id": "qa20261130.copy_move.theory"
+    },
+    {
+      "catalog_order": 78,
+      "question_family_id": "special_members.generation.move_declaration_deletes_copy",
+      "theory_id": "qa20261130.copy_move.theory"
+    },
+    {
+      "catalog_order": 79,
+      "question_family_id": "special_members.generation.deleted_move_blocks_copy_fallback",
+      "theory_id": "qa20261130.copy_move.theory"
+    },
+    {
+      "catalog_order": 80,
+      "question_family_id": "special_members.generation.unique_ptr_member_deletes_copy",
+      "theory_id": "qa20261130.member_constraints.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 164,
+      "question_id": "special_members_default_ctor_suppressed",
+      "content_revision": "f9e52f4bac4c4af431d54d0895f1613643b3728a1d412ffa5ae2414cde5f2d7c",
+      "reference_ids": [
+        "qa20261130.default"
+      ]
+    },
+    {
+      "catalog_order": 165,
+      "question_id": "special_members_default_ctor_restored",
+      "content_revision": "8efe9a92aace0f817e4c092e4ca91ce7914351a6bc75ec95350363afd45cde56",
+      "reference_ids": [
+        "qa20261130.default"
+      ]
+    },
+    {
+      "catalog_order": 166,
+      "question_id": "special_members_destructor_suppresses_move",
+      "content_revision": "9bc0daef0984c8b72bf0f797055ab303f10878eccbf8c05678ac2d0143d74d8b",
+      "reference_ids": [
+        "qa20261130.copy_move"
+      ]
+    },
+    {
+      "catalog_order": 167,
+      "question_id": "special_members_explicit_move_restores_member_move",
+      "content_revision": "d0f617405b0090f65e6dd7bca134f653f739ca643bb9d4dd09e356013a461187",
+      "reference_ids": [
+        "qa20261130.copy_move"
+      ]
+    },
+    {
+      "catalog_order": 168,
+      "question_id": "special_members_move_declaration_deletes_copy",
+      "content_revision": "09254f565f7cd3264ce93558e7a0166dfdb0dd9b7a16cd6cd57ef404553ddcb7",
+      "reference_ids": [
+        "qa20261130.copy_move"
+      ]
+    },
+    {
+      "catalog_order": 169,
+      "question_id": "special_members_deleted_move_blocks_copy_fallback",
+      "content_revision": "7bd55736a3d3c5e0f87874614e27c2d8fb836094687f85d098f2623a59e48db0",
+      "reference_ids": [
+        "qa20261130.copy_move"
+      ]
+    },
+    {
+      "catalog_order": 170,
+      "question_id": "special_members_unique_ptr_member_deletes_copy",
+      "content_revision": "f8d61376e3fc3521ecb1d468c00ef0fd272dbaf5f532f21322bbbe5657a4f660",
+      "reference_ids": [
+        "qa20261130.member_constraints"
+      ]
+    }
+  ]
+}

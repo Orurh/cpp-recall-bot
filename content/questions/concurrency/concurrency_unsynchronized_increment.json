@@ -4,7 +4,7 @@
   "topic": "concurrency",
   "skill_id": "concurrency.memory_model",
   "question_family_id": "concurrency.memory_model.unsynchronized_increment",
-  "evidence_type": "application",
+  "evidence_type": "recognition",
   "transfer": false,
   "kind": "theory",
   "level": 1,
@@ -14,13 +14,14 @@
     "memory_model",
     "unsynchronized_increment"
   ],
-  "text": "Два потока выполняют ++counter для одного обычного int без синхронизации. Как стандарт классифицирует поведение? Введи UB, если оно неопределённое, или OK, если определённое.",
+  "text": "Два потока выполняют ++counter для одного обычного int без happens-before между ними. Как называется нарушение модели памяти? Введите английский термин.",
   "task": {
     "type": "short_answer",
     "accepted_answers": [
-      "UB"
+      "data race",
+      "data_race"
     ]
   },
-  "explanation": "Оба инкремента читают и изменяют одну memory location, хотя бы одна операция не атомарна, и нет happens-before. Data race приводит к UB.",
+  "explanation": "Каждый инкремент читает и изменяет одну memory location, операции конфликтуют, хотя бы одна неатомарна, и нет happens-before. Data race приводит к UB.",
   "source": "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
 }
