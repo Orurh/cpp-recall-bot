@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-30",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Explicit reference selection for CPP-02; address-specific articles pending.",
+  "references": [],
+  "cards": [
+    {
+      "question_id": "special_members_default_ctor_suppressed",
+      "public_id": "CR-000282",
+      "content_revision": "1fdfe6b32eab8d503b20261695b1a0b3465d82ced0acc77c145290f436faf69c",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка ещё не подготовлена; не подставляется нерелевантная статья."
+    },
+    {
+      "question_id": "special_members_default_ctor_restored",
+      "public_id": "CR-000283",
+      "content_revision": "45974fa22aeb589ebb1f109cf5e053e4fdd14635e18a702bbacb3820afd7f764",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка ещё не подготовлена; не подставляется нерелевантная статья."
+    },
+    {
+      "question_id": "special_members_destructor_suppresses_move",
+      "public_id": "CR-000284",
+      "content_revision": "9bc0daef0984c8b72bf0f797055ab303f10878eccbf8c05678ac2d0143d74d8b",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка ещё не подготовлена; не подставляется нерелевантная статья."
+    },
+    {
+      "question_id": "special_members_explicit_move_restores_member_move",
+      "public_id": "CR-000285",
+      "content_revision": "d0f617405b0090f65e6dd7bca134f653f739ca643bb9d4dd09e356013a461187",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка ещё не подготовлена; не подставляется нерелевантная статья."
+    },
+    {
+      "question_id": "special_members_move_declaration_deletes_copy",
+      "public_id": "CR-000286",
+      "content_revision": "6c95bcc9a4398ddf312da3481a10a156cdeebc92a80aec942f1d5ad30f749406",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка ещё не подготовлена; не подставляется нерелевантная статья."
+    },
+    {
+      "question_id": "special_members_unique_ptr_member_deletes_copy",
+      "public_id": "CR-000287",
+      "content_revision": "4b088a301331a04bcc831afdbf669436eda5b0f8427ebeebdbcc9f1bca6fdb0a",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка ещё не подготовлена; не подставляется нерелевантная статья."
+    },
+    {
+      "question_id": "special_members_deleted_move_blocks_copy_fallback",
+      "public_id": "CR-000288",
+      "content_revision": "2f6ffb6bad55251c1723cb62c4079bf90b18fd13d0a34d03fa6d5d7a703d8fde",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка ещё не подготовлена; не подставляется нерелевантная статья."
+    },
+    {
+      "question_id": "special_members_copy_assignment_trace",
+      "public_id": "CR-000289",
+      "content_revision": "e6f57084de290d50c20db721b0bd4dfb89b002772157ceb2862d60cac86332bd",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка ещё не подготовлена; не подставляется нерелевантная статья."
+    },
+    {
+      "question_id": "special_members_const_member_deletes_assignment",
+      "public_id": "CR-000290",
+      "content_revision": "471fd9dd6bfadea417ca2879e8e7c53b52c6fddb16c1f9dcd9541638187926b0",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка ещё не подготовлена; не подставляется нерелевантная статья."
+    },
+    {
+      "question_id": "special_members_reference_member_deletes_assignment",
+      "public_id": "CR-000291",
+      "content_revision": "06c0e3902130623ca951aa3e96cc19c316e62790e55669823c9a36b5b2f5ecd0",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка ещё не подготовлена; не подставляется нерелевантная статья."
+    },
+    {
+      "question_id": "special_members_move_assignment_member_trace",
+      "public_id": "CR-000292",
+      "content_revision": "6d0aa7d90869184a1906adef1347afbee683f919c6a529c1042f7e3e12eaac87",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка ещё не подготовлена; не подставляется нерелевантная статья."
+    },
+    {
+      "question_id": "special_members_rule_zero_unique_ptr_move",
+      "public_id": "CR-000293",
+      "content_revision": "157fca597f02eace945dd216b8030ccac386ff0f564f45eb2de1ab26479d7a87",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка ещё не подготовлена; не подставляется нерелевантная статья."
+    },
+    {
+      "question_id": "special_members_raw_pointer_alias_copy",
+      "public_id": "CR-000294",
+      "content_revision": "e5199fd7d1eb21c016532f2ba088c8718d859ba77fa11c976c4d8321bf40d0de",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка ещё не подготовлена; не подставляется нерелевантная статья."
+    },
+    {
+      "question_id": "special_members_copy_before_commit_failure",
+      "public_id": "CR-000295",
+      "content_revision": "39447a64f2d6e0bd15b6122d1f5b4523fa5dab74bca69c9c95acf61f4eb0c7c6",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка ещё не подготовлена; не подставляется нерелевантная статья."
+    },
+    {
+      "question_id": "special_members_assignment_partial_commit_failure",
+      "public_id": "CR-000296",
+      "content_revision": "047b57957a86e3d50bfca320e44375de19e53a1adac13f7cf3d7a18c17fbfdb0",
+      "reference_ids": [],
+      "rationale": "Адресная предответная справка ещё не подготовлена; не подставляется нерелевантная статья."
+    }
+  ]
+}

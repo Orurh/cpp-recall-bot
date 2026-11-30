@@ -1,0 +1,27 @@
+{
+  "id": "special_members_deleted_move_blocks_copy_fallback",
+  "public_id": "CR-000288",
+  "topic": "special_member_functions",
+  "skill_id": "special_members.generation",
+  "question_family_id": "special_members.generation.deleted_move_blocks_copy_fallback",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "special_members",
+    "generation",
+    "deleted_move_blocks_copy_fallback"
+  ],
+  "text": "Что выведет программа? Введите результат без пробелов.",
+  "code": "#include <iostream>\n#include <type_traits>\nstruct X {\n  X() = default;\n  X(const X&) = default;\n  X(X&&) = delete;\n};\nint main() { std::cout << std::is_move_constructible_v<X>; }",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "0"
+    ]
+  },
+  "explanation": "При инициализации из X&& перегрузка X(X&&) лучше X(const X&). Явно удалённая функция участвует в разрешении перегрузок и делает выражение недопустимым. Это не случай defaulted move, определённого как deleted и игнорируемого при разрешении перегрузок.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/over.match.best.general"
+}

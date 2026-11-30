@@ -1,0 +1,27 @@
+{
+  "id": "special_members_explicit_move_restores_member_move",
+  "public_id": "CR-000285",
+  "topic": "special_member_functions",
+  "skill_id": "special_members.generation",
+  "question_family_id": "special_members.generation.destructor_suppresses_move",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "special_members",
+    "generation",
+    "explicit_move_restores_member_move"
+  ],
+  "text": "Что выведет программа? Введите результат без пробелов.",
+  "code": "#include <iostream>\n#include <utility>\nstruct Member {\n  Member() = default;\n  Member(const Member&) { std::cout << 'C'; }\n  Member(Member&&) { std::cout << 'M'; }\n};\nstruct X {\n  Member m;\n  X() = default;\n  X(X&&) = default;\n  ~X() = default;\n};\nint main() { X a; X b(std::move(a)); }",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "M"
+    ]
+  },
+  "explanation": "Явно объявленный defaulted move-конструктор выполняет поэлементную инициализацию из xvalue подобъекта. Вызывается Member(Member&&).",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+}

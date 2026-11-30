@@ -1,0 +1,27 @@
+{
+  "id": "special_members_raw_pointer_alias_copy",
+  "public_id": "CR-000294",
+  "topic": "special_member_functions",
+  "skill_id": "special_members.resource_ownership",
+  "question_family_id": "special_members.resource_ownership.raw_pointer_alias_copy",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "special_members",
+    "resource_ownership",
+    "raw_pointer_alias_copy"
+  ],
+  "text": "Что выведет программа? Введите результат без пробелов.",
+  "code": "#include <iostream>\nstruct View { int* ptr; };\nint main() {\n  int value = 4;\n  View a{&value};\n  View b = a;\n  *b.ptr = 9;\n  std::cout << *a.ptr;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "9"
+    ]
+  },
+  "explanation": "Неявное копирование указателя копирует адрес, а не объект по адресу. Обе структуры обозначают один int; здесь указатели невладеющие, поэтому удаление ресурса не требуется.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+}

@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-30",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-02: 15 code-reading cards, author self-review; compiler regression verification pending, no independent acceptance.",
+  "reviews": [
+    {
+      "question_id": "special_members_default_ctor_suppressed",
+      "public_id": "CR-000282",
+      "content_revision": "1fdfe6b32eab8d503b20261695b1a0b3465d82ced0acc77c145290f436faf69c",
+      "standard": "C++23",
+      "skill_id": "special_members.generation",
+      "question_family_id": "special_members.generation.default_ctor_suppressed",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Пользовательски объявленный конструктор подавляет неявное объявление default constructor. Проверяется возможность конструирования без аргументов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.default.ctor"
+      ]
+    },
+    {
+      "question_id": "special_members_default_ctor_restored",
+      "public_id": "CR-000283",
+      "content_revision": "45974fa22aeb589ebb1f109cf5e053e4fdd14635e18a702bbacb3820afd7f764",
+      "standard": "C++23",
+      "skill_id": "special_members.generation",
+      "question_family_id": "special_members.generation.default_ctor_suppressed",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Явное = default объявляет конструктор без аргументов; у X нет подобъектов, препятствующих его определению.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.default.ctor"
+      ]
+    },
+    {
+      "question_id": "special_members_destructor_suppresses_move",
+      "public_id": "CR-000284",
+      "content_revision": "9bc0daef0984c8b72bf0f797055ab303f10878eccbf8c05678ac2d0143d74d8b",
+      "standard": "C++23",
+      "skill_id": "special_members.generation",
+      "question_family_id": "special_members.generation.destructor_suppresses_move",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Даже defaulted пользовательски объявленный деструктор подавляет неявное объявление move-конструктора X. Выбирается copy-конструктор X, копирующий Member.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+      ]
+    },
+    {
+      "question_id": "special_members_explicit_move_restores_member_move",
+      "public_id": "CR-000285",
+      "content_revision": "d0f617405b0090f65e6dd7bca134f653f739ca643bb9d4dd09e356013a461187",
+      "standard": "C++23",
+      "skill_id": "special_members.generation",
+      "question_family_id": "special_members.generation.destructor_suppresses_move",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Явно объявленный defaulted move-конструктор выполняет поэлементную инициализацию из xvalue подобъекта. Вызывается Member(Member&&).",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+      ]
+    },
+    {
+      "question_id": "special_members_move_declaration_deletes_copy",
+      "public_id": "CR-000286",
+      "content_revision": "6c95bcc9a4398ddf312da3481a10a156cdeebc92a80aec942f1d5ad30f749406",
+      "standard": "C++23",
+      "skill_id": "special_members.generation",
+      "question_family_id": "special_members.generation.move_declaration_deletes_copy",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: При объявленном move-конструкторе неявно объявленный copy-конструктор определяется как deleted.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+      ]
+    },
+    {
+      "question_id": "special_members_unique_ptr_member_deletes_copy",
+      "public_id": "CR-000287",
+      "content_revision": "4b088a301331a04bcc831afdbf669436eda5b0f8427ebeebdbcc9f1bca6fdb0a",
+      "standard": "C++23",
+      "skill_id": "special_members.generation",
+      "question_family_id": "special_members.generation.unique_ptr_member_deletes_copy",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Неявное копирование X требует копирования unique_ptr, чей copy-конструктор удалён. Поэтому copy-конструктор X определяется как deleted.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+      ]
+    },
+    {
+      "question_id": "special_members_deleted_move_blocks_copy_fallback",
+      "public_id": "CR-000288",
+      "content_revision": "2f6ffb6bad55251c1723cb62c4079bf90b18fd13d0a34d03fa6d5d7a703d8fde",
+      "standard": "C++23",
+      "skill_id": "special_members.generation",
+      "question_family_id": "special_members.generation.deleted_move_blocks_copy_fallback",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: При инициализации из X&& перегрузка X(X&&) лучше X(const X&). Явно удалённая функция участвует в разрешении перегрузок и делает выражение недопустимым. Это не случай defaulted move, определённого как deleted и игнорируемого при разрешении перегрузок.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match.best.general"
+      ]
+    },
+    {
+      "question_id": "special_members_copy_assignment_trace",
+      "public_id": "CR-000289",
+      "content_revision": "e6f57084de290d50c20db721b0bd4dfb89b002772157ceb2862d60cac86332bd",
+      "standard": "C++23",
+      "skill_id": "special_members.assignment",
+      "question_family_id": "special_members.assignment.copy_assignment_trace",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Объявление b создаёт новый объект и вызывает copy-конструктор. Последующее присваивание уже существующему b вызывает operator=.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign"
+      ]
+    },
+    {
+      "question_id": "special_members_const_member_deletes_assignment",
+      "public_id": "CR-000290",
+      "content_revision": "471fd9dd6bfadea417ca2879e8e7c53b52c6fddb16c1f9dcd9541638187926b0",
+      "standard": "C++23",
+      "skill_id": "special_members.assignment",
+      "question_family_id": "special_members.assignment.const_member_deletes_assignment",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Defaulted copy assignment удаляется, если класс имеет нестатический const-член неклассового типа. Копирующее конструирование при этом может оставаться допустимым.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign"
+      ]
+    },
+    {
+      "question_id": "special_members_reference_member_deletes_assignment",
+      "public_id": "CR-000291",
+      "content_revision": "06c0e3902130623ca951aa3e96cc19c316e62790e55669823c9a36b5b2f5ecd0",
+      "standard": "C++23",
+      "skill_id": "special_members.assignment",
+      "question_family_id": "special_members.assignment.reference_member_deletes_assignment",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Неявно определяемый copy assignment удалён из-за нестатического члена-ссылки. Копирующее конструирование ссылки и присваивание существующей ссылке — разные операции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign"
+      ]
+    },
+    {
+      "question_id": "special_members_move_assignment_member_trace",
+      "public_id": "CR-000292",
+      "content_revision": "6d0aa7d90869184a1906adef1347afbee683f919c6a529c1042f7e3e12eaac87",
+      "standard": "C++23",
+      "skill_id": "special_members.assignment",
+      "question_family_id": "special_members.assignment.move_assignment_member_trace",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: У X не объявлены пользовательские специальные функции, препятствующие генерации move assignment. Его неявное определение присваивает члену m из xvalue и выбирает Member::operator=(Member&&).",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign"
+      ]
+    },
+    {
+      "question_id": "special_members_rule_zero_unique_ptr_move",
+      "public_id": "CR-000293",
+      "content_revision": "157fca597f02eace945dd216b8030ccac386ff0f564f45eb2de1ab26479d7a87",
+      "standard": "C++23",
+      "skill_id": "special_members.resource_ownership",
+      "question_family_id": "special_members.resource_ownership.rule_zero_unique_ptr_move",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Класс делегирует владение unique_ptr. Неявный move-конструктор переносит владение; у unique_ptr есть специальное постусловие: источник пуст. Никаких пользовательских специальных функций не требуется.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+      ]
+    },
+    {
+      "question_id": "special_members_raw_pointer_alias_copy",
+      "public_id": "CR-000294",
+      "content_revision": "e5199fd7d1eb21c016532f2ba088c8718d859ba77fa11c976c4d8321bf40d0de",
+      "standard": "C++23",
+      "skill_id": "special_members.resource_ownership",
+      "question_family_id": "special_members.resource_ownership.raw_pointer_alias_copy",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Неявное копирование указателя копирует адрес, а не объект по адресу. Обе структуры обозначают один int; здесь указатели невладеющие, поэтому удаление ресурса не требуется.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+      ]
+    },
+    {
+      "question_id": "special_members_copy_before_commit_failure",
+      "public_id": "CR-000295",
+      "content_revision": "39447a64f2d6e0bd15b6122d1f5b4523fa5dab74bca69c9c95acf61f4eb0c7c6",
+      "standard": "C++23",
+      "skill_id": "special_members.resource_ownership",
+      "question_family_id": "special_members.resource_ownership.copy_before_commit_failure",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Потенциально бросающая проверка предшествует изменению состояния. При исключении исходное значение a сохраняется; в этом примере достигнута strong exception guarantee.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle"
+      ]
+    },
+    {
+      "question_id": "special_members_assignment_partial_commit_failure",
+      "public_id": "CR-000296",
+      "content_revision": "047b57957a86e3d50bfca320e44375de19e53a1adac13f7cf3d7a18c17fbfdb0",
+      "standard": "C++23",
+      "skill_id": "special_members.resource_ownership",
+      "question_family_id": "special_members.resource_ownership.copy_before_commit_failure",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка: Первое присваивание уже выполнено к моменту исключения. Обработчик исключения не откатывает изменения автоматически. Strong exception guarantee здесь отсутствует; оба поля остаются допустимыми int.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle"
+      ]
+    }
+  ]
+}
