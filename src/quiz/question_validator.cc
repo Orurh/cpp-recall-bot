@@ -226,13 +226,21 @@ void ValidateLinuxMetadata(const Question& question) {
     ValidationError(question, "Linux source must be an approved man2 page");
   const auto page = std::string_view(*question.source).substr(prefix.size());
   constexpr std::array<std::string_view, 8> pages{
-      "open.2.html", "close.2.html", "read.2.html", "write.2.html",
-      "dup.2.html", "fcntl.2.html", "fork.2.html", "execve.2.html",
+      "open.2.html",  // Opening a file.
+      "close.2.html",
+      "read.2.html",
+      "write.2.html",
+      "dup.2.html",  // Descriptor duplication.
+      "fcntl.2.html",
+      "fork.2.html",  // Inheritance.
+      "execve.2.html",
   };
   if (std::ranges::find(pages, page) == pages.end())
     ValidationError(question, "Linux source page is outside the pilot");
-  if (!question.source_section || (*question.source_section != "DESCRIPTION" && *question.source_section != "NOTES" &&
-                                   *question.source_section != "RETURN VALUE" && *question.source_section != "ERRORS"))
+  if (!question.source_section)
+    ValidationError(question, "Linux source section is required");
+  const auto& section = *question.source_section;
+  if (section != "DESCRIPTION" && section != "NOTES" && section != "RETURN VALUE" && section != "ERRORS")
     ValidationError(question, "Linux source section must identify a manual page section");
   if (question.code.has_value() != question.sample_language.has_value())
     ValidationError(question, "Linux code requires explicit sample_language");
