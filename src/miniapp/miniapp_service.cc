@@ -646,6 +646,21 @@ void ValidateRequestedSession(const MiniAppSessionState& session, const boost::j
 // The tuple (session, question, content revision, attempt) identifies one
 // presentation without changing persisted v2 snapshots. Older clients omit
 // the additional guards; new clients cannot replay an answer into a repair.
+std::string_view AnsweredPresentationRevision(const MiniAppSessionState& session) {
+  if (!session.current_content_revision.empty())
+    return session.current_content_revision;
+  if (!session.last_feedback || !session.last_question_id)
+    return {};
+  const auto* id = session.last_feedback->if_contains("question_id");
+  const auto* revision = session.last_feedback->if_contains("content_revision");
+  if (!id || !id->is_string() || id->as_string() != *session.last_question_id)
+    return {};
+  if (!revision || !revision->is_string() || revision->as_string().size() != 64)
+    return {};
+  const auto& value = revision->as_string();
+  return {value.data(), value.size()};
+}
+
 void ValidateRequestedPresentation(const MiniAppSessionState& session, const boost::json::object& request,
                                    std::string_view revision) {
   if (request.contains("expected_attempt") && RequireSize(request, "expected_attempt") != session.current_attempt)
@@ -2413,7 +2428,7 @@ boost::json::object MiniAppService::SubmitAnswer(std::int64_t user_id, const boo
   const auto question_id = RequireString(request, "question_id", 256);
   if (session.quiz.answered) {
     if (session.last_question_id == question_id && session.last_feedback) {
-      ValidateRequestedPresentation(session, request, session.current_content_revision);
+      ValidateRequestedPresentation(session, request, AnsweredPresentationRevision(session));
       return {{"session", impl_->OfferSession(user_id, session)}};
     }
     throw std::logic_error("the current question is already answered");
@@ -2483,7 +2498,7 @@ boost::json::object MiniAppService::SelectMatching(std::int64_t user_id, const b
   const auto question_id = RequireString(request, "question_id", 256);
   if (session.quiz.answered) {
     if (session.last_question_id == question_id && session.last_feedback) {
-      ValidateRequestedPresentation(session, request, session.current_content_revision);
+      ValidateRequestedPresentation(session, request, AnsweredPresentationRevision(session));
       return {{"outcome", "finished"}, {"session", impl_->OfferSession(user_id, session)}};
     }
     throw std::logic_error("the current question is already answered");

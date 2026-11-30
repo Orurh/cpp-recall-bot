@@ -475,9 +475,28 @@ int main() {
     const auto durable = repository.LoadActiveTrainingSession(feedback_user);
     Require(durable.has_value(), "feedback fixture lost its active snapshot");
     auto legacy = boost::json::parse(durable->state_json).as_object();
-    legacy.at("last_feedback").as_object().erase("content_revision");
+    legacy.erase("current_content_revision");
     static_cast<void>(repository.UpdateActiveTrainingSession(feedback_user, durable->session_id, durable->state_version,
                                                              durable->content_version, boost::json::serialize(legacy)));
+    MiniAppService retry_service(bank, pool, admin_id);
+    boost::json::object retry_request{{"question_id", feedback_card.id},
+                                      {"session_id", durable->session_id},
+                                      {"expected_attempt", 1},
+                                      {"content_revision", feedback_card.content_revision},
+                                      {"answer", choice->correct_option_id}};
+    const auto replay = retry_service.SubmitAnswer(feedback_user, retry_request);
+    Require(replay.at("session").as_object().at("feedback") == answer_feedback,
+            "revisionless presentation could not replay its stored answer");
+    auto stale_retry = retry_request;
+    stale_retry["content_revision"] = std::string(64, '0');
+    RequireThrows<std::logic_error>([&] { static_cast<void>(retry_service.SubmitAnswer(feedback_user, stale_retry)); },
+                                    "legacy replay accepted an unrelated revision");
+    const auto updated = repository.LoadActiveTrainingSession(feedback_user);
+    Require(updated.has_value() && updated->state_version == durable->state_version + 1,
+            "answer replay modified persisted training state");
+    legacy.at("last_feedback").as_object().erase("content_revision");
+    static_cast<void>(repository.UpdateActiveTrainingSession(feedback_user, updated->session_id, updated->state_version,
+                                                             updated->content_version, boost::json::serialize(legacy)));
     MiniAppService legacy_service(bank, pool, admin_id);
     auto legacy_request = feedback_request;
     legacy_request["request_id"] = "10000000-0000-4000-8000-000000000098";

@@ -114,14 +114,17 @@ QuestionBank::QuestionBank(std::vector<Question> questions) : questions_(std::mo
   }
 }
 
-const Question& QuestionBank::Get(std::string_view id) const {
+const Question* QuestionBank::Find(std::string_view id) const {
   const auto it = index_.find(std::string(id));
+  return it == index_.end() ? nullptr : &questions_[it->second];
+}
 
-  if (it == index_.end()) {
+const Question& QuestionBank::Get(std::string_view id) const {
+  const auto* question = Find(id);
+  if (question == nullptr) {
     throw std::logic_error("unknown question: " + std::string(id));
   }
-
-  return questions_[it->second];
+  return *question;
 }
 
 std::vector<std::string> QuestionBank::QuestionIds() const {

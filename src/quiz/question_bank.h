@@ -23,6 +23,7 @@ class QuestionBank {
  public:
   explicit QuestionBank(std::vector<Question> questions);
 
+  [[nodiscard]] const Question* Find(std::string_view id) const;
   [[nodiscard]] const Question& Get(std::string_view id) const;
   [[nodiscard]] std::vector<std::string> QuestionIds() const;
   [[nodiscard]] std::vector<std::string> Select(const QuestionSelection& selection) const;
