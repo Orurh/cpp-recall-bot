@@ -1,0 +1,5 @@
+# Subject API (preview)
+
+`POST /api/v1/subjects` uses the existing Telegram authentication. An empty body selects C++; `{"subject_id":"linux"}` selects Linux. The response contains `subjects`, `subject_id`, `topics`, `skills`, `modes` (mode IDs with content), `levels`, `summary`, and `recommendation` (nullable). The existing bootstrap remains C++ compatible. Start a recommended Linux session with `POST /api/v1/sessions` and `{"subject_id":"linux","recommended":true}`. Manual sessions use the existing level, topics and modes fields. Session ownership remains server-side; the existing session endpoints operate on that session.
+
+The runtime loads both packages, including when Linux is disabled. Set `MINI_APP_LINUX_ENABLED=1` in the server environment to expose Linux discovery and allow new Linux sessions. Default is disabled. Turning the flag off does not erase or prevent finishing previously created sessions. System Design remains separate; daily, routes, curriculum, generators and shared challenges remain C++ only. The UI and Linux-specific theory/reference materials are not included in this PR.
