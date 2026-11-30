@@ -65,7 +65,7 @@ class PrebuiltComposeTests(unittest.TestCase):
         self.assertNotIn('ALL_PROXY', bot['environment'])
         self.assertEqual(set(model['networks']), {'default'})
 
-    def test_linux_flag_defaults_off_and_passes_explicit_value(self):
+    def test_linux_flag_defaults_on_and_passes_explicit_value(self):
         for root, host in ((True, False), (False, False), (False, True)):
             for value in (None, '0', '1'):
                 with self.subTest(root=root, host=host, value=value):
@@ -73,7 +73,7 @@ class PrebuiltComposeTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     model = json.loads(result.stdout)
                     self.assertEqual(model['services']['bot']['environment']['MINI_APP_LINUX_ENABLED'],
-                                     value or '0')
+                                     value or '1')
 
     def test_only_loopback_http_is_published(self):
         services = self.model(release=True)['services']

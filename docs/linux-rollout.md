@@ -1,17 +1,17 @@
 # Linux: controlled pilot rollout
 
-Linux is a small pilot bank (18 cards, three skills), not a complete Linux course. C++ remains the default subject. System Design remains separate. Deployment is deliberately opt-in; do not change the default or enable it on a live host solely by merging this change.
+Linux is a small pilot bank (18 cards, three skills), not a complete Linux course. C++ remains the default subject. System Design remains separate. The pilot is enabled by default in the release binary and Compose. An explicit flag of 0 disables discovery and new starts.
 
 ## Preconditions
 
 - CI is green on the release commit, including the browser test and the real mixed-subject HTTP test. Inspect the `SUBJECT_LOAD` line; it is a concurrency regression, not a production capacity target.
 - Deploy the tested, immutable image using the existing release process. Confirm the deployed revision and readiness.
-- Ensure the **host's actual Compose file** includes `MINI_APP_LINUX_ENABLED: ${MINI_APP_LINUX_ENABLED:-0}` under the bot environment. Updating GitHub alone does not update a separate deployment directory. Retain host-specific settings, secrets, image digest and volumes. Do not print resolved Compose configuration containing credentials.
+- Ensure the **host's actual Compose file** includes `MINI_APP_LINUX_ENABLED: ${MINI_APP_LINUX_ENABLED:-1}` under the bot environment. Updating GitHub alone does not update a separate deployment directory. Retain host-specific settings, secrets, image digest and volumes. Do not print resolved Compose configuration containing credentials.
 - Use the existing database backup/restore procedure. No schema or database migration is required specifically for this flag.
 
 ## Enable on the approved host
 
-Set `MINI_APP_LINUX_ENABLED=1` in the existing private `.env` file, without adding duplicate keys. Recreate only the bot using the same project name, environment file and Compose files used by the existing deployment. For the prebuilt host layout, from its deployment directory:
+The new binary enables Linux even with an older Compose file that does not pass the flag. If the host explicitly sets the flag to 0, set it to 1 in the private `.env` file without adding duplicate keys. Recreate only the bot using the same project name, environment file and Compose files used by the existing deployment. For the prebuilt host layout, from its deployment directory:
 
 ```sh
 docker compose --env-file .env -f compose.yaml -f host.compose.yaml up -d --no-deps --no-build --pull never bot

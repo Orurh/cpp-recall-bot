@@ -21,7 +21,7 @@ struct MiniAppServerConfig {
   std::size_t worker_count = 4;
   std::int64_t feedback_admin_id = 0;
   std::string bot_username = "cpp_recall_bot";
-  bool linux_enabled = false;
+  bool linux_enabled = true;
 };
 
 [[nodiscard]]
