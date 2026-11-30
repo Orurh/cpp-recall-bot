@@ -14,14 +14,14 @@
     "generation",
     "default_ctor_suppressed"
   ],
-  "text": "Что выведет программа? Введите результат без пробелов.",
-  "code": "#include <iostream>\n#include <type_traits>\nstruct X { explicit X(int) {} };\nint main() { std::cout << std::is_default_constructible_v<X>; }",
+  "text": "Что выведет программа? Введите две цифры подряд.",
+  "code": "#include <iostream>\n#include <type_traits>\nstruct X { explicit X(int) {} };\nint main() { std::cout << std::is_default_constructible_v<X> << std::is_constructible_v<X, int>; }",
   "task": {
     "type": "short_answer",
     "accepted_answers": [
-      "0"
+      "01"
     ]
   },
-  "explanation": "Пользовательски объявленный конструктор подавляет неявное объявление default constructor. Проверяется возможность конструирования без аргументов.",
+  "explanation": "Пользовательски объявленный X(int) подавляет неявный конструктор без аргументов; конструирование из int остаётся допустимым.",
   "source": "https://timsong-cpp.github.io/cppwp/n4950/class.default.ctor"
 }

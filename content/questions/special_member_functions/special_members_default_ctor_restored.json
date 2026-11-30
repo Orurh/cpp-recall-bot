@@ -14,14 +14,14 @@
     "generation",
     "default_ctor_restored"
   ],
-  "text": "Что выведет программа? Введите результат без пробелов.",
-  "code": "#include <iostream>\n#include <type_traits>\nstruct X { X() = default; explicit X(int) {} };\nint main() { std::cout << std::is_default_constructible_v<X>; }",
+  "text": "Что выведет программа? Введите две цифры подряд.",
+  "code": "#include <iostream>\n#include <type_traits>\nstruct X { X() = default; explicit X(int) {} };\nint main() { std::cout << std::is_default_constructible_v<X> << std::is_constructible_v<X, int>; }",
   "task": {
     "type": "short_answer",
     "accepted_answers": [
-      "1"
+      "11"
     ]
   },
-  "explanation": "Явное = default объявляет конструктор без аргументов; у X нет подобъектов, препятствующих его определению.",
+  "explanation": "Явный X() = default восстанавливает конструирование без аргументов; X(int) остаётся доступным.",
   "source": "https://timsong-cpp.github.io/cppwp/n4950/class.default.ctor"
 }

@@ -1597,6 +1597,23 @@ static_assert(!Drawable<Point>);
             'unique_ptr_borrow_across_owner_move': '',
             'move_named_rvalue_reference_is_lvalue': 'CM',
             'move_if_noexcept_copy_fallback': 'C',
+            'concurrency_unique_lock_deferred': '010',
+            'concurrency_cv_predicate_initial_true': '4',
+            'special_members_default_ctor_suppressed': '01',
+            'special_members_default_ctor_restored': '11',
+            'special_members_destructor_suppresses_move': 'C',
+            'special_members_explicit_move_restores_member_move': 'M',
+            'special_members_move_declaration_deletes_copy': '01',
+            'special_members_unique_ptr_member_deletes_copy': '01',
+            'special_members_deleted_move_blocks_copy_fallback': '10',
+            'special_members_copy_assignment_trace': 'CA',
+            'special_members_const_member_deletes_assignment': '10',
+            'special_members_reference_member_deletes_assignment': '10',
+            'special_members_move_assignment_member_trace': 'M',
+            'special_members_rule_zero_unique_ptr_move': '18',
+            'special_members_raw_pointer_alias_copy': '9',
+            'special_members_copy_before_commit_failure': '7',
+            'special_members_assignment_partial_commit_failure': '83',
         }
         bank = {q['id']: q for p in (ROOT / 'content/questions').rglob('*.json')
                 for q in [json.loads(p.read_text(encoding='utf-8'))]}

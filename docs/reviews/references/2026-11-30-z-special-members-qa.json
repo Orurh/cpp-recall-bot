@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-30",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-02 exact successor selections",
+  "references": [],
+  "cards": [
+    {
+      "question_id": "special_members_default_ctor_suppressed",
+      "public_id": "CR-000282",
+      "content_revision": "f9e52f4bac4c4af431d54d0895f1613643b3728a1d412ffa5ae2414cde5f2d7c",
+      "previous_content_revision": "1fdfe6b32eab8d503b20261695b1a0b3465d82ced0acc77c145290f436faf69c",
+      "previous_reference_ids": [],
+      "reference_ids": [],
+      "rationale": "Новая редакция; адресная справка пока не привязана."
+    },
+    {
+      "question_id": "special_members_default_ctor_restored",
+      "public_id": "CR-000283",
+      "content_revision": "8efe9a92aace0f817e4c092e4ca91ce7914351a6bc75ec95350363afd45cde56",
+      "previous_content_revision": "45974fa22aeb589ebb1f109cf5e053e4fdd14635e18a702bbacb3820afd7f764",
+      "previous_reference_ids": [],
+      "reference_ids": [],
+      "rationale": "Новая редакция; адресная справка пока не привязана."
+    },
+    {
+      "question_id": "special_members_move_declaration_deletes_copy",
+      "public_id": "CR-000286",
+      "content_revision": "09254f565f7cd3264ce93558e7a0166dfdb0dd9b7a16cd6cd57ef404553ddcb7",
+      "previous_content_revision": "6c95bcc9a4398ddf312da3481a10a156cdeebc92a80aec942f1d5ad30f749406",
+      "previous_reference_ids": [],
+      "reference_ids": [],
+      "rationale": "Новая редакция; адресная справка пока не привязана."
+    },
+    {
+      "question_id": "special_members_unique_ptr_member_deletes_copy",
+      "public_id": "CR-000287",
+      "content_revision": "f8d61376e3fc3521ecb1d468c00ef0fd272dbaf5f532f21322bbbe5657a4f660",
+      "previous_content_revision": "4b088a301331a04bcc831afdbf669436eda5b0f8427ebeebdbcc9f1bca6fdb0a",
+      "previous_reference_ids": [],
+      "reference_ids": [],
+      "rationale": "Новая редакция; адресная справка пока не привязана."
+    },
+    {
+      "question_id": "special_members_deleted_move_blocks_copy_fallback",
+      "public_id": "CR-000288",
+      "content_revision": "7bd55736a3d3c5e0f87874614e27c2d8fb836094687f85d098f2623a59e48db0",
+      "previous_content_revision": "2f6ffb6bad55251c1723cb62c4079bf90b18fd13d0a34d03fa6d5d7a703d8fde",
+      "previous_reference_ids": [],
+      "reference_ids": [],
+      "rationale": "Новая редакция; адресная справка пока не привязана."
+    },
+    {
+      "question_id": "special_members_const_member_deletes_assignment",
+      "public_id": "CR-000290",
+      "content_revision": "769ed700e255a891494e246c9d071717671c8ebda1318d55eb4eda5fb8ef5c9b",
+      "previous_content_revision": "471fd9dd6bfadea417ca2879e8e7c53b52c6fddb16c1f9dcd9541638187926b0",
+      "previous_reference_ids": [],
+      "reference_ids": [],
+      "rationale": "Новая редакция; адресная справка пока не привязана."
+    },
+    {
+      "question_id": "special_members_reference_member_deletes_assignment",
+      "public_id": "CR-000291",
+      "content_revision": "d8fdfd2095ef87c6117e7b4603e96f194223d9ca230c0e5fed8401ecb8d13985",
+      "previous_content_revision": "06c0e3902130623ca951aa3e96cc19c316e62790e55669823c9a36b5b2f5ecd0",
+      "previous_reference_ids": [],
+      "reference_ids": [],
+      "rationale": "Новая редакция; адресная справка пока не привязана."
+    },
+    {
+      "question_id": "special_members_rule_zero_unique_ptr_move",
+      "public_id": "CR-000293",
+      "content_revision": "1dd9c21fb5c1d261a57f99bf4f7417af25eb462ab47b617ff9ce4463167d54ac",
+      "previous_content_revision": "157fca597f02eace945dd216b8030ccac386ff0f564f45eb2de1ab26479d7a87",
+      "previous_reference_ids": [],
+      "reference_ids": [],
+      "rationale": "Новая редакция; адресная справка пока не привязана."
+    },
+    {
+      "question_id": "special_members_copy_before_commit_failure",
+      "public_id": "CR-000295",
+      "content_revision": "91d594a6171443bc664a0a520efe1c48bebc0e4621ce117278fcfaa1c0a9f2be",
+      "previous_content_revision": "39447a64f2d6e0bd15b6122d1f5b4523fa5dab74bca69c9c95acf61f4eb0c7c6",
+      "previous_reference_ids": [],
+      "reference_ids": [],
+      "rationale": "Новая редакция; адресная справка пока не привязана."
+    },
+    {
+      "question_id": "special_members_assignment_partial_commit_failure",
+      "public_id": "CR-000296",
+      "content_revision": "6fb6263ce523c75be67b7c4a70bc8a41d38c471ead3bbbc630f2b422e73252ed",
+      "previous_content_revision": "047b57957a86e3d50bfca320e44375de19e53a1adac13f7cf3d7a18c17fbfdb0",
+      "previous_reference_ids": [],
+      "reference_ids": [],
+      "rationale": "Новая редакция; адресная справка пока не привязана."
+    }
+  ]
+}

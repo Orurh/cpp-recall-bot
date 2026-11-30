@@ -14,14 +14,14 @@
     "generation",
     "deleted_move_blocks_copy_fallback"
   ],
-  "text": "Что выведет программа? Введите результат без пробелов.",
-  "code": "#include <iostream>\n#include <type_traits>\nstruct X {\n  X() = default;\n  X(const X&) = default;\n  X(X&&) = delete;\n};\nint main() { std::cout << std::is_move_constructible_v<X>; }",
+  "text": "Что выведет программа? Введите две цифры подряд.",
+  "code": "#include <iostream>\n#include <type_traits>\nstruct X {\n  X() = default;\n  X(const X&) = default;\n  X(X&&) = delete;\n};\nint main() { std::cout << std::is_copy_constructible_v<X> << std::is_move_constructible_v<X>; }",
   "task": {
     "type": "short_answer",
     "accepted_answers": [
-      "0"
+      "10"
     ]
   },
-  "explanation": "При инициализации из X&& перегрузка X(X&&) лучше X(const X&). Явно удалённая функция участвует в разрешении перегрузок и делает выражение недопустимым. Это не случай defaulted move, определённого как deleted и игнорируемого при разрешении перегрузок.",
+  "explanation": "Из const X& можно копировать, но при аргументе X&& выбирается явно удалённый move-конструктор. Trait is_move_constructible проверяет допустимость конструирования из rvalue, а не само наличие move-конструктора. В отличие от явно удалённого, defaulted move, определённый как deleted, игнорируется при выборе перегрузки.",
   "source": "https://timsong-cpp.github.io/cppwp/n4950/over.match.best.general"
 }
