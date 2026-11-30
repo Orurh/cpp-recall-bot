@@ -7,6 +7,7 @@ import path from 'node:path';
 import { createServer, connect } from 'node:net';
 import { checkSharedChallengeHttp } from './runtime_shared_challenge_checks.mjs';
 import { checkSystemDesignHttp } from './runtime_system_design_checks.mjs';
+import { checkSubjectLoad } from './runtime_subject_load_checks.mjs';
 
 if (!process.env.TEST_DATABASE_URL) {
   console.log('runtime_http_smoke skipped: TEST_DATABASE_URL is not set');
@@ -177,8 +178,10 @@ try {
     assert.equal((await api(`system-design/${action}`)).status, 403, `missing owner: ${action}`);
   app.child.kill('SIGTERM');
   await app.done;
-  app = launch();
+  app = launch({ MINI_APP_LINUX_ENABLED: '1' });
   await ready();
+  await checkSubjectLoad({ api, sql, firstUser: owner + 10000,
+    users: Number(process.env.SUBJECT_LOAD_USERS || 8), concurrency: Number(process.env.SUBJECT_LOAD_CONCURRENCY || 4) });
   const codingAsset = await fetch(new URL('coding-practice.js', origin));
   assert.equal(codingAsset.status, 200, 'coding practice catalog is not served');
   assert.match(codingAsset.headers.get('content-type'), /javascript/);
