@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_unsynchronized_increment",
+  "public_id": "CR-000266",
+  "topic": "concurrency",
+  "skill_id": "concurrency.memory_model",
+  "question_family_id": "concurrency.memory_model.unsynchronized_increment",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 1,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "memory_model",
+    "unsynchronized_increment"
+  ],
+  "text": "Два потока выполняют ++counter для одного обычного int без синхронизации. Как стандарт классифицирует поведение? Введи UB, если оно неопределённое, или OK, если определённое.",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "UB"
+    ]
+  },
+  "explanation": "Оба инкремента читают и изменяют одну memory location, хотя бы одна операция не атомарна, и нет happens-before. Data race приводит к UB.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+}

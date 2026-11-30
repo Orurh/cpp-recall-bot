@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_cv_spurious_predicate",
+  "public_id": "CR-000274",
+  "topic": "concurrency",
+  "skill_id": "concurrency.primitives",
+  "question_family_id": "concurrency.primitives.cv_spurious_predicate",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "primitives",
+    "cv_spurious_predicate"
+  ],
+  "text": "Потребитель вызвал cv.wait(lock) без предиката и вернулся. Гарантирует ли один факт возврата, что очередь содержит элемент? Введи 1 для да, 0 для нет.",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "0"
+    ]
+  },
+  "explanation": "Ожидание может завершиться ложно; даже после уведомления другой потребитель мог забрать элемент. Состояние проверяется под mutex.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+}

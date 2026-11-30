@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_relaxed_fetch_add_total",
+  "public_id": "CR-000276",
+  "topic": "concurrency",
+  "skill_id": "concurrency.atomics",
+  "question_family_id": "concurrency.atomics.relaxed_fetch_add_total",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "atomics",
+    "relaxed_fetch_add_total"
+  ],
+  "text": "std::atomic<int> x{0}. Два потока выполняют по 100 fetch_add(1, std::memory_order_relaxed). После успешного join обоих потоков главное читает x; других записей нет. Введи итоговое число.",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "200"
+    ]
+  },
+  "explanation": "Каждый read-modify-write атомарен и участвует в modification order. Relaxed не теряет инкременты. Join упорядочивает завершённые операции перед итоговым чтением.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+}

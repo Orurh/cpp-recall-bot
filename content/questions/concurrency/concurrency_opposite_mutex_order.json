@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_opposite_mutex_order",
+  "public_id": "CR-000270",
+  "topic": "concurrency",
+  "skill_id": "concurrency.primitives",
+  "question_family_id": "concurrency.primitives.opposite_mutex_order",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "primitives",
+    "opposite_mutex_order"
+  ],
+  "text": "Поток A захватил m1, поток B захватил m2. Затем A блокирующе захватывает m2, B — m1. Ни один не освобождает первый mutex до захвата второго. Как называется взаимная блокировка? Введи deadlock или livelock.",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "deadlock"
+    ]
+  },
+  "explanation": "Каждый поток ждёт ресурс, удерживаемый другим. std::lock или scoped_lock с обоими mutex используют алгоритм избегания такой взаимной блокировки.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.algorithm"
+}

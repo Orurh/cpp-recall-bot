@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_exchange_previous_value",
+  "public_id": "CR-000277",
+  "topic": "concurrency",
+  "skill_id": "concurrency.atomics",
+  "question_family_id": "concurrency.atomics.exchange_previous_value",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "atomics",
+    "exchange_previous_value"
+  ],
+  "text": "std::atomic<int> x{8}; int old = x.exchange(13); Других обращений нет. Введи значение old.",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "8"
+    ]
+  },
+  "explanation": "exchange атомарно заменяет значение и возвращает прежнее значение объекта.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+}

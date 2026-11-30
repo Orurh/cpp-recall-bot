@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_thread_destructor_joinable",
+  "public_id": "CR-000281",
+  "topic": "concurrency",
+  "skill_id": "concurrency.execution",
+  "question_family_id": "concurrency.execution.thread_destructor_joinable",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "execution",
+    "thread_destructor_joinable"
+  ],
+  "text": "Функция рабочего std::thread уже завершилась, но объект всё ещё joinable. Какую функцию вызывает его деструктор? Введи полное квалифицированное имя функции без скобок.",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "std::terminate"
+    ]
+  },
+  "explanation": "Завершение функции не меняет joinable. Деструктор joinable std::thread вызывает terminate независимо от того, выполняется ли ещё функция.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.destr"
+}

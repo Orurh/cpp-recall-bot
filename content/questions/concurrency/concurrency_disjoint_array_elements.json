@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_disjoint_array_elements",
+  "public_id": "CR-000265",
+  "topic": "concurrency",
+  "skill_id": "concurrency.memory_model",
+  "question_family_id": "concurrency.memory_model.disjoint_array_elements",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "memory_model",
+    "disjoint_array_elements"
+  ],
+  "text": "Два потока без синхронизации записывают соответственно a[0] и a[1] обычного массива int a[2]. Других обращений нет. Есть ли data race? Введи 1 для да, 0 для нет.",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "0"
+    ]
+  },
+  "explanation": "Элементы массива int — разные memory locations. Конфликтующих обращений к одной области памяти нет.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+}

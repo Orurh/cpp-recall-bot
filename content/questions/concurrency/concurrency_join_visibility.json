@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_join_visibility",
+  "public_id": "CR-000264",
+  "topic": "concurrency",
+  "skill_id": "concurrency.memory_model",
+  "question_family_id": "concurrency.memory_model.join_visibility",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 2,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "memory_model",
+    "join_visibility"
+  ],
+  "text": "Поток записал 7 в обычный int x. Главный поток читает x только после успешного join(). Других обращений к x нет. Какое число он получает?",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "7"
+    ]
+  },
+  "explanation": "Завершение потока synchronizes-with успешным возвратом join. Запись happens-before чтением, поэтому гонки нет.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+}

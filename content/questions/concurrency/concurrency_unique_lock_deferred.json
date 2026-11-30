@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_unique_lock_deferred",
+  "public_id": "CR-000269",
+  "topic": "concurrency",
+  "skill_id": "concurrency.primitives",
+  "question_family_id": "concurrency.primitives.unique_lock_deferred",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "primitives",
+    "unique_lock_deferred"
+  ],
+  "text": "Создан std::unique_lock<std::mutex> lock(m, std::defer_lock). Других операций с lock не было. Что вернёт lock.owns_lock()? Введи 1 для true или 0 для false.",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "0"
+    ]
+  },
+  "explanation": "defer_lock сохраняет связь с mutex, но не захватывает его.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.unique.cons"
+}

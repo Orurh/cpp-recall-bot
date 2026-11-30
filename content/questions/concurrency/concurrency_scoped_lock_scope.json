@@ -1,0 +1,26 @@
+{
+  "id": "concurrency_scoped_lock_scope",
+  "public_id": "CR-000271",
+  "topic": "concurrency",
+  "skill_id": "concurrency.primitives",
+  "question_family_id": "concurrency.primitives.scoped_lock_scope",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 1,
+  "standard": "C++23",
+  "tags": [
+    "concurrency",
+    "primitives",
+    "scoped_lock_scope"
+  ],
+  "text": "Внутри блока создан std::scoped_lock lock(m1, m2) с двумя разными mutex. Конструктор успешен. Сколько mutex освобождает его деструктор при обычном выходе из блока?",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "2"
+    ]
+  },
+  "explanation": "Деструктор освобождает все mutex, которыми scoped_lock владеет.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.scoped"
+}

@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-30",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-01: 18 сценариев с коротким ответом; авторская проверка, независимое ревью и проверка нормативных ссылок ожидаются. Не заявляется запуск примеров или проверка эффективности обучения.",
+  "reviews": [
+    {
+      "question_id": "concurrency_join_visibility",
+      "public_id": "CR-000264",
+      "content_revision": "fce11dfb65f26b434af639c3448e6bf2b6460418b4a6b6c2c8821fae87e7c549",
+      "standard": "C++23",
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.join_visibility",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [thread.thread.member]. Завершение потока synchronizes-with успешным возвратом join. Запись happens-before чтением, поэтому гонки нет. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ]
+    },
+    {
+      "question_id": "concurrency_disjoint_array_elements",
+      "public_id": "CR-000265",
+      "content_revision": "f8f5177adea9630d4d28fb6a1443e0f0d4970989fc5677f1118d3f1499907415",
+      "standard": "C++23",
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.disjoint_array_elements",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [intro.races]. Элементы массива int — разные memory locations. Конфликтующих обращений к одной области памяти нет. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ]
+    },
+    {
+      "question_id": "concurrency_unsynchronized_increment",
+      "public_id": "CR-000266",
+      "content_revision": "1a5446f0c3a639e4a174358dd573a62bcd7c85dcb9d688d5b4f01c80bc448db6",
+      "standard": "C++23",
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.unsynchronized_increment",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [intro.races]. Оба инкремента читают и изменяют одну memory location, хотя бы одна операция не атомарна, и нет happens-before. Data race приводит к UB. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ]
+    },
+    {
+      "question_id": "concurrency_thread_creation_visibility",
+      "public_id": "CR-000267",
+      "content_revision": "ae040391d39237c14f06907dc245f2f0e5297fe3f650900028a8b744af56d161",
+      "standard": "C++23",
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.thread_creation_visibility",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [thread.thread.constr]. Завершение конструктора thread synchronizes-with началом вызова копии функции в новом потоке. Предшествующая запись видима. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.constr"
+      ]
+    },
+    {
+      "question_id": "concurrency_try_lock_failure_ownership",
+      "public_id": "CR-000268",
+      "content_revision": "c018073e042d95fed4a9858121b092d98750da618884b5fc41a190ca3c7a00e1",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.try_lock_failure_ownership",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [thread.mutex.requirements.mutex]. Неудачный try_lock не приобретает владение; unlock без владения нарушает предусловие. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements.mutex"
+      ]
+    },
+    {
+      "question_id": "concurrency_unique_lock_deferred",
+      "public_id": "CR-000269",
+      "content_revision": "e203e96c8bfbeb43fe682b4a02165cfee2d70bdffb5818ddccfd15f57d360e1f",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.unique_lock_deferred",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [thread.lock.unique.cons]. defer_lock сохраняет связь с mutex, но не захватывает его. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.unique.cons"
+      ]
+    },
+    {
+      "question_id": "concurrency_opposite_mutex_order",
+      "public_id": "CR-000270",
+      "content_revision": "c95e8d17b83f8c4931488a84308be2c9e67472993b32add883ae6ec5dcd43e5e",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.opposite_mutex_order",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [thread.lock.algorithm]. Каждый поток ждёт ресурс, удерживаемый другим. std::lock или scoped_lock с обоими mutex используют алгоритм избегания такой взаимной блокировки. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.algorithm"
+      ]
+    },
+    {
+      "question_id": "concurrency_scoped_lock_scope",
+      "public_id": "CR-000271",
+      "content_revision": "82d946e06fc3cb8c97e77e9e60b304e715807e0339cc04a57fe9de3c04576f5f",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.scoped_lock_scope",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [thread.lock.scoped]. Деструктор освобождает все mutex, которыми scoped_lock владеет. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.scoped"
+      ]
+    },
+    {
+      "question_id": "concurrency_cv_predicate_initial_true",
+      "public_id": "CR-000272",
+      "content_revision": "49b9bbc6dc376f6aff7b144ba3ac5d805fb71610f362089c3bd1714fffae3edc",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.cv_predicate_initial_true",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [thread.condition.condvar]. Предикатная перегрузка эквивалентна while (!pred()) wait(lock). При true цикл не выполняется. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+      ]
+    },
+    {
+      "question_id": "concurrency_cv_wait_returns_locked",
+      "public_id": "CR-000273",
+      "content_revision": "117f76a2d6a2fff6ba2b24a3e1d925913f740db2ff56257873bd1d75546f5651",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.cv_wait_returns_locked",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [thread.condition.condvar]. wait атомарно освобождает mutex и блокируется, а перед возвратом снова захватывает mutex. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+      ]
+    },
+    {
+      "question_id": "concurrency_cv_spurious_predicate",
+      "public_id": "CR-000274",
+      "content_revision": "fd4b96ddcbf8917ab554d7991fe7965f4d51211f1b72ae4ff6bb5239d99dde95",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.cv_spurious_predicate",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [thread.condition.condvar]. Ожидание может завершиться ложно; даже после уведомления другой потребитель мог забрать элемент. Состояние проверяется под mutex. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+      ]
+    },
+    {
+      "question_id": "concurrency_cv_notify_not_stored",
+      "public_id": "CR-000275",
+      "content_revision": "94e54feb90eea78ba1c5e197ffaf5ab0c913821878fd9ddd5afc725a9109932a",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.cv_notify_not_stored",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [thread.condition.condvar]. condition_variable не хранит уведомления как разрешения. Нужен предикат состояния, защищённый mutex. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+      ]
+    },
+    {
+      "question_id": "concurrency_relaxed_fetch_add_total",
+      "public_id": "CR-000276",
+      "content_revision": "44715a9858bfbfd31c8cbc23f64f54614a321ee4007ca115e06d84c3881bf2a2",
+      "standard": "C++23",
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.relaxed_fetch_add_total",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [atomics.types.operations]. Каждый read-modify-write атомарен и участвует в modification order. Relaxed не теряет инкременты. Join упорядочивает завершённые операции перед итоговым чтением. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+      ]
+    },
+    {
+      "question_id": "concurrency_exchange_previous_value",
+      "public_id": "CR-000277",
+      "content_revision": "8893f084df18d77a41c550164cf93e091fb9a3aa50b11e4b21bb8f929e0365a9",
+      "standard": "C++23",
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.exchange_previous_value",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [atomics.types.operations]. exchange атомарно заменяет значение и возвращает прежнее значение объекта. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+      ]
+    },
+    {
+      "question_id": "concurrency_relaxed_flag_nonatomic_payload",
+      "public_id": "CR-000278",
+      "content_revision": "fec43e8e6a9540c2be032146295a9f3e73539943d64df0b1bfd291c2fe5bbb5f",
+      "standard": "C++23",
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.release_acquire_publishes_data",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [atomics.order]. Relaxed load, даже прочитав значение relaxed store, не создаёт synchronizes-with. Конфликтующие неатомарные обращения к data не упорядочены happens-before. Это не просто возможность увидеть устаревшее значение. Уровень предварительный. Вариант существующего семейства.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order"
+      ]
+    },
+    {
+      "question_id": "concurrency_thread_move_joinable",
+      "public_id": "CR-000279",
+      "content_revision": "19d3b6dd4329043cdb8d2389f1111d210ac274ff4860f9734bff95815c6764dd",
+      "standard": "C++23",
+      "skill_id": "concurrency.execution",
+      "question_family_id": "concurrency.execution.thread_move_joinable",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [thread.thread.constr]. Перемещающий конструктор передаёт представление потока в b; a становится неприсоединяемым. Завершение функции само не снимает joinable. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.constr"
+      ]
+    },
+    {
+      "question_id": "concurrency_stop_request_is_cooperative",
+      "public_id": "CR-000280",
+      "content_revision": "ee3640f2f0612a8aa92bb01701004f68fa8d26ef75ff5dc4a43cdc6e870e38b9",
+      "standard": "C++23",
+      "skill_id": "concurrency.execution",
+      "question_family_id": "concurrency.execution.jthread_destructor_stop_and_join",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [thread.jthread.stop]. Запрос устанавливает состояние остановки и вызывает зарегистрированные callbacks, но не завершает поток принудительно. Уровень предварительный. Вариант существующего семейства.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.jthread.stop"
+      ]
+    },
+    {
+      "question_id": "concurrency_thread_destructor_joinable",
+      "public_id": "CR-000281",
+      "content_revision": "030bb7f9c58a46c7d77cb34e885d030836870c7cf54899441e5f1654e7693d73",
+      "standard": "C++23",
+      "skill_id": "concurrency.execution",
+      "question_family_id": "concurrency.execution.thread_destructor_joinable",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Авторская проверка контракта [thread.thread.destr]. Завершение функции не меняет joinable. Деструктор joinable std::thread вызывает terminate независимо от того, выполняется ли ещё функция. Уровень предварительный. Новый сценарий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.destr"
+      ]
+    }
+  ]
+}
