@@ -9,7 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def config(*, release=False, missing=None, host=False):
+def config(*, release=False, missing=None, host=False, linux=None, root=False):
     environment = {
         key: value for key, value in os.environ.items()
         if not key.startswith('COMPOSE_')
@@ -28,10 +28,13 @@ def config(*, release=False, missing=None, host=False):
         'POSTGRES_IMAGE': 'postgres@sha256:' + 'b' * 64,
         'MINI_APP_PRIVATE_ADDRESS': '10.30.0.10',
     })
+    environment.pop('MINI_APP_LINUX_ENABLED', None)
+    if linux is not None:
+        environment['MINI_APP_LINUX_ENABLED'] = linux
     if missing:
         environment.pop(missing, None)
     command = ['docker', 'compose', '--env-file', '/dev/null',
-               '-f', 'deploy/prebuilt/compose.yaml']
+               '-f', 'compose.yaml' if root else 'deploy/prebuilt/compose.yaml']
     if host:
         command += ['-f', 'deploy/prebuilt/host.compose.yaml']
     if release:
@@ -61,6 +64,16 @@ class PrebuiltComposeTests(unittest.TestCase):
         self.assertEqual(bot['platform'], 'linux/amd64')
         self.assertNotIn('ALL_PROXY', bot['environment'])
         self.assertEqual(set(model['networks']), {'default'})
+
+    def test_linux_flag_defaults_off_and_passes_explicit_value(self):
+        for root, host in ((True, False), (False, False), (False, True)):
+            for value in (None, '0', '1'):
+                with self.subTest(root=root, host=host, value=value):
+                    result = config(release=not root, host=host, linux=value, root=root)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    model = json.loads(result.stdout)
+                    self.assertEqual(model['services']['bot']['environment']['MINI_APP_LINUX_ENABLED'],
+                                     value or '0')
 
     def test_only_loopback_http_is_published(self):
         services = self.model(release=True)['services']

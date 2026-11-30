@@ -130,6 +130,7 @@ cp .env.example .env
 | `POSTGRES_PASSWORD` | Свой пароль PostgreSQL вместо `change-me` |
 | `MINI_APP_URL` | Публичный HTTPS-адрес приложения, например `https://learn.example.com/` |
 | `MINI_APP_PORT` | Локальный порт HTTP, по умолчанию `8080` |
+| `MINI_APP_LINUX_ENABLED` | `0` (по умолчанию) или `1`: пилот Linux, см. [порядок включения](docs/linux-rollout.md) |
 | `POSTGRES_HOST_PORT` | Локальный порт БД, по умолчанию `5432`; изменить, если занят |
 
 ```bash
