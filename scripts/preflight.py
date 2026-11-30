@@ -56,6 +56,7 @@ def main():
     try:
         if not args.format_only:
             run([sys.executable, "scripts/check_release_files.py"])
+            run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_linux_sources.py"])
         sources = cpp_sources()
         if not sources:
             raise RuntimeError("No C++ sources found")
