@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.execution",
+  "theory": [
+    {
+      "id": "qa20261130.thread_lifecycle.theory",
+      "title": "Время жизни объекта thread",
+      "principle": "Объект std::thread и выполняемая функция имеют разные жизненные циклы.",
+      "mechanism": "Отслеживай идентификатор представляемого потока и состояние joinable объекта после создания, перемещения, join, detach и завершения функции. Уничтожение объекта имеет собственное предусловие безопасного завершения владения. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Работа может закончиться до возврата в управляющий код. Проследи отдельно завершение функции и переходы объектов-обёрток при передаче владения.",
+      "common_mistake": "Приравнивать завершение работы к автоматическому join.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.constr",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.destr"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 63
+    },
+    {
+      "id": "qa20261130.stop.theory",
+      "title": "Запрос остановки и завершение работы",
+      "principle": "Запрос остановки и фактическое завершение рабочего потока являются отдельными событиями.",
+      "mechanism": "Раздели shared stop-state, проверку запроса рабочей функцией, вызовы stop callbacks и ожидание завершения. У jthread деструктор при joinable выполняет запрос остановки и join; это не принудительная отмена произвольной функции. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Рабочий цикл обрабатывает задания и иногда проверяет признак остановки. Нарисуй отдельные временные линии для запроса, реакции рабочего цикла и освобождения владельца.",
+      "common_mistake": "Считать request_stop аналогом насильственного завершения потока.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.jthread.stop",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.jthread.cons",
+        "https://timsong-cpp.github.io/cppwp/n4950/stoptoken"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 64
+    }
+  ],
+  "references": [
+    {
+      "id": "qa20261130.thread_lifecycle",
+      "title": "Время жизни объекта thread",
+      "principle": "Объект std::thread и выполняемая функция имеют разные жизненные циклы.",
+      "mechanism": "Отслеживай идентификатор представляемого потока и состояние joinable объекта после создания, перемещения, join, detach и завершения функции. Уничтожение объекта имеет собственное предусловие безопасного завершения владения.",
+      "example": "Работа может закончиться до возврата в управляющий код. Проследи отдельно завершение функции и переходы объектов-обёрток при передаче владения.",
+      "common_mistake": "Приравнивать завершение работы к автоматическому join.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.constr",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.destr"
+      ],
+      "catalog_order": 152,
+      "source_kind": "cpp_standard"
+    },
+    {
+      "id": "qa20261130.stop",
+      "title": "Запрос остановки и завершение работы",
+      "principle": "Запрос остановки и фактическое завершение рабочего потока являются отдельными событиями.",
+      "mechanism": "Раздели shared stop-state, проверку запроса рабочей функцией, вызовы stop callbacks и ожидание завершения. У jthread деструктор при joinable выполняет запрос остановки и join; это не принудительная отмена произвольной функции.",
+      "example": "Рабочий цикл обрабатывает задания и иногда проверяет признак остановки. Нарисуй отдельные временные линии для запроса, реакции рабочего цикла и освобождения владельца.",
+      "common_mistake": "Считать request_stop аналогом насильственного завершения потока.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.jthread.stop",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.jthread.cons",
+        "https://timsong-cpp.github.io/cppwp/n4950/stoptoken"
+      ],
+      "catalog_order": 153,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 73,
+      "question_family_id": "concurrency.execution.thread_move_joinable",
+      "theory_id": "qa20261130.thread_lifecycle.theory"
+    },
+    {
+      "catalog_order": 74,
+      "question_family_id": "concurrency.execution.thread_destructor_joinable",
+      "theory_id": "qa20261130.thread_lifecycle.theory"
+    },
+    {
+      "catalog_order": 75,
+      "question_family_id": "concurrency.execution.jthread_destructor_stop_and_join",
+      "theory_id": "qa20261130.stop.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 160,
+      "question_id": "concurrency_thread_move_joinable",
+      "content_revision": "19d3b6dd4329043cdb8d2389f1111d210ac274ff4860f9734bff95815c6764dd",
+      "reference_ids": [
+        "qa20261130.thread_lifecycle"
+      ]
+    },
+    {
+      "catalog_order": 161,
+      "question_id": "concurrency_thread_destructor_joinable",
+      "content_revision": "030bb7f9c58a46c7d77cb34e885d030836870c7cf54899441e5f1654e7693d73",
+      "reference_ids": [
+        "qa20261130.thread_lifecycle"
+      ]
+    },
+    {
+      "catalog_order": 162,
+      "question_id": "concurrency_stop_request_is_cooperative",
+      "content_revision": "b4ac186f33116f2941cd50ca3657fff360a161227b848564291bd0bde8b3cc2f",
+      "reference_ids": [
+        "qa20261130.stop"
+      ]
+    },
+    {
+      "catalog_order": 163,
+      "question_id": "jthread_destructor_stop_and_join",
+      "content_revision": "9b8889fd338394991260477eae94e8ea260e5b0cf95fb7f3dacb1ead7365d1f5",
+      "reference_ids": [
+        "qa20261130.stop"
+      ]
+    }
+  ]
+}

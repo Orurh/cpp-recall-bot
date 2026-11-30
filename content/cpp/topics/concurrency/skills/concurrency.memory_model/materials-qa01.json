@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.memory_model",
+  "theory": [
+    {
+      "id": "qa20261130.hb.theory",
+      "title": "Порядок событий между потоками",
+      "principle": "Различай порядок внутри потока и связи синхронизации между потоками.",
+      "mechanism": "Построй граф событий: sequenced-before внутри каждого потока, synchronizes-with между ними, затем транзитивное замыкание happens-before. Конструктор thread и успешный join имеют отдельные гарантии синхронизации. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Рабочий поток формирует результат, управляющий поток начинает его использовать на одном из этапов запуска или завершения. Отметь границы этих этапов на графе.",
+      "common_mistake": "Считать, что произвольная задержка или завершение функции без join заменяет синхронизацию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.constr",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 56
+    },
+    {
+      "id": "qa20261130.locations.theory",
+      "title": "Области памяти и конфликтующие действия",
+      "principle": "Гонка данных определяется конфликтом действий над memory location, а не просто наличием нескольких потоков.",
+      "mechanism": "Определи объекты, которые читаются или изменяются, их memory locations, наличие атомарных операций и happens-before. Скалярный объект образует memory location; соседние bit-fields могут составлять одну область. Не путай объект с адресом содержащего его агрегата. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "В структуре два обычных поля int и два соседних ненулевых bit-field. Для каждой пары записей выясни, какие области затронуты и какие связи синхронизации существуют.",
+      "common_mistake": "Считать всякий параллельный доступ к одному агрегату гонкой или считать ++ одной атомарной операцией.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.memory",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 57
+    }
+  ],
+  "references": [
+    {
+      "id": "qa20261130.hb",
+      "title": "Порядок событий между потоками",
+      "principle": "Различай порядок внутри потока и связи синхронизации между потоками.",
+      "mechanism": "Построй граф событий: sequenced-before внутри каждого потока, synchronizes-with между ними, затем транзитивное замыкание happens-before. Конструктор thread и успешный join имеют отдельные гарантии синхронизации.",
+      "example": "Рабочий поток формирует результат, управляющий поток начинает его использовать на одном из этапов запуска или завершения. Отметь границы этих этапов на графе.",
+      "common_mistake": "Считать, что произвольная задержка или завершение функции без join заменяет синхронизацию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.constr",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "catalog_order": 145,
+      "source_kind": "cpp_standard"
+    },
+    {
+      "id": "qa20261130.locations",
+      "title": "Области памяти и конфликтующие действия",
+      "principle": "Гонка данных определяется конфликтом действий над memory location, а не просто наличием нескольких потоков.",
+      "mechanism": "Определи объекты, которые читаются или изменяются, их memory locations, наличие атомарных операций и happens-before. Скалярный объект образует memory location; соседние bit-fields могут составлять одну область. Не путай объект с адресом содержащего его агрегата.",
+      "example": "В структуре два обычных поля int и два соседних ненулевых bit-field. Для каждой пары записей выясни, какие области затронуты и какие связи синхронизации существуют.",
+      "common_mistake": "Считать всякий параллельный доступ к одному агрегату гонкой или считать ++ одной атомарной операцией.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.memory",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "catalog_order": 146,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 58,
+      "question_family_id": "concurrency.memory_model.join_visibility",
+      "theory_id": "qa20261130.hb.theory"
+    },
+    {
+      "catalog_order": 59,
+      "question_family_id": "concurrency.memory_model.thread_creation_visibility",
+      "theory_id": "qa20261130.hb.theory"
+    },
+    {
+      "catalog_order": 60,
+      "question_family_id": "concurrency.memory_model.disjoint_array_elements",
+      "theory_id": "qa20261130.locations.theory"
+    },
+    {
+      "catalog_order": 61,
+      "question_family_id": "concurrency.memory_model.unsynchronized_increment",
+      "theory_id": "qa20261130.locations.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 144,
+      "question_id": "concurrency_join_visibility",
+      "content_revision": "fce11dfb65f26b434af639c3448e6bf2b6460418b4a6b6c2c8821fae87e7c549",
+      "reference_ids": [
+        "qa20261130.hb"
+      ]
+    },
+    {
+      "catalog_order": 145,
+      "question_id": "concurrency_thread_creation_visibility",
+      "content_revision": "ae040391d39237c14f06907dc245f2f0e5297fe3f650900028a8b744af56d161",
+      "reference_ids": [
+        "qa20261130.hb"
+      ]
+    },
+    {
+      "catalog_order": 146,
+      "question_id": "concurrency_disjoint_array_elements",
+      "content_revision": "1c5afda203707db449098dfdabd76588b830722e5080bfd18a3cdaa1161681c1",
+      "reference_ids": [
+        "qa20261130.locations"
+      ]
+    },
+    {
+      "catalog_order": 147,
+      "question_id": "concurrency_unsynchronized_increment",
+      "content_revision": "fd8b07c3294b1da4c47bd734a98f792e4a086da537b188027ac98d04bb4e3ff3",
+      "reference_ids": [
+        "qa20261130.locations"
+      ]
+    }
+  ]
+}

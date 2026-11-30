@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.atomics",
+  "theory": [
+    {
+      "id": "qa20261130.rmw.theory",
+      "title": "Read-modify-write и порядок модификаций",
+      "principle": "Атомарность операции над одним объектом и межпоточная упорядоченность — разные свойства.",
+      "mechanism": "Для каждой операции выдели исходное значение, возвращаемое значение и новую запись. Учитывай единый modification order данного атомарного объекта. Отдельно проверь синхронизацию итогового чтения с рабочими потоками. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Два работника обновляют атомарный счётчик. Составь таблицу допустимого порядка обновлений и отдельно отследи возвращаемые значения каждого вызова.",
+      "common_mistake": "Считать результатом любой атомарной операции значение после изменения или распространять атомарность на соседние обычные объекты.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 61
+    },
+    {
+      "id": "qa20261130.publication.theory",
+      "title": "Публикация обычных данных через атомарный объект",
+      "principle": "Безопасность доступа к обычным данным требует happens-before между конфликтующими действиями.",
+      "mechanism": "Проверь порядок записи payload и операции над флагом, затем порядок чтения флага и payload. Для release/acquire выясни, откуда load получил значение; одного совпадения значений недостаточно. Relaxed обеспечивает атомарность самого флага, но не добавляет необходимую связь публикации. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Представь граф из четырёх событий: запись данных, запись флага, чтение флага, чтение данных. Отметь существующие рёбра и проверь, образуется ли путь между обращениями к данным.",
+      "common_mistake": "Считать atomic<bool> автоматической защитой всех окружающих обычных переменных.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 62
+    }
+  ],
+  "references": [
+    {
+      "id": "qa20261130.rmw",
+      "title": "Read-modify-write и порядок модификаций",
+      "principle": "Атомарность операции над одним объектом и межпоточная упорядоченность — разные свойства.",
+      "mechanism": "Для каждой операции выдели исходное значение, возвращаемое значение и новую запись. Учитывай единый modification order данного атомарного объекта. Отдельно проверь синхронизацию итогового чтения с рабочими потоками.",
+      "example": "Два работника обновляют атомарный счётчик. Составь таблицу допустимого порядка обновлений и отдельно отследи возвращаемые значения каждого вызова.",
+      "common_mistake": "Считать результатом любой атомарной операции значение после изменения или распространять атомарность на соседние обычные объекты.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "catalog_order": 150,
+      "source_kind": "cpp_standard"
+    },
+    {
+      "id": "qa20261130.publication",
+      "title": "Публикация обычных данных через атомарный объект",
+      "principle": "Безопасность доступа к обычным данным требует happens-before между конфликтующими действиями.",
+      "mechanism": "Проверь порядок записи payload и операции над флагом, затем порядок чтения флага и payload. Для release/acquire выясни, откуда load получил значение; одного совпадения значений недостаточно. Relaxed обеспечивает атомарность самого флага, но не добавляет необходимую связь публикации.",
+      "example": "Представь граф из четырёх событий: запись данных, запись флага, чтение флага, чтение данных. Отметь существующие рёбра и проверь, образуется ли путь между обращениями к данным.",
+      "common_mistake": "Считать atomic<bool> автоматической защитой всех окружающих обычных переменных.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "catalog_order": 151,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 70,
+      "question_family_id": "concurrency.atomics.relaxed_fetch_add_total",
+      "theory_id": "qa20261130.rmw.theory"
+    },
+    {
+      "catalog_order": 71,
+      "question_family_id": "concurrency.atomics.exchange_previous_value",
+      "theory_id": "qa20261130.rmw.theory"
+    },
+    {
+      "catalog_order": 72,
+      "question_family_id": "concurrency.atomics.release_acquire_publishes_data",
+      "theory_id": "qa20261130.publication.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 156,
+      "question_id": "concurrency_relaxed_fetch_add_total",
+      "content_revision": "44715a9858bfbfd31c8cbc23f64f54614a321ee4007ca115e06d84c3881bf2a2",
+      "reference_ids": [
+        "qa20261130.rmw"
+      ]
+    },
+    {
+      "catalog_order": 157,
+      "question_id": "concurrency_exchange_previous_value",
+      "content_revision": "8893f084df18d77a41c550164cf93e091fb9a3aa50b11e4b21bb8f929e0365a9",
+      "reference_ids": [
+        "qa20261130.rmw"
+      ]
+    },
+    {
+      "catalog_order": 158,
+      "question_id": "concurrency_relaxed_flag_nonatomic_payload",
+      "content_revision": "9007f22907045ece4d138cede1d1b1b6af216aad18edbda72e3135aa9b75d123",
+      "reference_ids": [
+        "qa20261130.publication"
+      ]
+    },
+    {
+      "catalog_order": 159,
+      "question_id": "release_acquire_publishes_data",
+      "content_revision": "e90627222accbabb842caa83b73df7750aa5804e73d902b70c5b5b48153438b9",
+      "reference_ids": [
+        "qa20261130.publication"
+      ]
+    }
+  ]
+}
