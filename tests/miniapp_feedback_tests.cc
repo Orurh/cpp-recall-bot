@@ -329,6 +329,38 @@ int main() {
     AttemptRepository repository(pool);
 
     Require(!service.IsFeedbackAdmin(user_id) && service.IsFeedbackAdmin(admin_id), "feedback owner check failed");
+    RequireThrows<FeedbackAccessDenied>([&] { static_cast<void>(service.AdminCardCatalog(user_id, {})); },
+                                        "regular user accessed card catalog");
+    RequireThrows<FeedbackAccessDenied>([&] { static_cast<void>(service.AdminCardDetail(user_id, {})); },
+                                        "regular user accessed catalog answer");
+    RequireThrows<FeedbackAccessDenied>([&] { static_cast<void>(service.AdminCardReviewed(user_id, {})); },
+                                        "regular user marked catalog review");
+    const auto catalog_items = service.AdminCardCatalog(admin_id, {}).at("items").as_array();
+    Require(catalog_items.size() == bank.Size(), "catalog omitted cards");
+    const auto& catalog_card = bank.Get("concurrency_thread_destructor_joinable");
+    const auto catalog_detail = service.AdminCardDetail(admin_id, {{"question_id", catalog_card.id}});
+    Require(!catalog_detail.at("references").as_array().empty(), "CR-000281 reference missing");
+    Require(catalog_detail.at("content").as_object().at("task").as_object().contains("correct_option_id"),
+            "owner cannot view answer");
+    boost::json::object catalog_mark{{"question_id", catalog_card.id}, {"content_revision", catalog_card.content_revision}, {"reviewed", true}};
+    Require(service.AdminCardReviewed(admin_id, catalog_mark).at("reviewed").as_bool(), "owner mark failed");
+    Require(repository.LoadCatalogReviews(admin_id).at(catalog_card.id) == catalog_card.content_revision,
+            "owner review did not persist");
+    catalog_mark["reviewed"] = false;
+    static_cast<void>(service.AdminCardReviewed(admin_id, catalog_mark));
+    auto catalog_note = boost::json::object{{"request_id", "20000000-0000-4000-8000-000000000001"},
+        {"question_id", catalog_card.id}, {"content_revision", catalog_card.content_revision},
+        {"phase", "catalog"}, {"category", "unclear_wording"}, {"comment", "catalog regression"}};
+    RequireThrows<FeedbackAccessDenied>([&] { static_cast<void>(service.SubmitCardFeedback(user_id, catalog_note)); },
+                                        "regular user submitted catalog feedback");
+    const auto catalog_receipt = service.SubmitCardFeedback(admin_id, catalog_note);
+    Require(service.SubmitCardFeedback(admin_id, catalog_note).at("feedback_id") == catalog_receipt.at("feedback_id"),
+            "catalog feedback retry duplicated");
+    const auto catalog_record = repository.FindCardFeedback(admin_id, "20000000-0000-4000-8000-000000000001");
+    Require(catalog_record && catalog_record->submission.session_id == 0 &&
+            catalog_record->submission.phase == "catalog", "catalog feedback created a training session");
+    static_cast<void>(service.ReviewCardFeedback(admin_id, {{"feedback_id", catalog_receipt.at("feedback_id")},
+        {"version", 1}, {"status", "rejected"}, {"decision", "test fixture"}, {"source", "https://example.com/test"}}));
     RequireThrows<FeedbackAccessDenied>([&] { static_cast<void>(service.ListCardFeedback(user_id, {})); },
                                         "a regular user accessed the editorial queue");
     RequireThrows<FeedbackAccessDenied>([&] { static_cast<void>(service.ReviewCardFeedback(user_id, {})); },

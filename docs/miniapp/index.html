@@ -459,12 +459,50 @@
       </article>
     </section>
 
+    <section id="card-catalog" hidden>
+      <div class="section-heading"><div><p class="eyebrow">ВЛАДЕЛЬЦУ</p><h1>Банк карточек</h1></div></div>
+      <p class="muted">Просмотр без тренировки и начисления прогресса.</p>
+      <div class="panel catalog-controls">
+        <label for="catalog-search">Поиск по номеру, тексту или коду</label>
+        <input id="catalog-search" type="search" placeholder="CR-000281 или std::thread">
+        <label for="catalog-topic">Направление и тема</label>
+        <select id="catalog-topic"><option value="">Все темы</option></select>
+        <label for="catalog-filter">Состояние</label>
+        <select id="catalog-filter"><option value="all">Все карточки</option><option value="missing">Без справки</option><option value="no_theory">Без теории</option><option value="issues">С открытыми замечаниями</option><option value="unchecked">Не проверенные мной</option><option value="checked">Проверенные мной</option></select>
+        <button class="secondary" id="refresh-catalog" type="button">Обновить</button>
+        <p id="catalog-count" role="status"></p>
+      </div>
+      <p class="form-error" id="catalog-error" role="status"></p>
+      <div id="catalog-list"></div>
+      <div id="catalog-detail" hidden>
+        <div class="catalog-navigation">
+          <button class="secondary" id="catalog-back" type="button">К списку</button>
+          <button class="secondary" id="catalog-prev" type="button">←</button>
+          <button class="secondary" id="catalog-next" type="button">→</button>
+        </div>
+        <article class="panel" id="catalog-content"></article>
+        <form class="panel review-form" id="catalog-note-form">
+          <h2>Замечание к карточке</h2>
+          <label for="catalog-note-category">Категория</label>
+          <select id="catalog-note-category"><option value="unclear_wording">Неясная формулировка</option><option value="technical_error">Техническая ошибка</option><option value="answer_or_source">Ответ или источник</option><option value="other">Другое</option></select>
+          <label for="catalog-note">Что исправить</label>
+          <textarea id="catalog-note" rows="4" maxlength="2000" required></textarea>
+          <button class="primary" id="catalog-send" type="submit">Отправить замечание</button>
+          <p id="catalog-note-status" role="status"></p>
+        </form>
+        <button class="secondary" id="catalog-reviewed" type="button">Проверено мной</button>
+      </div>
+    </section>
+
     <section id="editorial" hidden>
       <div class="section-heading"><div><p class="eyebrow">РЕДАКТОРУ</p><h1>Отзывы о карточках</h1></div></div>
       <div class="editorial-controls">
         <label for="review-filter">Состояние</label>
         <select id="review-filter"><option value="new">Новые</option><option value="in_review">Проверяются</option><option value="resolved">Исправлены</option><option value="rejected">Отклонены</option><option value="all">Все</option></select>
         <button class="secondary" id="refresh-reviews" type="button">Обновить</button>
+        <button class="secondary" id="export-reviews" type="button">Выгрузить открытые замечания (JSON)</button>
+        <textarea id="review-export-text" rows="6" readonly hidden aria-label="JSON открытых замечаний"></textarea>
+        <button class="secondary" id="copy-review-export" type="button" hidden>Копировать JSON</button>
       </div>
       <p class="form-error" id="review-error" role="status"></p>
       <div id="review-items"></div>
@@ -529,6 +567,7 @@
       <button class="tab-button" data-tab="curriculum" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>Темы</button>
       <button class="tab-button" data-tab="achievements" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Профиль</button>
       <button class="tab-button" id="editorial-tab" data-tab="editorial" type="button" hidden><span aria-hidden="true">⚑</span>Отзывы</button>
+      <button class="tab-button" id="catalog-tab" data-tab="card-catalog" type="button" hidden><span aria-hidden="true">▤</span>Банк</button>
       <button class="tab-button" id="statistics-tab" data-tab="statistics" type="button" hidden><span aria-hidden="true">▥</span>Статистика</button>
     </nav>
 

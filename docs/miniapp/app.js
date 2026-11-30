@@ -5,7 +5,7 @@
   const byId = (id) => document.getElementById(id);
   const apiBase = new URL('./api/v1/', window.location.href);
   const state = { bootstrap: null, session: null, daily: null, busy: false, activeTab: 'home', direction: 'cpp' };
-  const screens = ['loading', 'auth-error', 'home', 'curriculum', 'coding', 'achievements', 'editorial', 'statistics', 'shared-challenge', 'training', 'feedback', 'completed', 'system-design'];
+  const screens = ['loading', 'auth-error', 'home', 'curriculum', 'coding', 'achievements', 'editorial', 'statistics', 'card-catalog', 'shared-challenge', 'training', 'feedback', 'completed', 'system-design'];
   let reportDraft = null;
   let reviewCursor = 0;
   let currentScreen = 'loading';
@@ -226,7 +226,7 @@
     activityBusy = true;
     const context = byId('card-report-dialog').open ? 'report'
       : !byId('theory-dialog').hidden ? 'theory'
-      : ['editorial', 'statistics'].includes(currentScreen) ? 'admin' : currentScreen;
+      : ['editorial', 'statistics', 'card-catalog'].includes(currentScreen) ? 'admin' : currentScreen;
     try {
       await fetch(new URL('activity', apiBase), {
         method: 'POST', headers: { Authorization: `tma ${tg.initData}`, 'Content-Type': 'application/json' },
@@ -303,11 +303,12 @@
         : 'Сервер проверяет ответы · Telegram-профиль используется только для входа';
     for (const id of screens) byId(id).hidden = id !== name;
     renderXpRank(name);
-    const tabsVisible = ['home', 'curriculum', 'achievements', 'editorial', 'statistics'].includes(name);
+    const tabsVisible = ['home', 'curriculum', 'achievements', 'editorial', 'statistics', 'card-catalog'].includes(name);
     byId('main-tabs').hidden = !tabsVisible;
     byId('open-profile').disabled = !tabsVisible;
     byId('editorial-tab').hidden = !state.bootstrap?.feedback_admin;
     byId('statistics-tab').hidden = !state.bootstrap?.feedback_admin;
+    byId('catalog-tab').hidden = !state.bootstrap?.feedback_admin;
     byId('main-tabs').classList.toggle('with-editorial', Boolean(state.bootstrap?.feedback_admin));
     for (const button of document.querySelectorAll('.tab-button')) {
       if (button.dataset.tab === 'curriculum') button.hidden = state.direction === 'linux';
@@ -329,7 +330,10 @@
 
   function openTab(name) {
     state.activeTab = name;
-    if (name === 'editorial' && state.bootstrap?.feedback_admin) {
+    if (name === 'card-catalog' && state.bootstrap?.feedback_admin) {
+      show('card-catalog');
+      void loadCardCatalog();
+    } else if (name === 'editorial' && state.bootstrap?.feedback_admin) {
       show('editorial');
       loadReviews();
     } else if (name === 'statistics' && state.bootstrap?.feedback_admin) {
@@ -2870,7 +2874,7 @@
     article.append(heading, metadata);
     article.append(element('p', 'review-comment', item.comment));
     const details = element('details', 'review-content');
-    details.append(element('summary', '', `Редакция ${item.content_revision.slice(0, 12)} · ${item.phase === 'question' ? 'во время ответа' : 'в разборе'}`));
+    details.append(element('summary', '', `Редакция ${item.content_revision.slice(0, 12)} · ${item.phase === 'catalog' ? 'из банка карточек' : item.phase === 'question' ? 'во время ответа' : 'в разборе'}`));
     details.append(element('h3', '', item.content.text));
     if (item.content.code) details.append(element('pre', '', item.content.code));
     details.append(element('pre', '', JSON.stringify(item.content.task, null, 2)));
@@ -2947,6 +2951,191 @@
     });
     article.append(form);
     return article;
+  }
+
+  const catalog = { items: [], selected: null, detail: null, drafts: new Map() };
+
+  function filteredCatalog() {
+    const query = byId('catalog-search').value.trim().toLocaleLowerCase();
+    const topic = byId('catalog-topic').value;
+    const filter = byId('catalog-filter').value;
+    return catalog.items.filter(item =>
+      (!topic || topic === item.subject_id + ':' + item.topic)
+      && (!query || [item.id, item.public_id, item.text, item.code].some(v => String(v || '').toLocaleLowerCase().includes(query)))
+      && (filter === 'all' || (filter === 'missing' && !item.has_reference)
+        || (filter === 'no_theory' && !item.has_theory) || (filter === 'issues' && item.open_feedback > 0)
+        || (filter === 'unchecked' && !item.reviewed) || (filter === 'checked' && item.reviewed)));
+  }
+
+  function renderCatalogList() {
+    const items = filteredCatalog();
+    const missing = catalog.items.filter(item => !item.has_reference).length;
+    const checked = catalog.items.filter(item => item.reviewed).length;
+    byId('catalog-count').textContent = `Показано ${items.length} из ${catalog.items.length} · без справки: ${missing} · проверено: ${checked}`;
+    byId('catalog-list').replaceChildren(...items.map(item => {
+      const button = element('button', 'secondary');
+      button.type = 'button';
+      button.append(element('strong', '', `${item.public_id} · L${item.level} · ${item.topic}`));
+      button.append(element('p', '', item.text.slice(0, 180)));
+      button.append(element('small', 'muted', `${item.reviewed ? 'Проверено' : 'Не проверено'} · ${item.has_reference ? 'Справка есть' : 'Без справки'} · ${item.has_theory ? 'Теория есть' : 'Без теории'} · замечаний: ${item.open_feedback}`));
+      button.addEventListener('click', () => void openCatalogCard(item.id));
+      return button;
+    }));
+    if (!items.length) byId('catalog-list').append(element('p', 'muted', 'Карточки не найдены.'));
+  }
+
+  function showCatalogList() {
+    catalog.selected = null;
+    catalog.detail = null;
+    byId('catalog-detail').hidden = true;
+    byId('catalog-list').hidden = false;
+    renderCatalogList();
+  }
+
+  async function loadCardCatalog() {
+    if (state.busy || !state.bootstrap?.feedback_admin) return;
+    byId('catalog-error').textContent = '';
+    try {
+      const result = await api('admin/cards');
+      catalog.items = result.items;
+      const topics = byId('catalog-topic');
+      const old = topics.value;
+      topics.replaceChildren(new Option('Все темы', ''), ...Array.from(new Set(catalog.items.map(item => item.subject_id + ':' + item.topic))).sort().map(topic => new Option(topic.replace(':', ' · '), topic)));
+      if ([...topics.options].some(option => option.value === old)) topics.value = old;
+      showCatalogList();
+    } catch (error) { byId('catalog-error').textContent = error.message; }
+  }
+
+  function renderCatalogArticle(entry, label) {
+    const details = element('details', 'review-content');
+    details.append(element('summary', '', label + ' · ' + entry.title),
+      element('p', '', entry.principle), element('p', '', entry.mechanism),
+      element('pre', '', entry.example), element('p', '', entry.common_mistake));
+    for (const source of entry.sources || []) details.append(element('p', 'muted', source));
+    return details;
+  }
+
+  function currentCatalogDraft() {
+    if (!catalog.selected || !catalog.detail) return null;
+    const key = catalog.selected + ':' + catalog.detail.content_revision;
+    if (!catalog.drafts.has(key)) catalog.drafts.set(key, { comment: '', category: 'unclear_wording', payload: null });
+    return catalog.drafts.get(key);
+  }
+
+  function renderCatalogCard() {
+    const item = catalog.items.find(row => row.id === catalog.selected);
+    const data = catalog.detail;
+    if (!item || !data) return;
+    const q = data.content;
+    const root = byId('catalog-content');
+    root.replaceChildren(element('h2', '', q.public_id + ' · L' + q.level),
+      element('p', 'muted', q.skill_id + ' · ' + data.content_revision.slice(0, 12)),
+      element('p', '', q.text));
+    if (q.code) root.append(element('pre', '', q.code));
+    root.append(element('h3', '', 'Ответы'));
+    const task = q.task;
+    if (task.options) {
+      for (const option of task.options) {
+        const correct = task.correct_option_id === option.id || (task.correct_option_ids || []).includes(option.id);
+        root.append(element('p', correct ? 'catalog-answer' : '', (correct ? '✓ ' : '○ ') + option.text));
+      }
+    } else if (task.accepted_answers) {
+      root.append(element('p', 'catalog-answer', task.accepted_answers.join(' / ')));
+    } else if (task.pairs) {
+      for (const pair of task.pairs) root.append(element('p', 'catalog-answer', pair.left + ' → ' + pair.right));
+    }
+    root.append(element('h3', '', 'Объяснение'), element('p', '', q.explanation));
+    if (q.source) root.append(element('p', 'muted', q.source));
+    root.append(element('p', 'muted', `Открытых замечаний: ${item.open_feedback}`));
+    if (data.references.length) for (const ref of data.references) root.append(renderCatalogArticle(ref, 'Справка'));
+    else root.append(element('p', 'muted', 'Справка отсутствует.'));
+    if (data.theory) root.append(renderCatalogArticle(data.theory, 'Теория'));
+    else root.append(element('p', 'muted', 'Теория отсутствует.'));
+    const draft = currentCatalogDraft();
+    byId('catalog-note').value = draft.comment;
+    byId('catalog-note-category').value = draft.category;
+    byId('catalog-note-status').textContent = '';
+    byId('catalog-reviewed').textContent = item.reviewed ? 'Снять отметку проверки' : 'Проверено мной';
+    const ids = filteredCatalog().map(row => row.id);
+    const index = ids.indexOf(item.id);
+    byId('catalog-prev').disabled = index <= 0;
+    byId('catalog-next').disabled = index < 0 || index >= ids.length - 1;
+    byId('catalog-list').hidden = true;
+    byId('catalog-detail').hidden = false;
+  }
+
+  async function openCatalogCard(id) {
+    if (state.busy || !state.bootstrap?.feedback_admin) return;
+    byId('catalog-error').textContent = '';
+    try {
+      const data = await api('admin/cards/detail', { question_id: id });
+      const item = catalog.items.find(row => row.id === id);
+      if (!item || item.content_revision !== data.content_revision) throw new Error('Банк изменился. Обнови каталог.');
+      catalog.selected = id;
+      catalog.detail = data;
+      renderCatalogCard();
+    } catch (error) { byId('catalog-error').textContent = error.message; }
+  }
+
+  function moveCatalogCard(delta) {
+    const items = filteredCatalog();
+    const index = items.findIndex(row => row.id === catalog.selected);
+    if (index >= 0 && items[index + delta]) void openCatalogCard(items[index + delta].id);
+  }
+
+  async function submitCatalogNote(event) {
+    event.preventDefault();
+    const draft = currentCatalogDraft();
+    if (!draft || state.busy) return;
+    const comment = draft.comment.trim();
+    if (!comment) return;
+    if (!draft.payload || draft.payload.comment !== comment || draft.payload.category !== draft.category)
+      draft.payload = { request_id: newRequestId(), question_id: catalog.selected, content_revision: catalog.detail.content_revision,
+        phase: 'catalog', category: draft.category, comment };
+    try {
+      const receipt = await api('card-feedback', draft.payload);
+      const item = catalog.items.find(row => row.id === draft.payload.question_id);
+      if (item) item.open_feedback += 1;
+      draft.comment = ''; draft.payload = null;
+      renderCatalogCard();
+      byId('catalog-note-status').textContent = `Замечание №${receipt.feedback_id} принято.`;
+    } catch (error) { byId('catalog-note-status').textContent = error.message + ' Текст сохранён в форме.'; }
+  }
+
+  async function markCatalogReviewed() {
+    const item = catalog.items.find(row => row.id === catalog.selected);
+    if (!item || state.busy) return;
+    try {
+      const result = await api('admin/cards/reviewed', { question_id: item.id, content_revision: item.content_revision, reviewed: !item.reviewed });
+      item.reviewed = result.reviewed;
+      renderCatalogCard();
+    } catch (error) { byId('catalog-error').textContent = error.message; }
+  }
+
+  async function exportOpenReviews() {
+    if (state.busy || !state.bootstrap?.feedback_admin) return;
+    byId('review-error').textContent = '';
+    byId('review-export-text').hidden = true;
+    byId('copy-review-export').hidden = true;
+    try {
+      const items = [];
+      for (const status of ['new', 'in_review']) {
+        let before = 0;
+        do {
+          const data = await api('admin/card-feedback', { status, before_id: before });
+          items.push(...data.items);
+          before = data.next_before_id;
+        } while (before);
+      }
+      const json = JSON.stringify({ schema_version: 1, exported_at: new Date().toISOString(), items }, null, 2);
+      byId('review-export-text').value = json;
+      byId('review-export-text').hidden = false;
+      byId('copy-review-export').hidden = false;
+      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      const anchor = document.createElement('a');
+      anchor.href = url; anchor.download = 'card-feedback.json'; document.body.append(anchor);
+      anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) { byId('review-error').textContent = error.message; }
   }
 
   async function loadReviews(append = false) {
@@ -3376,6 +3565,21 @@
   byId('card-report-form').addEventListener('submit', sendCardReport);
   byId('close-report').addEventListener('click', () => byId('card-report-dialog').close());
   byId('refresh-reviews').addEventListener('click', () => loadReviews());
+  byId('refresh-catalog').addEventListener('click', () => void loadCardCatalog());
+  for (const id of ['catalog-search', 'catalog-topic', 'catalog-filter'])
+    byId(id).addEventListener(id === 'catalog-search' ? 'input' : 'change', showCatalogList);
+  byId('catalog-back').addEventListener('click', showCatalogList);
+  byId('catalog-prev').addEventListener('click', () => moveCatalogCard(-1));
+  byId('catalog-next').addEventListener('click', () => moveCatalogCard(1));
+  byId('catalog-note').addEventListener('input', () => { const draft = currentCatalogDraft(); if (draft) draft.comment = byId('catalog-note').value; });
+  byId('catalog-note-category').addEventListener('change', () => { const draft = currentCatalogDraft(); if (draft) draft.category = byId('catalog-note-category').value; });
+  byId('catalog-note-form').addEventListener('submit', submitCatalogNote);
+  byId('catalog-reviewed').addEventListener('click', markCatalogReviewed);
+  byId('export-reviews').addEventListener('click', exportOpenReviews);
+  byId('copy-review-export').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(byId('review-export-text').value); }
+    catch { byId('review-export-text').focus(); byId('review-export-text').select(); }
+  });
   byId('review-filter').addEventListener('change', () => loadReviews());
   byId('more-reviews').addEventListener('click', () => loadReviews(true));
   byId('open-rewards').addEventListener('click', () => openTab('achievements'));

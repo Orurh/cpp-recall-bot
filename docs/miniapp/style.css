@@ -415,7 +415,7 @@ select option, select optgroup { background-color: var(--surface); color: var(--
 .review-content pre { overflow: auto; border-radius: 12px; padding: 12px; background: #090f1b; font-size: 12px; white-space: pre-wrap; }
 .review-content h3 { margin-top: 16px; }
 .review-reference-history pre { color: #d9e8ff; }
-.tabbar.with-editorial { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.tabbar.with-editorial { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .tabbar.with-editorial .tab-button { flex-direction: column; gap: 2px; padding: 8px 2px; font-size: 11px; }
 .statistics-table-wrap { overflow-x: auto; }
 .statistics-table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -843,3 +843,14 @@ footer a { color: var(--tg-theme-link-color, var(--blue)); overflow-wrap: anywhe
 #question-code .syntax-number { color: var(--blue); }
 #question-code .syntax-comment { color: var(--muted); font-style: italic; }
 .skill-map-layout:has(#skill-map-chart[hidden]) { grid-template-columns: minmax(0, 1fr); }
+
+.catalog-controls, .catalog-navigation { display: grid; gap: 8px; }
+.catalog-navigation { grid-template-columns: 2fr 1fr 1fr; margin: 12px 0; }
+#catalog-list { display: grid; gap: 8px; }
+#catalog-list button { text-align: left; white-space: normal; display: block; width: 100%; padding: 12px; }
+#catalog-list button p { margin: 4px 0; }
+#catalog-content pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+#catalog-content details { margin: 12px 0; }
+.catalog-answer { font-weight: 600; }
+#catalog-reviewed { width: 100%; margin: 12px 0; }
+#catalog-note, #review-export-text { width: 100%; }

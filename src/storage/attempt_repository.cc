@@ -1110,7 +1110,7 @@ bool AttemptRepository::CheckReady() {
     auto lease = impl_->pool->impl_->Acquire(std::chrono::milliseconds(250));
     auto* connection = lease.Get();
     const auto sql =
-        "SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '027_subject_learning_state.sql');";
+        "SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '028_admin_card_catalog.sql');";
     Result result(connection->Execute(sql, nullptr, true, std::chrono::seconds(1)));
     const bool ready = PQresultStatus(result.Get()) == PGRES_TUPLES_OK && PQntuples(result.Get()) == 1 &&
                        ParseBool(PQgetvalue(result.Get(), 0, 0));
