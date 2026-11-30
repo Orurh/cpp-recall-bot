@@ -72,10 +72,9 @@ void CheckReviewRecovery(const char* url) {
   const auto base = -4'000'000'000 - std::chrono::steady_clock::now().time_since_epoch().count() % 1'000'000'000;
 
   for (std::size_t kind = 0; kind < 4; ++kind) {
-    const auto card = std::ranges::find_if(
-        questions, [kind](const Question& question) {
-          return question.task.index() == kind && question.level <= 3 && IsMasteryPilotSkill(question.skill_id);
-        });
+    const auto card = std::ranges::find_if(questions, [kind](const Question& question) {
+      return question.task.index() == kind && question.level <= 3 && IsMasteryPilotSkill(question.skill_id);
+    });
     Check(card != questions.end(), "review recovery task fixture missing");
     const auto uid = base - static_cast<std::int64_t>(kind);
     QuestionBank bank({*card});
