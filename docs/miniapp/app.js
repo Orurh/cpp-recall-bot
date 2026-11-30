@@ -140,7 +140,7 @@
         visitId = newRequestId(); activitySequence = 0;
         if (previous === 'system_design' && next === cardReturnSubject) {
           if (['training', 'feedback'].includes(cppReturnScreen) && state.session && sessionSubject() === next) renderSession(cppReturnScroll);
-          else if (next === 'cpp' && cppReturnScreen === 'coding') show('coding', cppReturnScroll);
+          else if (next === 'cpp') show(cppReturnScreen, cppReturnScroll);
           else renderHome();
         } else renderHome();
         if (next === 'cpp') void loadDaily();
