@@ -36,6 +36,8 @@
 #include <array>
 #include <chrono>
 #include <climits>
+#include <filesystem>
+#include <fstream>
 #include <future>
 #include <iostream>
 #include <limits>
@@ -970,6 +972,138 @@ void TestTopicSelection() {
           "topic catalog must be the source of readable topic names");
 }
 
+void TestLinuxPackagePreview() {
+  // Fixture content checks ownership, not the correctness of teaching material.
+  auto card = boost::json::parse(R"json({
+    "id":"linux.fixture.0","subject_id":"linux","topic":"linux.process_io",
+    "skill_id":"linux.process_io.descriptors","question_family_id":"linux.process_io.descriptors.fixture",
+    "public_id":"CR-990001","level":2,"standard":"Linux man-pages 6.15","kind":"code_reading",
+    "evidence_type":"application","transfer":false,"tags":["fixture"],"text":"Fixture",
+    "code":"echo fixture","sample_language":"shell","source":"https://man7.org/linux/man-pages/man2/open.2.html",
+    "source_section":"DESCRIPTION","task":{"type":"short_answer","grading":"literal","accepted_answers":["a + b"]},
+    "explanation":"Fixture"
+  })json").as_object();
+  const auto parse = [](const boost::json::object& value) {
+    return ParseQuestionContent(boost::json::serialize(value), "linux");
+  };
+  const auto question = parse(card);
+  Require(question.subject_id == "linux" && question.sample_language == "shell", "Linux metadata lost");
+  Require(QuestionContentRevision(question.content_snapshot_json) == question.content_revision,
+          "Linux revision is not bound to its content");
+  Require(CheckAnswer(question, " a + b ") == AnswerResult::kCorrect, "literal grading rejected whitespace");
+  Require(CheckAnswer(question, "a+b") == AnswerResult::kIncorrect, "literal grading normalized tokens");
+  auto synthetic = question;
+  synthetic.kind = QuestionKind::kImplementation;
+  Require(CheckAnswer(synthetic, "a+b") == AnswerResult::kIncorrect, "foreign answer used C++ tokenizer");
+
+  const auto reject = [&](const boost::json::object& value) {
+    bool failed = false;
+    try {
+      static_cast<void>(parse(value));
+    } catch (const std::exception&) {
+      failed = true;
+    }
+    Require(failed, "invalid Linux package card accepted");
+  };
+  auto changed = card;
+  changed.erase("subject_id");
+  reject(changed);
+  changed = card;
+  changed["subject_id"] = "cpp";
+  reject(changed);
+  changed = card;
+  changed["source"] = "https://man7.org.evil.test/linux/man-pages/man2/open.2.html";
+  reject(changed);
+  changed = card;
+  changed["standard"] = "C++23";
+  reject(changed);
+  changed = card;
+  changed.erase("source_section");
+  reject(changed);
+  changed = card;
+  changed.erase("sample_language");
+  reject(changed);
+  changed = card;
+  changed.at("task").as_object().erase("grading");
+  reject(changed);
+  changed = card;
+  changed["skill_id"] = "core.scope";
+  reject(changed);
+  changed = card;
+  changed["kind"] = "implementation";
+  reject(changed);
+
+  bool legacy_rejected = false;
+  try {
+    static_cast<void>(ParseQuestionContent(boost::json::serialize(card)));
+  } catch (const std::invalid_argument&) {
+    legacy_rejected = true;
+  }
+  Require(legacy_rejected, "legacy loader accepted foreign content");
+
+  const auto* linux = FindSubjectCatalog("linux");
+  std::vector<Question> cards;
+  for (const auto& skill : linux->skills) {
+    for (int index = 0; index < 2; ++index) {
+      auto item = card;
+      const auto serial = std::to_string(cards.size() + 1);
+      item["id"] = "linux.fixture." + serial;
+      item["public_id"] = "CR-99000" + serial;
+      item["skill_id"] = skill.id;
+      item["question_family_id"] = std::string(skill.id) + ".fixture_" + std::to_string(index);
+      cards.push_back(parse(item));
+    }
+  }
+  ValidateQuestions(cards, "linux");
+  cards.back().level = 4;
+  bool unreachable = false;
+  try {
+    ValidateQuestions(cards, "linux");
+  } catch (const std::invalid_argument&) {
+    unreachable = true;
+  }
+  Require(unreachable, "pilot mastery requires two reachable families");
+
+  // A temporary package root exercises the same loader and global registry.
+  const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+  const auto root = std::filesystem::temp_directory_path() / ("subject-preview-" + std::to_string(stamp));
+  struct Cleanup {
+    std::filesystem::path path;
+    ~Cleanup() {
+      std::error_code ignored;
+      std::filesystem::remove_all(path, ignored);
+    }
+  } cleanup{root};
+  const auto directory = root / "linux" / "questions";
+  std::filesystem::create_directories(directory);
+  boost::json::object registry;
+  for (const auto& item : cards) {
+    std::ofstream output(directory / (item.id + ".json"));
+    output << item.content_snapshot_json;
+    Require(static_cast<bool>(output), "failed to write package fixture");
+    registry[item.id] = item.public_id;
+  }
+  const auto registry_path = root / "question_registry.json";
+  const auto write_registry = [&] {
+    std::ofstream output(registry_path);
+    output << boost::json::serialize(registry);
+    Require(static_cast<bool>(output), "failed to write registry fixture");
+  };
+  write_registry();
+  constexpr std::array<std::string_view, 1> subjects{"linux"};
+  const auto loaded = LoadQuestionPackages(root, subjects);
+  Require(loaded.size() == cards.size(), "preview package lost cards");
+  registry["reserved-retired-id"] = cards.front().public_id;
+  write_registry();
+  bool collision = false;
+  try {
+    static_cast<void>(LoadQuestionPackages(root, subjects));
+  } catch (const std::invalid_argument&) {
+    collision = true;
+  }
+  Require(collision, "preview package reused retired public ID");
+}
+
 void TestSubjectCatalog() {
   ValidateSubjectCatalogs(CardSubjectCatalogs());
   const auto* linux = FindSubjectCatalog("linux");
@@ -1377,6 +1511,7 @@ int main() {
     CheckRecoveryPriorityScenarios();
     CheckCppCurriculum();
     TestTopicSelection();
+    TestLinuxPackagePreview();
     TestSubjectCatalog();
     TestSkillCatalogAndSelection();
     TestMiniAppMenuRenderer();
