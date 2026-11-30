@@ -1,0 +1,30 @@
+{
+  "id": "linux.read_wrong_access",
+  "public_id": "CR-000253",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.descriptors",
+  "question_family_id": "linux.process_io.descriptors.read_wrong_access",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "read",
+    "descriptors"
+  ],
+  "text": "Дескриптор обычного файла успешно открыт только на запись (O_WRONLY). Буфер действителен, запрос ненулевой; read завершился ошибкой из-за режима доступа. Введи имя константы errno.",
+  "code": "read(fd, buf, 1);",
+  "sample_language": "c",
+  "task": {
+    "type": "short_answer",
+    "grading": "literal",
+    "accepted_answers": [
+      "EBADF"
+    ]
+  },
+  "explanation": "Для чтения через дескриптор, не открытый на чтение, read сообщает EBADF. Само наличие открытого номера не гарантирует допустимость операции.",
+  "source": "https://man7.org/linux/man-pages/man2/read.2.html",
+  "source_section": "ERRORS"
+}

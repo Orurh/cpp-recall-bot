@@ -209,12 +209,12 @@
       "source": "https://man7.org/linux/man-pages/man2/execve.2.html",
       "source_section": "DESCRIPTION",
       "skill_id": "linux.process_io.inheritance",
-      "question_family_id": "linux.process_io.inheritance.exec_preserve",
+      "question_family_id": "linux.process_io.inheritance.exec_cloexec",
       "archive_sha256": "03d8ebf618bd5df57cb4bf355efa3f4cd3a00b771efd623d4fd042b5dceb4465",
-      "content_revision": "3ab08cd94aacaa69676cb1b50df818718c1d45fcc95fff8e900103b940c476d1",
+      "content_revision": "9a6e573f1670315be2f466f7719c723279a49e138df6d88cf9f64d077d69eebd",
       "decision": "accepted",
       "reviewer_mode": "self_review",
-      "rationale": "Сверка с текстом официального издания man-pages 6.15, execve.2.html / DESCRIPTION. При execve дескрипторы без close-on-exec сохраняются. Замена программы не равнозначна закрытию всей таблицы."
+      "rationale": "Сверка с текстом официального издания man-pages 6.15, execve.2.html / DESCRIPTION. При execve дескрипторы без close-on-exec сохраняются. Замена программы не равнозначна закрытию всей таблицы. Семейство объединено с exec_cloexec: все три задания проверяют действие FD_CLOEXEC при успешном execve; не являются независимыми подтверждениями навыка."
     },
     {
       "question_id": "linux.exec_cloexec",
@@ -251,12 +251,12 @@
       "source": "https://man7.org/linux/man-pages/man2/execve.2.html",
       "source_section": "DESCRIPTION",
       "skill_id": "linux.process_io.inheritance",
-      "question_family_id": "linux.process_io.inheritance.exec_two_aliases",
+      "question_family_id": "linux.process_io.inheritance.exec_cloexec",
       "archive_sha256": "03d8ebf618bd5df57cb4bf355efa3f4cd3a00b771efd623d4fd042b5dceb4465",
-      "content_revision": "8cc0ca78aaa1ef40c038ff8f29eef25ffc13c4b7ac2017cf9f5ee65206a838d2",
+      "content_revision": "8043c6855267894aa97cb04baa489ee6ccc26180a8a8a03ecf7e96598fccfda2",
       "decision": "accepted",
       "reviewer_mode": "self_review",
-      "rationale": "Сверка с текстом официального издания man-pages 6.15, execve.2.html / DESCRIPTION. Close-on-exec относится к записи дескриптора, а не ко всему открытому описанию. Закрывается 5, ссылка 6 сохраняет описание."
+      "rationale": "Сверка с текстом официального издания man-pages 6.15, execve.2.html / DESCRIPTION. Close-on-exec относится к записи дескриптора, а не ко всему открытому описанию. Закрывается 5, ссылка 6 сохраняет описание. Семейство объединено с exec_cloexec: все три задания проверяют действие FD_CLOEXEC при успешном execve; не являются независимыми подтверждениями навыка."
     }
   ]
 }

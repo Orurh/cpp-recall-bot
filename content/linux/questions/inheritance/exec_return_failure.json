@@ -1,0 +1,30 @@
+{
+  "id": "linux.exec_return_failure",
+  "public_id": "CR-000262",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.inheritance",
+  "question_family_id": "linux.process_io.inheritance.exec_return_failure",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "execve",
+    "inheritance"
+  ],
+  "text": "Вызов execve вернулся в вызывающий код обычным образом и сообщил ошибку. Какое значение он вернул? Введи целое число.",
+  "code": "int rc = execve(path, argv, envp);",
+  "sample_language": "c",
+  "task": {
+    "type": "short_answer",
+    "grading": "literal",
+    "accepted_answers": [
+      "-1"
+    ]
+  },
+  "explanation": "Успешный execve заменяет образ процесса и не возвращается в прежний код. Обычный возврат при ошибке — -1 с установленным errno.",
+  "source": "https://man7.org/linux/man-pages/man2/execve.2.html",
+  "source_section": "RETURN VALUE"
+}

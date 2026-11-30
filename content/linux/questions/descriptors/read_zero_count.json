@@ -1,0 +1,30 @@
+{
+  "id": "linux.read_zero_count",
+  "public_id": "CR-000252",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.descriptors",
+  "question_family_id": "linux.process_io.descriptors.read_zero_count",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "read",
+    "descriptors"
+  ],
+  "text": "Обычный файл содержит ещё непрочитанные данные. Дескриптор открыт на чтение, buf действителен. Вызов read(fd, buf, 0) выполнен без ошибки. Сколько байтов он вернёт как результат? Введи целое число.",
+  "code": "read(fd, buf, 0);",
+  "sample_language": "c",
+  "task": {
+    "type": "short_answer",
+    "grading": "literal",
+    "accepted_answers": [
+      "0"
+    ]
+  },
+  "explanation": "Запрос нулевого размера без ошибки возвращает 0 и не продвигает позицию. Здесь нулевой результат не доказывает EOF.",
+  "source": "https://man7.org/linux/man-pages/man2/read.2.html",
+  "source_section": "DESCRIPTION"
+}

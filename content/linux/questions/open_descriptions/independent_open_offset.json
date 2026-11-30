@@ -1,0 +1,30 @@
+{
+  "id": "linux.independent_open_offset",
+  "public_id": "CR-000256",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.open_descriptions",
+  "question_family_id": "linux.process_io.open_descriptions.independent_open_offset",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "open",
+    "open_descriptions"
+  ],
+  "text": "Обычный неизменяемый в этом примере файл содержит ABCD. Два успешных open одного пути создают a и b. Затем успешные read(a, &x, 1) и read(b, &y, 1) читают по байту. Какой символ в y? Введи одну заглавную латинскую букву.",
+  "code": "int a = open(path, O_RDONLY);\nint b = open(path, O_RDONLY);\nread(a, &x, 1);\nread(b, &y, 1);",
+  "sample_language": "c",
+  "task": {
+    "type": "short_answer",
+    "grading": "literal",
+    "accepted_answers": [
+      "A"
+    ]
+  },
+  "explanation": "Два отдельных open создают два независимых открытых файловых описания с собственными позициями, изначально равными нулю. Чтение через a не сдвигает позицию b.",
+  "source": "https://man7.org/linux/man-pages/man2/open.2.html",
+  "source_section": "DESCRIPTION"
+}

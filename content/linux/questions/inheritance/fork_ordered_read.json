@@ -1,0 +1,28 @@
+{
+  "id": "linux.fork_ordered_read",
+  "public_id": "CR-000260",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.inheritance",
+  "question_family_id": "linux.process_io.inheritance.fork_shared_offset",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 3,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "fork",
+    "inheritance"
+  ],
+  "text": "До успешного fork открыт обычный неизменяемый файл ABCDEF, позиция 0. Ребёнок через унаследованный fd успешно читает 3 байта. Только после подтверждения окончания этого чтения родитель успешно читает один байт через свой fd. Других операций нет. Какой символ получает родитель? Введи одну заглавную латинскую букву.",
+  "task": {
+    "type": "short_answer",
+    "grading": "literal",
+    "accepted_answers": [
+      "D"
+    ]
+  },
+  "explanation": "После fork оба дескриптора ссылаются на общее открытое файловое описание. При заданной синхронизации позиция родителя перед чтением равна 3.",
+  "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+  "source_section": "DESCRIPTION"
+}

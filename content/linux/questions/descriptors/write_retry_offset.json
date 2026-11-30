@@ -1,0 +1,30 @@
+{
+  "id": "linux.write_retry_offset",
+  "public_id": "CR-000254",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.descriptors",
+  "question_family_id": "linux.process_io.descriptors.write_partial",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "write",
+    "descriptors"
+  ],
+  "text": "Нужно передать 12 байтов массива buf. Первый write вернул 5, второй write(fd, buf + 5, 7) вернул 3. С какого индекса массива начинать следующую запись? Введи целое число.",
+  "code": "write(fd, buf, 12); // 5\nwrite(fd, buf + 5, 7); // 3",
+  "sample_language": "c",
+  "task": {
+    "type": "short_answer",
+    "grading": "literal",
+    "accepted_answers": [
+      "8"
+    ]
+  },
+  "explanation": "Уже записано 5 + 3 = 8 байтов. Следующий запрос должен начинаться с buf + 8 и иметь длину 4.",
+  "source": "https://man7.org/linux/man-pages/man2/write.2.html",
+  "source_section": "RETURN VALUE"
+}

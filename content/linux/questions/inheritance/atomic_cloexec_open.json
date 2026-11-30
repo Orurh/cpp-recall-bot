@@ -1,0 +1,28 @@
+{
+  "id": "linux.atomic_cloexec_open",
+  "public_id": "CR-000263",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.inheritance",
+  "question_family_id": "linux.process_io.inheritance.atomic_cloexec_open",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "theory",
+  "level": 3,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "open",
+    "inheritance"
+  ],
+  "text": "В многопоточной программе другой поток может выполнить fork и execve между open и последующим fcntl. Какой флаг надо передать в open вместе с O_RDONLY, чтобы дескриптор сразу создавался с close-on-exec? Введи имя константы.",
+  "task": {
+    "type": "short_answer",
+    "grading": "literal",
+    "accepted_answers": [
+      "O_CLOEXEC"
+    ]
+  },
+  "explanation": "O_CLOEXEC устанавливает close-on-exec при создании дескриптора, устраняя окно между открытием и отдельной установкой FD_CLOEXEC. Это не запрет наследования при fork: закрытие происходит при успешном execve.",
+  "source": "https://man7.org/linux/man-pages/man2/open.2.html",
+  "source_section": "DESCRIPTION"
+}
