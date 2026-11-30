@@ -210,9 +210,9 @@ void ValidateShortAnswer(const Question& question, const ShortAnswerTask& task) 
     }
 
     constexpr std::string_view kWhitespace = " \t\n\r\f\v";
-    if (task.grading == ShortAnswerGrading::kLiteral &&
-        (kWhitespace.find(answer.front()) != std::string_view::npos ||
-         kWhitespace.find(answer.back()) != std::string_view::npos)) {
+    const bool leading_whitespace = kWhitespace.find(answer.front()) != std::string_view::npos;
+    const bool trailing_whitespace = kWhitespace.find(answer.back()) != std::string_view::npos;
+    if (task.grading == ShortAnswerGrading::kLiteral && (leading_whitespace || trailing_whitespace)) {
       ValidationError(question, "literal accepted answer must not have surrounding ASCII whitespace");
     }
 
