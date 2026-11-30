@@ -131,6 +131,20 @@ boost::json::object CoverageCatalog(const std::vector<Question>& questions) {
 }  // namespace
 
 int main(int argc, char* argv[]) {
+  if (argc > 1 && std::string_view(argv[1]) == "--linux-draft") {
+    if (argc != 3) {
+      std::cerr << "usage: content_check --linux-draft <question.json>\n";
+      return EXIT_FAILURE;
+    }
+    try {
+      const auto question = LoadQuestion(argv[2], "linux");
+      std::cout << "linux-draft-check: OK (" << question.public_id << ", " << question.content_revision << ")\n";
+      return EXIT_SUCCESS;
+    } catch (const std::exception& error) {
+      std::cerr << error.what() << '\n';
+      return EXIT_FAILURE;
+    }
+  }
   if (argc > 1 && std::string_view(argv[1]) == "--linux-preview") {
     if (argc > 3) {
       std::cerr << "usage: content_check --linux-preview [content_root]\n";
