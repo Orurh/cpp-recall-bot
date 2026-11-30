@@ -325,10 +325,9 @@ void TestMiniAppSessionSnapshot() {
   retired.reference_viewed_question_ids.push_back("retired-card");
   const auto retired_json = SerializeMiniAppSessionSnapshot(retired);
   const auto resumed = ParseMiniAppSessionSnapshot(retired_json, 42, 7, bank);
-  Require(resumed.quiz.completed_question_ids == retired.quiz.completed_question_ids &&
-              resumed.quiz.queue.Current() == "snapshot-question" &&
-              resumed.quiz.training_plan.questions.size() == 2,
-          "retired completed card blocked restoration");
+  Require(resumed.quiz.completed_question_ids == retired.quiz.completed_question_ids, "retired completion lost");
+  Require(resumed.quiz.queue.Current() == "snapshot-question", "retired card blocked current question");
+  Require(resumed.quiz.training_plan.questions.size() == 2, "retired card changed training plan");
   Require(resumed.theory_viewed_question_ids == retired.theory_viewed_question_ids &&
               resumed.reference_viewed_question_ids == retired.reference_viewed_question_ids,
           "retired card lost its assistance history");
