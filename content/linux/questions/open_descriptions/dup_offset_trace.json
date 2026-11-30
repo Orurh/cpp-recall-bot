@@ -1,0 +1,30 @@
+{
+  "id": "linux.dup_offset_trace",
+  "public_id": "CR-000259",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.open_descriptions",
+  "question_family_id": "linux.process_io.open_descriptions.dup_offset",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "dup",
+    "open_descriptions"
+  ],
+  "text": "Обычный неизменяемый файл содержит ABCDEF, позиция a равна 0. Все вызовы успешны, чтения возвращают ровно запрошенное число байтов. Какой символ окажется в y? Введи одну заглавную латинскую букву.",
+  "code": "int b = dup(a);\nread(b, buf, 3);\nread(a, &y, 1);",
+  "sample_language": "c",
+  "task": {
+    "type": "short_answer",
+    "grading": "literal",
+    "accepted_answers": [
+      "D"
+    ]
+  },
+  "explanation": "Оба дескриптора ссылаются на одно описание. Чтение через b сдвигает общую позицию на 3; через a читается четвёртый байт D.",
+  "source": "https://man7.org/linux/man-pages/man2/dup.2.html",
+  "source_section": "DESCRIPTION"
+}

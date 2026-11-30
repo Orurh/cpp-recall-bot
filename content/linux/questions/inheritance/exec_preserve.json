@@ -4,7 +4,7 @@
   "subject_id": "linux",
   "topic": "linux.process_io",
   "skill_id": "linux.process_io.inheritance",
-  "question_family_id": "linux.process_io.inheritance.exec_preserve",
+  "question_family_id": "linux.process_io.inheritance.exec_cloexec",
   "evidence_type": "recognition",
   "transfer": false,
   "kind": "theory",

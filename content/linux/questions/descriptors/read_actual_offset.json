@@ -1,0 +1,30 @@
+{
+  "id": "linux.read_actual_offset",
+  "public_id": "CR-000255",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.descriptors",
+  "question_family_id": "linux.process_io.descriptors.read_partial",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "read",
+    "descriptors"
+  ],
+  "text": "Позиция чтения обычного файла равна 10. read запрашивает 8 байтов, но возвращает 3. Других операций с описанием нет. Какова новая позиция в байтах от начала файла? Введи целое число.",
+  "code": "read(fd, buf, 8); // 3",
+  "sample_language": "c",
+  "task": {
+    "type": "short_answer",
+    "grading": "literal",
+    "accepted_answers": [
+      "13"
+    ]
+  },
+  "explanation": "Позиция увеличивается на фактически прочитанные 3 байта, а не на запрошенные 8.",
+  "source": "https://man7.org/linux/man-pages/man2/read.2.html",
+  "source_section": "RETURN VALUE"
+}

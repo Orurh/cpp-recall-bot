@@ -66,10 +66,12 @@ export async function checkSubjectLoad({ api, sql, firstUser, users = 8, concurr
     const replay = await request('sessions', user, body);
     assert.deepEqual(replay, session, 'start replay changed presentation');
     const card = bank.get(session.question.id);
-    assert.equal(card.task.type, 'single_choice');
+    assert(['single_choice', 'short_answer'].includes(card.task.type), 'unexpected load fixture task');
+    const key = card.task.type === 'short_answer' ? card.task.accepted_answers[0] : card.task.correct_option_id;
+    assert.equal(typeof key, 'string');
     const answer = { session_id: session.session_id, question_id: card.id,
       expected_attempt: session.progress.attempt, content_revision: session.question.content_revision,
-      answer: card.task.correct_option_id };
+      answer: key };
     assert.equal((await request('session/answer', user, answer)).session.feedback.correct, true);
     const parked = await start(user, other);
     assert.notEqual(parked.session.session_id, session.session_id);

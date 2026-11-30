@@ -249,5 +249,17 @@
   "linux.exec_preserve": "CR-000248",
   "linux.exec_cloexec": "CR-000249",
   "linux.fork_result": "CR-000250",
-  "linux.exec_two_aliases": "CR-000251"
+  "linux.exec_two_aliases": "CR-000251",
+  "linux.read_zero_count": "CR-000252",
+  "linux.read_wrong_access": "CR-000253",
+  "linux.write_retry_offset": "CR-000254",
+  "linux.read_actual_offset": "CR-000255",
+  "linux.independent_open_offset": "CR-000256",
+  "linux.dup2_invalid_source": "CR-000257",
+  "linux.dup2_same_number": "CR-000258",
+  "linux.dup_offset_trace": "CR-000259",
+  "linux.fork_ordered_read": "CR-000260",
+  "linux.fork_failure_count": "CR-000261",
+  "linux.exec_return_failure": "CR-000262",
+  "linux.atomic_cloexec_open": "CR-000263"
 }

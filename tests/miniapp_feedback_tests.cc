@@ -80,8 +80,16 @@ void CheckLinuxSubjectApi(const char* url) {
   Require(Text(session, "subject_id") == "linux", "Linux start returned foreign subject");
   const auto& question = bank.Get(Text(session.at("question").as_object(), "id"));
   Require(question.subject_id == "linux", "Linux start returned C++ card");
-  const auto& task = std::get<SingleChoiceTask>(question.task);
-  const auto answer = enabled.SubmitAnswer(uid, {{"question_id", question.id}, {"answer", task.correct_option_id}});
+  std::string key;
+  if (const auto* single = std::get_if<SingleChoiceTask>(&question.task)) {
+    key = single->correct_option_id;
+  } else if (const auto* short_answer = std::get_if<ShortAnswerTask>(&question.task)) {
+    Require(!short_answer->accepted_answers.empty(), "Linux short answer has no key");
+    key = short_answer->accepted_answers.front();
+  } else {
+    throw std::runtime_error("unexpected Linux task format in answer fixture");
+  }
+  const auto answer = enabled.SubmitAnswer(uid, {{"question_id", question.id}, {"answer", key}});
   const auto& feedback = answer.at("session").as_object().at("feedback").as_object();
   Require(feedback.at("correct").as_bool(), "Linux answer failed");
   AttemptRepository repository(pool);

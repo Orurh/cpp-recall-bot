@@ -1,0 +1,30 @@
+{
+  "id": "linux.fork_failure_count",
+  "public_id": "CR-000261",
+  "subject_id": "linux",
+  "topic": "linux.process_io",
+  "skill_id": "linux.process_io.inheritance",
+  "question_family_id": "linux.process_io.inheritance.fork_result",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "Linux man-pages 6.15",
+  "tags": [
+    "fork",
+    "inheritance"
+  ],
+  "text": "В однопоточном процессе fork вернул -1. Сколько новых дочерних процессов создал именно этот вызов? Введи целое число.",
+  "code": "pid_t pid = fork(); // -1",
+  "sample_language": "c",
+  "task": {
+    "type": "short_answer",
+    "grading": "literal",
+    "accepted_answers": [
+      "0"
+    ]
+  },
+  "explanation": "Возврат -1 в родительском процессе означает неудачу fork; дочерний процесс не создан.",
+  "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+  "source_section": "RETURN VALUE"
+}
