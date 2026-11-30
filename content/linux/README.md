@@ -39,3 +39,35 @@ accuracy, independence of question wording, source-section existence or
 editorial approval. Until there is a reviewed bank, this command must fail on
 the absent Linux package. Public API, editor/review tooling, theory/reference
 binding and UI activation are separate gates.
+
+## Pinned source and editorial gate
+
+Download the release archive once, then validate without network access:
+
+```sh
+curl -fL https://www.kernel.org/pub/linux/docs/man-pages/man-pages-6.15.tar.xz -o /tmp/man-pages-6.15.tar.xz
+python3 scripts/validate_linux_sources.py --archive /tmp/man-pages-6.15.tar.xz
+```
+
+The SHA-256 is pinned to the value published in
+https://www.kernel.org/pub/linux/docs/man-pages/sha256sums.asc
+(the PGP signature was not independently verified). The checker reads only
+the eight approved regular man-page members without extracting or executing
+the archive. It indexes actual top-level roff sections, not live HTML.
+CI validates the archive and runs the C++/Linux preview when cards exist.
+Use `--require-cards` for an explicit nonempty release candidate gate.
+
+For each Linux card, record a current editorial decision in a JSON file
+under `docs/reviews/linux/`, with a top-level `reviews` array. Each record
+requires `question_id`, `public_id`, `skill_id`, `question_family_id`,
+`standard`, `source`, `source_section`, `archive_sha256`,
+`content_revision` (the existing canonical JSON SHA-256),
+`decision: accepted`, `reviewer_mode` (self_review, assisted_review or
+independent_review), and a nonempty `rationale`. These are current review
+records, not the C++ append-only history; do not duplicate question IDs.
+Before accepting, read the pinned section, check the question, all options,
+answer, explanation, assumptions and independent family assignment. Record
+the specific technical reasoning in rationale; never just recompute SHA
+after changing a card. Self-review is not independent approval.
+The checker verifies section existence and review integrity, not truth or
+quality of the rationale. No Linux card or review is created by this gate.
