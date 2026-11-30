@@ -86,9 +86,8 @@ jobs:
           archive="${{ runner.temp }}/man-pages-6.15.tar.xz"
           curl --fail --location --retry 3 --max-time 120 https://www.kernel.org/pub/linux/docs/man-pages/man-pages-6.15.tar.xz -o "$archive"
           python3 scripts/validate_linux_sources.py --archive "$archive"
-          if find content/linux -path '*/questions/*.json' -type f | grep -q .; then
-            ./build/content_check --linux-preview content
-          fi
+          ./build/content_check --linux-preview content
+          python3 tests/linux_draft_check_test.py ./build/content_check
 
       - name: Test
         run: ctest --test-dir build --output-on-failure

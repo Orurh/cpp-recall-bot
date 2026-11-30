@@ -36,8 +36,17 @@ the global registry. Each of the three pilot skills needs at least two distinct
 families reachable at initial levels 1–3, including at least one application
 family. The validator checks metadata and structural coverage, not factual
 accuracy, independence of question wording, source-section existence or
-editorial approval. Until there is a reviewed bank, this command must fail on
-the absent Linux package. Public API, editor/review tooling, theory/reference
+editorial approval. CI now requires the nonempty pilot package. To validate an individual draft
+without requiring a full bank or creating a review, use:
+
+```sh
+content_check --linux-draft /path/to/question.json
+```
+
+The draft check uses the production parser and per-card validator. It does not
+check registry membership, package coverage, pinned archive sections or editorial
+acceptance; those remain separate release gates. Literal answer keys must be
+nonempty with no surrounding ASCII whitespace; internal whitespace is significant. Public API, editor/review tooling, theory/reference
 binding and UI activation are separate gates.
 
 ## Pinned source and editorial gate

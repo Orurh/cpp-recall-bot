@@ -1027,6 +1027,11 @@ void TestLinuxPackagePreview() {
   changed = card;
   changed.at("task").as_object().erase("grading");
   reject(changed);
+  for (const auto* key : {" a + b", "a + b ", "\t", "a + b\n", "\ra + b", "a + b\f", "\va + b"}) {
+    changed = card;
+    changed.at("task").as_object()["accepted_answers"] = boost::json::array{key};
+    reject(changed);
+  }
   changed = card;
   changed["skill_id"] = "core.scope";
   reject(changed);

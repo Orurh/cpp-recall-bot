@@ -209,6 +209,13 @@ void ValidateShortAnswer(const Question& question, const ShortAnswerTask& task) 
                       "be empty");
     }
 
+    constexpr std::string_view kWhitespace = " \t\n\r\f\v";
+    if (task.grading == ShortAnswerGrading::kLiteral &&
+        (kWhitespace.find(answer.front()) != std::string_view::npos ||
+         kWhitespace.find(answer.back()) != std::string_view::npos)) {
+      ValidationError(question, "literal accepted answer must not have surrounding ASCII whitespace");
+    }
+
     if (!answers.insert(answer).second) {
       ValidationError(question, "duplicate accepted answer: " + answer);
     }
