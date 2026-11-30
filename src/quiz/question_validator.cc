@@ -2,9 +2,11 @@
 
 #include "learning/module_catalog.h"
 #include "learning/skill_catalog.h"
+#include "learning/subject_catalog.h"
 #include "quiz/topic_catalog.h"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <stdexcept>
 #include <string>
@@ -191,6 +193,8 @@ void ValidateMatching(const Question& question, const MatchingTask& task) {
 }
 
 void ValidateShortAnswer(const Question& question, const ShortAnswerTask& task) {
+  if (question.subject_id == kCppSubjectId && task.grading != ShortAnswerGrading::kLegacy)
+    ValidationError(question, "C++ short answer grading must retain legacy semantics");
   if (task.accepted_answers.empty()) {
     ValidationError(question,
                     "short_answer must contain "
@@ -212,16 +216,48 @@ void ValidateShortAnswer(const Question& question, const ShortAnswerTask& task) 
   }
 }
 
-void ValidateMasteryPilotCoverage(const std::vector<Question>& questions) {
+// The online manual may change; standard fixes the upstream release used for review.
+// The package README records the corresponding versioned upstream archive.
+void ValidateLinuxMetadata(const Question& question) {
+  if (question.standard != "Linux man-pages 6.15")
+    ValidationError(question, "Linux pilot requires Linux man-pages 6.15");
+  constexpr std::string_view prefix = "https://man7.org/linux/man-pages/man2/";
+  if (!question.source || !std::string_view(*question.source).starts_with(prefix))
+    ValidationError(question, "Linux source must be an approved man2 page");
+  const auto page = std::string_view(*question.source).substr(prefix.size());
+  constexpr std::array<std::string_view, 8> pages{
+      "open.2.html", "close.2.html", "read.2.html", "write.2.html",
+      "dup.2.html", "fcntl.2.html", "fork.2.html", "execve.2.html",
+  };
+  if (std::ranges::find(pages, page) == pages.end())
+    ValidationError(question, "Linux source page is outside the pilot");
+  if (!question.source_section || (*question.source_section != "DESCRIPTION" && *question.source_section != "NOTES" &&
+                                   *question.source_section != "RETURN VALUE" && *question.source_section != "ERRORS"))
+    ValidationError(question, "Linux source section must identify a manual page section");
+  if (question.code.has_value() != question.sample_language.has_value())
+    ValidationError(question, "Linux code requires explicit sample_language");
+  if (question.sample_language && *question.sample_language != "c" && *question.sample_language != "shell" &&
+      *question.sample_language != "text")
+    ValidationError(question, "unsupported Linux sample language");
+  if (question.kind == QuestionKind::kImplementation)
+    ValidationError(question, "Linux implementation grading is not enabled");
+  if (const auto* task = std::get_if<ShortAnswerTask>(&question.task);
+      task != nullptr && task->grading != ShortAnswerGrading::kLiteral)
+    ValidationError(question, "Linux short answers require literal grading");
+  if (std::ranges::find(question.tags, "generated_vector_size") != question.tags.end())
+    ValidationError(question, "C++ generator tag is not supported in Linux");
+}
+
+void ValidateMasteryPilotCoverage(const std::vector<Question>& questions, std::string_view subject_id) {
   constexpr std::size_t kMinimumQuestionFamilies = 2;
   constexpr std::size_t kMinimumApplicationFamilies = 1;
 
-  for (const auto skill_id : MasteryPilotSkillIds()) {
+  for (const auto skill_id : MasteryPilotSkillIds(subject_id)) {
     std::unordered_set<std::string_view> families;
     std::unordered_set<std::string_view> application_families;
 
     for (const auto& question : questions) {
-      if (question.skill_id != skill_id) {
+      if (question.skill_id != skill_id || (subject_id != kCppSubjectId && question.level > 3)) {
         continue;
       }
 
@@ -247,22 +283,22 @@ void ValidateMasteryPilotCoverage(const std::vector<Question>& questions) {
 
 }  // namespace
 
-void ValidateQuestion(const Question& question) {
-  // Until subject catalogs and source validation exist, only the C++ package
-  // may pass production content validation. Runtime fixtures can test isolation.
-  if (question.subject_id != kCppSubjectId)
-    ValidationError(question, "subject package is not enabled: " + question.subject_id);
+void ValidateQuestion(const Question& question, std::string_view subject_id) {
+  if (question.subject_id != subject_id || FindSubjectCatalog(subject_id) == nullptr)
+    ValidationError(question, "question does not belong to the requested subject package");
+  if (subject_id == "linux")
+    ValidateLinuxMetadata(question);
 
   RequireNotEmpty(question, question.id, "id");
 
   RequireNotEmpty(question, question.topic, "topic");
 
-  if (!IsKnownTopic(question.topic)) {
+  if (!SubjectTopicTitle(subject_id, question.topic)) {
     ValidationError(question, "unknown topic: " + question.topic);
   }
 
   RequireNotEmpty(question, question.skill_id, "skill_id");
-  const auto* skill = FindSkill(question.skill_id);
+  const auto* skill = FindSkill(question.skill_id, subject_id);
   if (skill == nullptr) {
     ValidationError(question, "unknown skill: " + question.skill_id);
   }
@@ -319,7 +355,7 @@ void ValidateQuestion(const Question& question) {
   ValidateBugHunter(question);
 }
 
-void ValidateQuestions(const std::vector<Question>& questions) {
+void ValidateQuestions(const std::vector<Question>& questions, std::string_view subject_id) {
   ValidateSkillCatalog();
 
   if (questions.empty()) {
@@ -330,7 +366,7 @@ void ValidateQuestions(const std::vector<Question>& questions) {
   std::unordered_map<std::string_view, const Question*> families;
 
   for (const auto& question : questions) {
-    ValidateQuestion(question);
+    ValidateQuestion(question, subject_id);
 
     if (!ids.insert(question.id).second) {
       throw std::invalid_argument("duplicate question id: " + question.id);
@@ -346,6 +382,7 @@ void ValidateQuestions(const std::vector<Question>& questions) {
     }
   }
 
-  ValidateLearningModuleCoverage(questions);
-  ValidateMasteryPilotCoverage(questions);
+  if (subject_id == kCppSubjectId)
+    ValidateLearningModuleCoverage(questions);
+  ValidateMasteryPilotCoverage(questions, subject_id);
 }
