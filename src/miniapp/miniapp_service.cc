@@ -1999,7 +1999,8 @@ boost::json::object MiniAppService::CppCurriculum(std::int64_t user_id, const bo
 
 boost::json::object MiniAppService::Subjects(std::int64_t user_id, const boost::json::object& request) {
   [[maybe_unused]] auto user_operation = impl_->user_operations.Acquire(user_id);
-  const auto sid = request.contains("subject_id") ? RequireString(request, "subject_id", 64) : std::string(kCppSubjectId);
+  const auto sid =
+      request.contains("subject_id") ? RequireString(request, "subject_id", 64) : std::string(kCppSubjectId);
   boost::json::array subjects;
   for (const auto& catalog : CardSubjectCatalogs()) {
     if (catalog.id != kCppSubjectId && (!impl_->linux_enabled || catalog.id != "linux"))
@@ -2026,8 +2027,12 @@ boost::json::object MiniAppService::Subjects(std::int64_t user_id, const boost::
     boost::json::array prerequisites;
     for (const auto prerequisite : skill.prerequisites)
       prerequisites.emplace_back(prerequisite);
-    skills.emplace_back(boost::json::object{{"id", skill.id}, {"title", skill.title}, {"topic", skill.topic},
-                                           {"prerequisites", std::move(prerequisites)}});
+    boost::json::object item;
+    item["id"] = skill.id;
+    item["title"] = skill.title;
+    item["topic"] = skill.topic;
+    item["prerequisites"] = std::move(prerequisites);
+    skills.emplace_back(std::move(item));
   }
   for (const auto mode : catalog->modes) {
     auto selection = QuestionSelectionForModes(std::array{mode});
@@ -2040,14 +2045,18 @@ boost::json::object MiniAppService::Subjects(std::int64_t user_id, const boost::
     if (count == 0)
       continue;
     const bool ready = count >= kMinimumQuestionsForSelectableLevel;
-    levels.emplace_back(boost::json::object{{"level", level}, {"question_count", count}, {"ready", ready},
-                                           {"unlocked", ready && level <= summary.unlocked_level}});
+    boost::json::object item;
+    item["level"] = level;
+    item["question_count"] = count;
+    item["ready"] = ready;
+    item["unlocked"] = ready && level <= summary.unlocked_level;
+    levels.emplace_back(std::move(item));
   }
   boost::json::value recommendation = nullptr;
   try {
-    auto item = SerializeTrainingRecommendation(
-        RecommendTraining(impl_->questions, summary, reviews, impl_->attempts.LoadCleanQuestionFamilies(user_id, sid),
-                          sid));
+    const auto clean = impl_->attempts.LoadCleanQuestionFamilies(user_id, sid);
+    const auto recommended = RecommendTraining(impl_->questions, summary, reviews, clean, sid);
+    auto item = SerializeTrainingRecommendation(recommended);
     item["topic_title"] = std::string(SubjectTopicTitle(sid, item.at("topic").as_string()).value_or(""));
     const auto plan = PlanRecommendedTraining(impl_->questions, summary, reviews,
                                               impl_->attempts.LoadSeenQuestionFamilies(user_id, sid), filter);
@@ -2068,7 +2077,8 @@ boost::json::object MiniAppService::Subjects(std::int64_t user_id, const boost::
 
 boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boost::json::object& request) {
   [[maybe_unused]] auto user_operation = impl_->user_operations.Acquire(user_id);
-  const auto sid = request.contains("subject_id") ? RequireString(request, "subject_id", 64) : std::string(kCppSubjectId);
+  const auto sid =
+      request.contains("subject_id") ? RequireString(request, "subject_id", 64) : std::string(kCppSubjectId);
   if (sid != kCppSubjectId) {
     if (sid != "linux" || !impl_->linux_enabled)
       throw std::invalid_argument("Этот предмет пока недоступен.");
@@ -2261,8 +2271,8 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
   TrainingPlan training_plan;
 
   if (unit_practice) {
-    unit_questions = CppLearningUnitQuestions(impl_->questions, impl_->attempts.LoadProgressSummary(user_id, sid), unit_id,
-                                              review_states);
+    const auto summary = impl_->attempts.LoadProgressSummary(user_id, sid);
+    unit_questions = CppLearningUnitQuestions(impl_->questions, summary, unit_id, review_states);
     const auto& question = impl_->questions.Get(unit_questions.front());
     modes = {TrainingContentMode::kTheory, TrainingContentMode::kApi, TrainingContentMode::kCode};
     topics = {question.topic};
@@ -2317,7 +2327,8 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
     selection = QuestionSelectionForModes(modes, topics);
     selection.preferred_question_ids = {question.id};
     const auto review = review_states.find(question.id);
-    const bool seen_family = impl_->attempts.LoadSeenQuestionFamilies(user_id, sid).contains(question.question_family_id);
+    const auto seen_families = impl_->attempts.LoadSeenQuestionFamilies(user_id, sid);
+    const bool seen_family = seen_families.contains(question.question_family_id);
     auto purpose = seen_family ? TrainingQuestionPurpose::kFamiliarVariant : TrainingQuestionPurpose::kNewMaterial;
     if (review != review_states.end())
       purpose = review->second.due ? TrainingQuestionPurpose::kDueReview : TrainingQuestionPurpose::kEarlyReview;
