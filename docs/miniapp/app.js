@@ -298,12 +298,12 @@
     renderXpRank(name);
     const tabsVisible = ['home', 'curriculum', 'achievements', 'editorial', 'statistics'].includes(name);
     byId('main-tabs').hidden = !tabsVisible;
-    document.querySelector('[data-tab="curriculum"]').hidden = state.direction === 'linux';
     byId('open-profile').disabled = !tabsVisible;
     byId('editorial-tab').hidden = !state.bootstrap?.feedback_admin;
     byId('statistics-tab').hidden = !state.bootstrap?.feedback_admin;
     byId('main-tabs').classList.toggle('with-editorial', Boolean(state.bootstrap?.feedback_admin));
     for (const button of document.querySelectorAll('.tab-button')) {
+      if (button.dataset.tab === 'curriculum') button.hidden = state.direction === 'linux';
       button.classList.toggle('active', button.dataset.tab === name);
       if (button.dataset.tab === name) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
