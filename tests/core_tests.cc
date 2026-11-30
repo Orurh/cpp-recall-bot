@@ -1104,6 +1104,36 @@ void TestLinuxPackagePreview() {
     collision = true;
   }
   Require(collision, "preview package reused retired public ID");
+
+  std::filesystem::copy("content/questions", root / "questions", std::filesystem::copy_options::recursive);
+  std::ifstream original_registry("content/question_registry.json");
+  const auto cpp_registry = boost::json::parse(original_registry).as_object();
+  registry.erase("reserved-retired-id");
+  for (const auto& entry : cpp_registry)
+    registry[entry.key()] = entry.value();
+  write_registry();
+  constexpr std::array<std::string_view, 2> mixed_subjects{kCppSubjectId, "linux"};
+  const auto mixed = LoadQuestionPackages(root, mixed_subjects);
+  const auto cpp = LoadQuestions("content/questions");
+  Require(mixed.size() == cpp.size() + cards.size(), "mixed preview lost cards");
+  for (std::size_t index = 0; index < cpp.size(); ++index)
+    Require(mixed[index].content_revision == cpp[index].content_revision, "preview changed legacy C++ revision");
+
+  auto duplicate = boost::json::parse(cards.front().content_snapshot_json).as_object();
+  duplicate["id"] = cpp.front().id;
+  duplicate["public_id"] = cpp.front().public_id;
+  {
+    std::ofstream output(directory / (cards.front().id + ".json"));
+    output << boost::json::serialize(duplicate);
+    Require(static_cast<bool>(output), "failed to write duplicate fixture");
+  }
+  bool duplicate_rejected = false;
+  try {
+    static_cast<void>(LoadQuestionPackages(root, mixed_subjects));
+  } catch (const std::invalid_argument&) {
+    duplicate_rejected = true;
+  }
+  Require(duplicate_rejected, "two packages reused one card identity");
 }
 
 void TestSubjectCatalog() {
