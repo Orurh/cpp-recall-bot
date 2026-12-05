@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-05",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-04: 10 distinct C++23 contracts; editorial self-review and exact-source compiler regression checks, pending CI.",
+  "reviews": [
+    {
+      "question_id": "value_category_conditional_reference_or_value",
+      "public_id": "CR-000313",
+      "content_revision": "5c0613bed37b43c6ed8abd7a602621579656029f68c81d94f84a3aa1f6e56f63",
+      "standard": "C++23",
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_conditional_reference_or_value",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Первый ?: даёт lvalue выбранного a, поскольку обе ветви являются lvalue одного типа. Во втором ?: смешаны lvalue и prvalue типа int, поэтому результат — prvalue со значением 3. saved связывается с отдельным временным int, жизнь которого продлена до конца блока. live изменяет только a.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.cond",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ]
+    },
+    {
+      "question_id": "value_category_builtin_increment_result",
+      "public_id": "CR-000314",
+      "content_revision": "f4e630cbb7b278a6032f3e16545e17ccadfb3d700b38bf63a771f680fd1d75da",
+      "standard": "C++23",
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_builtin_increment_result",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Префиксный ++ увеличивает n до 5 и возвращает lvalue того же n. now обозначает n. Постфиксный ++ вычисляет прежнее значение 5 и увеличивает n до 6. saved — отдельный int. Через now прибавляется 2 к n.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.pre.incr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.post.incr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ]
+    },
+    {
+      "question_id": "value_category_builtin_comma_assignment",
+      "public_id": "CR-000315",
+      "content_revision": "2e5ae7ba404f68bfddb43634eb2604d506eac1b79d29f1a1976344ac092f38f7",
+      "standard": "C++23",
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_builtin_comma_assignment",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Встроенная запятая сначала вычисляет count += 2, затем target. Результат имеет категорию правого операнда: lvalue, обозначающее target. Внешнее присваивание изменяет target.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.comma"
+      ]
+    },
+    {
+      "question_id": "value_category_member_reference_exception",
+      "public_id": "CR-000316",
+      "content_revision": "9d589511ae18fe7b03c9e0326ae881a3ab64daf614be57004d9d7df303ca3541",
+      "standard": "C++23",
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_member_reference_exception",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "std::move(record) — xvalue. Доступ к обычному нестатическому полю value также даёт xvalue; выбирается inspect(int&&). Доступ к ссылочному члену alias даёт lvalue объекта external, независимо от категории record. Выбирается inspect(int&). Ресурс не перемещается.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ]
+    },
+    {
+      "question_id": "value_category_array_vs_pointer_subscript",
+      "public_id": "CR-000317",
+      "content_revision": "f27947d9f8b6cfc9be64887840877fe705b92d9d5750c36124b04e287ef2320c",
+      "standard": "C++23",
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_array_vs_pointer_subscript",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "У встроенной индексации массива специальное правило: для xvalue-массива результат является xvalue. Поэтому первый decltype равен int&&. При индексации указателя результат — lvalue, полученное разыменованием вычисленного адреса, второй decltype равен int&. Ни массив, ни указатель не перемещаются.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sub",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ]
+    },
+    {
+      "question_id": "value_category_ref_qualified_methods",
+      "public_id": "CR-000318",
+      "content_revision": "101980e1a78febddfb9fd3bfeb0e15743c320d90087a7c2dad5011edfc5abd4e",
+      "standard": "C++23",
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_ref_qualified_methods",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "У обычных нестатических методов с указанными ref-qualifiers неявные объектные параметры имеют тип Channel&, const Channel& и Channel&&. a — неконстантное lvalue, b — const lvalue, std::move(a) — неконстантное xvalue. Для последнего && предпочтительнее const &. Вывод LCR.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match.funcs.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
+      ]
+    },
+    {
+      "question_id": "reference_binding_converted_temporary",
+      "public_id": "CR-000319",
+      "content_revision": "47660b6bbb688ccad04f711d6072e2948f3fd5f9e665b37c2d621fc539c163ca",
+      "standard": "C++23",
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.reference_binding_converted_temporary",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "const short& связывается непосредственно с reading. Для const int& исходный short не является reference-compatible с int; числовое преобразование создаёт отдельный временный int со значением 5, жизнь которого продлевается до конца блока. Запись в reading меняет только значение short.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ]
+    },
+    {
+      "question_id": "reference_binding_bitfield_snapshot",
+      "public_id": "CR-000320",
+      "content_revision": "cb442948bf52465021be9d399ff4c5abf6e0480c98b8a8579ddc993ae23f94fc",
+      "standard": "C++23",
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.reference_binding_bitfield_snapshot",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Битовое поле не допускает прямой привязки ссылки. Здесь const unsigned& связывается с материализованным временным unsigned, инициализированным значением поля 2. Жизнь временного объекта продлевается до конца блока. flags.mode остаётся изменяемым и получает 5. Неконстантная unsigned& к такому полю недопустима.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ]
+    },
+    {
+      "question_id": "reference_wrapper_assignment_and_copy",
+      "public_id": "CR-000321",
+      "content_revision": "eafe2dba94b5d1c2126d268ea11a494a555ebe733f261a8a1a3bba3dd152236a",
+      "standard": "C++23",
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.reference_wrapper_assignment_and_copy",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "std::ref(a) создаёт reference_wrapper<int>, хранящий ссылку на a. copy — самостоятельная копия оболочки, тоже связанная с a. Присваивание first меняет её сохранённую ссылку на b, но не изменяет copy и не присваивает значение a. Через first.get() записывается 9 в b, через copy.get() — 7 в a.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/refwrap.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/refwrap.assign",
+        "https://timsong-cpp.github.io/cppwp/n4950/refwrap.access"
+      ]
+    },
+    {
+      "question_id": "reference_subobject_lifetime_direct_vs_getter",
+      "public_id": "CR-000322",
+      "content_revision": "80d5a5beb2dd4ee7de39fef3fbc73c7551e6befb102ab6f90abe8da23b8f6aa0",
+      "standard": "C++23",
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.reference_subobject_lifetime_direct_vs_getter",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Прямой доступ к нессылочному полю временного Box{1} входит в перечень выражений, продлевающих время жизни полного объекта при привязке ссылки. Box{1} уничтожается в конце блока. Вызов get() возвращает ссылку, но не является таким выражением; Box{2} уничтожается в конце объявления indirect. Висячая ссылка не читается. Поэтому вывод AD2BD1.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ref"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,266 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.value_categories",
+  "theory": [
+    {
+      "id": "cpp04.value_category_conditional_reference_or_value.theory",
+      "title": "Категория результата условного оператора",
+      "principle": "Категория условного выражения определяется обеими ветвями, а вычисляется только выбранная.",
+      "mechanism": "Для скалярных операндов одинакового типа две lvalue-ветви дают lvalue, две xvalue-ветви — xvalue. Сочетание lvalue int и prvalue int даёт prvalue. Для других типов действуют дополнительные правила преобразований. Если итоговое выражение — glvalue, привязка ссылки может обозначать исходный объект; если это prvalue, при привязке материализуется временный объект. Не путай выбор вычисляемой ветви с правилами определения типа и категории.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nint main() {\n  int low = 2, high = 8;\n  bool select_high = false;\n  static_assert(std::is_same_v<decltype(select_high ? high : low), int&>);\n  (select_high ? high : low) += 3;\n  assert(low == 5 && high == 8);\n}",
+      "common_mistake": "Определять категорию ?: только по выбранной ветви.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.cond",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 88
+    },
+    {
+      "id": "cpp04.value_category_builtin_increment_result.theory",
+      "title": "Результат встроенного инкремента",
+      "principle": "У встроенных prefix ++ и postfix ++ различаются и значение, и категория результата.",
+      "mechanism": "Встроенный ++x даёт lvalue изменённого операнда, x++ — prvalue прежнего значения. Перегруженный operator++ определяется своей сигнатурой. Операнд decltype не вычисляется. У обычного int неконстантная lvalue-ссылка может связаться с результатом prefix ++, но не с результатом postfix ++.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nint main() {\n  int counter = 2;\n  static_assert(std::is_same_v<decltype(++counter), int&>);\n  static_assert(std::is_same_v<decltype(counter++), int>);\n  (++counter) += 4;\n  assert(counter == 7);\n}",
+      "common_mistake": "Путать изменение операнда с возвращаемым значением.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.pre.incr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.post.incr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 89
+    },
+    {
+      "id": "cpp04.value_category_builtin_comma_assignment.theory",
+      "title": "Встроенный оператор запятая",
+      "principle": "Встроенная запятая сохраняет тип, значение и категорию правого операнда.",
+      "mechanism": "Левый операнд вычисляется первым, его результат отбрасывается, но побочные эффекты сохраняются. Запятая-разделитель аргументов — другой синтаксический контекст. Если правый операнд является изменяемым lvalue, встроенная запятая также даёт изменяемое lvalue. В обычном коде отдельные операторы часто читаются легче.",
+      "example": "#include <cassert>\n\nint main() {\n  int index = 0;\n  int slots[] = {4, 6};\n  int& slot = (++index, slots[index]);\n  slot = 10;\n  assert(slots[0] == 4 && slots[1] == 10);\n}",
+      "common_mistake": "Считать, что составное выражение обязательно создаёт временное значение.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.comma"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 90
+    },
+    {
+      "id": "cpp04.value_category_member_reference_exception.theory",
+      "title": "Категория доступа к члену класса",
+      "principle": "Категория доступа к члену зависит от вида члена, а не только от категории содержащего объекта.",
+      "mechanism": "Для обычного нестатического нессылочного поля lvalue-объект даёт lvalue, xvalue-объект — xvalue. Ссылочный член даёт lvalue объекта или функции, к которым он привязан. Статический член данных даёт lvalue. decltype((object.member)) проверяет категорию выражения доступа; без дополнительных скобок decltype для такого доступа сообщает объявленный тип члена.",
+      "example": "#include <type_traits>\n#include <utility>\n\nstruct State {\n  long value;\n  static inline long total = 0;\n};\n\nint main() {\n  State state{1};\n  static_assert(std::is_same_v<decltype((std::move(state).value)), long&&>);\n  static_assert(std::is_same_v<decltype((std::move(state).total)), long&>);\n}",
+      "common_mistake": "Переносить категорию выражения объекта на все поля без исключений.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 91
+    },
+    {
+      "id": "cpp04.value_category_array_vs_pointer_subscript.theory",
+      "title": "Категория встроенной индексации массива и указателя",
+      "principle": "Встроенная индексация имеет отдельное правило для операнда-массива.",
+      "mechanism": "При индексации массива результат — lvalue для lvalue-массива, xvalue в остальных допустимых случаях. При индексации указателя действует обычное разыменование вычисленного адреса, дающее lvalue. Перегруженный operator[] определяется сигнатурой. std::move на встроенном массиве не превращает его в указатель на этапе вывода ссылочного типа. Именованная ссылка element из примера сама является lvalue-выражением.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nint main() {\n  int list[] = {2, 4};\n  auto&& element = static_cast<int(&&)[2]>(list)[1];\n  static_assert(std::is_same_v<decltype(element), int&&>);\n  element = 8;\n  assert(list[1] == 8);\n}",
+      "common_mistake": "Считать массив и указатель взаимозаменяемыми при анализе категорий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sub",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 92
+    },
+    {
+      "id": "cpp04.value_category_ref_qualified_methods.theory",
+      "title": "Ref-qualifier у методов класса",
+      "principle": "Ref-qualifier после параметров метода влияет на выбор перегрузки по категории объекта.",
+      "mechanism": "Для обычного нестатического метода с & рассматривается неявный объектный параметр cv X&, с && — cv X&&. const & допускает и подходящее rvalue, но подходящая &&-перегрузка для неконстантного rvalue предпочтительнее. Для методов без ref-qualifier есть дополнительные правила. Такой getter может возвращать ссылку для существующего объекта и отдельное значение для rvalue, чтобы результат не зависел от жизни временного объекта.",
+      "example": "#include <cassert>\n\nstruct Box {\n  int value;\n  int& get() & { return value; }\n  int get() && { return value; }\n};\n\nint main() {\n  Box box{3};\n  box.get() = 9;\n  assert(box.value == 9);\n  assert(Box{4}.get() == 4);\n}",
+      "common_mistake": "Принимать & и && после круглых скобок метода за возвращаемый тип.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match.funcs.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 93
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp04.value_category_conditional_reference_or_value",
+      "title": "Категория результата условного оператора",
+      "principle": "Категория условного выражения определяется обеими ветвями, а вычисляется только выбранная.",
+      "mechanism": "Для скалярных операндов одинакового типа две lvalue-ветви дают lvalue, две xvalue-ветви — xvalue. Сочетание lvalue int и prvalue int даёт prvalue. Для других типов действуют дополнительные правила преобразований.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nint main() {\n  int low = 2, high = 8;\n  bool select_high = false;\n  static_assert(std::is_same_v<decltype(select_high ? high : low), int&>);\n  (select_high ? high : low) += 3;\n  assert(low == 5 && high == 8);\n}",
+      "common_mistake": "Определять категорию ?: только по выбранной ветви.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.cond",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 177
+    },
+    {
+      "id": "cpp04.value_category_builtin_increment_result",
+      "title": "Результат встроенного инкремента",
+      "principle": "У встроенных prefix ++ и postfix ++ различаются и значение, и категория результата.",
+      "mechanism": "Встроенный ++x даёт lvalue изменённого операнда, x++ — prvalue прежнего значения. Перегруженный operator++ определяется своей сигнатурой.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nint main() {\n  int counter = 2;\n  static_assert(std::is_same_v<decltype(++counter), int&>);\n  static_assert(std::is_same_v<decltype(counter++), int>);\n  (++counter) += 4;\n  assert(counter == 7);\n}",
+      "common_mistake": "Путать изменение операнда с возвращаемым значением.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.pre.incr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.post.incr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 178
+    },
+    {
+      "id": "cpp04.value_category_builtin_comma_assignment",
+      "title": "Встроенный оператор запятая",
+      "principle": "Встроенная запятая сохраняет тип, значение и категорию правого операнда.",
+      "mechanism": "Левый операнд вычисляется первым, его результат отбрасывается, но побочные эффекты сохраняются. Запятая-разделитель аргументов — другой синтаксический контекст.",
+      "example": "#include <cassert>\n\nint main() {\n  int index = 0;\n  int slots[] = {4, 6};\n  int& slot = (++index, slots[index]);\n  slot = 10;\n  assert(slots[0] == 4 && slots[1] == 10);\n}",
+      "common_mistake": "Считать, что составное выражение обязательно создаёт временное значение.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.comma"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 179
+    },
+    {
+      "id": "cpp04.value_category_member_reference_exception",
+      "title": "Категория доступа к члену класса",
+      "principle": "Категория доступа к члену зависит от вида члена, а не только от категории содержащего объекта.",
+      "mechanism": "Для обычного нестатического нессылочного поля lvalue-объект даёт lvalue, xvalue-объект — xvalue. Ссылочный член даёт lvalue объекта или функции, к которым он привязан. Статический член данных даёт lvalue.",
+      "example": "#include <type_traits>\n#include <utility>\n\nstruct State {\n  long value;\n  static inline long total = 0;\n};\n\nint main() {\n  State state{1};\n  static_assert(std::is_same_v<decltype((std::move(state).value)), long&&>);\n  static_assert(std::is_same_v<decltype((std::move(state).total)), long&>);\n}",
+      "common_mistake": "Переносить категорию выражения объекта на все поля без исключений.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 180
+    },
+    {
+      "id": "cpp04.value_category_array_vs_pointer_subscript",
+      "title": "Категория встроенной индексации массива и указателя",
+      "principle": "Встроенная индексация имеет отдельное правило для операнда-массива.",
+      "mechanism": "При индексации массива результат — lvalue для lvalue-массива, xvalue в остальных допустимых случаях. При индексации указателя действует обычное разыменование вычисленного адреса, дающее lvalue. Перегруженный operator[] определяется сигнатурой.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nint main() {\n  int list[] = {2, 4};\n  auto&& element = static_cast<int(&&)[2]>(list)[1];\n  static_assert(std::is_same_v<decltype(element), int&&>);\n  element = 8;\n  assert(list[1] == 8);\n}",
+      "common_mistake": "Считать массив и указатель взаимозаменяемыми при анализе категорий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sub",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 181
+    },
+    {
+      "id": "cpp04.value_category_ref_qualified_methods",
+      "title": "Ref-qualifier у методов класса",
+      "principle": "Ref-qualifier после параметров метода влияет на выбор перегрузки по категории объекта.",
+      "mechanism": "Для обычного нестатического метода с & рассматривается неявный объектный параметр cv X&, с && — cv X&&. const & допускает и подходящее rvalue, но подходящая &&-перегрузка для неконстантного rvalue предпочтительнее. Для методов без ref-qualifier есть дополнительные правила.",
+      "example": "#include <cassert>\n\nstruct Box {\n  int value;\n  int& get() & { return value; }\n  int get() && { return value; }\n};\n\nint main() {\n  Box box{3};\n  box.get() = 9;\n  assert(box.value == 9);\n  assert(Box{4}.get() == 4);\n}",
+      "common_mistake": "Принимать & и && после круглых скобок метода за возвращаемый тип.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match.funcs.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 182
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 104,
+      "question_family_id": "core.value_categories.value_category_conditional_reference_or_value",
+      "theory_id": "cpp04.value_category_conditional_reference_or_value.theory"
+    },
+    {
+      "catalog_order": 105,
+      "question_family_id": "core.value_categories.value_category_builtin_increment_result",
+      "theory_id": "cpp04.value_category_builtin_increment_result.theory"
+    },
+    {
+      "catalog_order": 106,
+      "question_family_id": "core.value_categories.value_category_builtin_comma_assignment",
+      "theory_id": "cpp04.value_category_builtin_comma_assignment.theory"
+    },
+    {
+      "catalog_order": 107,
+      "question_family_id": "core.value_categories.value_category_member_reference_exception",
+      "theory_id": "cpp04.value_category_member_reference_exception.theory"
+    },
+    {
+      "catalog_order": 108,
+      "question_family_id": "core.value_categories.value_category_array_vs_pointer_subscript",
+      "theory_id": "cpp04.value_category_array_vs_pointer_subscript.theory"
+    },
+    {
+      "catalog_order": 109,
+      "question_family_id": "core.value_categories.value_category_ref_qualified_methods",
+      "theory_id": "cpp04.value_category_ref_qualified_methods.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 195,
+      "question_id": "value_category_conditional_reference_or_value",
+      "content_revision": "5c0613bed37b43c6ed8abd7a602621579656029f68c81d94f84a3aa1f6e56f63",
+      "reference_ids": [
+        "cpp04.value_category_conditional_reference_or_value"
+      ]
+    },
+    {
+      "catalog_order": 196,
+      "question_id": "value_category_builtin_increment_result",
+      "content_revision": "f4e630cbb7b278a6032f3e16545e17ccadfb3d700b38bf63a771f680fd1d75da",
+      "reference_ids": [
+        "cpp04.value_category_builtin_increment_result"
+      ]
+    },
+    {
+      "catalog_order": 197,
+      "question_id": "value_category_builtin_comma_assignment",
+      "content_revision": "2e5ae7ba404f68bfddb43634eb2604d506eac1b79d29f1a1976344ac092f38f7",
+      "reference_ids": [
+        "cpp04.value_category_builtin_comma_assignment"
+      ]
+    },
+    {
+      "catalog_order": 198,
+      "question_id": "value_category_member_reference_exception",
+      "content_revision": "9d589511ae18fe7b03c9e0326ae881a3ab64daf614be57004d9d7df303ca3541",
+      "reference_ids": [
+        "cpp04.value_category_member_reference_exception"
+      ]
+    },
+    {
+      "catalog_order": 199,
+      "question_id": "value_category_array_vs_pointer_subscript",
+      "content_revision": "f27947d9f8b6cfc9be64887840877fe705b92d9d5750c36124b04e287ef2320c",
+      "reference_ids": [
+        "cpp04.value_category_array_vs_pointer_subscript"
+      ]
+    },
+    {
+      "catalog_order": 200,
+      "question_id": "value_category_ref_qualified_methods",
+      "content_revision": "101980e1a78febddfb9fd3bfeb0e15743c320d90087a7c2dad5011edfc5abd4e",
+      "reference_ids": [
+        "cpp04.value_category_ref_qualified_methods"
+      ]
+    }
+  ]
+}

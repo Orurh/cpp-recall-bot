@@ -1,0 +1,44 @@
+{
+  "id": "reference_subobject_lifetime_direct_vs_getter",
+  "public_id": "CR-000322",
+  "topic": "references",
+  "skill_id": "references.fundamentals",
+  "question_family_id": "references.fundamentals.reference_subobject_lifetime_direct_vs_getter",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 6,
+  "standard": "C++23",
+  "tags": [
+    "lifetime_extension",
+    "subobject",
+    "temporary",
+    "reference_return"
+  ],
+  "text": "Что выведет программа? Обе ссылки объявляются, но далее не читаются.",
+  "code": "#include <iostream>\n\nstruct Box {\n  int value;\n  const int& get() const { return value; }\n  ~Box() { std::cout << 'D' << value; }\n};\n\nint main() {\n  [[maybe_unused]] const int& direct = Box{1}.value;\n  std::cout << 'A';\n  [[maybe_unused]] const int& indirect = Box{2}.get();\n  std::cout << 'B';\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "D1AD2B"
+      },
+      {
+        "id": "b",
+        "text": "ABD2D1"
+      },
+      {
+        "id": "c",
+        "text": "AD2BD1"
+      },
+      {
+        "id": "d",
+        "text": "AD1BD2"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Прямой доступ к нессылочному полю временного Box{1} входит в перечень выражений, продлевающих время жизни полного объекта при привязке ссылки. Box{1} уничтожается в конце блока. Вызов get() возвращает ссылку, но не является таким выражением; Box{2} уничтожается в конце объявления indirect. Висячая ссылка не читается. Поэтому вывод AD2BD1.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+}

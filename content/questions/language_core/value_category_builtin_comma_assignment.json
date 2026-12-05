@@ -1,0 +1,44 @@
+{
+  "id": "value_category_builtin_comma_assignment",
+  "public_id": "CR-000315",
+  "topic": "language_core",
+  "skill_id": "core.value_categories",
+  "question_family_id": "core.value_categories.value_category_builtin_comma_assignment",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "comma_operator",
+    "sequencing",
+    "lvalue",
+    "assignment"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n\nint main() {\n  int count = 2, target = 5;\n  (count += 2, target) = 9;\n  std::cout << count << ' ' << target;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "9 5"
+      },
+      {
+        "id": "b",
+        "text": "2 9"
+      },
+      {
+        "id": "c",
+        "text": "Ошибка компиляции"
+      },
+      {
+        "id": "d",
+        "text": "4 9"
+      }
+    ],
+    "correct_option_id": "d"
+  },
+  "explanation": "Встроенная запятая сначала вычисляет count += 2, затем target. Результат имеет категорию правого операнда: lvalue, обозначающее target. Внешнее присваивание изменяет target.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.comma"
+}

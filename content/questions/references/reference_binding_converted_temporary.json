@@ -1,0 +1,44 @@
+{
+  "id": "reference_binding_converted_temporary",
+  "public_id": "CR-000319",
+  "topic": "references",
+  "skill_id": "references.fundamentals",
+  "question_family_id": "references.fundamentals.reference_binding_converted_temporary",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "const_reference",
+    "conversion",
+    "temporary",
+    "reference_binding"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n\nint main() {\n  short reading = 5;\n  const short& live = reading;\n  const int& snapshot = reading;\n  reading = 8;\n  std::cout << live << ' ' << snapshot;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "5 5"
+      },
+      {
+        "id": "b",
+        "text": "8 8"
+      },
+      {
+        "id": "c",
+        "text": "5 8"
+      },
+      {
+        "id": "d",
+        "text": "8 5"
+      }
+    ],
+    "correct_option_id": "d"
+  },
+  "explanation": "const short& связывается непосредственно с reading. Для const int& исходный short не является reference-compatible с int; числовое преобразование создаёт отдельный временный int со значением 5, жизнь которого продлевается до конца блока. Запись в reading меняет только значение short.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref"
+}

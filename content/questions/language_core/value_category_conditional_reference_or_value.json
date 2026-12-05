@@ -1,0 +1,44 @@
+{
+  "id": "value_category_conditional_reference_or_value",
+  "public_id": "CR-000313",
+  "topic": "language_core",
+  "skill_id": "core.value_categories",
+  "question_family_id": "core.value_categories.value_category_conditional_reference_or_value",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "conditional_operator",
+    "lvalue",
+    "prvalue",
+    "reference_binding"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n\nint main() {\n  int a = 3, b = 7;\n  bool choose = true;\n  int& live = choose ? a : b;\n  const int& saved = choose ? a : 0;\n  live = 9;\n  std::cout << a << ' ' << b << ' ' << saved;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "9 7 9"
+      },
+      {
+        "id": "b",
+        "text": "3 9 3"
+      },
+      {
+        "id": "c",
+        "text": "9 7 3"
+      },
+      {
+        "id": "d",
+        "text": "9 7 0"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Первый ?: даёт lvalue выбранного a, поскольку обе ветви являются lvalue одного типа. Во втором ?: смешаны lvalue и prvalue типа int, поэтому результат — prvalue со значением 3. saved связывается с отдельным временным int, жизнь которого продлена до конца блока. live изменяет только a.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.cond"
+}

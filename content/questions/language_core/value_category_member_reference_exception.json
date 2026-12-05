@@ -1,0 +1,44 @@
+{
+  "id": "value_category_member_reference_exception",
+  "public_id": "CR-000316",
+  "topic": "language_core",
+  "skill_id": "core.value_categories",
+  "question_family_id": "core.value_categories.value_category_member_reference_exception",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "member_access",
+    "xvalue",
+    "reference_member",
+    "overload_resolution"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <utility>\n\nstruct Record {\n  int value;\n  int& alias;\n};\n\nvoid inspect(int&) { std::cout << 'L'; }\nvoid inspect(int&&) { std::cout << 'R'; }\n\nint main() {\n  int external = 4;\n  Record record{7, external};\n  inspect(std::move(record).value);\n  inspect(std::move(record).alias);\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "LR"
+      },
+      {
+        "id": "b",
+        "text": "RR"
+      },
+      {
+        "id": "c",
+        "text": "LL"
+      },
+      {
+        "id": "d",
+        "text": "RL"
+      }
+    ],
+    "correct_option_id": "d"
+  },
+  "explanation": "std::move(record) — xvalue. Доступ к обычному нестатическому полю value также даёт xvalue; выбирается inspect(int&&). Доступ к ссылочному члену alias даёт lvalue объекта external, независимо от категории record. Выбирается inspect(int&). Ресурс не перемещается.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.ref"
+}

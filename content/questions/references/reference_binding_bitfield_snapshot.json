@@ -1,0 +1,44 @@
+{
+  "id": "reference_binding_bitfield_snapshot",
+  "public_id": "CR-000320",
+  "topic": "references",
+  "skill_id": "references.fundamentals",
+  "question_family_id": "references.fundamentals.reference_binding_bitfield_snapshot",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "bit_field",
+    "const_reference",
+    "temporary",
+    "reference_binding"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n\nstruct Flags {\n  unsigned mode : 3;\n};\n\nint main() {\n  Flags flags{2};\n  const unsigned& snapshot = flags.mode;\n  flags.mode = 5;\n  std::cout << snapshot << ' ' << flags.mode;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "5 5"
+      },
+      {
+        "id": "b",
+        "text": "2 5"
+      },
+      {
+        "id": "c",
+        "text": "2 2"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компиляции"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Битовое поле не допускает прямой привязки ссылки. Здесь const unsigned& связывается с материализованным временным unsigned, инициализированным значением поля 2. Жизнь временного объекта продлевается до конца блока. flags.mode остаётся изменяемым и получает 5. Неконстантная unsigned& к такому полю недопустима.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref"
+}
