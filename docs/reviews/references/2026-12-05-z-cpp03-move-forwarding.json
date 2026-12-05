@@ -41,13 +41,13 @@
     },
     {
       "id": "cpp03.const_rvalue_not_forwarding",
-      "content_revision": "1129ac7afab57c4accb06cf8784025ecd62714cfddb9248f008fd445631c3ad7",
-      "example": "#include <utility>\n\ntemplate<class T>\nvoid use(const T&&) {}\n\ntemplate<class U>\nconcept Usable = requires(U&& value) {\n  use(std::forward<U>(value));\n};\n\nstatic_assert(Usable<long>);\nstatic_assert(!Usable<long&>);"
+      "content_revision": "63b76de34aa59ef422e4dda6bdb2ee3aa6a5ebc45641c319557bb627597ec8ef",
+      "example": "#include <cassert>\n\ntemplate<class T>\nchar category(T&) { return 'L'; }\n\ntemplate<class T>\nchar category(const T&&) { return 'R'; }\n\nint main() {\n  const long number = 4;\n  assert(category(number) == 'L');\n  assert(category(4L) == 'R');\n}"
     },
     {
       "id": "cpp03.reference_collapsing_alias",
-      "content_revision": "c01d7d2a9a2c2217c8a594be2692be3295b3c306cfd09187134b8d42c4dce805",
-      "example": "#include <type_traits>\n\ntemplate<class T>\nusing Ref = T&&;\n\nstatic_assert(std::is_same_v<Ref<long&>, long&>);\nstatic_assert(std::is_same_v<Ref<long>, long&&>);"
+      "content_revision": "12ae7d6cc2533f54d1eb24de73a83a126f805f10e2c667bfcd1723a61a78f7da",
+      "example": "#include <cassert>\n#include <type_traits>\n\ntemplate<class T>\nusing Ref = T&&;\n\nint main() {\n  long value = 2;\n  Ref<long&> alias = value;\n  alias = 8;\n  assert(value == 8);\n  static_assert(std::is_same_v<Ref<long>, long&&>);\n}"
     },
     {
       "id": "cpp03.auto_reference_deduction",
