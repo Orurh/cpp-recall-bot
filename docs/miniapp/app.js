@@ -2953,25 +2953,19 @@
     return article;
   }
 
-  const catalog = { items: [], selected: null, detail: null, drafts: new Map() };
+  const catalog = { items: [], selected: null, detail: null, drafts: new Map(),
+    page: 1, pages: 1, pageSize: 20, total: 0, bankTotal: 0, missing: 0, checked: 0, query: {} };
 
-  function filteredCatalog() {
-    const query = byId('catalog-search').value.trim().toLocaleLowerCase();
-    const topic = byId('catalog-topic').value;
-    const filter = byId('catalog-filter').value;
-    return catalog.items.filter(item =>
-      (!topic || topic === item.subject_id + ':' + item.topic)
-      && (!query || [item.id, item.public_id, item.text, item.code].some(v => String(v || '').toLocaleLowerCase().includes(query)))
-      && (filter === 'all' || (filter === 'missing' && !item.has_reference)
-        || (filter === 'no_theory' && !item.has_theory) || (filter === 'issues' && item.open_feedback > 0)
-        || (filter === 'unchecked' && !item.reviewed) || (filter === 'checked' && item.reviewed)));
+  function catalogFilters() {
+    return { query: byId('catalog-search').value.trim(), topic: byId('catalog-topic').value,
+      filter: byId('catalog-filter').value, page_size: Number(byId('catalog-page-size').value) };
   }
 
   function renderCatalogList() {
-    const items = filteredCatalog();
-    const missing = catalog.items.filter(item => !item.has_reference).length;
-    const checked = catalog.items.filter(item => item.reviewed).length;
-    byId('catalog-count').textContent = `Показано ${items.length} из ${catalog.items.length} · без справки: ${missing} · проверено: ${checked}`;
+    const items = catalog.items;
+    const first = items.length ? (catalog.page - 1) * catalog.pageSize + 1 : 0;
+    const last = items.length ? first + items.length - 1 : 0;
+    byId('catalog-count').textContent = `Показано ${first}–${last} из ${catalog.total} · всего ${catalog.bankTotal} · без справки: ${catalog.missing} · проверено: ${catalog.checked}`;
     byId('catalog-list').replaceChildren(...items.map(item => {
       const button = element('button', 'secondary');
       button.type = 'button';
@@ -2982,26 +2976,50 @@
       return button;
     }));
     if (!items.length) byId('catalog-list').append(element('p', 'muted', 'Карточки не найдены.'));
+    byId('catalog-page-label').textContent = `Страница ${catalog.page} из ${catalog.pages}`;
+    byId('catalog-page-prev').disabled = catalog.page <= 1;
+    byId('catalog-page-next').disabled = catalog.page >= catalog.pages;
   }
 
   function showCatalogList() {
     catalog.selected = null;
     catalog.detail = null;
     byId('catalog-detail').hidden = true;
+    byId('catalog-controls').hidden = false;
     byId('catalog-list').hidden = false;
+    byId('catalog-pages').hidden = false;
     renderCatalogList();
   }
 
-  async function loadCardCatalog() {
+  async function fetchCatalogPage(page, query, navigation = {}) {
+    const controls = ['catalog-search', 'catalog-topic', 'catalog-filter', 'catalog-page-size'].map(byId);
+    for (const control of controls) control.disabled = true;
+    try {
+      const result = await api('admin/cards', { ...query, page, ...navigation });
+      catalog.items = result.items;
+      catalog.page = result.page;
+      catalog.pages = result.pages;
+      catalog.pageSize = result.page_size;
+      catalog.total = result.total;
+      catalog.bankTotal = result.bank_total;
+      catalog.missing = result.missing;
+      catalog.checked = result.checked;
+      catalog.query = query;
+      const topics = byId('catalog-topic');
+      topics.replaceChildren(new Option('Все темы', ''), ...result.topics.map(topic =>
+        new Option(`${topic.id.replace(':', ' · ')} (${topic.count})`, topic.id)));
+      topics.value = query.topic || '';
+      return result;
+    } finally {
+      for (const control of controls) control.disabled = false;
+    }
+  }
+
+  async function loadCardCatalog(page = catalog.page, query = catalogFilters(), navigation = {}) {
     if (state.busy || !state.bootstrap?.feedback_admin) return;
     byId('catalog-error').textContent = '';
     try {
-      const result = await api('admin/cards');
-      catalog.items = result.items;
-      const topics = byId('catalog-topic');
-      const old = topics.value;
-      topics.replaceChildren(new Option('Все темы', ''), ...Array.from(new Set(catalog.items.map(item => item.subject_id + ':' + item.topic))).sort().map(topic => new Option(topic.replace(':', ' · '), topic)));
-      if ([...topics.options].some(option => option.value === old)) topics.value = old;
+      await fetchCatalogPage(page, query, navigation);
       showCatalogList();
     } catch (error) { byId('catalog-error').textContent = error.message; }
   }
@@ -3056,10 +3074,12 @@
     byId('catalog-note-category').value = draft.category;
     byId('catalog-note-status').textContent = '';
     byId('catalog-reviewed').textContent = item.reviewed ? 'Снять отметку проверки' : 'Проверено мной';
-    const ids = filteredCatalog().map(row => row.id);
-    const index = ids.indexOf(item.id);
-    byId('catalog-prev').disabled = index <= 0;
-    byId('catalog-next').disabled = index < 0 || index >= ids.length - 1;
+    const index = catalog.items.findIndex(row => row.id === item.id);
+    const position = (catalog.page - 1) * catalog.pageSize + index;
+    byId('catalog-prev').disabled = index < 0 || position <= 0;
+    byId('catalog-next').disabled = index < 0 || position >= catalog.total - 1;
+    byId('catalog-controls').hidden = true;
+    byId('catalog-pages').hidden = true;
     byId('catalog-list').hidden = true;
     byId('catalog-detail').hidden = false;
   }
@@ -3077,10 +3097,16 @@
     } catch (error) { byId('catalog-error').textContent = error.message; }
   }
 
-  function moveCatalogCard(delta) {
-    const items = filteredCatalog();
-    const index = items.findIndex(row => row.id === catalog.selected);
-    if (index >= 0 && items[index + delta]) void openCatalogCard(items[index + delta].id);
+  async function moveCatalogCard(delta) {
+    if (state.busy || !catalog.selected) return;
+    byId('catalog-error').textContent = '';
+    const anchor = catalog.selected;
+    try {
+      const result = await fetchCatalogPage(catalog.page, catalog.query,
+        { anchor_id: anchor, direction: delta < 0 ? 'prev' : 'next' });
+      showCatalogList();
+      if (result.selected_id) await openCatalogCard(result.selected_id);
+    } catch (error) { byId('catalog-error').textContent = error.message; }
   }
 
   async function submitCatalogNote(event) {
@@ -3565,10 +3591,16 @@
   byId('card-report-form').addEventListener('submit', sendCardReport);
   byId('close-report').addEventListener('click', () => byId('card-report-dialog').close());
   byId('refresh-reviews').addEventListener('click', () => loadReviews());
-  byId('refresh-catalog').addEventListener('click', () => void loadCardCatalog());
-  for (const id of ['catalog-search', 'catalog-topic', 'catalog-filter'])
-    byId(id).addEventListener(id === 'catalog-search' ? 'input' : 'change', showCatalogList);
-  byId('catalog-back').addEventListener('click', showCatalogList);
+  byId('catalog-controls').addEventListener('submit', event => {
+    event.preventDefault();
+    void loadCardCatalog(1);
+  });
+  for (const id of ['catalog-topic', 'catalog-filter', 'catalog-page-size'])
+    byId(id).addEventListener('change', () => void loadCardCatalog(1));
+  byId('catalog-page-prev').addEventListener('click', () => void loadCardCatalog(catalog.page - 1, catalog.query));
+  byId('catalog-page-next').addEventListener('click', () => void loadCardCatalog(catalog.page + 1, catalog.query));
+  byId('catalog-back').addEventListener('click', () => void loadCardCatalog(catalog.page, catalog.query,
+    { anchor_id: catalog.selected }));
   byId('catalog-prev').addEventListener('click', () => moveCatalogCard(-1));
   byId('catalog-next').addEventListener('click', () => moveCatalogCard(1));
   byId('catalog-note').addEventListener('input', () => { const draft = currentCatalogDraft(); if (draft) draft.comment = byId('catalog-note').value; });

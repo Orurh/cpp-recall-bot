@@ -398,6 +398,34 @@ try {
     assert.equal(response.status, 200, JSON.stringify(value));
     return value;
   };
+  // Owner pagination uses real endpoints; crossing a page from detail preserves position.
+  const deniedCatalog = await fetch(new URL('api/v1/admin/cards', origin), {
+    method: 'POST', headers: { Authorization: `tma ${signedInitData(ownerId + 1)}`, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  assert.equal(deniedCatalog.status, 403, 'regular user accessed the card catalog');
+  await evaluate('document.getElementById("catalog-tab").click()');
+  await until(() => evaluate('document.querySelectorAll("#catalog-list button").length === 20'), 'catalog first page');
+  const firstCatalogId = await evaluate('document.querySelector("#catalog-list button strong").textContent');
+  await evaluate('document.getElementById("catalog-page-next").click()');
+  await until(() => evaluate('document.getElementById("catalog-page-label").textContent.startsWith("Страница 2 ")'),
+    'catalog second page');
+  assert.notEqual(await evaluate('document.querySelector("#catalog-list button strong").textContent'), firstCatalogId);
+  await evaluate('document.querySelector("#catalog-list button").click()');
+  await until(() => evaluate('!document.getElementById("catalog-detail").hidden'), 'catalog detail');
+  await evaluate('document.getElementById("catalog-prev").click()');
+  await until(() => evaluate('!document.getElementById("catalog-detail").hidden && document.getElementById("catalog-page-label").textContent.startsWith("Страница 1 ")'),
+    'catalog cross-page previous');
+  await evaluate('document.getElementById("catalog-back").click()');
+  await until(() => evaluate('!document.getElementById("catalog-list").hidden && !document.body.classList.contains("busy")'),
+    'catalog return to page');
+  await evaluate('document.getElementById("catalog-search").value = "cr-000291"; document.getElementById("refresh-catalog").click()');
+  await until(() => evaluate('document.querySelectorAll("#catalog-list button").length === 1'), 'catalog global search');
+  assert.match(await evaluate('document.querySelector("#catalog-list button strong").textContent'), /CR-000291/);
+  await evaluate('document.querySelector("#catalog-list button").click()');
+  await until(() => evaluate('!document.getElementById("catalog-detail").hidden'), 'catalog searched detail');
+  assert.match(await evaluate('document.getElementById("catalog-content").textContent'), /Ссылочные члены: привязка и специальные функции/);
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true, 'catalog overflows mobile viewport');
   // Use the real bank and its local answer fixtures to reach a linked reference.
   // This is a scripted scenario, not evidence from a learner.
   const containerFixtures = new Map(await Promise.all(

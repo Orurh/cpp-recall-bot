@@ -1698,19 +1698,141 @@ boost::json::object MiniAppService::SubmitCardFeedback(std::int64_t user_id, con
   return FeedbackReceipt(record);
 }
 
-boost::json::object MiniAppService::AdminCardCatalog(std::int64_t user_id, const boost::json::object&) {
+namespace {
+
+// Fold ASCII and Russian Cyrillic without depending on the process locale.
+std::string CatalogSearchKey(std::string_view input) {
+  std::string result(input);
+  for (std::size_t i = 0; i < result.size(); ++i) {
+    const auto c = static_cast<unsigned char>(result[i]);
+    if (c >= 'A' && c <= 'Z') {
+      result[i] = static_cast<char>(c + ('a' - 'A'));
+    } else if (c == 0xd0 && i + 1 < result.size()) {
+      const auto next = static_cast<unsigned char>(result[i + 1]);
+      if (next >= 0x90 && next <= 0x9f) {
+        result[++i] = static_cast<char>(next + 0x20);
+      } else if (next >= 0xa0 && next <= 0xaf) {
+        result[i] = static_cast<char>(0xd1);
+        result[++i] = static_cast<char>(next - 0x20);
+      } else if (next == 0x81) {
+        result[i] = static_cast<char>(0xd1);
+        result[++i] = static_cast<char>(0x91);
+      }
+    }
+  }
+  return result;
+}
+
+std::string CatalogOptionalText(const boost::json::object& request, std::string_view key, std::size_t limit) {
+  const auto* value = request.if_contains(key);
+  if (!value)
+    return {};
+  if (!value->is_string() || value->as_string().size() > limit)
+    throw std::invalid_argument("invalid catalog filter");
+  return CopyString(value->as_string());
+}
+
+}  // namespace
+
+boost::json::object MiniAppService::AdminCardCatalog(std::int64_t user_id, const boost::json::object& request) {
   if (!IsFeedbackAdmin(user_id))
     throw FeedbackAccessDenied("Каталог карточек доступен только владельцу приложения.");
+  const auto page_size = request.contains("page_size") ? RequireSize(request, "page_size") : 20;
+  const auto requested_page = request.contains("page") ? RequireSize(request, "page") : 1;
+  if ((page_size != 20 && page_size != 50 && page_size != 100) || requested_page == 0)
+    throw std::invalid_argument("invalid catalog pagination");
+  const auto query = CatalogSearchKey(CatalogOptionalText(request, "query", 512));
+  const auto topic = CatalogOptionalText(request, "topic", 256);
+  const auto filter = request.contains("filter") ? RequireString(request, "filter", 32) : "all";
+  constexpr std::array<std::string_view, 6> filters{"all", "missing", "no_theory", "issues", "unchecked", "checked"};
+  if (std::ranges::find(filters, filter) == filters.end())
+    throw std::invalid_argument("invalid catalog state filter");
+  const auto anchor_id = CatalogOptionalText(request, "anchor_id", 256);
+  const auto direction = CatalogOptionalText(request, "direction", 8);
+  const bool valid_direction = direction.empty() || direction == "next" || direction == "prev";
+  if (!valid_direction || (!direction.empty() && anchor_id.empty()))
+    throw std::invalid_argument("invalid catalog navigation");
+  const auto* anchor = anchor_id.empty() ? nullptr : impl_->questions.Find(anchor_id);
+  if (!anchor_id.empty() && !anchor)
+    throw std::invalid_argument("Карточка не найдена.");
+
   const auto reviews = impl_->attempts.LoadCatalogReviews(user_id);
   const auto counts = impl_->attempts.LoadOpenCardFeedbackCounts();
   std::vector<const Question*> cards;
   for (const auto& id : impl_->questions.QuestionIds())
     cards.push_back(&impl_->questions.Get(id));
   std::ranges::sort(cards, {}, [](const Question* q) { return q->public_id; });
-  boost::json::array items;
+
+  struct CatalogRow {
+    const Question* question;
+    bool reference;
+    bool theory;
+    bool reviewed;
+    std::int64_t open_feedback;
+  };
+  std::vector<CatalogRow> matching;
+  std::map<std::string, std::size_t> topics;
+  std::size_t missing = 0;
+  std::size_t checked = 0;
   for (const auto* q : cards) {
     const auto reviewed = reviews.find(q->id);
     const auto count = counts.find(q->id);
+    const CatalogRow row{
+        q,
+        !ReferencesForQuestion(*q).empty(),
+        FindTheoryForQuestion(q->skill_id, q->question_family_id) != nullptr,
+        reviewed != reviews.end() && reviewed->second == q->content_revision,
+        count == counts.end() ? std::int64_t{0} : count->second,
+    };
+    const auto card_topic = q->subject_id + ":" + q->topic;
+    ++topics[card_topic];
+    if (!row.reference)
+      ++missing;
+    if (row.reviewed)
+      ++checked;
+    if (!topic.empty() && topic != card_topic)
+      continue;
+    if ((filter == "missing" && row.reference) || (filter == "no_theory" && row.theory) ||
+        (filter == "issues" && row.open_feedback == 0) || (filter == "unchecked" && row.reviewed) ||
+        (filter == "checked" && !row.reviewed))
+      continue;
+    const auto contains = [&](std::string_view value) {
+      return CatalogSearchKey(value).find(query) != std::string::npos;
+    };
+    if (!query.empty() && !contains(q->id) && !contains(q->public_id) && !contains(q->text) &&
+        (!q->code || !contains(*q->code)))
+      continue;
+    matching.push_back(row);
+  }
+
+  const auto total = matching.size();
+  const auto pages = std::max<std::size_t>(1, (total + page_size - 1) / page_size);
+  auto page = std::min(requested_page, pages);
+  std::string selected_id;
+  if (anchor && !matching.empty()) {
+    std::size_t index = 0;
+    while (index < total && matching[index].question->public_id < anchor->public_id)
+      ++index;
+    const bool found = index < total && matching[index].question->id == anchor->id;
+    if (direction == "next") {
+      if (found)
+        ++index;
+      if (index < total)
+        selected_id = matching[index].question->id;
+    } else if (direction == "prev") {
+      if (index > 0) {
+        --index;
+        selected_id = matching[index].question->id;
+      }
+    }
+    page = std::min(index / page_size + 1, pages);
+  }
+
+  boost::json::array items;
+  const auto offset = (page - 1) * page_size;
+  for (auto i = offset; i < std::min(total, offset + page_size); ++i) {
+    const auto& row = matching[i];
+    const auto* q = row.question;
     items.emplace_back(boost::json::object{
         {"id", q->id},
         {"public_id", q->public_id},
@@ -1719,15 +1841,26 @@ boost::json::object MiniAppService::AdminCardCatalog(std::int64_t user_id, const
         {"level", q->level},
         {"kind", QuestionKindName(q->kind)},
         {"text", q->text},
-        {"code", q->code.value_or("")},
         {"content_revision", q->content_revision},
-        {"has_reference", !ReferencesForQuestion(*q).empty()},
-        {"has_theory", FindTheoryForQuestion(q->skill_id, q->question_family_id) != nullptr},
-        {"reviewed", reviewed != reviews.end() && reviewed->second == q->content_revision},
-        {"open_feedback", count == counts.end() ? std::int64_t{0} : count->second},
+        {"has_reference", row.reference},
+        {"has_theory", row.theory},
+        {"reviewed", row.reviewed},
+        {"open_feedback", row.open_feedback},
     });
   }
-  return {{"items", std::move(items)}};
+  boost::json::array topic_list;
+  for (const auto& [id, count] : topics)
+    topic_list.emplace_back(boost::json::object{{"id", id}, {"count", count}});
+  return {{"items", std::move(items)},
+          {"topics", std::move(topic_list)},
+          {"page", page},
+          {"page_size", page_size},
+          {"pages", pages},
+          {"total", total},
+          {"bank_total", cards.size()},
+          {"missing", missing},
+          {"checked", checked},
+          {"selected_id", selected_id}};
 }
 
 boost::json::object MiniAppService::AdminCardDetail(std::int64_t user_id, const boost::json::object& request) {
