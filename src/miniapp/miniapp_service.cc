@@ -1749,8 +1749,8 @@ boost::json::object MiniAppService::AdminCardCatalog(std::int64_t user_id, const
     throw std::invalid_argument("invalid catalog state filter");
   const auto anchor_id = CatalogOptionalText(request, "anchor_id", 256);
   const auto direction = CatalogOptionalText(request, "direction", 8);
-  if ((!direction.empty() && direction != "next" && direction != "prev") ||
-      (!direction.empty() && anchor_id.empty()))
+  const bool valid_direction = direction.empty() || direction == "next" || direction == "prev";
+  if (!valid_direction || (!direction.empty() && anchor_id.empty()))
     throw std::invalid_argument("invalid catalog navigation");
   const auto* anchor = anchor_id.empty() ? nullptr : impl_->questions.Find(anchor_id);
   if (!anchor_id.empty() && !anchor)
@@ -1796,7 +1796,9 @@ boost::json::object MiniAppService::AdminCardCatalog(std::int64_t user_id, const
         (filter == "issues" && row.open_feedback == 0) || (filter == "unchecked" && row.reviewed) ||
         (filter == "checked" && !row.reviewed))
       continue;
-    const auto contains = [&](std::string_view value) { return CatalogSearchKey(value).find(query) != std::string::npos; };
+    const auto contains = [&](std::string_view value) {
+      return CatalogSearchKey(value).find(query) != std::string::npos;
+    };
     if (!query.empty() && !contains(q->id) && !contains(q->public_id) && !contains(q->text) &&
         (!q->code || !contains(*q->code)))
       continue;

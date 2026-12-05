@@ -347,16 +347,23 @@ int main() {
     const auto next = service.AdminCardCatalog(admin_id, {{"anchor_id", anchor}, {"direction", "next"}});
     Require(next.at("page").to_number<int>() == 2, "catalog navigation did not cross page");
     Require(next.at("selected_id") == second_items.front().as_object().at("id"), "wrong next catalog card");
-    const auto previous = service.AdminCardCatalog(admin_id, {{"anchor_id", next.at("selected_id")}, {"direction", "prev"}});
+    const auto next_id = next.at("selected_id");
+    const auto previous = service.AdminCardCatalog(admin_id, {{"anchor_id", next_id}, {"direction", "prev"}});
     Require(previous.at("selected_id") == anchor, "wrong previous catalog card");
     const auto search = service.AdminCardCatalog(admin_id, {{"query", "cr-000281"}});
     Require(search.at("items").as_array().size() == 1, "catalog search did not span all pages");
     const auto code_search = service.AdminCardCatalog(admin_id, {{"query", "std::thread t([] {})"}});
     Require(code_search.at("total").to_number<int>() >= 1, "catalog code search failed");
+    const auto cyrillic = service.AdminCardCatalog(admin_id, {{"query", "УНИЧТОЖЕНИИ ОБЪЕКТА T"}});
+    Require(cyrillic.at("total").to_number<int>() >= 1, "catalog Cyrillic search failed");
+    const auto topic = service.AdminCardCatalog(admin_id, {{"topic", "cpp:concurrency"}, {"page_size", 50}});
+    Require(topic.at("total").to_number<int>() > 20, "catalog topic filter failed");
+    const auto last_page = service.AdminCardCatalog(admin_id, {{"page", 100000}, {"page_size", 100}});
+    Require(last_page.at("page") == last_page.at("pages"), "catalog page not clamped");
     const auto empty = service.AdminCardCatalog(admin_id, {{"query", "no-such-card-12345"}});
     Require(empty.at("items").as_array().empty(), "catalog empty search failed");
-    RequireThrows<std::invalid_argument>([&] { static_cast<void>(service.AdminCardCatalog(admin_id, {{"page_size", 0}})); },
-                                         "invalid catalog page size accepted");
+    const auto invalid_page_size = [&] { static_cast<void>(service.AdminCardCatalog(admin_id, {{"page_size", 0}})); };
+    RequireThrows<std::invalid_argument>(invalid_page_size, "invalid catalog page size accepted");
     const auto& catalog_card = bank.Get("concurrency_thread_destructor_joinable");
     const auto catalog_detail = service.AdminCardDetail(admin_id, {{"question_id", catalog_card.id}});
     Require(!catalog_detail.at("references").as_array().empty(), "CR-000281 reference missing");
@@ -367,6 +374,10 @@ int main() {
     Require(service.AdminCardReviewed(admin_id, catalog_mark).at("reviewed").as_bool(), "owner mark failed");
     Require(repository.LoadCatalogReviews(admin_id).at(catalog_card.id) == catalog_card.content_revision,
             "owner review did not persist");
+    const auto checked = service.AdminCardCatalog(admin_id, {{"query", "CR-000281"}, {"filter", "checked"}});
+    Require(checked.at("total").to_number<int>() == 1, "checked filter omitted marked card");
+    const auto unchecked = service.AdminCardCatalog(admin_id, {{"query", "CR-000281"}, {"filter", "unchecked"}});
+    Require(unchecked.at("total").to_number<int>() == 0, "unchecked filter included marked card");
     catalog_mark["reviewed"] = false;
     static_cast<void>(service.AdminCardReviewed(admin_id, catalog_mark));
     auto catalog_note = boost::json::object{{"request_id", "20000000-0000-4000-8000-000000000001"},
