@@ -52,7 +52,7 @@
     {
       "id": "cpp03.forward_preserves_overload.theory",
       "title": "Перенаправление категории аргумента",
-      "principle": "std::forward<T> восстанавливает категорию исходного аргумента, если T получен корректным выводом forwarding reference.",
+      "principle": "std::forward<T> сохраняет различие lvalue/rvalue исходного аргумента, если T получен корректным выводом forwarding reference; исходный prvalue при этом передаётся как xvalue.",
       "mechanism": "В теле функции имя параметра — lvalue. std::forward<T> возвращает static_cast<T&&>(value). Если T — lvalue reference, результат остаётся lvalue; иначе при обычном выводе результат становится xvalue. Затем применяется разрешение перегрузок. Перенаправляющая функция обычно выводит T из аргумента, а не выбирает его вручную. В возвращающей ссылку обёртке также проверяй время жизни объекта, на который она ссылается.",
       "example": "#include <cassert>\n#include <type_traits>\n#include <utility>\n\ntemplate<class T>\ndecltype(auto) relay(T&& arg) {\n  return std::forward<T>(arg);\n}\n\nint main() {\n  int count = 6;\n  static_assert(std::is_same_v<decltype(relay(count)), int&>);\n  relay(count) = 9;\n  assert(count == 9);\n}",
       "common_mistake": "Передавать именованный параметр напрямую и ожидать, что он сохранит исходную категорию rvalue.",
@@ -154,7 +154,7 @@
       "id": "cpp03.unconditional_move_in_relay.theory",
       "title": "Неусловное перемещение в обёртке",
       "principle": "Обёртка не должна превращать аргумент-lvalue в rvalue, если её контракт не предусматривает потребление.",
-      "mechanism": "std::move всегда даёт xvalue соответствующего типа, а std::forward<T> учитывает выведенный T. Когда вызываемая операция принимает владение, эта разница может менять наблюдаемое состояние объекта вызывающего кода. В API полезно разделять операции наблюдения, копирования и потребления ресурса. Если функция принимает владение безусловно, соответствующее намерение должно быть частью её сигнатуры и документации.",
+      "mechanism": "Для объекта std::move даёт xvalue соответствующего типа, а std::forward<T> учитывает выведенный T. Когда вызываемая операция принимает владение, эта разница может менять наблюдаемое состояние объекта вызывающего кода. В API полезно разделять операции наблюдения, копирования и потребления ресурса. Если функция принимает владение безусловно, соответствующее намерение должно быть частью её сигнатуры и документации.",
       "example": "#include <cassert>\n#include <string>\n#include <utility>\n\nvoid consume(std::string&& text) { text.clear(); }\nvoid consume(const std::string&) {}\n\ntemplate<class T>\nvoid pass(T&& text) {\n  consume(std::forward<T>(text));\n}\n\nint main() {\n  std::string text = \"keep\";\n  pass(text);\n  assert(text == \"keep\");\n}",
       "common_mistake": "Использовать std::move во всякой шаблонной обёртке только потому, что параметр записан как T&&.",
       "sources": [
@@ -249,7 +249,7 @@
     {
       "id": "cpp03.forward_preserves_overload",
       "title": "Перенаправление категории аргумента",
-      "principle": "std::forward<T> восстанавливает категорию исходного аргумента, если T получен корректным выводом forwarding reference.",
+      "principle": "std::forward<T> сохраняет различие lvalue/rvalue исходного аргумента, если T получен корректным выводом forwarding reference; исходный prvalue при этом передаётся как xvalue.",
       "mechanism": "В теле функции имя параметра — lvalue. std::forward<T> возвращает static_cast<T&&>(value). Если T — lvalue reference, результат остаётся lvalue; иначе при обычном выводе результат становится xvalue. Затем применяется разрешение перегрузок.",
       "example": "#include <cassert>\n#include <type_traits>\n#include <utility>\n\ntemplate<class T>\ndecltype(auto) relay(T&& arg) {\n  return std::forward<T>(arg);\n}\n\nint main() {\n  int count = 6;\n  static_assert(std::is_same_v<decltype(relay(count)), int&>);\n  relay(count) = 9;\n  assert(count == 9);\n}",
       "common_mistake": "Передавать именованный параметр напрямую и ожидать, что он сохранит исходную категорию rvalue.",
@@ -345,7 +345,7 @@
       "id": "cpp03.unconditional_move_in_relay",
       "title": "Неусловное перемещение в обёртке",
       "principle": "Обёртка не должна превращать аргумент-lvalue в rvalue, если её контракт не предусматривает потребление.",
-      "mechanism": "std::move всегда даёт xvalue соответствующего типа, а std::forward<T> учитывает выведенный T. Когда вызываемая операция принимает владение, эта разница может менять наблюдаемое состояние объекта вызывающего кода.",
+      "mechanism": "Для объекта std::move даёт xvalue соответствующего типа, а std::forward<T> учитывает выведенный T. Когда вызываемая операция принимает владение, эта разница может менять наблюдаемое состояние объекта вызывающего кода.",
       "example": "#include <cassert>\n#include <string>\n#include <utility>\n\nvoid consume(std::string&& text) { text.clear(); }\nvoid consume(const std::string&) {}\n\ntemplate<class T>\nvoid pass(T&& text) {\n  consume(std::forward<T>(text));\n}\n\nint main() {\n  std::string text = \"keep\";\n  pass(text);\n  assert(text == \"keep\");\n}",
       "common_mistake": "Использовать std::move во всякой шаблонной обёртке только потому, что параметр записан как T&&.",
       "sources": [

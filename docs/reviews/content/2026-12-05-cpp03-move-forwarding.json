@@ -7,7 +7,7 @@
     "mode": "self_review",
     "independent": false
   },
-  "scope": "CPP-03: twelve distinct move/forwarding code-reading contracts; source-based author self-review, compiler checks in reviewed_examples_test.py.",
+  "scope": "CPP-03: twelve distinct move/forwarding code-reading contracts; source-based author self-review, exact code and example verification under GCC 14.2.0 and Clang 17.0.0, regression checks in reviewed_examples_test.py.",
   "reviews": [
     {
       "question_id": "move_cast_does_not_transfer_resource",
@@ -23,7 +23,9 @@
         "https://timsong-cpp.github.io/cppwp/n4950/forward",
         "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
         "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.observers"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 b99d7cea70ebb7b278a0322ff8c0609c26f79a193c642923138256c9d180371e; independent example SHA-256 17d84299eae5349de5475b56c83ff933dba91d9b93ab33378b117f6dade67a4f; GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout matched the card answer and example assertions passed. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "move_string_reuse_after_move",
@@ -39,7 +41,9 @@
         "https://timsong-cpp.github.io/cppwp/n4950/string.cons",
         "https://timsong-cpp.github.io/cppwp/n4950/lib.types.movedfrom",
         "https://timsong-cpp.github.io/cppwp/n4950/string.assign"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 7578adddaab8b067f3653226c462be9ff6f580190686175b1973ed68b4c84bf8; independent example SHA-256 9b3cd911fc7ce1dd85faef9d77b7af7579f3409027c9929285beda55e13c33c7; GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout matched the card answer and example assertions passed. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "move_optional_engagement_vs_payload",
@@ -54,7 +58,9 @@
       "sources": [
         "https://timsong-cpp.github.io/cppwp/n4950/optional.ctor",
         "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 6cbd86d02b3c16fe51e01b050b29fad795adf7cea94fc209995915a5b23dbd27; independent example SHA-256 337edf52f4bdd496fa3ad628f2368a368feed943d2b88ed42ef25c71108df3e1; GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout matched the card answer and example assertions passed. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "move_forward_preserves_overload",
@@ -71,7 +77,9 @@
         "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
         "https://timsong-cpp.github.io/cppwp/n4950/dcl.ref",
         "https://timsong-cpp.github.io/cppwp/n4950/basic.lval"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 d18651b21d876481c94be1b545973e4689bdb38c1d0de48046eab473260fcb7d; independent example SHA-256 b382552a2dc107ee96b1be27e5be1da0443536040e1335ac4c5575ef5c04ce21; GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout matched the card answer and example assertions passed. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "move_forward_preserves_const",
@@ -88,7 +96,9 @@
         "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
         "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
         "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 5e873e34f48c04b649126cba33ab2da2e0c409253cf26586025fecb9fb620289; independent example SHA-256 dcf91721fa840ca2e035ffb7de01d3ed2d9c7227c13533c3b73f56ac1d01d91e; GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout matched the card answer and example assertions passed. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "move_class_template_fixed_rvalue_parameter",
@@ -105,7 +115,9 @@
         "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
         "https://timsong-cpp.github.io/cppwp/n4950/meta.rel",
         "https://timsong-cpp.github.io/cppwp/n4950/func.invoke"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 cd863b1be39c020bd5d3871286a09b0be5a7896ac4c3dd91d9ff534306dc17ae; independent example SHA-256 3ff81a025f4dc7bf4bc978e9d1f667dba0b69dbf8860aa6956ab77225f0ab446; GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout matched the card answer and example assertions passed. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "move_const_rvalue_not_forwarding",
@@ -122,7 +134,9 @@
         "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
         "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req",
         "https://timsong-cpp.github.io/cppwp/n4950/forward"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 01f6c97a497104f3c873152e2fc32ac356f6a376602636e9a8383d1721d5c40e; independent example SHA-256 0e04b96f4064f49a4a561568024ff4c3d7d6bae76a189e0773c60eb3f5a98ff1; GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout matched the card answer and example assertions passed. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "move_reference_collapsing_alias",
@@ -137,7 +151,9 @@
       "sources": [
         "https://timsong-cpp.github.io/cppwp/n4950/dcl.ref",
         "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.cat"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 4212137af39084962730624501a0dd3c80c02d5b10eaafadf1a730851da33a43; independent example SHA-256 34337bfe2f4379a1a96f09a263c955da194f693eddc0632f57f57bd56500d39c; GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout matched the card answer and example assertions passed. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "move_auto_reference_deduction",
@@ -155,7 +171,9 @@
         "https://timsong-cpp.github.io/cppwp/n4950/dcl.ref",
         "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype",
         "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 46dfc464df2988dd284f92f084270884d29e38e70a1711c366b2d9b2413d88a7; independent example SHA-256 f6ae4bbe458eec51a6edc8060c5ef63faec8a64db0a16e3bf561dec0973ef2d5; GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout matched the card answer and example assertions passed. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "move_unconditional_move_in_relay",
@@ -172,7 +190,9 @@
         "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
         "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor",
         "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 74156b7202339475fbc991128f1d124cc4be1bd431e61c504ad9e34d671b658a; independent example SHA-256 308b327930cd6f8f7b85431bf8769bbf900dd6238ebb5b3de427b5fd27b2fee6; GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout matched the card answer and example assertions passed. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "move_repeat_explicit_source_contract",
@@ -188,7 +208,9 @@
         "https://timsong-cpp.github.io/cppwp/n4950/utility.exchange",
         "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
         "https://timsong-cpp.github.io/cppwp/n4950/forward"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 3b98cb22008e690eefdbfdc1e6b5b89ecc28b37b9e6932e16787d1e325b64353; independent example SHA-256 9c071675c61a1b6f497f773257f1a3a1d332e49d57fffc992eb8a90c12f608de; GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout matched the card answer and example assertions passed. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "move_return_explicit_move_disables_nrvo",
@@ -205,7 +227,9 @@
         "https://timsong-cpp.github.io/cppwp/n4950/stmt.return",
         "https://timsong-cpp.github.io/cppwp/n4950/dcl.init",
         "https://timsong-cpp.github.io/cppwp/n4950/forward"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 cc12231472c6ad888b4d4d6c4629b4744042e6d836a71d8d62c5c9e56de96ea0; independent example SHA-256 0cdd5673342acac54fc15e801f7849660ae069cebd294419f9ce7e74de86e4fe; GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout matched the card answer and example assertions passed. Execution does not establish language guarantees.",
+      "independent": false
     }
   ]
 }

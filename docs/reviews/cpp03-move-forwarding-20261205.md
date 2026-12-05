@@ -1,6 +1,6 @@
 # CPP-03 — move semantics and perfect forwarding
 
-Base: cff2dc5d567e43752e967b2f8784693adc9ea267. Scope: 12 new cards CR-000301–CR-000312, one independently targeted reference and family theory per card; existing cards and skills unchanged. Theory and reference share the independent example rather than reproducing the card. Compiler and catalog checks are required in CI; author self-review is not an independent review.
+Base: cff2dc5d567e43752e967b2f8784693adc9ea267. Scope: 12 new cards CR-000301–CR-000312, one independently targeted reference and family theory per card; existing cards and skills unchanged. Theory and reference share the independent example rather than reproducing the card. Local exact-source verification: GCC 14.2.0 and Clang 17.0.0, 12 card programs plus 12 independent examples per compiler, 48/48 successful. Card code and examples matched the committed bytes by SHA-256. Full catalog and integration checks remain required in CI; author self-review is not an independent review.
 
 - CR-000301: std::move и фактическая операция (L3).
 - CR-000302: Допустимое, но неуказанное состояние (L3).

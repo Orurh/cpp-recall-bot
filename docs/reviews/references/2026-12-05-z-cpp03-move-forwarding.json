@@ -26,7 +26,7 @@
     },
     {
       "id": "cpp03.forward_preserves_overload",
-      "content_revision": "3bc8a145c8c0451b9d906203cb769f69cf36ac685c705b2742ac733964f31878",
+      "content_revision": "5f75ce4e9c7fff60f7f7a5e1e6956fefea6a983c4806cf6989c2cbec53738fae",
       "example": "#include <cassert>\n#include <type_traits>\n#include <utility>\n\ntemplate<class T>\ndecltype(auto) relay(T&& arg) {\n  return std::forward<T>(arg);\n}\n\nint main() {\n  int count = 6;\n  static_assert(std::is_same_v<decltype(relay(count)), int&>);\n  relay(count) = 9;\n  assert(count == 9);\n}"
     },
     {
@@ -56,7 +56,7 @@
     },
     {
       "id": "cpp03.unconditional_move_in_relay",
-      "content_revision": "b14c7c1465c54f768ddad06f0c5cc6e353a7fc545f7c16057da3cea6deed8788",
+      "content_revision": "fa0f3b0352d44a8b406ad9021e3d0f319efb378f5fa14daedd889d5d14ea42d7",
       "example": "#include <cassert>\n#include <string>\n#include <utility>\n\nvoid consume(std::string&& text) { text.clear(); }\nvoid consume(const std::string&) {}\n\ntemplate<class T>\nvoid pass(T&& text) {\n  consume(std::forward<T>(text));\n}\n\nint main() {\n  std::string text = \"keep\";\n  pass(text);\n  assert(text == \"keep\");\n}"
     },
     {
