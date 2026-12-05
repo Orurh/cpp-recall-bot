@@ -1,0 +1,27 @@
+{
+  "id": "move_unconditional_move_in_relay",
+  "public_id": "CR-000310",
+  "topic": "move_semantics",
+  "skill_id": "move.fundamentals",
+  "question_family_id": "move.fundamentals.unconditional_move_in_relay",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "std_move",
+    "std_forward",
+    "ownership"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <memory>\n#include <utility>\n\nvoid use(const std::unique_ptr<int>&) {}\nvoid use(std::unique_ptr<int>&& arg) {\n  auto owned = std::move(arg);\n}\n\ntemplate<class T>\nvoid relay(T&& arg) {\n  use(std::move(arg));\n}\n\nint main() {\n  auto p = std::make_unique<int>(1);\n  relay(p);\n  std::cout << bool(p);\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "0"
+    ]
+  },
+  "explanation": "relay принимает p по forwarding reference, но внутри безусловно преобразует его в xvalue с помощью std::move. Выбирается use(unique_ptr<int>&&), где фактический move-конструктор переносит ресурс в owned и делает p пустым. При std::forward<T>(arg) для исходного lvalue была бы выбрана наблюдающая перегрузка.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/forward"
+}

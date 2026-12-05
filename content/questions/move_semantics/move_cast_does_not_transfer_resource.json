@@ -1,0 +1,27 @@
+{
+  "id": "move_cast_does_not_transfer_resource",
+  "public_id": "CR-000301",
+  "topic": "move_semantics",
+  "skill_id": "move.fundamentals",
+  "question_family_id": "move.fundamentals.cast_does_not_transfer_resource",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "std_move",
+    "alias",
+    "resource"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <memory>\n#include <utility>\n\nint main() {\n  auto owner = std::make_unique<int>(42);\n  auto&& candidate = std::move(owner);\n  std::cout << bool(owner) << ' ' << *candidate;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "1 42"
+    ]
+  },
+  "explanation": "std::move(owner) создаёт xvalue, а auto&& candidate связывается с уже существующим unique_ptr. Новый unique_ptr не создаётся и операция переноса владения не вызывается. owner и candidate обозначают один объект; он по-прежнему владеет int со значением 42.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/forward"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "move_return_explicit_move_disables_nrvo",
+  "public_id": "CR-000312",
+  "topic": "move_semantics",
+  "skill_id": "move.fundamentals",
+  "question_family_id": "move.fundamentals.return_explicit_move_disables_nrvo",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 6,
+  "standard": "C++23",
+  "tags": [
+    "nrvo",
+    "copy_elision",
+    "return",
+    "std_move"
+  ],
+  "text": "Что гарантированно выведет программа в C++23?",
+  "code": "#include <iostream>\n#include <utility>\n\nstruct Item {\n  Item() = default;\n  Item(const Item&) { std::cout << 'C'; }\n  Item(Item&&) { std::cout << 'M'; }\n};\n\nItem create() {\n  Item local;\n  return std::move(local);\n}\n\nint main() {\n  Item result = create();\n  (void)result;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "M"
+    ]
+  },
+  "explanation": "В C++23 условие NRVO требует, чтобы операнд return был именем подходящего локального объекта. std::move(local) — выражение вызова, не имя local, поэтому NRVO здесь неприменима. Из xvalue выбирается move-конструктор для результата create(). Инициализация result из prvalue того же типа не создаёт ещё одного отдельного перемещения. При return local NRVO была бы разрешена, но не обязательна.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.elision"
+}

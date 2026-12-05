@@ -1,0 +1,27 @@
+{
+  "id": "move_forward_preserves_const",
+  "public_id": "CR-000305",
+  "topic": "move_semantics",
+  "skill_id": "move.fundamentals",
+  "question_family_id": "move.fundamentals.forward_preserves_const",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "std_forward",
+    "const",
+    "overload"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <utility>\n\nvoid read(int&) { std::cout << 'M'; }\nvoid read(const int&) { std::cout << 'C'; }\n\ntemplate<class T>\nvoid inspect(T&& data) {\n  read(std::forward<T>(data));\n}\n\nint main() {\n  int a = 1;\n  const int b = 2;\n  inspect(a);\n  inspect(b);\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "MC"
+    ]
+  },
+  "explanation": "При передаче a выводится T = int&, а при передаче b — const int&. После схлопывания и std::forward получаются соответственно int& и const int&. Перенаправление сохраняет не только категорию значения, но и cv-квалификацию объекта; неконстантная ссылка не может связаться с b.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/forward"
+}

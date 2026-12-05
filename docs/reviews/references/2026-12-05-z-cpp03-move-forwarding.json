@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-05",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-03 targeted pre-answer references with independent examples.",
+  "references": [
+    {
+      "id": "cpp03.cast_does_not_transfer_resource",
+      "content_revision": "4c05b25251fd46f98cf6babdc1e438bac40c0e5e4dfee396c561d448842c7eaf",
+      "example": "#include <cassert>\n#include <utility>\n\nint main() {\n  int value = 5;\n  int&& ref = std::move(value);\n  ref += 2;\n  assert(value == 7);\n}"
+    },
+    {
+      "id": "cpp03.string_reuse_after_move",
+      "content_revision": "ce5e1f7716f6a848c625d59b8b6d5929d5580c516108bed3be1b7974a87181fc",
+      "example": "#include <cassert>\n#include <string>\n#include <utility>\n\nint main() {\n  std::string data = \"old\";\n  std::string saved = std::move(data);\n  data.clear();\n  assert(data.empty());\n  assert(saved == \"old\");\n}"
+    },
+    {
+      "id": "cpp03.optional_engagement_vs_payload",
+      "content_revision": "3b052d39d561b68f599694499bdcc5b59523302dc759f42754dc634d019b06c7",
+      "example": "#include <cassert>\n#include <optional>\n#include <string>\n#include <utility>\n\nint main() {\n  std::optional<std::string> input{\"ready\"};\n  auto output = std::move(input);\n  assert(input.has_value());\n  assert(output.value() == \"ready\");\n}"
+    },
+    {
+      "id": "cpp03.forward_preserves_overload",
+      "content_revision": "3bc8a145c8c0451b9d906203cb769f69cf36ac685c705b2742ac733964f31878",
+      "example": "#include <cassert>\n#include <type_traits>\n#include <utility>\n\ntemplate<class T>\ndecltype(auto) relay(T&& arg) {\n  return std::forward<T>(arg);\n}\n\nint main() {\n  int count = 6;\n  static_assert(std::is_same_v<decltype(relay(count)), int&>);\n  relay(count) = 9;\n  assert(count == 9);\n}"
+    },
+    {
+      "id": "cpp03.forward_preserves_const",
+      "content_revision": "2d5d22c04c344cfbbf0ae38246899ebc11b68349fa19fefb4eca51dc541b5b2b",
+      "example": "#include <type_traits>\n#include <utility>\n\ntemplate<class T>\ndecltype(auto) pass(T&& arg) {\n  return std::forward<T>(arg);\n}\n\nint main() {\n  const long value = 4;\n  static_assert(std::is_same_v<decltype(pass(value)), const long&>);\n}"
+    },
+    {
+      "id": "cpp03.class_template_fixed_rvalue_parameter",
+      "content_revision": "2f620125fb6d03140b4e7ca8ab491e1668241aad281ffb3e0158226a5ce271e5",
+      "example": "#include <type_traits>\n\ntemplate<class T>\nstruct Box {\n  void set(T&&) {}\n  template<class U> void inspect(U&&) {}\n};\n\nint main() {\n  Box<long> box;\n  long n = 2;\n  box.inspect(n);\n  static_assert(!std::is_invocable_v<decltype(&Box<long>::set), Box<long>&, long&>);\n}"
+    },
+    {
+      "id": "cpp03.const_rvalue_not_forwarding",
+      "content_revision": "1129ac7afab57c4accb06cf8784025ecd62714cfddb9248f008fd445631c3ad7",
+      "example": "#include <utility>\n\ntemplate<class T>\nvoid use(const T&&) {}\n\ntemplate<class U>\nconcept Usable = requires(U&& value) {\n  use(std::forward<U>(value));\n};\n\nstatic_assert(Usable<long>);\nstatic_assert(!Usable<long&>);"
+    },
+    {
+      "id": "cpp03.reference_collapsing_alias",
+      "content_revision": "c01d7d2a9a2c2217c8a594be2692be3295b3c306cfd09187134b8d42c4dce805",
+      "example": "#include <type_traits>\n\ntemplate<class T>\nusing Ref = T&&;\n\nstatic_assert(std::is_same_v<Ref<long&>, long&>);\nstatic_assert(std::is_same_v<Ref<long>, long&&>);"
+    },
+    {
+      "id": "cpp03.auto_reference_deduction",
+      "content_revision": "9c947709e830b82cb14165da6719add715457847a85961ad927edff2edc71ac8",
+      "example": "#include <type_traits>\n\nint main() {\n  long n = 4;\n  auto&& ref = n;\n  static_assert(std::is_same_v<decltype(ref), long&>);\n  static_assert(std::is_same_v<decltype((ref)), long&>);\n}"
+    },
+    {
+      "id": "cpp03.unconditional_move_in_relay",
+      "content_revision": "b14c7c1465c54f768ddad06f0c5cc6e353a7fc545f7c16057da3cea6deed8788",
+      "example": "#include <cassert>\n#include <string>\n#include <utility>\n\nvoid consume(std::string&& text) { text.clear(); }\nvoid consume(const std::string&) {}\n\ntemplate<class T>\nvoid pass(T&& text) {\n  consume(std::forward<T>(text));\n}\n\nint main() {\n  std::string text = \"keep\";\n  pass(text);\n  assert(text == \"keep\");\n}"
+    },
+    {
+      "id": "cpp03.repeat_explicit_source_contract",
+      "content_revision": "4233527f0cc5753f1f2611f8bd5152bb40d58f3a194ce4fdd2077565d7c32717",
+      "example": "#include <cassert>\n#include <utility>\n\nint main() {\n  int handle = 12;\n  int previous = std::exchange(handle, 0);\n  assert(previous == 12);\n  assert(handle == 0);\n}"
+    },
+    {
+      "id": "cpp03.return_explicit_move_disables_nrvo",
+      "content_revision": "ddece8a68f2852524983ba6976352219fed35deb43b35e24ce3a4369a395ba59",
+      "example": "#include <cassert>\n\nstruct Counter {\n  int value;\n  explicit Counter(int n) : value(n) {}\n  Counter(const Counter&) = delete;\n  Counter(Counter&&) = delete;\n};\n\nCounter make() {\n  return Counter(3);\n}\n\nint main() {\n  auto c = make();\n  assert(c.value == 3);\n}"
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "move_cast_does_not_transfer_resource",
+      "public_id": "CR-000301",
+      "content_revision": "848d0d2ebb9e88852beaf35ea34d9ec86c679fe2afe1909f61b1c695a012cafa",
+      "reference_ids": [
+        "cpp03.cast_does_not_transfer_resource"
+      ],
+      "rationale": "Адресное правило и самостоятельный пример; не воспроизводит исходный вопрос."
+    },
+    {
+      "question_id": "move_string_reuse_after_move",
+      "public_id": "CR-000302",
+      "content_revision": "c19f5dbecc2ab13f6d756e257e90580a9c97af73e7ea187dea1b19c495d8da5a",
+      "reference_ids": [
+        "cpp03.string_reuse_after_move"
+      ],
+      "rationale": "Адресное правило и самостоятельный пример; не воспроизводит исходный вопрос."
+    },
+    {
+      "question_id": "move_optional_engagement_vs_payload",
+      "public_id": "CR-000303",
+      "content_revision": "5525c8c53d20407e2ed459c0459f1a9e7f24fe226597c3e04cd8aa3a05af0cc9",
+      "reference_ids": [
+        "cpp03.optional_engagement_vs_payload"
+      ],
+      "rationale": "Адресное правило и самостоятельный пример; не воспроизводит исходный вопрос."
+    },
+    {
+      "question_id": "move_forward_preserves_overload",
+      "public_id": "CR-000304",
+      "content_revision": "4df5538e244472021f900bf1fbcdf76f59ae360e163cb67d6edba84d99905b1d",
+      "reference_ids": [
+        "cpp03.forward_preserves_overload"
+      ],
+      "rationale": "Адресное правило и самостоятельный пример; не воспроизводит исходный вопрос."
+    },
+    {
+      "question_id": "move_forward_preserves_const",
+      "public_id": "CR-000305",
+      "content_revision": "0c3900c19fee07104fe4f1b8ae637f52fe93314fbb6843704f5c94c7798835e5",
+      "reference_ids": [
+        "cpp03.forward_preserves_const"
+      ],
+      "rationale": "Адресное правило и самостоятельный пример; не воспроизводит исходный вопрос."
+    },
+    {
+      "question_id": "move_class_template_fixed_rvalue_parameter",
+      "public_id": "CR-000306",
+      "content_revision": "98305ec29a45f5485c4b651804902fbd9f0639add95c90fa202d9c7687737e5b",
+      "reference_ids": [
+        "cpp03.class_template_fixed_rvalue_parameter"
+      ],
+      "rationale": "Адресное правило и самостоятельный пример; не воспроизводит исходный вопрос."
+    },
+    {
+      "question_id": "move_const_rvalue_not_forwarding",
+      "public_id": "CR-000307",
+      "content_revision": "23d07b30d39f9c3de1a6f65be2d70108bd387488e2f4a7818c61c97aef81f87c",
+      "reference_ids": [
+        "cpp03.const_rvalue_not_forwarding"
+      ],
+      "rationale": "Адресное правило и самостоятельный пример; не воспроизводит исходный вопрос."
+    },
+    {
+      "question_id": "move_reference_collapsing_alias",
+      "public_id": "CR-000308",
+      "content_revision": "2519a2448d93aacda64ee3bf5ca1784d57a32db7eab482d43f2987f33cfc472a",
+      "reference_ids": [
+        "cpp03.reference_collapsing_alias"
+      ],
+      "rationale": "Адресное правило и самостоятельный пример; не воспроизводит исходный вопрос."
+    },
+    {
+      "question_id": "move_auto_reference_deduction",
+      "public_id": "CR-000309",
+      "content_revision": "77a99253e44457ce8f38016937a497008392de648ebb89247b16e4932363e133",
+      "reference_ids": [
+        "cpp03.auto_reference_deduction"
+      ],
+      "rationale": "Адресное правило и самостоятельный пример; не воспроизводит исходный вопрос."
+    },
+    {
+      "question_id": "move_unconditional_move_in_relay",
+      "public_id": "CR-000310",
+      "content_revision": "6028c09404078374d506196d4741ddbb94dddf06c68202529bbc63ecc6e0c6ef",
+      "reference_ids": [
+        "cpp03.unconditional_move_in_relay"
+      ],
+      "rationale": "Адресное правило и самостоятельный пример; не воспроизводит исходный вопрос."
+    },
+    {
+      "question_id": "move_repeat_explicit_source_contract",
+      "public_id": "CR-000311",
+      "content_revision": "4b90e836402166d4f47123faaffcfb37d9b9778466ffdcaedebec80be8b1fbfa",
+      "reference_ids": [
+        "cpp03.repeat_explicit_source_contract"
+      ],
+      "rationale": "Адресное правило и самостоятельный пример; не воспроизводит исходный вопрос."
+    },
+    {
+      "question_id": "move_return_explicit_move_disables_nrvo",
+      "public_id": "CR-000312",
+      "content_revision": "c1fd53d2cb3641da3f0ab6f2a9abc44ddcd65a5d3ea25fedf944c16666813989",
+      "reference_ids": [
+        "cpp03.return_explicit_move_disables_nrvo"
+      ],
+      "rationale": "Адресное правило и самостоятельный пример; не воспроизводит исходный вопрос."
+    }
+  ]
+}

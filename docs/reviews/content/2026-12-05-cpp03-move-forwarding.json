@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-05",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-03: twelve distinct move/forwarding code-reading contracts; source-based author self-review, compiler checks in reviewed_examples_test.py.",
+  "reviews": [
+    {
+      "question_id": "move_cast_does_not_transfer_resource",
+      "public_id": "CR-000301",
+      "content_revision": "848d0d2ebb9e88852beaf35ea34d9ec86c679fe2afe1909f61b1c695a012cafa",
+      "standard": "C++23",
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.cast_does_not_transfer_resource",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "std::move(owner) создаёт xvalue, а auto&& candidate связывается с уже существующим unique_ptr. Новый unique_ptr не создаётся и операция переноса владения не вызывается. owner и candidate обозначают один объект; он по-прежнему владеет int со значением 42.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/forward",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.observers"
+      ]
+    },
+    {
+      "question_id": "move_string_reuse_after_move",
+      "public_id": "CR-000302",
+      "content_revision": "c19f5dbecc2ab13f6d756e257e90580a9c97af73e7ea187dea1b19c495d8da5a",
+      "standard": "C++23",
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.string_reuse_after_move",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Конструктор перемещения basic_string получает значение исходной строки до перемещения. После этого source находится в допустимом, но неуказанном состоянии. Присваивание новой строки имеет определённое поведение и устанавливает новое значение. Проверять, была ли source пустой между этими операциями, не требуется.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/string.cons",
+        "https://timsong-cpp.github.io/cppwp/n4950/lib.types.movedfrom",
+        "https://timsong-cpp.github.io/cppwp/n4950/string.assign"
+      ]
+    },
+    {
+      "question_id": "move_optional_engagement_vs_payload",
+      "public_id": "CR-000303",
+      "content_revision": "5525c8c53d20407e2ed459c0459f1a9e7f24fe226597c3e04cd8aa3a05af0cc9",
+      "standard": "C++23",
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.optional_engagement_vs_payload",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Move-конструктор optional при наличии значения конструирует вложенный объект из перемещаемого исходного значения и не сбрасывает признак has_value() источника. Move-конструктор unique_ptr гарантирует, что исходный указатель становится пустым. Поэтому a остаётся engaged, его вложенный указатель пуст, а b содержит непустой указатель.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ]
+    },
+    {
+      "question_id": "move_forward_preserves_overload",
+      "public_id": "CR-000304",
+      "content_revision": "4df5538e244472021f900bf1fbcdf76f59ae360e163cb67d6edba84d99905b1d",
+      "standard": "C++23",
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.forward_preserves_overload",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Для relay(n) T выводится как int&, T&& схлопывается в int&, а std::forward<T> возвращает lvalue. Для relay(4) T равен int, std::forward<T> возвращает int&&, а выражение является xvalue. Поэтому вызываются соответственно send(int&) и send(int&&).",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/forward",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lval"
+      ]
+    },
+    {
+      "question_id": "move_forward_preserves_const",
+      "public_id": "CR-000305",
+      "content_revision": "0c3900c19fee07104fe4f1b8ae637f52fe93314fbb6843704f5c94c7798835e5",
+      "standard": "C++23",
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.forward_preserves_const",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "При передаче a выводится T = int&, а при передаче b — const int&. После схлопывания и std::forward получаются соответственно int& и const int&. Перенаправление сохраняет не только категорию значения, но и cv-квалификацию объекта; неконстантная ссылка не может связаться с b.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/forward",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
+      ]
+    },
+    {
+      "question_id": "move_class_template_fixed_rvalue_parameter",
+      "public_id": "CR-000306",
+      "content_revision": "98305ec29a45f5485c4b651804902fbd9f0639add95c90fa202d9c7687737e5b",
+      "standard": "C++23",
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.class_template_fixed_rvalue_parameter",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "В Sink<int> параметр T уже определён специализацией класса. put не является шаблоном функции с выводимым T. Его параметр имеет фиксированный тип int&&, поэтому обычный int lvalue не подходит, а int rvalue подходит. is_invocable проверяет допустимость вызова указателя на метод с указанными типами аргументов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.rel",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.invoke"
+      ]
+    },
+    {
+      "question_id": "move_const_rvalue_not_forwarding",
+      "public_id": "CR-000307",
+      "content_revision": "23d07b30d39f9c3de1a6f65be2d70108bd387488e2f4a7818c61c97aef81f87c",
+      "standard": "C++23",
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.const_rvalue_not_forwarding",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "const T&& не является forwarding reference: параметр не имеет формы rvalue reference к cv-неквалифицированному выводимому параметру шаблона. В проверке CanTake<int&> передаётся lvalue, который не связывается с const T&&. Для CanTake<int> передаётся xvalue и вызов допустим. Неудачное зависимое выражение в requires даёт false.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req",
+        "https://timsong-cpp.github.io/cppwp/n4950/forward"
+      ]
+    },
+    {
+      "question_id": "move_reference_collapsing_alias",
+      "public_id": "CR-000308",
+      "content_revision": "2519a2448d93aacda64ee3bf5ca1784d57a32db7eab482d43f2987f33cfc472a",
+      "standard": "C++23",
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.reference_collapsing_alias",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "При образовании ссылок через typedef, alias или подстановку типов применяется reference collapsing: если хотя бы одна из двух ссылок lvalue reference, результат T&. Только сочетание T&& и && даёт T&&. Поэтому первые два результата true, последний false.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.cat"
+      ]
+    },
+    {
+      "question_id": "move_auto_reference_deduction",
+      "public_id": "CR-000309",
+      "content_revision": "77a99253e44457ce8f38016937a497008392de648ebb89247b16e4932363e133",
+      "standard": "C++23",
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.auto_reference_deduction",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "В auto&& a = value из lvalue выводится auto как int&, поэтому тип a после схлопывания int&. В auto&& b = 7 выводится int, тип b — int&&; временный int живёт до конца области ссылки b. Присваивание a меняет value. decltype непомещённого в скобки имени возвращает объявленный тип.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.spec.auto",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ]
+    },
+    {
+      "question_id": "move_unconditional_move_in_relay",
+      "public_id": "CR-000310",
+      "content_revision": "6028c09404078374d506196d4741ddbb94dddf06c68202529bbc63ecc6e0c6ef",
+      "standard": "C++23",
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.unconditional_move_in_relay",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "relay принимает p по forwarding reference, но внутри безусловно преобразует его в xvalue с помощью std::move. Выбирается use(unique_ptr<int>&&), где фактический move-конструктор переносит ресурс в owned и делает p пустым. При std::forward<T>(arg) для исходного lvalue была бы выбрана наблюдающая перегрузка.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/forward",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
+      ]
+    },
+    {
+      "question_id": "move_repeat_explicit_source_contract",
+      "public_id": "CR-000311",
+      "content_revision": "4b90e836402166d4f47123faaffcfb37d9b9778466ffdcaedebec80be8b1fbfa",
+      "standard": "C++23",
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.repeat_explicit_source_contract",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "std::exchange возвращает старое значение поля и записывает -1. Первый move получает 9, оставляя source.id равным -1. Второй получает уже -1 и снова оставляет -1. Повторный move здесь допустим, потому что пользовательский конструктор определяет поведение и для этого состояния; общего обещания такого результата для произвольных типов нет.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/utility.exchange",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/forward"
+      ]
+    },
+    {
+      "question_id": "move_return_explicit_move_disables_nrvo",
+      "public_id": "CR-000312",
+      "content_revision": "c1fd53d2cb3641da3f0ab6f2a9abc44ddcd65a5d3ea25fedf944c16666813989",
+      "standard": "C++23",
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.return_explicit_move_disables_nrvo",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "В C++23 условие NRVO требует, чтобы операнд return был именем подходящего локального объекта. std::move(local) — выражение вызова, не имя local, поэтому NRVO здесь неприменима. Из xvalue выбирается move-конструктор для результата create(). Инициализация result из prvalue того же типа не создаёт ещё одного отдельного перемещения. При return local NRVO была бы разрешена, но не обязательна.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.elision",
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.return",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init",
+        "https://timsong-cpp.github.io/cppwp/n4950/forward"
+      ]
+    }
+  ]
+}

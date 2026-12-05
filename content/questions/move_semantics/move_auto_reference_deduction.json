@@ -1,0 +1,27 @@
+{
+  "id": "move_auto_reference_deduction",
+  "public_id": "CR-000309",
+  "topic": "move_semantics",
+  "skill_id": "move.fundamentals",
+  "question_family_id": "move.fundamentals.auto_reference_deduction",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "auto",
+    "reference_collapsing",
+    "lifetime"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <type_traits>\n\nint main() {\n  int value = 2;\n  auto&& a = value;\n  auto&& b = 7;\n  a = 5;\n  std::cout << value << ' '\n            << std::is_lvalue_reference_v<decltype(a)>\n            << std::is_lvalue_reference_v<decltype(b)>;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "5 10"
+    ]
+  },
+  "explanation": "В auto&& a = value из lvalue выводится auto как int&, поэтому тип a после схлопывания int&. В auto&& b = 7 выводится int, тип b — int&&; временный int живёт до конца области ссылки b. Присваивание a меняет value. decltype непомещённого в скобки имени возвращает объявленный тип.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.spec.auto"
+}

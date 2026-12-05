@@ -1,0 +1,369 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-05",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-03 family theory, with rule explanations and separate examples.",
+  "articles": [
+    {
+      "id": "cpp03.cast_does_not_transfer_resource.theory",
+      "title": "std::move и фактическая операция",
+      "principle": "Преобразование категории выражения не создаёт новый объект и не запускает специальную функцию.",
+      "mechanism": "Различай объявление ссылки, инициализацию отдельного объекта и присваивание. std::move возвращает ссылку на аргумент. Только операция, принимающая этот аргумент, может изменить состояние источника. std::move(owner) создаёт xvalue, а auto&& candidate связывается с уже существующим unique_ptr. Новый unique_ptr не создаётся и операция переноса владения не вызывается. owner и candidate обозначают один объект; он по-прежнему владеет int со значением 42.",
+      "example": "#include <cassert>\n#include <utility>\n\nint main() {\n  int value = 5;\n  int&& ref = std::move(value);\n  ref += 2;\n  assert(value == 7);\n}",
+      "common_mistake": "Считать, что само появление std::move означает, что источник уже потерял свой ресурс.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/forward",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.observers"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "move.fundamentals"
+    },
+    {
+      "id": "cpp03.string_reuse_after_move.theory",
+      "title": "Допустимое, но неуказанное состояние",
+      "principle": "Перемещённый объект стандартной библиотеки остаётся допустимым, если для него не оговорено иное.",
+      "mechanism": "Неуказанное состояние не означает UB. Можно уничтожать объект, присваивать ему новое значение и вызывать операции, предусловия которых выполняются. Например, перед чтением front() следует установить непустоту, а size() можно вызвать без такого предусловия. Конструктор перемещения basic_string получает значение исходной строки до перемещения. После этого source находится в допустимом, но неуказанном состоянии. Присваивание новой строки имеет определённое поведение и устанавливает новое значение. Проверять, была ли source пустой между этими операциями, не требуется.",
+      "example": "#include <cassert>\n#include <string>\n#include <utility>\n\nint main() {\n  std::string data = \"old\";\n  std::string saved = std::move(data);\n  data.clear();\n  assert(data.empty());\n  assert(saved == \"old\");\n}",
+      "common_mistake": "Считать перемещённую строку обязательно пустой либо запрещать любые операции над ней.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/string.cons",
+        "https://timsong-cpp.github.io/cppwp/n4950/lib.types.movedfrom",
+        "https://timsong-cpp.github.io/cppwp/n4950/string.assign"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "move.fundamentals"
+    },
+    {
+      "id": "cpp03.optional_engagement_vs_payload.theory",
+      "title": "Состояние оболочки и вложенного объекта",
+      "principle": "Контракт перемещения оболочки и контракт перемещения её содержимого могут различаться.",
+      "mechanism": "У optional отдельно существует признак наличия вложенного объекта. При перемещении optional этот признак у источника не меняется. Состояние вложенного объекта определяется его собственным move-конструктором; это не равнозначно reset() оболочки. Move-конструктор optional при наличии значения конструирует вложенный объект из перемещаемого исходного значения и не сбрасывает признак has_value() источника. Move-конструктор unique_ptr гарантирует, что исходный указатель становится пустым. Поэтому a остаётся engaged, его вложенный указатель пуст, а b содержит непустой указатель.",
+      "example": "#include <cassert>\n#include <optional>\n#include <string>\n#include <utility>\n\nint main() {\n  std::optional<std::string> input{\"ready\"};\n  auto output = std::move(input);\n  assert(input.has_value());\n  assert(output.value() == \"ready\");\n}",
+      "common_mistake": "Принимать moved-from состояние вложенного значения за отсутствие вложенного объекта.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "move.fundamentals"
+    },
+    {
+      "id": "cpp03.forward_preserves_overload.theory",
+      "title": "Перенаправление категории аргумента",
+      "principle": "std::forward<T> восстанавливает категорию исходного аргумента, если T получен корректным выводом forwarding reference.",
+      "mechanism": "В теле функции имя параметра — lvalue. std::forward<T> возвращает static_cast<T&&>(value). Если T — lvalue reference, результат остаётся lvalue; иначе при обычном выводе результат становится xvalue. Затем применяется разрешение перегрузок. Для relay(n) T выводится как int&, T&& схлопывается в int&, а std::forward<T> возвращает lvalue. Для relay(4) T равен int, std::forward<T> возвращает int&&, а выражение является xvalue. Поэтому вызываются соответственно send(int&) и send(int&&).",
+      "example": "#include <cassert>\n#include <type_traits>\n#include <utility>\n\ntemplate<class T>\ndecltype(auto) relay(T&& arg) {\n  return std::forward<T>(arg);\n}\n\nint main() {\n  int count = 6;\n  static_assert(std::is_same_v<decltype(relay(count)), int&>);\n  relay(count) = 9;\n  assert(count == 9);\n}",
+      "common_mistake": "Передавать именованный параметр напрямую и ожидать, что он сохранит исходную категорию rvalue.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/forward",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lval"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "move.fundamentals"
+    },
+    {
+      "id": "cpp03.forward_preserves_const.theory",
+      "title": "cv-квалификация при forwarding",
+      "principle": "Forwarding не снимает const и не должен заменять его ручным приведением.",
+      "mechanism": "Вывод T для forwarding reference учитывает cv-квалификацию исходного lvalue. После схлопывания ссылок проверь, с какими параметрами может связаться полученное выражение, и только затем ранжируй подходящие перегрузки. При передаче a выводится T = int&, а при передаче b — const int&. После схлопывания и std::forward получаются соответственно int& и const int&. Перенаправление сохраняет не только категорию значения, но и cv-квалификацию объекта; неконстантная ссылка не может связаться с b.",
+      "example": "#include <type_traits>\n#include <utility>\n\ntemplate<class T>\ndecltype(auto) pass(T&& arg) {\n  return std::forward<T>(arg);\n}\n\nint main() {\n  const long value = 4;\n  static_assert(std::is_same_v<decltype(pass(value)), const long&>);\n}",
+      "common_mistake": "Считать, что передача через шаблон или std::forward автоматически делает аргумент изменяемым.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/forward",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "move.fundamentals"
+    },
+    {
+      "id": "cpp03.class_template_fixed_rvalue_parameter.theory",
+      "title": "Когда T&& не forwarding reference",
+      "principle": "Для forwarding reference тип должен выводиться в соответствующем контексте вызова; запись T&& сама по себе этого не гарантирует.",
+      "mechanism": "Сначала установи, где объявлен параметр шаблона: у класса или у вызываемой функции. Для уже выбранной специализации класса обычный нешаблонный метод использует фиксированный тип. Сравни с методом, имеющим свой независимый template<class U>. В Sink<int> параметр T уже определён специализацией класса. put не является шаблоном функции с выводимым T. Его параметр имеет фиксированный тип int&&, поэтому обычный int lvalue не подходит, а int rvalue подходит. is_invocable проверяет допустимость вызова указателя на метод с указанными типами аргументов.",
+      "example": "#include <type_traits>\n\ntemplate<class T>\nstruct Box {\n  void set(T&&) {}\n  template<class U> void inspect(U&&) {}\n};\n\nint main() {\n  Box<long> box;\n  long n = 2;\n  box.inspect(n);\n  static_assert(!std::is_invocable_v<decltype(&Box<long>::set), Box<long>&, long&>);\n}",
+      "common_mistake": "Объявлять любое T&& универсальной ссылкой, не проверяя область вывода T.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.rel",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.invoke"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "move.fundamentals"
+    },
+    {
+      "id": "cpp03.const_rvalue_not_forwarding.theory",
+      "title": "Ограничение const T&&",
+      "principle": "Forwarding reference в шаблоне функции требует rvalue reference к cv-неквалифицированному параметру шаблона.",
+      "mechanism": "Если перед T в параметре стоит const, специальное правило вывода для forwarding reference не применяется. Обычная rvalue reference, в том числе const rvalue reference, не может непосредственно связаться с обычным lvalue того же типа. Зависимый requires позволяет проверить допустимость выражения без выполнения. const T&& не является forwarding reference: параметр не имеет формы rvalue reference к cv-неквалифицированному выводимому параметру шаблона. В проверке CanTake<int&> передаётся lvalue, который не связывается с const T&&. Для CanTake<int> передаётся xvalue и вызов допустим. Неудачное зависимое выражение в requires даёт false.",
+      "example": "#include <utility>\n\ntemplate<class T>\nvoid use(const T&&) {}\n\ntemplate<class U>\nconcept Usable = requires(U&& value) {\n  use(std::forward<U>(value));\n};\n\nstatic_assert(Usable<long>);\nstatic_assert(!Usable<long&>);",
+      "common_mistake": "Считать const T&& аналогом const T& либо forwarding reference с дополнительной константностью.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req",
+        "https://timsong-cpp.github.io/cppwp/n4950/forward"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "move.fundamentals"
+    },
+    {
+      "id": "cpp03.reference_collapsing_alias.theory",
+      "title": "Схлопывание ссылок через псевдонимы",
+      "principle": "При образовании ссылки через уже ссылочный тип результирующий тип определяется правилами reference collapsing.",
+      "mechanism": "Таблица схлопывания: & + & → &, & + && → &, && + & → &, && + && → &&. Это правило образования типа через псевдоним или подстановку, а не разрешение писать int& & напрямую. При образовании ссылок через typedef, alias или подстановку типов применяется reference collapsing: если хотя бы одна из двух ссылок lvalue reference, результат T&. Только сочетание T&& и && даёт T&&. Поэтому первые два результата true, последний false.",
+      "example": "#include <type_traits>\n\ntemplate<class T>\nusing Ref = T&&;\n\nstatic_assert(std::is_same_v<Ref<long&>, long&>);\nstatic_assert(std::is_same_v<Ref<long>, long&&>);",
+      "common_mistake": "Считать, что внешние && всегда побеждают исходную lvalue reference.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.cat"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "move.fundamentals"
+    },
+    {
+      "id": "cpp03.auto_reference_deduction.theory",
+      "title": "Вывод auto&& в локальном объявлении",
+      "principle": "auto&& может выводиться из lvalue и rvalue, а объявленный тип ссылки определяется инициализатором.",
+      "mechanism": "Для обычного выражения-инициализатора вывод auto&& следует соответствующим правилам вывода аргументов шаблона и схлопывания ссылок. Список в фигурных скобках имеет особые правила. Отличай decltype(name) от decltype((name)): последнее анализирует категорию выражения. В auto&& a = value из lvalue выводится auto как int&, поэтому тип a после схлопывания int&. В auto&& b = 7 выводится int, тип b — int&&; временный int живёт до конца области ссылки b. Присваивание a меняет value. decltype непомещённого в скобки имени возвращает объявленный тип.",
+      "example": "#include <type_traits>\n\nint main() {\n  long n = 4;\n  auto&& ref = n;\n  static_assert(std::is_same_v<decltype(ref), long&>);\n  static_assert(std::is_same_v<decltype((ref)), long&>);\n}",
+      "common_mistake": "Принимать auto&& за фиксированную rvalue reference независимо от инициализатора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.spec.auto",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "move.fundamentals"
+    },
+    {
+      "id": "cpp03.unconditional_move_in_relay.theory",
+      "title": "Неусловное перемещение в обёртке",
+      "principle": "Обёртка не должна превращать аргумент-lvalue в rvalue, если её контракт не предусматривает потребление.",
+      "mechanism": "std::move всегда даёт xvalue соответствующего типа, а std::forward<T> учитывает выведенный T. Когда вызываемая операция принимает владение, эта разница может менять наблюдаемое состояние объекта вызывающего кода. relay принимает p по forwarding reference, но внутри безусловно преобразует его в xvalue с помощью std::move. Выбирается use(unique_ptr<int>&&), где фактический move-конструктор переносит ресурс в owned и делает p пустым. При std::forward<T>(arg) для исходного lvalue была бы выбрана наблюдающая перегрузка.",
+      "example": "#include <cassert>\n#include <string>\n#include <utility>\n\nvoid consume(std::string&& text) { text.clear(); }\nvoid consume(const std::string&) {}\n\ntemplate<class T>\nvoid pass(T&& text) {\n  consume(std::forward<T>(text));\n}\n\nint main() {\n  std::string text = \"keep\";\n  pass(text);\n  assert(text == \"keep\");\n}",
+      "common_mistake": "Использовать std::move во всякой шаблонной обёртке только потому, что параметр записан как T&&.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/forward",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "move.fundamentals"
+    },
+    {
+      "id": "cpp03.repeat_explicit_source_contract.theory",
+      "title": "Повторное перемещение пользовательского типа",
+      "principle": "После перемещения пользовательского объекта его состояние задаёт реализация и контракт типа.",
+      "mechanism": "Проследи изменения полей при каждой операции. std::exchange(obj, new_value) сохраняет прежнее значение, присваивает новое и возвращает прежнее. Повторное перемещение допустимо, если оно удовлетворяет предусловиям операции в текущем состоянии объекта. std::exchange возвращает старое значение поля и записывает -1. Первый move получает 9, оставляя source.id равным -1. Второй получает уже -1 и снова оставляет -1. Повторный move здесь допустим, потому что пользовательский конструктор определяет поведение и для этого состояния; общего обещания такого результата для произвольных типов нет.",
+      "example": "#include <cassert>\n#include <utility>\n\nint main() {\n  int handle = 12;\n  int previous = std::exchange(handle, 0);\n  assert(previous == 12);\n  assert(handle == 0);\n}",
+      "common_mistake": "Предполагать, что повторный move обязательно UB, либо ожидать повторного получения исходного ресурса.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/utility.exchange",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/forward"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "move.fundamentals"
+    },
+    {
+      "id": "cpp03.return_explicit_move_disables_nrvo.theory",
+      "title": "NRVO и явное преобразование return",
+      "principle": "NRVO для именованного локального объекта и гарантированная прямая инициализация из prvalue — разные правила.",
+      "mechanism": "Для возврата именованной локальной переменной подходящего типа NRVO разрешена, но не обязательна. Если она не выполнена, правила return могут выбрать перемещение. Явное std::move вокруг локальной переменной в C++23 убирает условие NRVO; не стоит добавлять его автоматически. В C++23 условие NRVO требует, чтобы операнд return был именем подходящего локального объекта. std::move(local) — выражение вызова, не имя local, поэтому NRVO здесь неприменима. Из xvalue выбирается move-конструктор для результата create(). Инициализация result из prvalue того же типа не создаёт ещё одного отдельного перемещения. При return local NRVO была бы разрешена, но не обязательна.",
+      "example": "#include <cassert>\n\nstruct Counter {\n  int value;\n  explicit Counter(int n) : value(n) {}\n  Counter(const Counter&) = delete;\n  Counter(Counter&&) = delete;\n};\n\nCounter make() {\n  return Counter(3);\n}\n\nint main() {\n  auto c = make();\n  assert(c.value == 3);\n}",
+      "common_mistake": "Считать, что std::move в return гарантирует более эффективный возврат, либо путать NRVO с гарантированной инициализацией из prvalue.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.elision",
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.return",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init",
+        "https://timsong-cpp.github.io/cppwp/n4950/forward"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "move.fundamentals"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.cast_does_not_transfer_resource",
+      "previous_theory_id": null,
+      "theory_id": "cpp03.cast_does_not_transfer_resource.theory",
+      "questions": [
+        {
+          "id": "move_cast_does_not_transfer_resource",
+          "content_revision": "848d0d2ebb9e88852beaf35ea34d9ec86c679fe2afe1909f61b1c695a012cafa"
+        }
+      ],
+      "rationale": "Первый явный разбор отдельного контракта, включая механизм и пример."
+    },
+    {
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.string_reuse_after_move",
+      "previous_theory_id": null,
+      "theory_id": "cpp03.string_reuse_after_move.theory",
+      "questions": [
+        {
+          "id": "move_string_reuse_after_move",
+          "content_revision": "c19f5dbecc2ab13f6d756e257e90580a9c97af73e7ea187dea1b19c495d8da5a"
+        }
+      ],
+      "rationale": "Первый явный разбор отдельного контракта, включая механизм и пример."
+    },
+    {
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.optional_engagement_vs_payload",
+      "previous_theory_id": null,
+      "theory_id": "cpp03.optional_engagement_vs_payload.theory",
+      "questions": [
+        {
+          "id": "move_optional_engagement_vs_payload",
+          "content_revision": "5525c8c53d20407e2ed459c0459f1a9e7f24fe226597c3e04cd8aa3a05af0cc9"
+        }
+      ],
+      "rationale": "Первый явный разбор отдельного контракта, включая механизм и пример."
+    },
+    {
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.forward_preserves_overload",
+      "previous_theory_id": null,
+      "theory_id": "cpp03.forward_preserves_overload.theory",
+      "questions": [
+        {
+          "id": "move_forward_preserves_overload",
+          "content_revision": "4df5538e244472021f900bf1fbcdf76f59ae360e163cb67d6edba84d99905b1d"
+        }
+      ],
+      "rationale": "Первый явный разбор отдельного контракта, включая механизм и пример."
+    },
+    {
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.forward_preserves_const",
+      "previous_theory_id": null,
+      "theory_id": "cpp03.forward_preserves_const.theory",
+      "questions": [
+        {
+          "id": "move_forward_preserves_const",
+          "content_revision": "0c3900c19fee07104fe4f1b8ae637f52fe93314fbb6843704f5c94c7798835e5"
+        }
+      ],
+      "rationale": "Первый явный разбор отдельного контракта, включая механизм и пример."
+    },
+    {
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.class_template_fixed_rvalue_parameter",
+      "previous_theory_id": null,
+      "theory_id": "cpp03.class_template_fixed_rvalue_parameter.theory",
+      "questions": [
+        {
+          "id": "move_class_template_fixed_rvalue_parameter",
+          "content_revision": "98305ec29a45f5485c4b651804902fbd9f0639add95c90fa202d9c7687737e5b"
+        }
+      ],
+      "rationale": "Первый явный разбор отдельного контракта, включая механизм и пример."
+    },
+    {
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.const_rvalue_not_forwarding",
+      "previous_theory_id": null,
+      "theory_id": "cpp03.const_rvalue_not_forwarding.theory",
+      "questions": [
+        {
+          "id": "move_const_rvalue_not_forwarding",
+          "content_revision": "23d07b30d39f9c3de1a6f65be2d70108bd387488e2f4a7818c61c97aef81f87c"
+        }
+      ],
+      "rationale": "Первый явный разбор отдельного контракта, включая механизм и пример."
+    },
+    {
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.reference_collapsing_alias",
+      "previous_theory_id": null,
+      "theory_id": "cpp03.reference_collapsing_alias.theory",
+      "questions": [
+        {
+          "id": "move_reference_collapsing_alias",
+          "content_revision": "2519a2448d93aacda64ee3bf5ca1784d57a32db7eab482d43f2987f33cfc472a"
+        }
+      ],
+      "rationale": "Первый явный разбор отдельного контракта, включая механизм и пример."
+    },
+    {
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.auto_reference_deduction",
+      "previous_theory_id": null,
+      "theory_id": "cpp03.auto_reference_deduction.theory",
+      "questions": [
+        {
+          "id": "move_auto_reference_deduction",
+          "content_revision": "77a99253e44457ce8f38016937a497008392de648ebb89247b16e4932363e133"
+        }
+      ],
+      "rationale": "Первый явный разбор отдельного контракта, включая механизм и пример."
+    },
+    {
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.unconditional_move_in_relay",
+      "previous_theory_id": null,
+      "theory_id": "cpp03.unconditional_move_in_relay.theory",
+      "questions": [
+        {
+          "id": "move_unconditional_move_in_relay",
+          "content_revision": "6028c09404078374d506196d4741ddbb94dddf06c68202529bbc63ecc6e0c6ef"
+        }
+      ],
+      "rationale": "Первый явный разбор отдельного контракта, включая механизм и пример."
+    },
+    {
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.repeat_explicit_source_contract",
+      "previous_theory_id": null,
+      "theory_id": "cpp03.repeat_explicit_source_contract.theory",
+      "questions": [
+        {
+          "id": "move_repeat_explicit_source_contract",
+          "content_revision": "4b90e836402166d4f47123faaffcfb37d9b9778466ffdcaedebec80be8b1fbfa"
+        }
+      ],
+      "rationale": "Первый явный разбор отдельного контракта, включая механизм и пример."
+    },
+    {
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.return_explicit_move_disables_nrvo",
+      "previous_theory_id": null,
+      "theory_id": "cpp03.return_explicit_move_disables_nrvo.theory",
+      "questions": [
+        {
+          "id": "move_return_explicit_move_disables_nrvo",
+          "content_revision": "c1fd53d2cb3641da3f0ab6f2a9abc44ddcd65a5d3ea25fedf944c16666813989"
+        }
+      ],
+      "rationale": "Первый явный разбор отдельного контракта, включая механизм и пример."
+    }
+  ]
+}

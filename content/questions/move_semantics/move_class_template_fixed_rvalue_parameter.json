@@ -1,0 +1,27 @@
+{
+  "id": "move_class_template_fixed_rvalue_parameter",
+  "public_id": "CR-000306",
+  "topic": "move_semantics",
+  "skill_id": "move.fundamentals",
+  "question_family_id": "move.fundamentals.class_template_fixed_rvalue_parameter",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "forwarding_reference",
+    "class_template",
+    "invocable"
+  ],
+  "text": "Что выведет программа? Введите две цифры подряд.",
+  "code": "#include <iostream>\n#include <type_traits>\n\ntemplate<class T>\nstruct Sink {\n  void put(T&&) {}\n};\n\nint main() {\n  using Method = decltype(&Sink<int>::put);\n  std::cout << std::is_invocable_v<Method, Sink<int>&, int&>\n            << std::is_invocable_v<Method, Sink<int>&, int&&>;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "01"
+    ]
+  },
+  "explanation": "В Sink<int> параметр T уже определён специализацией класса. put не является шаблоном функции с выводимым T. Его параметр имеет фиксированный тип int&&, поэтому обычный int lvalue не подходит, а int rvalue подходит. is_invocable проверяет допустимость вызова указателя на метод с указанными типами аргументов.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call"
+}

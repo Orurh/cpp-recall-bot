@@ -1,0 +1,27 @@
+{
+  "id": "move_forward_preserves_overload",
+  "public_id": "CR-000304",
+  "topic": "move_semantics",
+  "skill_id": "move.fundamentals",
+  "question_family_id": "move.fundamentals.forward_preserves_overload",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "std_forward",
+    "forwarding_reference",
+    "overload"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <utility>\n\nvoid send(int&) { std::cout << 'L'; }\nvoid send(int&&) { std::cout << 'R'; }\n\ntemplate<class T>\nvoid relay(T&& value) {\n  send(std::forward<T>(value));\n}\n\nint main() {\n  int n = 3;\n  relay(n);\n  relay(4);\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "LR"
+    ]
+  },
+  "explanation": "Для relay(n) T выводится как int&, T&& схлопывается в int&, а std::forward<T> возвращает lvalue. Для relay(4) T равен int, std::forward<T> возвращает int&&, а выражение является xvalue. Поэтому вызываются соответственно send(int&) и send(int&&).",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/forward"
+}

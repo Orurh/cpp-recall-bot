@@ -1,0 +1,27 @@
+{
+  "id": "move_repeat_explicit_source_contract",
+  "public_id": "CR-000311",
+  "topic": "move_semantics",
+  "skill_id": "move.fundamentals",
+  "question_family_id": "move.fundamentals.repeat_explicit_source_contract",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "move_constructor",
+    "exchange",
+    "moved_from"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <utility>\n\nstruct Token {\n  int id;\n  explicit Token(int value) : id(value) {}\n  Token(Token&& other) noexcept : id(std::exchange(other.id, -1)) {}\n};\n\nint main() {\n  Token source(9);\n  Token first(std::move(source));\n  Token second(std::move(source));\n  std::cout << first.id << ' ' << second.id << ' ' << source.id;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "9 -1 -1"
+    ]
+  },
+  "explanation": "std::exchange возвращает старое значение поля и записывает -1. Первый move получает 9, оставляя source.id равным -1. Второй получает уже -1 и снова оставляет -1. Повторный move здесь допустим, потому что пользовательский конструктор определяет поведение и для этого состояния; общего обещания такого результата для произвольных типов нет.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/utility.exchange"
+}
