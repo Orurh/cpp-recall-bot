@@ -90,6 +90,40 @@ class ReviewedExamplesTest(unittest.TestCase):
                 result = subprocess.run([str(binary)], text=True, capture_output=True, timeout=5)
                 self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_cpp03_move_forwarding_materials(self):
+        path = ROOT / 'content/cpp/topics/move_semantics/skills/move.fundamentals/materials-cpp03.json'
+        material = json.loads(path.read_text(encoding='utf-8'))
+        expected = {
+            'move_cast_does_not_transfer_resource': 'cpp03.cast_does_not_transfer_resource',
+            'move_string_reuse_after_move': 'cpp03.string_reuse_after_move',
+            'move_optional_engagement_vs_payload': 'cpp03.optional_engagement_vs_payload',
+            'move_forward_preserves_overload': 'cpp03.forward_preserves_overload',
+            'move_forward_preserves_const': 'cpp03.forward_preserves_const',
+            'move_class_template_fixed_rvalue_parameter': 'cpp03.class_template_fixed_rvalue_parameter',
+            'move_const_rvalue_not_forwarding': 'cpp03.const_rvalue_not_forwarding',
+            'move_reference_collapsing_alias': 'cpp03.reference_collapsing_alias',
+            'move_auto_reference_deduction': 'cpp03.auto_reference_deduction',
+            'move_unconditional_move_in_relay': 'cpp03.unconditional_move_in_relay',
+            'move_repeat_explicit_source_contract': 'cpp03.repeat_explicit_source_contract',
+            'move_return_explicit_move_disables_nrvo': 'cpp03.return_explicit_move_disables_nrvo',
+        }
+        self.assertEqual({item['question_id']: item['reference_ids'][0]
+                          for item in material['reference_bindings']}, expected)
+        self.assertEqual(len(material['theory_bindings']), len(expected))
+        for article in material['references']:
+            with self.subTest(reference=article['id']):
+                # The actual independent help example is compiled and executed.
+                with tempfile.TemporaryDirectory(prefix='cpp-recall-cpp03-') as directory:
+                    source = Path(directory) / 'example.cc'
+                    binary = Path(directory) / 'example'
+                    source.write_text(article['example'], encoding='utf-8')
+                    compiled = subprocess.run([COMPILER, '-std=c++23', '-Wall', '-Wextra',
+                                               '-pedantic-errors', str(source), '-o', str(binary)],
+                                              text=True, capture_output=True, timeout=30)
+                    self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                    executed = subprocess.run([str(binary)], text=True, capture_output=True, timeout=5)
+                    self.assertEqual(executed.returncode, 0, executed.stderr)
+
     def test_move_fundamentals_primary_theory_compiles(self):
         example = theory_records()['move_semantics.cast_and_resource_transfer']['example']
         compiled = self.compile_preparation(example)
@@ -1619,6 +1653,18 @@ static_assert(!Drawable<Point>);
             # hypothetical post-reset read. Never add that invalid read here.
             'unique_ptr_borrow_across_owner_move': '',
             'move_named_rvalue_reference_is_lvalue': 'CM',
+            'move_cast_does_not_transfer_resource': '1 42',
+            'move_string_reuse_after_move': 'alpha beta',
+            'move_optional_engagement_vs_payload': '101',
+            'move_forward_preserves_overload': 'LR',
+            'move_forward_preserves_const': 'MC',
+            'move_class_template_fixed_rvalue_parameter': '01',
+            'move_const_rvalue_not_forwarding': '01',
+            'move_reference_collapsing_alias': '110',
+            'move_auto_reference_deduction': '5 10',
+            'move_unconditional_move_in_relay': '0',
+            'move_repeat_explicit_source_contract': '9 -1 -1',
+            'move_return_explicit_move_disables_nrvo': 'M',
             'move_if_noexcept_copy_fallback': 'C',
             'concurrency_unique_lock_deferred': '010',
             'concurrency_cv_predicate_initial_true': '4',

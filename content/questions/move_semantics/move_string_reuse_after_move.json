@@ -1,0 +1,27 @@
+{
+  "id": "move_string_reuse_after_move",
+  "public_id": "CR-000302",
+  "topic": "move_semantics",
+  "skill_id": "move.fundamentals",
+  "question_family_id": "move.fundamentals.string_reuse_after_move",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "moved_from",
+    "string",
+    "valid_state"
+  ],
+  "text": "Что гарантированно выведет программа?",
+  "code": "#include <iostream>\n#include <string>\n#include <utility>\n\nint main() {\n  std::string source = \"alpha\";\n  std::string destination = std::move(source);\n  source = \"beta\";\n  std::cout << destination << ' ' << source;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "alpha beta"
+    ]
+  },
+  "explanation": "Конструктор перемещения basic_string получает значение исходной строки до перемещения. После этого source находится в допустимом, но неуказанном состоянии. Присваивание новой строки имеет определённое поведение и устанавливает новое значение. Проверять, была ли source пустой между этими операциями, не требуется.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/string.cons"
+}

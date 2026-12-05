@@ -1,0 +1,27 @@
+{
+  "id": "move_optional_engagement_vs_payload",
+  "public_id": "CR-000303",
+  "topic": "move_semantics",
+  "skill_id": "move.fundamentals",
+  "question_family_id": "move.fundamentals.optional_engagement_vs_payload",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "optional",
+    "unique_ptr",
+    "moved_from"
+  ],
+  "text": "Что выведет программа? Введите три цифры подряд.",
+  "code": "#include <iostream>\n#include <memory>\n#include <optional>\n#include <utility>\n\nint main() {\n  std::optional<std::unique_ptr<int>> a{std::make_unique<int>(8)};\n  auto b = std::move(a);\n  std::cout << a.has_value() << bool(*a) << bool(*b);\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "101"
+    ]
+  },
+  "explanation": "Move-конструктор optional при наличии значения конструирует вложенный объект из перемещаемого исходного значения и не сбрасывает признак has_value() источника. Move-конструктор unique_ptr гарантирует, что исходный указатель становится пустым. Поэтому a остаётся engaged, его вложенный указатель пуст, а b содержит непустой указатель.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/optional.ctor"
+}

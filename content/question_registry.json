@@ -298,5 +298,17 @@
   "concurrency_producer_consumer_drain": "CR-000297",
   "concurrency_bounded_slot_backpressure": "CR-000298",
   "concurrency_stop_aware_wait": "CR-000299",
-  "concurrency_scoped_lock_transfer": "CR-000300"
+  "concurrency_scoped_lock_transfer": "CR-000300",
+  "move_cast_does_not_transfer_resource": "CR-000301",
+  "move_string_reuse_after_move": "CR-000302",
+  "move_optional_engagement_vs_payload": "CR-000303",
+  "move_forward_preserves_overload": "CR-000304",
+  "move_forward_preserves_const": "CR-000305",
+  "move_class_template_fixed_rvalue_parameter": "CR-000306",
+  "move_const_rvalue_not_forwarding": "CR-000307",
+  "move_reference_collapsing_alias": "CR-000308",
+  "move_auto_reference_deduction": "CR-000309",
+  "move_unconditional_move_in_relay": "CR-000310",
+  "move_repeat_explicit_source_contract": "CR-000311",
+  "move_return_explicit_move_disables_nrvo": "CR-000312"
 }

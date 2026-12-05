@@ -1,0 +1,27 @@
+{
+  "id": "move_reference_collapsing_alias",
+  "public_id": "CR-000308",
+  "topic": "move_semantics",
+  "skill_id": "move.fundamentals",
+  "question_family_id": "move.fundamentals.reference_collapsing_alias",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "reference_collapsing",
+    "type_alias",
+    "type_traits"
+  ],
+  "text": "Что выведет программа? Введите три цифры подряд.",
+  "code": "#include <iostream>\n#include <type_traits>\n\nusing L = int&;\nusing R = int&&;\n\nint main() {\n  std::cout << std::is_lvalue_reference_v<L&&>\n            << std::is_lvalue_reference_v<R&>\n            << std::is_lvalue_reference_v<R&&>;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "110"
+    ]
+  },
+  "explanation": "При образовании ссылок через typedef, alias или подстановку типов применяется reference collapsing: если хотя бы одна из двух ссылок lvalue reference, результат T&. Только сочетание T&& и && даёт T&&. Поэтому первые два результата true, последний false.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.ref"
+}

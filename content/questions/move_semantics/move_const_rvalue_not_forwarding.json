@@ -1,0 +1,27 @@
+{
+  "id": "move_const_rvalue_not_forwarding",
+  "public_id": "CR-000307",
+  "topic": "move_semantics",
+  "skill_id": "move.fundamentals",
+  "question_family_id": "move.fundamentals.const_rvalue_not_forwarding",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "forwarding_reference",
+    "const",
+    "requires"
+  ],
+  "text": "Что выведет программа? Введите две цифры подряд.",
+  "code": "#include <iostream>\n#include <utility>\n\ntemplate<class T>\nvoid take(const T&&) {}\n\ntemplate<class U>\nconcept CanTake = requires(U&& x) {\n  take(std::forward<U>(x));\n};\n\nint main() {\n  std::cout << CanTake<int&> << CanTake<int>;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "01"
+    ]
+  },
+  "explanation": "const T&& не является forwarding reference: параметр не имеет формы rvalue reference к cv-неквалифицированному выводимому параметру шаблона. В проверке CanTake<int&> передаётся lvalue, который не связывается с const T&&. Для CanTake<int> передаётся xvalue и вызов допустим. Неудачное зависимое выражение в requires даёт false.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call"
+}
