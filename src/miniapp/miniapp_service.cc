@@ -1744,8 +1744,8 @@ boost::json::object MiniAppService::AdminCardCatalog(std::int64_t user_id, const
   const auto query = CatalogSearchKey(CatalogOptionalText(request, "query", 512));
   const auto topic = CatalogOptionalText(request, "topic", 256);
   const auto filter = request.contains("filter") ? RequireString(request, "filter", 32) : "all";
-  if (filter != "all" && filter != "missing" && filter != "no_theory" && filter != "issues" &&
-      filter != "unchecked" && filter != "checked")
+  constexpr std::array<std::string_view, 6> filters{"all", "missing", "no_theory", "issues", "unchecked", "checked"};
+  if (std::ranges::find(filters, filter) == filters.end())
     throw std::invalid_argument("invalid catalog state filter");
   const auto anchor_id = CatalogOptionalText(request, "anchor_id", 256);
   const auto direction = CatalogOptionalText(request, "direction", 8);

@@ -362,7 +362,9 @@ int main() {
     Require(last_page.at("page") == last_page.at("pages"), "catalog page not clamped");
     const auto empty = service.AdminCardCatalog(admin_id, {{"query", "no-such-card-12345"}});
     Require(empty.at("items").as_array().empty(), "catalog empty search failed");
-    const auto invalid_page_size = [&] { static_cast<void>(service.AdminCardCatalog(admin_id, {{"page_size", 0}})); };
+    const auto invalid_page_size = [&] {
+      static_cast<void>(service.AdminCardCatalog(admin_id, {{"page_size", 0}}));
+    };
     RequireThrows<std::invalid_argument>(invalid_page_size, "invalid catalog page size accepted");
     const auto& catalog_card = bank.Get("concurrency_thread_destructor_joinable");
     const auto catalog_detail = service.AdminCardDetail(admin_id, {{"question_id", catalog_card.id}});
