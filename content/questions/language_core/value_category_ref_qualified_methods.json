@@ -1,0 +1,28 @@
+{
+  "id": "value_category_ref_qualified_methods",
+  "public_id": "CR-000318",
+  "topic": "language_core",
+  "skill_id": "core.value_categories",
+  "question_family_id": "core.value_categories.value_category_ref_qualified_methods",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "ref_qualifier",
+    "const",
+    "member_function",
+    "overload_resolution"
+  ],
+  "text": "Что выведет программа? Введи три буквы подряд.",
+  "code": "#include <iostream>\n#include <utility>\n\nstruct Channel {\n  char kind() & { return 'L'; }\n  char kind() const & { return 'C'; }\n  char kind() && { return 'R'; }\n};\n\nint main() {\n  Channel a;\n  const Channel b;\n  std::cout << a.kind() << b.kind() << std::move(a).kind();\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "LCR"
+    ]
+  },
+  "explanation": "У обычных нестатических методов с указанными ref-qualifiers неявные объектные параметры имеют тип Channel&, const Channel& и Channel&&. a — неконстантное lvalue, b — const lvalue, std::move(a) — неконстантное xvalue. Для последнего && предпочтительнее const &. Вывод LCR.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/over.match.funcs.general"
+}

@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-05",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-04: 10 distinct C++23 contracts; editorial self-review and exact-source compiler verification, full CI pending.",
+  "reviews": [
+    {
+      "question_id": "value_category_conditional_reference_or_value",
+      "public_id": "CR-000313",
+      "content_revision": "5c0613bed37b43c6ed8abd7a602621579656029f68c81d94f84a3aa1f6e56f63",
+      "standard": "C++23",
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_conditional_reference_or_value",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Первый ?: даёт lvalue выбранного a, поскольку обе ветви являются lvalue одного типа. Во втором ?: смешаны lvalue и prvalue типа int, поэтому результат — prvalue со значением 3. saved связывается с отдельным временным int, жизнь которого продлена до конца блока. live изменяет только a.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.cond",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "verification": "Exact card code SHA-256 9890dd5a7f2d6bda2f06235890d72b280aa7b493716c2914b813f344a36cada6; example SHA-256 d652114ae21cbcacef800b295725978d1700772110334873b177ddc805d9b1f6. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
+    },
+    {
+      "question_id": "value_category_builtin_increment_result",
+      "public_id": "CR-000314",
+      "content_revision": "f4e630cbb7b278a6032f3e16545e17ccadfb3d700b38bf63a771f680fd1d75da",
+      "standard": "C++23",
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_builtin_increment_result",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Префиксный ++ увеличивает n до 5 и возвращает lvalue того же n. now обозначает n. Постфиксный ++ вычисляет прежнее значение 5 и увеличивает n до 6. saved — отдельный int. Через now прибавляется 2 к n.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.pre.incr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.post.incr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "verification": "Exact card code SHA-256 55db52bc75bbcb2decfc8848a854f2fe6da058a209716d74b361cc83f3d4c6e2; example SHA-256 e19dc4b1ac1381a567f641cf0035761892555dc0479a2982c4e57c488291e6df. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Clang warns about unevaluated increment expressions in decltype. Execution does not establish language guarantees.",
+      "independent": false
+    },
+    {
+      "question_id": "value_category_builtin_comma_assignment",
+      "public_id": "CR-000315",
+      "content_revision": "2e5ae7ba404f68bfddb43634eb2604d506eac1b79d29f1a1976344ac092f38f7",
+      "standard": "C++23",
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_builtin_comma_assignment",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Встроенная запятая сначала вычисляет count += 2, затем target. Результат имеет категорию правого операнда: lvalue, обозначающее target. Внешнее присваивание изменяет target.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.comma"
+      ],
+      "verification": "Exact card code SHA-256 ba91d32f09b946c1985725ca73baf9994f964cf09279c3c62efbf19aba7d4c91; example SHA-256 604f7368a7a0d5b718a41087bebe04da7e32b5965cfe386ddde6dc5e11c0024d. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
+    },
+    {
+      "question_id": "value_category_member_reference_exception",
+      "public_id": "CR-000316",
+      "content_revision": "9d589511ae18fe7b03c9e0326ae881a3ab64daf614be57004d9d7df303ca3541",
+      "standard": "C++23",
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_member_reference_exception",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "std::move(record) — xvalue. Доступ к обычному нестатическому полю value также даёт xvalue; выбирается inspect(int&&). Доступ к ссылочному члену alias даёт lvalue объекта external, независимо от категории record. Выбирается inspect(int&). Ресурс не перемещается.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "verification": "Exact card code SHA-256 45d6fbd526361e240e7503f7dae07b5a01ced67ab62559a1012f9e2020fbddbe; example SHA-256 7341a947bba0e5959831e8309eafd57b2e8c5893e405c7f7da3042b7d1d3a911. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
+    },
+    {
+      "question_id": "value_category_array_vs_pointer_subscript",
+      "public_id": "CR-000317",
+      "content_revision": "f27947d9f8b6cfc9be64887840877fe705b92d9d5750c36124b04e287ef2320c",
+      "standard": "C++23",
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_array_vs_pointer_subscript",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "У встроенной индексации массива специальное правило: для xvalue-массива результат является xvalue. Поэтому первый decltype равен int&&. При индексации указателя результат — lvalue, полученное разыменованием вычисленного адреса, второй decltype равен int&. Ни массив, ни указатель не перемещаются.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sub",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "verification": "Exact card code SHA-256 edc6610ef15be1f6f25f072f9bcdbddd5ea7a4a75388627ec13440edde0404bb; example SHA-256 0f87fe347c0b283ccd19e8208df0d6e6c5ff7e79c0db84f36a41616b4a4824b6. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
+    },
+    {
+      "question_id": "value_category_ref_qualified_methods",
+      "public_id": "CR-000318",
+      "content_revision": "101980e1a78febddfb9fd3bfeb0e15743c320d90087a7c2dad5011edfc5abd4e",
+      "standard": "C++23",
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_ref_qualified_methods",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "У обычных нестатических методов с указанными ref-qualifiers неявные объектные параметры имеют тип Channel&, const Channel& и Channel&&. a — неконстантное lvalue, b — const lvalue, std::move(a) — неконстантное xvalue. Для последнего && предпочтительнее const &. Вывод LCR.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match.funcs.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
+      ],
+      "verification": "Exact card code SHA-256 471c588b8e64c1a4ea4722acef3c790ce2216937406418a74e1ad0df5bccd2a2; example SHA-256 f1401143d307766e601f04a8a8883dda0aba1b9e931c67b829bc94c7e0149884. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
+    },
+    {
+      "question_id": "reference_binding_converted_temporary",
+      "public_id": "CR-000319",
+      "content_revision": "47660b6bbb688ccad04f711d6072e2948f3fd5f9e665b37c2d621fc539c163ca",
+      "standard": "C++23",
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.reference_binding_converted_temporary",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "const short& связывается непосредственно с reading. Для const int& исходный short не является reference-compatible с int; числовое преобразование создаёт отдельный временный int со значением 5, жизнь которого продлевается до конца блока. Запись в reading меняет только значение short.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "verification": "Exact card code SHA-256 3599769d342899a90b3b321272d648533ee80f662b17d527b3d5a4023f173435; example SHA-256 e888e0bb120011cb06ea22c1427dad4eea97b891741f221c4748858b5e6e1d00. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
+    },
+    {
+      "question_id": "reference_binding_bitfield_snapshot",
+      "public_id": "CR-000320",
+      "content_revision": "cb442948bf52465021be9d399ff4c5abf6e0480c98b8a8579ddc993ae23f94fc",
+      "standard": "C++23",
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.reference_binding_bitfield_snapshot",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Битовое поле не допускает прямой привязки ссылки. Здесь const unsigned& связывается с материализованным временным unsigned, инициализированным значением поля 2. Жизнь временного объекта продлевается до конца блока. flags.mode остаётся изменяемым и получает 5. Неконстантная unsigned& к такому полю недопустима.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "verification": "Exact card code SHA-256 74b9cb8a2587619d5c50e38bcc752c099054cee4c7b5584a2a22efb158071eb4; example SHA-256 4eb13d4e1eddec9c4ee7081afdd7e9353b02ae7ae7e32e86031077d2082b751d. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
+    },
+    {
+      "question_id": "reference_wrapper_assignment_and_copy",
+      "public_id": "CR-000321",
+      "content_revision": "eafe2dba94b5d1c2126d268ea11a494a555ebe733f261a8a1a3bba3dd152236a",
+      "standard": "C++23",
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.reference_wrapper_assignment_and_copy",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "std::ref(a) создаёт reference_wrapper<int>, хранящий ссылку на a. copy — самостоятельная копия оболочки, тоже связанная с a. Присваивание first меняет её сохранённую ссылку на b, но не изменяет copy и не присваивает значение a. Через first.get() записывается 9 в b, через copy.get() — 7 в a.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/refwrap.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/refwrap.assign",
+        "https://timsong-cpp.github.io/cppwp/n4950/refwrap.access"
+      ],
+      "verification": "Exact card code SHA-256 bbe8d75d7e16e797f5d6d95618d69e3e09601c7fd09cd25b70aab1242c021c74; example SHA-256 9c1b9931023c55e057001984a1a64c46d5f74e5629b607f82e5b29cf5813d6ad. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
+    },
+    {
+      "question_id": "reference_subobject_lifetime_direct_vs_getter",
+      "public_id": "CR-000322",
+      "content_revision": "80d5a5beb2dd4ee7de39fef3fbc73c7551e6befb102ab6f90abe8da23b8f6aa0",
+      "standard": "C++23",
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.reference_subobject_lifetime_direct_vs_getter",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Прямой доступ к нессылочному полю временного Box{1} входит в перечень выражений, продлевающих время жизни полного объекта при привязке ссылки. Box{1} уничтожается в конце блока. Вызов get() возвращает ссылку, но не является таким выражением; Box{2} уничтожается в конце объявления indirect. Висячая ссылка не читается. Поэтому вывод AD2BD1.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ref"
+      ],
+      "verification": "Exact card code SHA-256 5c6aa5e12e6c6a57beef6be62664880e00c4987b9506f316ffa33f3c819bf62e; example SHA-256 762d6e3ebe06b98c3ac330d17f57abda3b406fe4a97247e20180fa1e4eef79ff. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. GCC warns about the intentionally unused dangling reference; no dangling access occurs. Execution does not establish language guarantees.",
+      "independent": false
+    }
+  ]
+}

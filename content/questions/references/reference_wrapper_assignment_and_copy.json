@@ -1,0 +1,28 @@
+{
+  "id": "reference_wrapper_assignment_and_copy",
+  "public_id": "CR-000321",
+  "topic": "references",
+  "skill_id": "references.fundamentals",
+  "question_family_id": "references.fundamentals.reference_wrapper_assignment_and_copy",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "reference_wrapper",
+    "std_ref",
+    "alias",
+    "assignment"
+  ],
+  "text": "Что выведет программа? Введи два числа через пробел.",
+  "code": "#include <functional>\n#include <iostream>\n\nint main() {\n  int a = 1, b = 2;\n  auto first = std::ref(a);\n  auto copy = first;\n  first = std::ref(b);\n  first.get() = 9;\n  copy.get() = 7;\n  std::cout << a << ' ' << b;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "7 9"
+    ]
+  },
+  "explanation": "std::ref(a) создаёт reference_wrapper<int>, хранящий ссылку на a. copy — самостоятельная копия оболочки, тоже связанная с a. Присваивание first меняет её сохранённую ссылку на b, но не изменяет copy и не присваивает значение a. Через first.get() записывается 9 в b, через copy.get() — 7 в a.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/refwrap.general"
+}

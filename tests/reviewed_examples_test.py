@@ -124,6 +124,61 @@ class ReviewedExamplesTest(unittest.TestCase):
                     executed = subprocess.run([str(binary)], text=True, capture_output=True, timeout=5)
                     self.assertEqual(executed.returncode, 0, executed.stderr)
 
+    def test_cpp04_exact_cards_and_help(self):
+        cases = {
+            'value_category_conditional_reference_or_value': '9 7 3',
+            'value_category_builtin_increment_result': '8 5',
+            'value_category_builtin_comma_assignment': '4 9',
+            'value_category_member_reference_exception': 'RL',
+            'value_category_array_vs_pointer_subscript': '10',
+            'value_category_ref_qualified_methods': 'LCR',
+            'reference_binding_converted_temporary': '8 5',
+            'reference_binding_bitfield_snapshot': '2 5',
+            'reference_wrapper_assignment_and_copy': '7 9',
+            'reference_subobject_lifetime_direct_vs_getter': 'AD2BD1',
+        }
+        bank = {q['id']: q for p in (ROOT / 'content/questions').rglob('*.json')
+                for q in [json.loads(p.read_text(encoding='utf-8'))]}
+        articles = {}
+        bindings = {}
+        for topic, skill in (('language_core', 'core.value_categories'),
+                             ('references', 'references.fundamentals')):
+            path = ROOT / 'content/cpp/topics' / topic / 'skills' / skill / 'materials-cpp04.json'
+            material = json.loads(path.read_text(encoding='utf-8'))
+            articles.update({a['id']: a for a in material['references']})
+            bindings.update({b['question_id']: b['reference_ids'] for b in material['reference_bindings']})
+            theory = {a['id']: a for a in material['theory']}
+            self.assertEqual(len(theory), len(material['theory_bindings']))
+            for article in material['references']:
+                self.assertEqual(theory[article['id'] + '.theory']['example'], article['example'])
+        self.assertEqual(set(cases), set(bindings))
+        self.assertEqual(len(articles), len(cases))
+        registry = json.loads((ROOT / 'content/question_registry.json').read_text(encoding='utf-8'))
+        with tempfile.TemporaryDirectory(prefix='cpp-recall-cpp04-') as directory:
+            for qid, expected in cases.items():
+                card = bank[qid]
+                self.assertEqual(registry[qid], card['public_id'])
+                task = card['task']
+                if task['type'] == 'single_choice':
+                    correct = next(o['text'] for o in task['options'] if o['id'] == task['correct_option_id'])
+                    self.assertEqual(correct, expected)
+                else:
+                    self.assertIn(expected, task['accepted_answers'])
+                self.assertEqual(bindings[qid], ['cpp04.' + qid])
+                example = articles[bindings[qid][0]]['example']
+                self.assertNotEqual(card['code'], example)
+                for name, code, stdout in (('card', card['code'], expected), ('help', example, '')):
+                    with self.subTest(question=qid, example=name):
+                        source = Path(directory) / 'example.cc'
+                        binary = Path(directory) / 'example'
+                        source.write_text(code, encoding='utf-8')
+                        compiled = subprocess.run([COMPILER, '-std=c++23', '-Wall', '-Wextra',
+                                                   '-pedantic-errors', str(source), '-o', str(binary)],
+                                                  text=True, capture_output=True, timeout=30)
+                        self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                        executed = subprocess.run([str(binary)], text=True, capture_output=True, timeout=5)
+                        self.assertEqual((executed.returncode, executed.stdout), (0, stdout), executed.stderr)
+
     def test_move_fundamentals_primary_theory_compiles(self):
         example = theory_records()['move_semantics.cast_and_resource_transfer']['example']
         compiled = self.compile_preparation(example)

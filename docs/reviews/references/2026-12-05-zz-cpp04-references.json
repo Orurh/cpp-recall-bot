@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-05",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-04 targeted references",
+  "references": [
+    {
+      "id": "cpp04.value_category_conditional_reference_or_value",
+      "content_revision": "84072b3ca2e3c3cd1e3739778c5118124b5c4b304fddbc992ceb8d8d24839258",
+      "example": "#include <cassert>\n#include <type_traits>\n\nint main() {\n  int low = 2, high = 8;\n  bool select_high = false;\n  static_assert(std::is_same_v<decltype(select_high ? high : low), int&>);\n  (select_high ? high : low) += 3;\n  assert(low == 5 && high == 8);\n}"
+    },
+    {
+      "id": "cpp04.value_category_builtin_increment_result",
+      "content_revision": "d0167f7d34042694de48aa0a0e1cbe8eb71e782271df5593d62d03990ad2eb0b",
+      "example": "#include <cassert>\n#include <type_traits>\n\nint main() {\n  int counter = 2;\n  static_assert(std::is_same_v<decltype(++counter), int&>);\n  static_assert(std::is_same_v<decltype(counter++), int>);\n  (++counter) += 4;\n  assert(counter == 7);\n}"
+    },
+    {
+      "id": "cpp04.value_category_builtin_comma_assignment",
+      "content_revision": "7b4a81625cdaa13ed5910a2c80c224250ea096a287302104b7259eb947be4c24",
+      "example": "#include <cassert>\n\nint main() {\n  int index = 0;\n  int slots[] = {4, 6};\n  int& slot = (++index, slots[index]);\n  slot = 10;\n  assert(slots[0] == 4 && slots[1] == 10);\n}"
+    },
+    {
+      "id": "cpp04.value_category_member_reference_exception",
+      "content_revision": "2582a09952472fb8d2a19235168ccb38a4fb71314ece7681a072857cb6df282d",
+      "example": "#include <type_traits>\n#include <utility>\n\nstruct State {\n  long value;\n  static inline long total = 0;\n};\n\nint main() {\n  State state{1};\n  static_assert(std::is_same_v<decltype((std::move(state).value)), long&&>);\n  static_assert(std::is_same_v<decltype((std::move(state).total)), long&>);\n}"
+    },
+    {
+      "id": "cpp04.value_category_array_vs_pointer_subscript",
+      "content_revision": "6090e26a7653195319715d0ac136f8e5e3de2a154e60de5d6f93b5da731345fd",
+      "example": "#include <cassert>\n#include <type_traits>\n\nint main() {\n  int list[] = {2, 4};\n  auto&& element = static_cast<int(&&)[2]>(list)[1];\n  static_assert(std::is_same_v<decltype(element), int&&>);\n  element = 8;\n  assert(list[1] == 8);\n}"
+    },
+    {
+      "id": "cpp04.value_category_ref_qualified_methods",
+      "content_revision": "381e42ef242fa640c10bd23883cb5bd2a2096a9aebfb2ff3a6867b812b00722e",
+      "example": "#include <cassert>\n\nstruct Box {\n  int value;\n  int& get() & { return value; }\n  int get() && { return value; }\n};\n\nint main() {\n  Box box{3};\n  box.get() = 9;\n  assert(box.value == 9);\n  assert(Box{4}.get() == 4);\n}"
+    },
+    {
+      "id": "cpp04.reference_binding_converted_temporary",
+      "content_revision": "132d6ae3ababac7e32ec6d4ba482db3d63aa6aaf1a287e5602d297c2ea1d8ab6",
+      "example": "#include <cassert>\n\nint main() {\n  int count = 4;\n  double&& converted = count;\n  converted += 0.5;\n  assert(converted == 4.5);\n  assert(count == 4);\n}"
+    },
+    {
+      "id": "cpp04.reference_binding_bitfield_snapshot",
+      "content_revision": "654361362f4c723613a189371ced24abfbf480b0eb9118fa036d027ce8102a8d",
+      "example": "#include <cassert>\n\nstruct Status {\n  unsigned code : 4;\n};\n\nvoid observe(const unsigned& saved, Status& status) {\n  status.code = 7;\n  assert(saved == 3);\n}\n\nint main() {\n  Status status{3};\n  observe(status.code, status);\n  assert(status.code == 7);\n}"
+    },
+    {
+      "id": "cpp04.reference_wrapper_assignment_and_copy",
+      "content_revision": "eea21f0e3465b6b5b80bba491c018d2108906c7e4bcb7376e238b5f45030d72a",
+      "example": "#include <cassert>\n#include <functional>\n#include <vector>\n\nint main() {\n  int x = 2, y = 5;\n  std::vector<std::reference_wrapper<int>> refs{std::ref(x), std::ref(y)};\n  refs[0].get() += 3;\n  assert(x == 5 && y == 5);\n}"
+    },
+    {
+      "id": "cpp04.reference_subobject_lifetime_direct_vs_getter",
+      "content_revision": "940ee5119de22da2cfdddf7468c833a262383fb955a9d2db89a0cf4687d09576",
+      "example": "#include <cassert>\n\nstruct Pair {\n  int values[2];\n};\n\nint main() {\n  const int& element = Pair{{3, 8}}.values[1];\n  assert(element == 8);\n}"
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "value_category_conditional_reference_or_value",
+      "public_id": "CR-000313",
+      "content_revision": "5c0613bed37b43c6ed8abd7a602621579656029f68c81d94f84a3aa1f6e56f63",
+      "reference_ids": [
+        "cpp04.value_category_conditional_reference_or_value"
+      ],
+      "rationale": "Конкретное правило и отдельный пример; не повторяет вопрос."
+    },
+    {
+      "question_id": "value_category_builtin_increment_result",
+      "public_id": "CR-000314",
+      "content_revision": "f4e630cbb7b278a6032f3e16545e17ccadfb3d700b38bf63a771f680fd1d75da",
+      "reference_ids": [
+        "cpp04.value_category_builtin_increment_result"
+      ],
+      "rationale": "Конкретное правило и отдельный пример; не повторяет вопрос."
+    },
+    {
+      "question_id": "value_category_builtin_comma_assignment",
+      "public_id": "CR-000315",
+      "content_revision": "2e5ae7ba404f68bfddb43634eb2604d506eac1b79d29f1a1976344ac092f38f7",
+      "reference_ids": [
+        "cpp04.value_category_builtin_comma_assignment"
+      ],
+      "rationale": "Конкретное правило и отдельный пример; не повторяет вопрос."
+    },
+    {
+      "question_id": "value_category_member_reference_exception",
+      "public_id": "CR-000316",
+      "content_revision": "9d589511ae18fe7b03c9e0326ae881a3ab64daf614be57004d9d7df303ca3541",
+      "reference_ids": [
+        "cpp04.value_category_member_reference_exception"
+      ],
+      "rationale": "Конкретное правило и отдельный пример; не повторяет вопрос."
+    },
+    {
+      "question_id": "value_category_array_vs_pointer_subscript",
+      "public_id": "CR-000317",
+      "content_revision": "f27947d9f8b6cfc9be64887840877fe705b92d9d5750c36124b04e287ef2320c",
+      "reference_ids": [
+        "cpp04.value_category_array_vs_pointer_subscript"
+      ],
+      "rationale": "Конкретное правило и отдельный пример; не повторяет вопрос."
+    },
+    {
+      "question_id": "value_category_ref_qualified_methods",
+      "public_id": "CR-000318",
+      "content_revision": "101980e1a78febddfb9fd3bfeb0e15743c320d90087a7c2dad5011edfc5abd4e",
+      "reference_ids": [
+        "cpp04.value_category_ref_qualified_methods"
+      ],
+      "rationale": "Конкретное правило и отдельный пример; не повторяет вопрос."
+    },
+    {
+      "question_id": "reference_binding_converted_temporary",
+      "public_id": "CR-000319",
+      "content_revision": "47660b6bbb688ccad04f711d6072e2948f3fd5f9e665b37c2d621fc539c163ca",
+      "reference_ids": [
+        "cpp04.reference_binding_converted_temporary"
+      ],
+      "rationale": "Конкретное правило и отдельный пример; не повторяет вопрос."
+    },
+    {
+      "question_id": "reference_binding_bitfield_snapshot",
+      "public_id": "CR-000320",
+      "content_revision": "cb442948bf52465021be9d399ff4c5abf6e0480c98b8a8579ddc993ae23f94fc",
+      "reference_ids": [
+        "cpp04.reference_binding_bitfield_snapshot"
+      ],
+      "rationale": "Конкретное правило и отдельный пример; не повторяет вопрос."
+    },
+    {
+      "question_id": "reference_wrapper_assignment_and_copy",
+      "public_id": "CR-000321",
+      "content_revision": "eafe2dba94b5d1c2126d268ea11a494a555ebe733f261a8a1a3bba3dd152236a",
+      "reference_ids": [
+        "cpp04.reference_wrapper_assignment_and_copy"
+      ],
+      "rationale": "Конкретное правило и отдельный пример; не повторяет вопрос."
+    },
+    {
+      "question_id": "reference_subobject_lifetime_direct_vs_getter",
+      "public_id": "CR-000322",
+      "content_revision": "80d5a5beb2dd4ee7de39fef3fbc73c7551e6befb102ab6f90abe8da23b8f6aa0",
+      "reference_ids": [
+        "cpp04.reference_subobject_lifetime_direct_vs_getter"
+      ],
+      "rationale": "Конкретное правило и отдельный пример; не повторяет вопрос."
+    }
+  ]
+}

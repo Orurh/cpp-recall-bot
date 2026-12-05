@@ -1,0 +1,297 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-05",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-04 independent family theory",
+  "articles": [
+    {
+      "id": "cpp04.value_category_conditional_reference_or_value.theory",
+      "title": "Категория результата условного оператора",
+      "principle": "Категория условного выражения определяется обеими ветвями, а вычисляется только выбранная.",
+      "mechanism": "Для скалярных операндов одинакового типа две lvalue-ветви дают lvalue, две xvalue-ветви — xvalue. Сочетание lvalue int и prvalue int даёт prvalue. Для других типов действуют дополнительные правила преобразований. Если итоговое выражение — glvalue, привязка ссылки может обозначать исходный объект; если это prvalue, при привязке материализуется временный объект. Не путай выбор вычисляемой ветви с правилами определения типа и категории.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nint main() {\n  int low = 2, high = 8;\n  bool select_high = false;\n  static_assert(std::is_same_v<decltype(select_high ? high : low), int&>);\n  (select_high ? high : low) += 3;\n  assert(low == 5 && high == 8);\n}",
+      "common_mistake": "Определять категорию ?: только по выбранной ветви.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.cond",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "core.value_categories"
+    },
+    {
+      "id": "cpp04.value_category_builtin_increment_result.theory",
+      "title": "Результат встроенного инкремента",
+      "principle": "У встроенных prefix ++ и postfix ++ различаются и значение, и категория результата.",
+      "mechanism": "Встроенный ++x даёт lvalue изменённого операнда, x++ — prvalue прежнего значения. Перегруженный operator++ определяется своей сигнатурой. Операнд decltype не вычисляется. У обычного int неконстантная lvalue-ссылка может связаться с результатом prefix ++, но не с результатом postfix ++.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nint main() {\n  int counter = 2;\n  static_assert(std::is_same_v<decltype(++counter), int&>);\n  static_assert(std::is_same_v<decltype(counter++), int>);\n  (++counter) += 4;\n  assert(counter == 7);\n}",
+      "common_mistake": "Путать изменение операнда с возвращаемым значением.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.pre.incr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.post.incr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "core.value_categories"
+    },
+    {
+      "id": "cpp04.value_category_builtin_comma_assignment.theory",
+      "title": "Встроенный оператор запятая",
+      "principle": "Встроенная запятая сохраняет тип, значение и категорию правого операнда.",
+      "mechanism": "Левый операнд вычисляется первым, его результат отбрасывается, но побочные эффекты сохраняются. Запятая-разделитель аргументов — другой синтаксический контекст. Если правый операнд является изменяемым lvalue, встроенная запятая также даёт изменяемое lvalue. В обычном коде отдельные операторы часто читаются легче.",
+      "example": "#include <cassert>\n\nint main() {\n  int index = 0;\n  int slots[] = {4, 6};\n  int& slot = (++index, slots[index]);\n  slot = 10;\n  assert(slots[0] == 4 && slots[1] == 10);\n}",
+      "common_mistake": "Считать, что составное выражение обязательно создаёт временное значение.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.comma"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "core.value_categories"
+    },
+    {
+      "id": "cpp04.value_category_member_reference_exception.theory",
+      "title": "Категория доступа к члену класса",
+      "principle": "Категория доступа к члену зависит от вида члена, а не только от категории содержащего объекта.",
+      "mechanism": "Для обычного нестатического нессылочного поля lvalue-объект даёт lvalue, xvalue-объект — xvalue. Ссылочный член даёт lvalue объекта или функции, к которым он привязан. Статический член данных даёт lvalue. decltype((object.member)) проверяет категорию выражения доступа; без дополнительных скобок decltype для такого доступа сообщает объявленный тип члена.",
+      "example": "#include <type_traits>\n#include <utility>\n\nstruct State {\n  long value;\n  static inline long total = 0;\n};\n\nint main() {\n  State state{1};\n  static_assert(std::is_same_v<decltype((std::move(state).value)), long&&>);\n  static_assert(std::is_same_v<decltype((std::move(state).total)), long&>);\n}",
+      "common_mistake": "Переносить категорию выражения объекта на все поля без исключений.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "core.value_categories"
+    },
+    {
+      "id": "cpp04.value_category_array_vs_pointer_subscript.theory",
+      "title": "Категория встроенной индексации массива и указателя",
+      "principle": "Встроенная индексация имеет отдельное правило для операнда-массива.",
+      "mechanism": "При индексации массива результат — lvalue для lvalue-массива, xvalue в остальных допустимых случаях. При индексации указателя действует обычное разыменование вычисленного адреса, дающее lvalue. Перегруженный operator[] определяется сигнатурой. std::move на встроенном массиве не превращает его в указатель на этапе вывода ссылочного типа. Именованная ссылка element из примера сама является lvalue-выражением.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nint main() {\n  int list[] = {2, 4};\n  auto&& element = static_cast<int(&&)[2]>(list)[1];\n  static_assert(std::is_same_v<decltype(element), int&&>);\n  element = 8;\n  assert(list[1] == 8);\n}",
+      "common_mistake": "Считать массив и указатель взаимозаменяемыми при анализе категорий.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sub",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "core.value_categories"
+    },
+    {
+      "id": "cpp04.value_category_ref_qualified_methods.theory",
+      "title": "Ref-qualifier у методов класса",
+      "principle": "Ref-qualifier после параметров метода влияет на выбор перегрузки по категории объекта.",
+      "mechanism": "Для обычного нестатического метода с & рассматривается неявный объектный параметр cv X&, с && — cv X&&. const & допускает и подходящее rvalue, но подходящая &&-перегрузка для неконстантного rvalue предпочтительнее. Для методов без ref-qualifier есть дополнительные правила. Такой getter может возвращать ссылку для существующего объекта и отдельное значение для rvalue, чтобы результат не зависел от жизни временного объекта.",
+      "example": "#include <cassert>\n\nstruct Box {\n  int value;\n  int& get() & { return value; }\n  int get() && { return value; }\n};\n\nint main() {\n  Box box{3};\n  box.get() = 9;\n  assert(box.value == 9);\n  assert(Box{4}.get() == 4);\n}",
+      "common_mistake": "Принимать & и && после круглых скобок метода за возвращаемый тип.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match.funcs.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "core.value_categories"
+    },
+    {
+      "id": "cpp04.reference_binding_converted_temporary.theory",
+      "title": "Привязка ссылки при преобразовании типа",
+      "principle": "Константная ссылка не всегда обозначает объект-инициализатор.",
+      "mechanism": "При совместимой прямой привязке ссылка обозначает исходный объект или его подходящий подобъект. При преобразовании скалярного значения к другому типу может материализоваться временный объект целевого типа. Локальная привязка может продлить его жизнь. Сравни типы с правилами reference-compatible. Rvalue-ссылка другого скалярного типа иногда может инициализироваться lvalue, поскольку преобразование создаёт отдельное значение.",
+      "example": "#include <cassert>\n\nint main() {\n  int count = 4;\n  double&& converted = count;\n  converted += 0.5;\n  assert(converted == 4.5);\n  assert(count == 4);\n}",
+      "common_mistake": "Считать, что const T& всегда наблюдает изменения исходного объекта даже другого типа.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "references.fundamentals"
+    },
+    {
+      "id": "cpp04.reference_binding_bitfield_snapshot.theory",
+      "title": "Ссылка на значение битового поля",
+      "principle": "Битовое поле не допускает обычной прямой привязки ссылки.",
+      "mechanism": "Неконстантную lvalue-ссылку на битовое поле привязать нельзя. Допустимая const-ссылка к значению поля связывается с отдельным временным объектом. Константность такого пути доступа не делает само поле константным. Если значение поля передано параметру const T&, временный объект живёт до конца полного выражения вызова; сохранять ссылку для чтения после этого нельзя.",
+      "example": "#include <cassert>\n\nstruct Status {\n  unsigned code : 4;\n};\n\nvoid observe(const unsigned& saved, Status& status) {\n  status.code = 7;\n  assert(saved == 3);\n}\n\nint main() {\n  Status status{3};\n  observe(status.code, status);\n  assert(status.code == 7);\n}",
+      "common_mistake": "Принимать const-ссылку, созданную из битового поля, за прямую ссылку на поле.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "references.fundamentals"
+    },
+    {
+      "id": "cpp04.reference_wrapper_assignment_and_copy.theory",
+      "title": "Копируемая оболочка ссылки",
+      "principle": "std::reference_wrapper — копируемый и присваиваемый объект, хранящий невладеющую ссылку.",
+      "mechanism": "Копирование оболочки сохраняет связь с тем же объектом. Присваивание оболочки заменяет её сохранённую ссылку, get() возвращает T&. Обычная языковая T& не обладает операцией перепривязки. Оболочка удобна для контейнеров невладеющих ссылок. Она не продлевает жизнь целевых объектов, а её копии не создают независимых копий целевых данных.",
+      "example": "#include <cassert>\n#include <functional>\n#include <vector>\n\nint main() {\n  int x = 2, y = 5;\n  std::vector<std::reference_wrapper<int>> refs{std::ref(x), std::ref(y)};\n  refs[0].get() += 3;\n  assert(x == 5 && y == 5);\n}",
+      "common_mistake": "Смешивать присваивание оболочки с присваиванием через хранимую ссылку.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/refwrap.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/refwrap.assign",
+        "https://timsong-cpp.github.io/cppwp/n4950/refwrap.access"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "references.fundamentals"
+    },
+    {
+      "id": "cpp04.reference_subobject_lifetime_direct_vs_getter.theory",
+      "title": "Время жизни подобъекта и результат вызова",
+      "principle": "Привязка ссылки к подобъекту может продлить жизнь полного временного объекта, но не через произвольный вызов функции.",
+      "mechanism": "При прямом доступе к нессылочному нестатическому члену временного объекта соблюдаются условия lifetime extension. Вызов функции, возвращающей ссылку на этот член, не входит в перечень таких выражений. Проверяй форму инициализатора и исключения из правила. Прямой доступ через член и встроенную индексацию массива может сохранять связь с временным полным объектом по правилам class.temporary. Возвращаемая из getter ссылка сама по себе не сохраняет владельца. Безопасное альтернативное решение — копировать значение или хранить владеющий объект.",
+      "example": "#include <cassert>\n\nstruct Pair {\n  int values[2];\n};\n\nint main() {\n  const int& element = Pair{{3, 8}}.values[1];\n  assert(element == 8);\n}",
+      "common_mistake": "Считать любую полученную ссылку достаточной для продления жизни владельца.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ref"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "references.fundamentals"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_conditional_reference_or_value",
+      "previous_theory_id": null,
+      "theory_id": "cpp04.value_category_conditional_reference_or_value.theory",
+      "questions": [
+        {
+          "id": "value_category_conditional_reference_or_value",
+          "content_revision": "5c0613bed37b43c6ed8abd7a602621579656029f68c81d94f84a3aa1f6e56f63"
+        }
+      ],
+      "rationale": "Новый самостоятельный контракт и конкретный теоретический разбор."
+    },
+    {
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_builtin_increment_result",
+      "previous_theory_id": null,
+      "theory_id": "cpp04.value_category_builtin_increment_result.theory",
+      "questions": [
+        {
+          "id": "value_category_builtin_increment_result",
+          "content_revision": "f4e630cbb7b278a6032f3e16545e17ccadfb3d700b38bf63a771f680fd1d75da"
+        }
+      ],
+      "rationale": "Новый самостоятельный контракт и конкретный теоретический разбор."
+    },
+    {
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_builtin_comma_assignment",
+      "previous_theory_id": null,
+      "theory_id": "cpp04.value_category_builtin_comma_assignment.theory",
+      "questions": [
+        {
+          "id": "value_category_builtin_comma_assignment",
+          "content_revision": "2e5ae7ba404f68bfddb43634eb2604d506eac1b79d29f1a1976344ac092f38f7"
+        }
+      ],
+      "rationale": "Новый самостоятельный контракт и конкретный теоретический разбор."
+    },
+    {
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_member_reference_exception",
+      "previous_theory_id": null,
+      "theory_id": "cpp04.value_category_member_reference_exception.theory",
+      "questions": [
+        {
+          "id": "value_category_member_reference_exception",
+          "content_revision": "9d589511ae18fe7b03c9e0326ae881a3ab64daf614be57004d9d7df303ca3541"
+        }
+      ],
+      "rationale": "Новый самостоятельный контракт и конкретный теоретический разбор."
+    },
+    {
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_array_vs_pointer_subscript",
+      "previous_theory_id": null,
+      "theory_id": "cpp04.value_category_array_vs_pointer_subscript.theory",
+      "questions": [
+        {
+          "id": "value_category_array_vs_pointer_subscript",
+          "content_revision": "f27947d9f8b6cfc9be64887840877fe705b92d9d5750c36124b04e287ef2320c"
+        }
+      ],
+      "rationale": "Новый самостоятельный контракт и конкретный теоретический разбор."
+    },
+    {
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.value_category_ref_qualified_methods",
+      "previous_theory_id": null,
+      "theory_id": "cpp04.value_category_ref_qualified_methods.theory",
+      "questions": [
+        {
+          "id": "value_category_ref_qualified_methods",
+          "content_revision": "101980e1a78febddfb9fd3bfeb0e15743c320d90087a7c2dad5011edfc5abd4e"
+        }
+      ],
+      "rationale": "Новый самостоятельный контракт и конкретный теоретический разбор."
+    },
+    {
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.reference_binding_converted_temporary",
+      "previous_theory_id": null,
+      "theory_id": "cpp04.reference_binding_converted_temporary.theory",
+      "questions": [
+        {
+          "id": "reference_binding_converted_temporary",
+          "content_revision": "47660b6bbb688ccad04f711d6072e2948f3fd5f9e665b37c2d621fc539c163ca"
+        }
+      ],
+      "rationale": "Новый самостоятельный контракт и конкретный теоретический разбор."
+    },
+    {
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.reference_binding_bitfield_snapshot",
+      "previous_theory_id": null,
+      "theory_id": "cpp04.reference_binding_bitfield_snapshot.theory",
+      "questions": [
+        {
+          "id": "reference_binding_bitfield_snapshot",
+          "content_revision": "cb442948bf52465021be9d399ff4c5abf6e0480c98b8a8579ddc993ae23f94fc"
+        }
+      ],
+      "rationale": "Новый самостоятельный контракт и конкретный теоретический разбор."
+    },
+    {
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.reference_wrapper_assignment_and_copy",
+      "previous_theory_id": null,
+      "theory_id": "cpp04.reference_wrapper_assignment_and_copy.theory",
+      "questions": [
+        {
+          "id": "reference_wrapper_assignment_and_copy",
+          "content_revision": "eafe2dba94b5d1c2126d268ea11a494a555ebe733f261a8a1a3bba3dd152236a"
+        }
+      ],
+      "rationale": "Новый самостоятельный контракт и конкретный теоретический разбор."
+    },
+    {
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.reference_subobject_lifetime_direct_vs_getter",
+      "previous_theory_id": null,
+      "theory_id": "cpp04.reference_subobject_lifetime_direct_vs_getter.theory",
+      "questions": [
+        {
+          "id": "reference_subobject_lifetime_direct_vs_getter",
+          "content_revision": "80d5a5beb2dd4ee7de39fef3fbc73c7551e6befb102ab6f90abe8da23b8f6aa0"
+        }
+      ],
+      "rationale": "Новый самостоятельный контракт и конкретный теоретический разбор."
+    }
+  ]
+}

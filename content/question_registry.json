@@ -310,5 +310,15 @@
   "move_auto_reference_deduction": "CR-000309",
   "move_unconditional_move_in_relay": "CR-000310",
   "move_repeat_explicit_source_contract": "CR-000311",
-  "move_return_explicit_move_disables_nrvo": "CR-000312"
+  "move_return_explicit_move_disables_nrvo": "CR-000312",
+  "value_category_conditional_reference_or_value": "CR-000313",
+  "value_category_builtin_increment_result": "CR-000314",
+  "value_category_builtin_comma_assignment": "CR-000315",
+  "value_category_member_reference_exception": "CR-000316",
+  "value_category_array_vs_pointer_subscript": "CR-000317",
+  "value_category_ref_qualified_methods": "CR-000318",
+  "reference_binding_converted_temporary": "CR-000319",
+  "reference_binding_bitfield_snapshot": "CR-000320",
+  "reference_wrapper_assignment_and_copy": "CR-000321",
+  "reference_subobject_lifetime_direct_vs_getter": "CR-000322"
 }

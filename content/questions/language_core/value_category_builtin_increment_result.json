@@ -1,0 +1,44 @@
+{
+  "id": "value_category_builtin_increment_result",
+  "public_id": "CR-000314",
+  "topic": "language_core",
+  "skill_id": "core.value_categories",
+  "question_family_id": "core.value_categories.value_category_builtin_increment_result",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "prefix_increment",
+    "postfix_increment",
+    "lvalue",
+    "prvalue"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n\nint main() {\n  int n = 4;\n  int& now = ++n;\n  int saved = n++;\n  now += 2;\n  std::cout << n << ' ' << saved;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "8 5"
+      },
+      {
+        "id": "b",
+        "text": "8 6"
+      },
+      {
+        "id": "c",
+        "text": "6 5"
+      },
+      {
+        "id": "d",
+        "text": "7 4"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "Префиксный ++ увеличивает n до 5 и возвращает lvalue того же n. now обозначает n. Постфиксный ++ вычисляет прежнее значение 5 и увеличивает n до 6. saved — отдельный int. Через now прибавляется 2 к n.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.pre.incr"
+}

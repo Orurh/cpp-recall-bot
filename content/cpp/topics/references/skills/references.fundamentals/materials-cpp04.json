@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "skill_id": "references.fundamentals",
+  "theory": [
+    {
+      "id": "cpp04.reference_binding_converted_temporary.theory",
+      "title": "Привязка ссылки при преобразовании типа",
+      "principle": "Константная ссылка не всегда обозначает объект-инициализатор.",
+      "mechanism": "При совместимой прямой привязке ссылка обозначает исходный объект или его подходящий подобъект. При преобразовании скалярного значения к другому типу может материализоваться временный объект целевого типа. Локальная привязка может продлить его жизнь. Сравни типы с правилами reference-compatible. Rvalue-ссылка другого скалярного типа иногда может инициализироваться lvalue, поскольку преобразование создаёт отдельное значение.",
+      "example": "#include <cassert>\n\nint main() {\n  int count = 4;\n  double&& converted = count;\n  converted += 0.5;\n  assert(converted == 4.5);\n  assert(count == 4);\n}",
+      "common_mistake": "Считать, что const T& всегда наблюдает изменения исходного объекта даже другого типа.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 94
+    },
+    {
+      "id": "cpp04.reference_binding_bitfield_snapshot.theory",
+      "title": "Ссылка на значение битового поля",
+      "principle": "Битовое поле не допускает обычной прямой привязки ссылки.",
+      "mechanism": "Неконстантную lvalue-ссылку на битовое поле привязать нельзя. Допустимая const-ссылка к значению поля связывается с отдельным временным объектом. Константность такого пути доступа не делает само поле константным. Если значение поля передано параметру const T&, временный объект живёт до конца полного выражения вызова; сохранять ссылку для чтения после этого нельзя.",
+      "example": "#include <cassert>\n\nstruct Status {\n  unsigned code : 4;\n};\n\nvoid observe(const unsigned& saved, Status& status) {\n  status.code = 7;\n  assert(saved == 3);\n}\n\nint main() {\n  Status status{3};\n  observe(status.code, status);\n  assert(status.code == 7);\n}",
+      "common_mistake": "Принимать const-ссылку, созданную из битового поля, за прямую ссылку на поле.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 95
+    },
+    {
+      "id": "cpp04.reference_wrapper_assignment_and_copy.theory",
+      "title": "Копируемая оболочка ссылки",
+      "principle": "std::reference_wrapper — копируемый и присваиваемый объект, хранящий невладеющую ссылку.",
+      "mechanism": "Копирование оболочки сохраняет связь с тем же объектом. Присваивание оболочки заменяет её сохранённую ссылку, get() возвращает T&. Обычная языковая T& не обладает операцией перепривязки. Оболочка удобна для контейнеров невладеющих ссылок. Она не продлевает жизнь целевых объектов, а её копии не создают независимых копий целевых данных.",
+      "example": "#include <cassert>\n#include <functional>\n#include <vector>\n\nint main() {\n  int x = 2, y = 5;\n  std::vector<std::reference_wrapper<int>> refs{std::ref(x), std::ref(y)};\n  refs[0].get() += 3;\n  assert(x == 5 && y == 5);\n}",
+      "common_mistake": "Смешивать присваивание оболочки с присваиванием через хранимую ссылку.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/refwrap.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/refwrap.assign",
+        "https://timsong-cpp.github.io/cppwp/n4950/refwrap.access"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 96
+    },
+    {
+      "id": "cpp04.reference_subobject_lifetime_direct_vs_getter.theory",
+      "title": "Время жизни подобъекта и результат вызова",
+      "principle": "Привязка ссылки к подобъекту может продлить жизнь полного временного объекта, но не через произвольный вызов функции.",
+      "mechanism": "При прямом доступе к нессылочному нестатическому члену временного объекта соблюдаются условия lifetime extension. Вызов функции, возвращающей ссылку на этот член, не входит в перечень таких выражений. Проверяй форму инициализатора и исключения из правила. Прямой доступ через член и встроенную индексацию массива может сохранять связь с временным полным объектом по правилам class.temporary. Возвращаемая из getter ссылка сама по себе не сохраняет владельца. Безопасное альтернативное решение — копировать значение или хранить владеющий объект.",
+      "example": "#include <cassert>\n\nstruct Pair {\n  int values[2];\n};\n\nint main() {\n  const int& element = Pair{{3, 8}}.values[1];\n  assert(element == 8);\n}",
+      "common_mistake": "Считать любую полученную ссылку достаточной для продления жизни владельца.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ref"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 97
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp04.reference_binding_converted_temporary",
+      "title": "Привязка ссылки при преобразовании типа",
+      "principle": "Константная ссылка не всегда обозначает объект-инициализатор.",
+      "mechanism": "При совместимой прямой привязке ссылка обозначает исходный объект или его подходящий подобъект. При преобразовании скалярного значения к другому типу может материализоваться временный объект целевого типа. Локальная привязка может продлить его жизнь.",
+      "example": "#include <cassert>\n\nint main() {\n  int count = 4;\n  double&& converted = count;\n  converted += 0.5;\n  assert(converted == 4.5);\n  assert(count == 4);\n}",
+      "common_mistake": "Считать, что const T& всегда наблюдает изменения исходного объекта даже другого типа.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 183
+    },
+    {
+      "id": "cpp04.reference_binding_bitfield_snapshot",
+      "title": "Ссылка на значение битового поля",
+      "principle": "Битовое поле не допускает обычной прямой привязки ссылки.",
+      "mechanism": "Неконстантную lvalue-ссылку на битовое поле привязать нельзя. Допустимая const-ссылка к значению поля связывается с отдельным временным объектом. Константность такого пути доступа не делает само поле константным.",
+      "example": "#include <cassert>\n\nstruct Status {\n  unsigned code : 4;\n};\n\nvoid observe(const unsigned& saved, Status& status) {\n  status.code = 7;\n  assert(saved == 3);\n}\n\nint main() {\n  Status status{3};\n  observe(status.code, status);\n  assert(status.code == 7);\n}",
+      "common_mistake": "Принимать const-ссылку, созданную из битового поля, за прямую ссылку на поле.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 184
+    },
+    {
+      "id": "cpp04.reference_wrapper_assignment_and_copy",
+      "title": "Копируемая оболочка ссылки",
+      "principle": "std::reference_wrapper — копируемый и присваиваемый объект, хранящий невладеющую ссылку.",
+      "mechanism": "Копирование оболочки сохраняет связь с тем же объектом. Присваивание оболочки заменяет её сохранённую ссылку, get() возвращает T&. Обычная языковая T& не обладает операцией перепривязки.",
+      "example": "#include <cassert>\n#include <functional>\n#include <vector>\n\nint main() {\n  int x = 2, y = 5;\n  std::vector<std::reference_wrapper<int>> refs{std::ref(x), std::ref(y)};\n  refs[0].get() += 3;\n  assert(x == 5 && y == 5);\n}",
+      "common_mistake": "Смешивать присваивание оболочки с присваиванием через хранимую ссылку.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/refwrap.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/refwrap.assign",
+        "https://timsong-cpp.github.io/cppwp/n4950/refwrap.access"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 185
+    },
+    {
+      "id": "cpp04.reference_subobject_lifetime_direct_vs_getter",
+      "title": "Время жизни подобъекта и результат вызова",
+      "principle": "Привязка ссылки к подобъекту может продлить жизнь полного временного объекта, но не через произвольный вызов функции.",
+      "mechanism": "При прямом доступе к нессылочному нестатическому члену временного объекта соблюдаются условия lifetime extension. Вызов функции, возвращающей ссылку на этот член, не входит в перечень таких выражений. Проверяй форму инициализатора и исключения из правила.",
+      "example": "#include <cassert>\n\nstruct Pair {\n  int values[2];\n};\n\nint main() {\n  const int& element = Pair{{3, 8}}.values[1];\n  assert(element == 8);\n}",
+      "common_mistake": "Считать любую полученную ссылку достаточной для продления жизни владельца.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ref"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 186
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 110,
+      "question_family_id": "references.fundamentals.reference_binding_converted_temporary",
+      "theory_id": "cpp04.reference_binding_converted_temporary.theory"
+    },
+    {
+      "catalog_order": 111,
+      "question_family_id": "references.fundamentals.reference_binding_bitfield_snapshot",
+      "theory_id": "cpp04.reference_binding_bitfield_snapshot.theory"
+    },
+    {
+      "catalog_order": 112,
+      "question_family_id": "references.fundamentals.reference_wrapper_assignment_and_copy",
+      "theory_id": "cpp04.reference_wrapper_assignment_and_copy.theory"
+    },
+    {
+      "catalog_order": 113,
+      "question_family_id": "references.fundamentals.reference_subobject_lifetime_direct_vs_getter",
+      "theory_id": "cpp04.reference_subobject_lifetime_direct_vs_getter.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 201,
+      "question_id": "reference_binding_converted_temporary",
+      "content_revision": "47660b6bbb688ccad04f711d6072e2948f3fd5f9e665b37c2d621fc539c163ca",
+      "reference_ids": [
+        "cpp04.reference_binding_converted_temporary"
+      ]
+    },
+    {
+      "catalog_order": 202,
+      "question_id": "reference_binding_bitfield_snapshot",
+      "content_revision": "cb442948bf52465021be9d399ff4c5abf6e0480c98b8a8579ddc993ae23f94fc",
+      "reference_ids": [
+        "cpp04.reference_binding_bitfield_snapshot"
+      ]
+    },
+    {
+      "catalog_order": 203,
+      "question_id": "reference_wrapper_assignment_and_copy",
+      "content_revision": "eafe2dba94b5d1c2126d268ea11a494a555ebe733f261a8a1a3bba3dd152236a",
+      "reference_ids": [
+        "cpp04.reference_wrapper_assignment_and_copy"
+      ]
+    },
+    {
+      "catalog_order": 204,
+      "question_id": "reference_subobject_lifetime_direct_vs_getter",
+      "content_revision": "80d5a5beb2dd4ee7de39fef3fbc73c7551e6befb102ab6f90abe8da23b8f6aa0",
+      "reference_ids": [
+        "cpp04.reference_subobject_lifetime_direct_vs_getter"
+      ]
+    }
+  ]
+}

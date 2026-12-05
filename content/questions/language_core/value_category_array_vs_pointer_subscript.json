@@ -1,0 +1,29 @@
+{
+  "id": "value_category_array_vs_pointer_subscript",
+  "public_id": "CR-000317",
+  "topic": "language_core",
+  "skill_id": "core.value_categories",
+  "question_family_id": "core.value_categories.value_category_array_vs_pointer_subscript",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 6,
+  "standard": "C++23",
+  "tags": [
+    "array",
+    "pointer",
+    "subscript",
+    "xvalue",
+    "decltype"
+  ],
+  "text": "Что выведет программа? Введи две цифры подряд.",
+  "code": "#include <iostream>\n#include <type_traits>\n#include <utility>\n\nint main() {\n  int values[] = {1, 2};\n  int* ptr = values;\n  std::cout << std::is_rvalue_reference_v<decltype(std::move(values)[0])>\n            << std::is_rvalue_reference_v<decltype(std::move(ptr)[0])>;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "10"
+    ]
+  },
+  "explanation": "У встроенной индексации массива специальное правило: для xvalue-массива результат является xvalue. Поэтому первый decltype равен int&&. При индексации указателя результат — lvalue, полученное разыменованием вычисленного адреса, второй decltype равен int&. Ни массив, ни указатель не перемещаются.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.sub"
+}
