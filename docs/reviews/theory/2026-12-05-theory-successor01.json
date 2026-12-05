@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-05",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Owner feedback #6: replace family theory for CR-000291 with a concrete aliasing example.",
+  "articles": [
+    {
+      "id": "feedback20261205.reference_member_assignment.theory",
+      "title": "Копирование класса со ссылочным членом",
+      "principle": "Создание нового объекта и изменение уже существующего объекта — разные операции, особенно когда класс хранит ссылку.",
+      "mechanism": "При обычном поэлементном копирующем конструировании ссылочный член нового объекта связывается с объектом, обозначаемым исходным членом. Два экземпляра класса могут ссылаться на один int. Defaulted copy/move assignment определяется как deleted, если есть нестатический ссылочный член: ссылка не может сменить привязку. Пользователь может написать свой operator=, например копировать значение через ссылку, но это другая явно заданная семантика. Traits is_copy_constructible и is_copy_assignable проверяют разные выражения и не являются взаимозаменяемыми.",
+      "example": "#include <cassert>\n\nstruct Handle {\n  int& value;\n};\n\nint main() {\n  int reading = 7;\n  Handle original{reading};\n  Handle copy = original;\n  copy.value = 12;\n  assert(&copy.value == &original.value);\n  assert(reading == 12);\n}",
+      "common_mistake": "Принимать копирование объекта со ссылочным членом за создание независимой копии объекта, на который указывает ссылка.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.prop"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "special_members.assignment"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "special_members.assignment",
+      "question_family_id": "special_members.assignment.reference_member_deletes_assignment",
+      "previous_theory_id": "qa20261130.assignment.theory",
+      "theory_id": "feedback20261205.reference_member_assignment.theory",
+      "previous_questions": [
+        {
+          "id": "special_members_reference_member_deletes_assignment",
+          "content_revision": "d8fdfd2095ef87c6117e7b4603e96f194223d9ca230c0e5fed8401ecb8d13985"
+        }
+      ],
+      "questions": [
+        {
+          "id": "special_members_reference_member_deletes_assignment",
+          "content_revision": "d8fdfd2095ef87c6117e7b4603e96f194223d9ca230c0e5fed8401ecb8d13985"
+        }
+      ],
+      "rationale": "Самостоятельный пример копирования класса и наблюдаемого общего объекта; сохранены остальные семейства и прежняя статья."
+    }
+  ]
+}

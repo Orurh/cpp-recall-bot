@@ -67,6 +67,29 @@ class ReviewedExamplesTest(unittest.TestCase):
         self.assertEqual(bindings, {qid: [ref] for qid, ref in expected.items()})
         self.assertTrue(set(articles).isdisjoint(self.container_preparation_examples()))
 
+    def test_feedback_cr291_addressed_help_examples(self):
+        path = ROOT / 'content/cpp/topics/special_member_functions/skills/special_members.assignment/materials-qa01.json'
+        material = json.loads(path.read_text(encoding='utf-8'))
+        qid = 'special_members_reference_member_deletes_assignment'
+        binding = next(item for item in material['reference_bindings'] if item['question_id'] == qid)
+        self.assertEqual(binding['reference_ids'], ['feedback20261205.reference_member_assignment'])
+        article = next(item for item in material['references'] if item['id'] == binding['reference_ids'][0])
+        family = next(item for item in material['theory_bindings']
+                      if item['question_family_id'] == 'special_members.assignment.reference_member_deletes_assignment')
+        self.assertEqual(family['theory_id'], 'feedback20261205.reference_member_assignment.theory')
+        theory = next(item for item in material['theory'] if item['id'] == family['theory_id'])
+        for example in (article['example'], theory['example']):
+            with tempfile.TemporaryDirectory(prefix='cpp-recall-feedback-cr291-') as directory:
+                source = Path(directory) / 'example.cc'
+                binary = Path(directory) / 'example'
+                source.write_text(example, encoding='utf-8')
+                compiled = subprocess.run([COMPILER, '-std=c++23', '-Wall', '-Wextra',
+                                           '-pedantic-errors', str(source), '-o', str(binary)],
+                                          text=True, capture_output=True, timeout=30)
+                self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                result = subprocess.run([str(binary)], text=True, capture_output=True, timeout=5)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_move_fundamentals_primary_theory_compiles(self):
         example = theory_records()['move_semantics.cast_and_resource_transfer']['example']
         compiled = self.compile_preparation(example)

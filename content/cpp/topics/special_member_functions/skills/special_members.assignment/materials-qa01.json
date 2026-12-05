@@ -17,6 +17,23 @@
       "primary": false,
       "source_kind": "cpp_standard",
       "catalog_order": 68
+    },
+    {
+      "id": "feedback20261205.reference_member_assignment.theory",
+      "title": "Копирование класса со ссылочным членом",
+      "principle": "Создание нового объекта и изменение уже существующего объекта — разные операции, особенно когда класс хранит ссылку.",
+      "mechanism": "При обычном поэлементном копирующем конструировании ссылочный член нового объекта связывается с объектом, обозначаемым исходным членом. Два экземпляра класса могут ссылаться на один int. Defaulted copy/move assignment определяется как deleted, если есть нестатический ссылочный член: ссылка не может сменить привязку. Пользователь может написать свой operator=, например копировать значение через ссылку, но это другая явно заданная семантика. Traits is_copy_constructible и is_copy_assignable проверяют разные выражения и не являются взаимозаменяемыми.",
+      "example": "#include <cassert>\n\nstruct Handle {\n  int& value;\n};\n\nint main() {\n  int reading = 7;\n  Handle original{reading};\n  Handle copy = original;\n  copy.value = 12;\n  assert(&copy.value == &original.value);\n  assert(reading == 12);\n}",
+      "common_mistake": "Принимать копирование объекта со ссылочным членом за создание независимой копии объекта, на который указывает ссылка.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.prop"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 75
     }
   ],
   "references": [
@@ -34,6 +51,22 @@
       ],
       "catalog_order": 157,
       "source_kind": "cpp_standard"
+    },
+    {
+      "id": "feedback20261205.reference_member_assignment",
+      "title": "Ссылочные члены: привязка и специальные функции",
+      "principle": "Ссылка связывается с объектом при инициализации; последующее присваивание через ссылку изменяет значение этого объекта, а не её привязку.",
+      "mechanism": "Копирующий конструктор, определённый неявно или как = default, инициализирует ссылочный член из исходного члена, связывая его с тем же объектом. Defaulted копирующий или перемещающий оператор присваивания определяется как удалённый при наличии нестатического члена-ссылки. Пользовательский operator= возможен, но его семантику нужно определить явно. std::is_copy_constructible_v<T> проверяет конструирование из const T&, а std::is_copy_assignable_v<T> — допустимость присваивания из const T& объекту T.",
+      "example": "#include <cassert>\n\nint main() {\n  int first = 10;\n  int second = 20;\n  int& alias = first;\n  alias = second;\n  assert(&alias == &first);\n  assert(first == 20);\n}",
+      "common_mistake": "Считать, что присваивание через ссылку перепривязывает её или что доступность копирующего конструктора автоматически означает доступность копирующего присваивания.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.prop"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 164
     }
   ],
   "theory_bindings": [
@@ -50,7 +83,7 @@
     {
       "catalog_order": 83,
       "question_family_id": "special_members.assignment.reference_member_deletes_assignment",
-      "theory_id": "qa20261130.assignment.theory"
+      "theory_id": "feedback20261205.reference_member_assignment.theory"
     },
     {
       "catalog_order": 84,
@@ -80,7 +113,7 @@
       "question_id": "special_members_reference_member_deletes_assignment",
       "content_revision": "d8fdfd2095ef87c6117e7b4603e96f194223d9ca230c0e5fed8401ecb8d13985",
       "reference_ids": [
-        "qa20261130.assignment"
+        "feedback20261205.reference_member_assignment"
       ]
     },
     {

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-05",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Owner feedback #6: replace generic pre-answer guidance for CR-000291 with relevant reference-member rules and independent example.",
+  "references": [
+    {
+      "id": "feedback20261205.reference_member_assignment",
+      "content_revision": "f2dbe458b8a301c7e633ed6da96736931a0f2c8d10bbd05f94854fecb53cd5d8",
+      "example": "#include <cassert>\n\nint main() {\n  int first = 10;\n  int second = 20;\n  int& alias = first;\n  alias = second;\n  assert(&alias == &first);\n  assert(first == 20);\n}"
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "special_members_reference_member_deletes_assignment",
+      "public_id": "CR-000291",
+      "content_revision": "d8fdfd2095ef87c6117e7b4603e96f194223d9ca230c0e5fed8401ecb8d13985",
+      "previous_content_revision": "d8fdfd2095ef87c6117e7b4603e96f194223d9ca230c0e5fed8401ecb8d13985",
+      "previous_reference_ids": [
+        "qa20261130.assignment"
+      ],
+      "reference_ids": [
+        "feedback20261205.reference_member_assignment"
+      ],
+      "rationale": "Справка раскрывает привязку ссылки, разницу специальных функций и смысл обоих type traits; код демонстрирует другой сценарий и не воспроизводит ответ 10."
+    }
+  ]
+}
