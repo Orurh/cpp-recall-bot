@@ -7,7 +7,7 @@
     "mode": "self_review",
     "independent": false
   },
-  "scope": "CPP-04: 10 distinct C++23 contracts; editorial self-review and exact-source compiler regression checks, pending CI.",
+  "scope": "CPP-04: 10 distinct C++23 contracts; editorial self-review and exact-source compiler verification, full CI pending.",
   "reviews": [
     {
       "question_id": "value_category_conditional_reference_or_value",
@@ -23,7 +23,9 @@
         "https://timsong-cpp.github.io/cppwp/n4950/expr.cond",
         "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
         "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 9890dd5a7f2d6bda2f06235890d72b280aa7b493716c2914b813f344a36cada6; example SHA-256 d652114ae21cbcacef800b295725978d1700772110334873b177ddc805d9b1f6. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "value_category_builtin_increment_result",
@@ -39,7 +41,9 @@
         "https://timsong-cpp.github.io/cppwp/n4950/expr.pre.incr",
         "https://timsong-cpp.github.io/cppwp/n4950/expr.post.incr",
         "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 55db52bc75bbcb2decfc8848a854f2fe6da058a209716d74b361cc83f3d4c6e2; example SHA-256 e19dc4b1ac1381a567f641cf0035761892555dc0479a2982c4e57c488291e6df. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Clang warns about unevaluated increment expressions in decltype. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "value_category_builtin_comma_assignment",
@@ -53,7 +57,9 @@
       "rationale": "Встроенная запятая сначала вычисляет count += 2, затем target. Результат имеет категорию правого операнда: lvalue, обозначающее target. Внешнее присваивание изменяет target.",
       "sources": [
         "https://timsong-cpp.github.io/cppwp/n4950/expr.comma"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 ba91d32f09b946c1985725ca73baf9994f964cf09279c3c62efbf19aba7d4c91; example SHA-256 604f7368a7a0d5b718a41087bebe04da7e32b5965cfe386ddde6dc5e11c0024d. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "value_category_member_reference_exception",
@@ -68,7 +74,9 @@
       "sources": [
         "https://timsong-cpp.github.io/cppwp/n4950/expr.ref",
         "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 45d6fbd526361e240e7503f7dae07b5a01ced67ab62559a1012f9e2020fbddbe; example SHA-256 7341a947bba0e5959831e8309eafd57b2e8c5893e405c7f7da3042b7d1d3a911. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "value_category_array_vs_pointer_subscript",
@@ -83,7 +91,9 @@
       "sources": [
         "https://timsong-cpp.github.io/cppwp/n4950/expr.sub",
         "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 edc6610ef15be1f6f25f072f9bcdbddd5ea7a4a75388627ec13440edde0404bb; example SHA-256 0f87fe347c0b283ccd19e8208df0d6e6c5ff7e79c0db84f36a41616b4a4824b6. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "value_category_ref_qualified_methods",
@@ -98,7 +108,9 @@
       "sources": [
         "https://timsong-cpp.github.io/cppwp/n4950/over.match.funcs.general",
         "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 471c588b8e64c1a4ea4722acef3c790ce2216937406418a74e1ad0df5bccd2a2; example SHA-256 f1401143d307766e601f04a8a8883dda0aba1b9e931c67b829bc94c7e0149884. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "reference_binding_converted_temporary",
@@ -113,7 +125,9 @@
       "sources": [
         "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
         "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 3599769d342899a90b3b321272d648533ee80f662b17d527b3d5a4023f173435; example SHA-256 e888e0bb120011cb06ea22c1427dad4eea97b891741f221c4748858b5e6e1d00. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "reference_binding_bitfield_snapshot",
@@ -128,7 +142,9 @@
       "sources": [
         "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
         "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 74b9cb8a2587619d5c50e38bcc752c099054cee4c7b5584a2a22efb158071eb4; example SHA-256 4eb13d4e1eddec9c4ee7081afdd7e9353b02ae7ae7e32e86031077d2082b751d. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "reference_wrapper_assignment_and_copy",
@@ -144,7 +160,9 @@
         "https://timsong-cpp.github.io/cppwp/n4950/refwrap.general",
         "https://timsong-cpp.github.io/cppwp/n4950/refwrap.assign",
         "https://timsong-cpp.github.io/cppwp/n4950/refwrap.access"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 bbe8d75d7e16e797f5d6d95618d69e3e09601c7fd09cd25b70aab1242c021c74; example SHA-256 9c1b9931023c55e057001984a1a64c46d5f74e5629b607f82e5b29cf5813d6ad. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. Execution does not establish language guarantees.",
+      "independent": false
     },
     {
       "question_id": "reference_subobject_lifetime_direct_vs_getter",
@@ -159,7 +177,9 @@
       "sources": [
         "https://timsong-cpp.github.io/cppwp/n4950/class.temporary",
         "https://timsong-cpp.github.io/cppwp/n4950/expr.ref"
-      ]
+      ],
+      "verification": "Exact card code SHA-256 5c6aa5e12e6c6a57beef6be62664880e00c4987b9506f316ffa33f3c819bf62e; example SHA-256 762d6e3ebe06b98c3ac330d17f57abda3b406fe4a97247e20180fa1e4eef79ff. GCC 14.2.0 and Clang 17.0.0 compiled and executed both using -std=c++23 -Wall -Wextra -pedantic-errors; stdout and assertions matched. GCC warns about the intentionally unused dangling reference; no dangling access occurs. Execution does not establish language guarantees.",
+      "independent": false
     }
   ]
 }

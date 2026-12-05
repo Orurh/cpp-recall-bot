@@ -1,6 +1,6 @@
 # CPP-04 — references and value categories
 
-10 new cards, six in core.value_categories and four in references.fundamentals. No change to existing card revisions. Author self-review only. Checklist: technical contract (N4950 sections in each card), unambiguous output, difficulty L3–6, distractor rationale for choice tasks, causal explanation, targeted pre-answer help, separate example, expanded theory, sources, exact executable regression tests. Compiler execution and full catalog validation are not established until checks run.
+10 new cards, six in core.value_categories and four in references.fundamentals. No change to existing card revisions. Author self-review only. Checklist: technical contract (N4950 sections in each card), unambiguous output, difficulty L3–6, distractor rationale for choice tasks, causal explanation, targeted pre-answer help, separate example, expanded theory, sources, exact executable regression tests. Local verification: 20/20 SHA-256 hashes matched committed card and help source. GCC 14.2.0 and Clang 17.0.0, C++23 with -Wall -Wextra -pedantic-errors, 40/40 successful compile-and-run cases. Clang warnings on unevaluated increments (CR-000314 help), GCC warning on intentionally unused dangling reference (CR-000322 card) are expected. Full catalog validation and integration tests remain pending CI. Registry has 322 unique public IDs; ten new references and theory bindings use contiguous append-only orders.
 
 | Card | Level | Task / distractor rationale |
 |---|---:|---|
