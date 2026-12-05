@@ -854,3 +854,6 @@ footer a { color: var(--tg-theme-link-color, var(--blue)); overflow-wrap: anywhe
 .catalog-answer { font-weight: 600; }
 #catalog-reviewed { width: 100%; margin: 12px 0; }
 #catalog-note, #review-export-text { width: 100%; }
+
+#catalog-pages { grid-template-columns: 1fr 2fr 1fr; align-items: center; text-align: center; }
+#catalog-controls[hidden], #catalog-pages[hidden], #catalog-list[hidden] { display: none; }

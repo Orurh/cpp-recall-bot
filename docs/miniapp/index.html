@@ -462,18 +462,25 @@
     <section id="card-catalog" hidden>
       <div class="section-heading"><div><p class="eyebrow">ВЛАДЕЛЬЦУ</p><h1>Банк карточек</h1></div></div>
       <p class="muted">Просмотр без тренировки и начисления прогресса.</p>
-      <div class="panel catalog-controls">
+      <form class="panel catalog-controls" id="catalog-controls">
         <label for="catalog-search">Поиск по номеру, тексту или коду</label>
-        <input id="catalog-search" type="search" placeholder="CR-000281 или std::thread">
+        <input id="catalog-search" type="search" maxlength="128" placeholder="CR-000281 или std::thread">
         <label for="catalog-topic">Направление и тема</label>
         <select id="catalog-topic"><option value="">Все темы</option></select>
         <label for="catalog-filter">Состояние</label>
         <select id="catalog-filter"><option value="all">Все карточки</option><option value="missing">Без справки</option><option value="no_theory">Без теории</option><option value="issues">С открытыми замечаниями</option><option value="unchecked">Не проверенные мной</option><option value="checked">Проверенные мной</option></select>
-        <button class="secondary" id="refresh-catalog" type="button">Обновить</button>
+        <label for="catalog-page-size">Карточек на странице</label>
+        <select id="catalog-page-size"><option value="20">20</option><option value="50">50</option><option value="100">100</option></select>
+        <button class="secondary" id="refresh-catalog" type="submit">Найти / обновить</button>
         <p id="catalog-count" role="status"></p>
-      </div>
+      </form>
       <p class="form-error" id="catalog-error" role="status"></p>
       <div id="catalog-list"></div>
+      <div class="catalog-navigation" id="catalog-pages" hidden>
+        <button class="secondary" id="catalog-page-prev" type="button">←</button>
+        <span id="catalog-page-label" role="status"></span>
+        <button class="secondary" id="catalog-page-next" type="button">→</button>
+      </div>
       <div id="catalog-detail" hidden>
         <div class="catalog-navigation">
           <button class="secondary" id="catalog-back" type="button">К списку</button>
