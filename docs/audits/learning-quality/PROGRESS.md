@@ -26,3 +26,6 @@ UI feedback, matching mismatch presentation and specialized delayed-practice con
 
 ## CPP-05 detailed review
 Nine cards and their nine reference/theory pairs reviewed and documented in reviews/content/CPP-05.json; eight answers checked against relevant N4950 sections, CR-000331 normative source unavailable (provisional). LQ-017 precision findings. No new compiler runs. Semantic coverage still 9/331, now with persisted individual verdicts; not nine additional cards. No production changes.
+
+## CR-000304–322 content review
+19 additional static answer traces and linked material reviews recorded in reviews/content/CPP-03-04-304-322.json. 28/331 preliminary card reviews including CPP-05; no final normative/compile verdict for these 19. All 19 reference/theory pairs repeat three fields and mechanism prefix, with added qualifications. No production changes.
