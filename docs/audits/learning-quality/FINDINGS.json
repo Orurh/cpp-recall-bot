@@ -1346,6 +1346,34 @@
       },
       "impact": "No separate mechanism lesson for OCP/LSP/ISP/DIP; not total absence of post-error help.",
       "remediation_candidate": "Create independent worked theory per principle, preserve scenario-specific explanations."
+    },
+    {
+      "id": "LQ-022",
+      "status": "confirmed_metadata_and_stem_candidate",
+      "priority": "P2",
+      "title": "Guided examples may be credited as independent application evidence",
+      "affected_cards": [
+        "CR-000181",
+        "CR-000182"
+      ],
+      "related_candidates": [
+        "CR-000170",
+        "CR-000171",
+        "CR-000172",
+        "CR-000174",
+        "CR-000175",
+        "CR-000176",
+        "CR-000183",
+        "CR-000199",
+        "CR-000203",
+        "CR-000207"
+      ],
+      "evidence": {
+        "review": "docs/audits/learning-quality/reviews/content/CPP-170-189.json",
+        "note": "181/182 explanations explicitly identify introductory practice with rule supplied; metadata application. Related cards provide rule in stem. Prior engine review establishes clean application uses evidence_type and assistance/attempt flags; actual mastery impact requires integration test."
+      },
+      "impact": "A successful guided exercise may count as independent application when no explicit assistance action occurs. Not proof of actual false mastery; guided practice itself is useful.",
+      "remediation_candidate": "Distinguish guided application from independent evidence; verify progression and mastery consequences before choosing metadata or engine changes."
     }
   ]
 }
