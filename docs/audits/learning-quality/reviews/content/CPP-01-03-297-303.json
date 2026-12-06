@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "baseline": "be6632f1aa69e2b5a9ee3596e8cb9fa721f2dea7",
+  "scope": "CR-000297–303 static card and bound material review",
+  "limitations": [
+    "No fresh normative retrieval or compiler execution; provisional answer verdicts.",
+    "Concurrency answers conditional on successful completion as specified; no proof of scheduler fairness.",
+    "Prior PR regression evidence not revalidated in this pass."
+  ],
+  "cards": [
+    {
+      "public_id": "CR-000297",
+      "question_id": "concurrency_producer_consumer_drain",
+      "answer": "10 0",
+      "trace": "closed || !q.empty; drain both entries under mutex; exit only closed and empty; join before read",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "reference_id": "qa20261130.producer_consumer_drain",
+      "theory_id": "qa20261130.producer_consumer_drain.theory",
+      "pedagogy_status": "revision_candidate",
+      "pedagogy": "Show four-state truth table and invariant: accepted work is processed before exit.",
+      "shared_generic_theory_suffix": true,
+      "level_assessment": "provisional"
+    },
+    {
+      "public_id": "CR-000298",
+      "question_id": "concurrency_bounded_slot_backpressure",
+      "answer": "123 0",
+      "trace": "Producer writes only empty slot, consumer reads only full slot; shared mutex; exactly three ordered transfers",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "reference_id": "qa20261130.bounded_slot_backpressure",
+      "theory_id": "qa20261130.bounded_slot_backpressure.theory",
+      "pedagogy_status": "revision_candidate",
+      "pedagogy": "Show alternating empty/full states, distinguish safety from scheduling/fairness and cancellation.",
+      "shared_generic_theory_suffix": true,
+      "level_assessment": "provisional"
+    },
+    {
+      "public_id": "CR-000299",
+      "question_id": "concurrency_stop_aware_wait",
+      "answer": "-1 0",
+      "trace": "Predicate remains false; stop-aware wait returns false after request; join orders processed write",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "reference_id": "qa20261130.stop_aware_wait",
+      "theory_id": "qa20261130.stop_aware_wait.theory",
+      "pedagogy_status": "revision_candidate",
+      "pedagogy": "Show stop-before-wait and stop-during-wait timelines; bool represents predicate rather than notification or cancellation alone.",
+      "shared_generic_theory_suffix": true,
+      "level_assessment": "provisional"
+    },
+    {
+      "public_id": "CR-000300",
+      "question_id": "concurrency_scoped_lock_transfer",
+      "answer": "90 110",
+      "trace": "Distinct accounts; both mutexes held per transfer; total conserved; net a=-30+20",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "reference_id": "qa20261130.scoped_lock_transfer",
+      "theory_id": "qa20261130.scoped_lock_transfer.theory",
+      "pedagogy_status": "revision_candidate",
+      "pedagogy": "Show invariant and joint lock acquisition; explicitly require distinct accounts or handle self-transfer.",
+      "shared_generic_theory_suffix": true,
+      "level_assessment": "provisional"
+    },
+    {
+      "public_id": "CR-000301",
+      "question_id": "move_cast_does_not_transfer_resource",
+      "answer": "1 42",
+      "trace": "auto&& aliases original unique_ptr; no construction or transfer",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "reference_id": "cpp03.cast_does_not_transfer_resource",
+      "theory_id": "cpp03.cast_does_not_transfer_resource.theory",
+      "pedagogy_status": "revision_candidate",
+      "pedagogy": "Contrast reference initialization with construction of new owner, distinguish expression category from ownership.",
+      "shared_generic_theory_suffix": false,
+      "level_assessment": "provisional"
+    },
+    {
+      "public_id": "CR-000302",
+      "question_id": "move_string_reuse_after_move",
+      "answer": "alpha beta",
+      "trace": "Destination obtains prior string value; source valid unspecified, then assigned beta",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "reference_id": "cpp03.string_reuse_after_move",
+      "theory_id": "cpp03.string_reuse_after_move.theory",
+      "pedagogy_status": "revision_candidate",
+      "pedagogy": "Clarify valid unspecified state and preconditions; distinguish reassignment from assumptions about emptiness.",
+      "shared_generic_theory_suffix": false,
+      "level_assessment": "provisional"
+    },
+    {
+      "public_id": "CR-000303",
+      "question_id": "move_optional_engagement_vs_payload",
+      "answer": "101",
+      "trace": "optional move preserves source engagement; unique_ptr move empties source payload",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "reference_id": "cpp03.optional_engagement_vs_payload",
+      "theory_id": "cpp03.optional_engagement_vs_payload.theory",
+      "pedagogy_status": "revision_candidate",
+      "pedagogy": "Show two-layer state matrix for optional engagement and pointer ownership, compare reset.",
+      "shared_generic_theory_suffix": false,
+      "level_assessment": "provisional"
+    }
+  ]
+}
