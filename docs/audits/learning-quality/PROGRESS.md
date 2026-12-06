@@ -11,3 +11,6 @@ Cross-tab scan succeeded: run 47672711080, job 146155308342. Counts {"cpp":5,"li
 
 ## Repair and mastery review
 A05–A07 partial source review recorded in reviews/engine/A05-A07-repair-mastery.md. LQ-009/010 candidates. Same-session assistance excludes clean evidence and XP; further review of cross-session disclosure, retention windows, scheduling and UI pending. No production changes.
+
+## A07 cross-session review
+LQ-011/012 source-supported candidates; see reviews/engine/A07-cross-session-retention.md. Confirmed session-local assistance and early review selection, schedule helper versus actual incomplete failure behavior. Retention and cross-session integration scenarios remain unexecuted. No production changes.
