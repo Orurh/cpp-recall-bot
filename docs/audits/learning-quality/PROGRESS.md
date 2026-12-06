@@ -20,3 +20,6 @@ Successful scan 47674165730; CURRICULUM_SCAN.json and reviews/engine/A08-curricu
 
 ## A08 local reachability and reporting
 REACHABILITY.json derives optimistic local ceilings from verified topic-level coverage and adjacent promotion rule; demotion cannot bypass the first insufficient upward cut. LQ-015 refined. INTERIM_REPORT.md consolidates current measurements, grouped findings, limitations and completion gates. Final report remains explicitly pending until full audit. No production changes.
+
+## A09–A11 source review
+UI feedback, matching mismatch presentation and specialized delayed-practice contact logic inspected. LQ-016 wording candidate; ordinary click race not established because shared API busy gate exists. See reviews/experience/A09-A11-ui-contact-review.md. Browser/DB scenarios and broader metrics pending. No production changes.
