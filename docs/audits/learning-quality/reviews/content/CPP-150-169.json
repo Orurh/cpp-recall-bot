@@ -1,0 +1,371 @@
+{
+  "schema_version": 1,
+  "baseline": "be6632f1aa69e2b5a9ee3596e8cb9fa721f2dea7",
+  "scope": "20 static answer and bound-material inspections",
+  "limitations": [
+    "No fresh normative retrieval or compiler execution.",
+    "Reused previously inspected articles for vector_storage, raii.scope_cleanup, invoke, invoke_result, remove_cvref and parameter_packs.",
+    "Matching runtime and empirical evidence calibration pending."
+  ],
+  "cards": [
+    {
+      "public_id": "CR-000150",
+      "question_id": "unused_member_not_instantiated",
+      "content_revision": "0a3af5b0d62c014e30e9773b66fd5595e59d3bd43ab827b6f8ed5b6a22456bfe",
+      "path": "content/questions/templates/unused_member_not_instantiated.json",
+      "reference_ids": [],
+      "theory_id": null,
+      "answer": "a (ok)",
+      "trace": "Instantiation of class specialization does not require unused ordinary member definition.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No reference/theory; teach declaration vs definition and dependent invalid expressions.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000151",
+      "question_id": "vector_access_complexity_matching",
+      "content_revision": "23608c1c712cc6738a2ed4b80bcecc7aefd44154ab1efcc8a4e0fcadf898076b",
+      "path": "content/questions/containers/vector_access_complexity_matching.json",
+      "reference_ids": [
+        "vector_storage"
+      ],
+      "theory_id": null,
+      "answer": "all four listed pairs",
+      "trace": "Amortized append, linear front insert, checked at and unchecked subscript C++23.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference substantially covers rules; no theory; matching recall, L4 calibration.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000152",
+      "question_id": "vector_invalidation_multiple_choice",
+      "content_revision": "c63ebc79eede7ed587f1f2328ae3889f9ec1969b443fe0a349b53b9e182e45ac",
+      "path": "content/questions/containers/vector_invalidation_multiple_choice.json",
+      "reference_ids": [
+        "audit20261126.iterator_position_trace"
+      ],
+      "theory_id": null,
+      "answer": "reserve, push_back, clear",
+      "trace": "Reallocation invalidates all; append invalidates old end even without reallocation; clear destroys elements.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No theory or ordinary reveal; abstract checklist rather than actual invalidation rules.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000153",
+      "question_id": "vector_methods_matching",
+      "content_revision": "a20ed7773e7e33e0a73a3764e68690cb29d9df1135f86379bad68c3c725f99d6",
+      "path": "content/questions/containers/vector_methods_matching.json",
+      "reference_ids": [
+        "vector_storage"
+      ],
+      "theory_id": null,
+      "answer": "all four listed pairs",
+      "trace": "reserve capacity, resize live size, clear destroys elements, shrink nonbinding.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference covers all; no theory; recognition appropriate.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000154",
+      "question_id": "vector_raii_early_return",
+      "content_revision": "51faaff2fd8a259b9b577c01349dcd01e9f277f424d1c2edf12c47fc32ba1522",
+      "path": "content/questions/language_core/vector_raii_early_return.json",
+      "reference_ids": [
+        "qa20261124.automatic_scope_check"
+      ],
+      "theory_id": "raii.scope_cleanup",
+      "answer": "b",
+      "trace": "Automatic vector destructor releases owned storage on normal early return.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference and primary theory previously reviewed; distinguish allocator deallocation from OS memory return; source is rolling draft not pinned N4950.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000155",
+      "question_id": "vector_reserve_does_not_change_size",
+      "content_revision": "775bc4f0d7be73e0fd677cb73fe00a52b3f3d656ab0a0b8afdb889c10b6e5ba1",
+      "path": "content/questions/containers/vector/vector_reserve_does_not_change_size.json",
+      "reference_ids": [
+        "audit20261126.vector_storage_trace"
+      ],
+      "theory_id": null,
+      "answer": "a (3)",
+      "trace": "reserve preserves size and capacity >=10.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Abstract reference and no theory; same family as 214 appropriate.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000156",
+      "question_id": "weak_ptr_lock_is_atomic_access",
+      "content_revision": "019de58b089d2321bb925711053e10f6f034f136ec138aafca719138b296957c",
+      "path": "content/questions/lifetime/weak_ptr_lock_is_atomic_access.json",
+      "reference_ids": [
+        "qa20261125.weak_lifetime_trace"
+      ],
+      "theory_id": "qa20261125.concurrent_owner_principle",
+      "answer": "c",
+      "trace": "Retained shared_ptr keeps pointee alive; expired/use_count TOCTOU and temporary .get unsafe.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Strong explanation; theory should teach atomic lock acquisition and lifetime graph. Consider aliasing shared_ptr null stored pointer nuance; no answer defect established.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000157",
+      "question_id": "invoke_member_data_write",
+      "content_revision": "5ddb874db35e828253e057956e251242120e0daac74a6c1097740a43adb5980c",
+      "path": "content/questions/containers/invoke_member_data_write.json",
+      "reference_ids": [
+        "qa20261125.invoke_member_trace"
+      ],
+      "theory_id": null,
+      "answer": "a (9)",
+      "trace": "Invoke member pointer on lvalue returns lvalue referring to member.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference generic; no theory; add concrete member pointer syntax.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000158",
+      "question_id": "invoke_const_member_function",
+      "content_revision": "51a7f88576c19017252c95f16622ea50e0afeceb4f2bf74b9f4d68c8b9935a01",
+      "path": "content/questions/containers/invoke_const_member_function.json",
+      "reference_ids": [
+        "qa20261125.invoke_method_trace"
+      ],
+      "theory_id": null,
+      "answer": "a (10)",
+      "trace": "const member invocation valid on const Counter, 6+4.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No theory; reference gives const-method example but not invoke syntax.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000159",
+      "question_id": "invoke_result_const_member_type",
+      "content_revision": "0be4302612d8d0da1441aefb6932746af80937105a3075a286ef392b3ad02079",
+      "path": "content/questions/templates/invoke_result_const_member_type.json",
+      "reference_ids": [
+        "invoke",
+        "invoke_result"
+      ],
+      "theory_id": null,
+      "answer": "a (const std::string&)",
+      "trace": "INVOKE member data through const lvalue yields const lvalue reference.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Both cross-skill references previously inspected; no theory.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000160",
+      "question_id": "remove_cvref_const_reference",
+      "content_revision": "f80df269d6d2e584363ccbcd3a3a36d8f41ed15413dd019d99809747ee36f4c6",
+      "path": "content/questions/templates/remove_cvref_const_reference.json",
+      "reference_ids": [
+        "remove_cvref"
+      ],
+      "theory_id": null,
+      "answer": "a (std::string)",
+      "trace": "Remove reference then top-level const.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference previously reviewed; no theory.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000161",
+      "question_id": "remove_cvref_keeps_pointee_const",
+      "content_revision": "dcdea88d186aaee7e7a836ed1df9cbba635e0b11400b2753dd2543383e5b6793",
+      "path": "content/questions/templates/remove_cvref_keeps_pointee_const.json",
+      "reference_ids": [
+        "remove_cvref"
+      ],
+      "theory_id": null,
+      "answer": "a (const int*)",
+      "trace": "Remove reference and top-level pointer const, preserve pointee const.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Same family as 160; compare semantic independence with 190 in control review.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000162",
+      "question_id": "lower_bound_first_equal_position",
+      "content_revision": "1ac4e4883dceccec8e0b5a7d94247d28db4693bdee9f68fef98a23da0dd1a010",
+      "path": "content/questions/containers/lower_bound_first_equal_position.json",
+      "reference_ids": [
+        "qa20261125.boundary_trace"
+      ],
+      "theory_id": null,
+      "answer": "a (1)",
+      "trace": "First element not less than 9 is first 9 at index 1.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Stem gives rule; reference checklist not actual worked lower_bound; no theory.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000163",
+      "question_id": "lower_bound_descending_boundary",
+      "content_revision": "1d844ffca6dd9f9ca73c3cec730ba8472f7e0d63be9a9f448f6b886aebb217ed",
+      "path": "content/questions/containers/lower_bound_descending_boundary.json",
+      "reference_ids": [
+        "qa20261125.boundary_trace"
+      ],
+      "theory_id": null,
+      "answer": "a (60)",
+      "trace": "greater(element,75) gives T,F,F; boundary 60.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Useful comparator reasoning; no theory.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000164",
+      "question_id": "lower_bound_candidate_not_match",
+      "content_revision": "3ddbef9422d8b33852d1f66f9c528bf4237e182799cd73fc52bfb1840d3e1cb9",
+      "path": "content/questions/containers/lower_bound_candidate_not_match.json",
+      "reference_ids": [
+        "qa20261125.boundary_trace"
+      ],
+      "theory_id": null,
+      "answer": "a",
+      "trace": "First not less than 6 is 8, not equal; exact match separate.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No theory; teach partition precondition and end checks.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000165",
+      "question_id": "span_observes_owner_changes",
+      "content_revision": "c5b464eed67ae2fa647c4d90453bc1b9cb023bc40f34661588e2edb319fa3ae5",
+      "path": "content/questions/containers/span_observes_owner_changes.json",
+      "reference_ids": [
+        "qa20261125.span_alias_trace"
+      ],
+      "theory_id": null,
+      "answer": "a (18)",
+      "trace": "Nonowning const-element span observes live array changes.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No theory; reference analogy with pointer valid.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000166",
+      "question_id": "const_span_mutable_elements",
+      "content_revision": "173233365a5482ed3aece5135804e53cc0aee502aaca1324258bc30fd58b1d23",
+      "path": "content/questions/containers/const_span_mutable_elements.json",
+      "reference_ids": [
+        "qa20261125.span_const_trace"
+      ],
+      "theory_id": null,
+      "answer": "a (17)",
+      "trace": "const span<int> operator[] const returns int&.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No theory; contrast const span<int> vs span<const int>.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000167",
+      "question_id": "comparator_equivalence_not_equality",
+      "content_revision": "12edec0f7db60cdc8a55504726b00f6f05ea86dd9ef3dce2188a61e0aaa06219",
+      "path": "content/questions/containers/comparator_equivalence_not_equality.json",
+      "reference_ids": [
+        "qa20261125.order_pair_trace"
+      ],
+      "theory_id": null,
+      "answer": "a (0 0 1)",
+      "trace": "Both group comparisons false, equivalent under comparator.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No theory; teach equivalence and strict weak ordering.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000168",
+      "question_id": "ranges_sort_member_projection",
+      "content_revision": "0e6f222ba8e9aaa4782968cb6e87a36898e5aef89bc29ec42789b005569ce47c",
+      "path": "content/questions/containers/ranges_sort_member_projection.json",
+      "reference_ids": [
+        "qa20261125.projection_trace"
+      ],
+      "theory_id": null,
+      "answer": "a (cba)",
+      "trace": "Sort records by projected score ascending.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No theory; teach comparison vs projection and tie-order guarantees.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000169",
+      "question_id": "parameter_pack_element_count",
+      "content_revision": "f43aad82b951be877433d73b801d1cd6657c096a729fbdd86ce102ae7ba62d28",
+      "path": "content/questions/templates/parameter_pack_element_count.json",
+      "reference_ids": [
+        "parameter_packs"
+      ],
+      "theory_id": "parameter_packs.basics",
+      "answer": "c (3:3)",
+      "trace": "Each of three arguments produces one type/parameter.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Stem supplies rule; reference/theory reviewed in 170; same example, no added depth.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    }
+  ]
+}
