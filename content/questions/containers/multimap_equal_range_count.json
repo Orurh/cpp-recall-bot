@@ -1,0 +1,43 @@
+{
+  "id": "multimap_equal_range_count",
+  "public_id": "CR-000329",
+  "topic": "containers",
+  "skill_id": "containers.map_lookup",
+  "question_family_id": "containers.map_lookup.multimap_equal_range_count",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "multimap",
+    "equal_range",
+    "iterator"
+  ],
+  "text": "Все операции успешно завершились. Что выведет программа?",
+  "code": "#include <iostream>\n#include <iterator>\n#include <map>\n\nint main() {\n  std::multimap<int, int> m{{2, 4}, {2, 7}, {3, 9}};\n  auto [first, last] = m.equal_range(2);\n  std::cout << std::distance(first, last) << ' ' << last->first;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "1 3"
+      },
+      {
+        "id": "b",
+        "text": "2 2"
+      },
+      {
+        "id": "c",
+        "text": "2 3"
+      },
+      {
+        "id": "d",
+        "text": "3 3"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "equal_range возвращает полуоткрытый диапазон всех элементов с эквивалентным ключом. Его конец не входит в диапазон. Здесь за двумя элементами с ключом 2 следует элемент с ключом 3; last можно разыменовать, поскольку он не равен m.end().",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts"
+}
