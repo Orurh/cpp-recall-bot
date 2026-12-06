@@ -80,6 +80,11 @@
       "catalog_order": 72,
       "question_family_id": "concurrency.atomics.release_acquire_publishes_data",
       "theory_id": "qa20261130.publication.theory"
+    },
+    {
+      "catalog_order": 124,
+      "question_family_id": "concurrency.atomics.atomic_relaxed_guarantees",
+      "theory_id": "qa20261130.rmw.theory"
     }
   ],
   "reference_bindings": [

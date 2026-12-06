@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-07",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP06 editorial coverage: reuse existing memory-location and atomic ordering theory for two reviewed families; no card changes.",
+  "articles": [
+    {
+      "id": "qa20261130.locations.theory",
+      "title": "Области памяти и конфликтующие действия",
+      "principle": "Гонка данных определяется конфликтом действий над memory location, а не просто наличием нескольких потоков.",
+      "mechanism": "Определи объекты, которые читаются или изменяются, их memory locations, наличие атомарных операций и happens-before. Скалярный объект образует memory location; соседние bit-fields могут составлять одну область. Не путай объект с адресом содержащего его агрегата. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "В структуре два обычных поля int и два соседних ненулевых bit-field. Для каждой пары записей выясни, какие области затронуты и какие связи синхронизации существуют.",
+      "common_mistake": "Считать всякий параллельный доступ к одному агрегату гонкой или считать ++ одной атомарной операцией.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.memory",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.memory_model"
+    },
+    {
+      "id": "qa20261130.rmw.theory",
+      "title": "Read-modify-write и порядок модификаций",
+      "principle": "Атомарность операции над одним объектом и межпоточная упорядоченность — разные свойства.",
+      "mechanism": "Для каждой операции выдели исходное значение, возвращаемое значение и новую запись. Учитывай единый modification order данного атомарного объекта. Отдельно проверь синхронизацию итогового чтения с рабочими потоками. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Два работника обновляют атомарный счётчик. Составь таблицу допустимого порядка обновлений и отдельно отследи возвращаемые значения каждого вызова.",
+      "common_mistake": "Считать результатом любой атомарной операции значение после изменения или распространять атомарность на соседние обычные объекты.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.atomics"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.bit_fields_memory_location_data_race",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.locations.theory",
+      "questions": [
+        {
+          "id": "bit_fields_memory_location_data_race",
+          "content_revision": "1a1e6663b3ed12f96e78ef8dd6c8f25bb7ede2b6018955e6660d4aedf7acb5f8"
+        }
+      ],
+      "rationale": "Общая теория memory locations применима к уже проверенной карточке; различает конфликтующие записи и независимые области памяти без запуска UB."
+    },
+    {
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.atomic_relaxed_guarantees",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.rmw.theory",
+      "questions": [
+        {
+          "id": "atomic_relaxed_guarantees",
+          "content_revision": "cda97be955c0cf7e19bf2c1f430c02eeb5361cf83dd20eb8b38c1a61738e3349"
+        }
+      ],
+      "rationale": "Общая теория отделяет атомарность и modification order от межпоточной упорядоченности; точные границы relaxed раскрывает существующее объяснение карточки."
+    }
+  ]
+}
