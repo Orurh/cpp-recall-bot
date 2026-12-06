@@ -207,7 +207,8 @@ void CheckReviewRecovery(const char* url) {
     QuestionBank bank({card});
     MiniAppService service(bank, pool);
     const auto initial = service.StartSession(learner, {{"recommended", true}});
-    Check(initial.at("question").as_object().at("id") == card.id, "disclosure review fixture not selected");
+    Check(std::string(initial.at("question").as_object().at("id").as_string()) == card.id,
+          "disclosure review fixture not selected");
     const auto& task = std::get<SingleChoiceTask>(card.task);
     const auto is_wrong = [&](const auto& option) {
       return option.id != task.correct_option_id;
