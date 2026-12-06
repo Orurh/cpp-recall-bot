@@ -8,3 +8,6 @@ A01 registry/file reconciliation and C++ material binding scan succeeded, run 47
 Verified ordinary Mini App post-error reveal contracts, generated vector short-answer exception and Linux subject gates; see reviews/engine/A05-post-error-help.md and LQ-003/LQ-007. Static C++ blocked-card intersection scan updated in 580aee4; results pending. Matching/Telegram flow, runtime scenarios, adaptive and retention review remain pending. No production changes.
 
 Cross-tab scan succeeded: run 47672711080, job 146155308342. Counts {"cpp":5,"linux":12}; without any built-in help {"linux":12}. Exact IDs recorded in LQ-008. Matching excluded from ordinary post-error path. No production changes.
+
+## Repair and mastery review
+A05–A07 partial source review recorded in reviews/engine/A05-A07-repair-mastery.md. LQ-009/010 candidates. Same-session assistance excludes clean evidence and XP; further review of cross-session disclosure, retention windows, scheduling and UI pending. No production changes.
