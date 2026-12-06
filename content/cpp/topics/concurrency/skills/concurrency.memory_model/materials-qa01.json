@@ -85,6 +85,11 @@
       "catalog_order": 61,
       "question_family_id": "concurrency.memory_model.unsynchronized_increment",
       "theory_id": "qa20261130.locations.theory"
+    },
+    {
+      "catalog_order": 123,
+      "question_family_id": "concurrency.memory_model.bit_fields_memory_location_data_race",
+      "theory_id": "qa20261130.locations.theory"
     }
   ],
   "reference_bindings": [
