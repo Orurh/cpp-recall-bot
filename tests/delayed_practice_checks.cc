@@ -98,7 +98,8 @@ void CheckDelayedPractice(const char* url) {
     MiniAppService prerequisite_service(prerequisite_bank, pool);
     Sql(db.get(), "UPDATE question_progress SET next_review_at=now()-INTERVAL '1 minute' WHERE user_id=" + owner);
     const auto started = prerequisite_service.StartSession(uid, {{"recommended", true}});
-    Check(started.at("question").as_object().at("id") == real_prerequisite->id, "wrong prerequisite selected");
+    Check(std::string(started.at("question").as_object().at("id").as_string()) == real_prerequisite->id,
+          "wrong prerequisite selected");
     const auto& task = std::get<SingleChoiceTask>(real_prerequisite->task);
     const boost::json::object request{{"question_id", real_prerequisite->id}, {"answer", task.correct_option_id}};
     const auto result = prerequisite_service.SubmitAnswer(uid, request);
