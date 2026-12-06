@@ -4,6 +4,7 @@
 #include <boost/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <stdexcept>
 #include <string>
 
@@ -26,7 +27,8 @@ void Reject(F&& operation) {
 }  // namespace
 
 void CheckAnswerHelpContent() {
-  const auto cards = LoadQuestions("content/questions");
+  constexpr std::array<std::string_view, 2> subjects{"cpp", "linux"};
+  const auto cards = LoadQuestionPackages("content", subjects);
   for (const auto& card : cards) {
     const auto content = ParseFeedbackContent(card.content_snapshot_json, card.id, card.content_revision);
     const auto help = ArchivedAnswerHelp(content);
@@ -43,9 +45,9 @@ void CheckAnswerHelpContent() {
     if (const auto* task = std::get_if<ShortAnswerTask>(&card.task)) {
       for (const auto& answer : task->accepted_answers)
         append(answer);
-    } else if (const auto* task = std::get_if<MultipleChoiceTask>(&card.task)) {
-      for (const auto& option : task->options) {
-        if (std::ranges::find(task->correct_option_ids, option.id) != task->correct_option_ids.end())
+    } else if (const auto* multiple = std::get_if<MultipleChoiceTask>(&card.task)) {
+      for (const auto& option : multiple->options) {
+        if (std::ranges::find(multiple->correct_option_ids, option.id) != multiple->correct_option_ids.end())
           append(option.text);
       }
     } else {
