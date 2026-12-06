@@ -431,10 +431,12 @@ void CheckWrongAnswerHelp(const char* url) {
     static_cast<void>(restarted.ResumeSession(uid, {{"session_id", another.at("session_id")}}));
     const auto clean = restarted.SubmitAnswer(uid, {{"question_id", card.id}, {"answer", task.correct_option_id}});
     const auto clean_feedback = clean.at("session").as_object().at("feedback").as_object();
-    Check(clean_feedback.at("correct").as_bool() && !clean_feedback.at("assisted").as_bool() &&
+    Check(clean_feedback.at("correct").as_bool() && clean_feedback.at("assisted").as_bool() &&
+              clean_feedback.at("xp_gained").as_int64() == 0 &&
               Text(clean_feedback, "correct_answer") == correct->text &&
-              Text(clean_feedback, "explanation") == card.explanation,
-          "ordinary correct-answer disclosure regressed");
+              Text(clean_feedback, "explanation") == card.explanation &&
+              repository.LoadCleanQuestionFamilies(uid).empty(),
+          "recently disclosed answer in another session produced independent evidence");
     static_cast<void>(restarted.StopSession(uid));
   }
   CheckMechanismHelp(cards, pool, repository, db.get(), uid);

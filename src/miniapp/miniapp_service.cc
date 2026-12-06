@@ -1260,7 +1260,8 @@ struct MiniAppService::Impl {
     const auto previous_topic_state = quiz.TopicState(submission.session, question.topic);
     const int previous_level = previous_adaptive_state.level;
     const int previous_topic_level = previous_topic_state.level;
-    const bool assisted = Assisted(session, question.id);
+    const bool recent_reveal = attempts.HasRecentAnswerReveal(user_id, subject, question.id, question.content_revision);
+    const bool assisted = Assisted(session, question.id) || recent_reveal;
     const bool correct = submission.result == AnswerResult::kCorrect;
     const int practiced_level = session.quiz.training_plan.questions.empty() ? session.selected_level : question.level;
     const bool application = question.evidence_type == QuestionEvidenceType::kApplication;
@@ -1387,6 +1388,7 @@ struct MiniAppService::Impl {
                   return SerializeMiniAppSessionSnapshot(*next_session);
                 },
             .expected_progress = AnswerProgressExpectation{previous_adaptive_state, previous_topic_state},
+            .expected_recent_reveal = recent_reveal,
         });
 
     if (recorded.result == RecordSubmissionResult::kDuplicate) {

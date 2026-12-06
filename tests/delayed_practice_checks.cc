@@ -86,7 +86,31 @@ void CheckDelayedPractice(const char* url) {
                                                    .content_revision = card.content_revision}));
     repository.FinishSession(sid, "completed");
   };
-  for (const auto skill : {"references.fundamentals", "oop.objects", "core.storage_duration"}) {
+  // Exercise an actual Mini App prerequisite encounter, including result delivery.
+  const auto real_prerequisite = std::ranges::find_if(cards, [](const Question& card) {
+    return card.skill_id == "references.fundamentals" && card.level <= 3 &&
+           std::holds_alternative<SingleChoiceTask>(card.task);
+  });
+  Check(real_prerequisite != cards.end(), "real prerequisite fixture missing");
+  seed(*real_prerequisite);
+  {
+    QuestionBank prerequisite_bank({*real_prerequisite});
+    MiniAppService prerequisite_service(prerequisite_bank, pool);
+    Sql(db.get(), "UPDATE question_progress SET next_review_at=now()-INTERVAL '1 minute' WHERE user_id=" + owner);
+    const auto started = prerequisite_service.StartSession(uid, {{"recommended", true}});
+    Check(std::string(started.at("question").as_object().at("id").as_string()) == real_prerequisite->id,
+          "wrong prerequisite selected");
+    const auto& task = std::get<SingleChoiceTask>(real_prerequisite->task);
+    const boost::json::object request{{"question_id", real_prerequisite->id}, {"answer", task.correct_option_id}};
+    const auto result = prerequisite_service.SubmitAnswer(uid, request);
+    const auto& feedback = result.at("session").as_object().at("feedback").as_object();
+    Check(feedback.at("correct").as_bool() && !feedback.at("assisted").as_bool(),
+          "prerequisite answer was not independent");
+    static_cast<void>(prerequisite_service.NextQuestion(uid));
+    Check(Sql(db.get(), "SELECT count(*) FROM study_contacts WHERE kind='answer_revealed' AND user_id=" + owner) != "0",
+          "real prerequisite did not deliver feedback");
+  }
+  for (const auto skill : {"oop.objects", "core.storage_duration"}) {
     const auto card = std::ranges::find(cards, skill, &Question::skill_id);
     Check(card != cards.end(), "pilot prerequisite fixture missing");
     seed(*card);
@@ -96,8 +120,16 @@ void CheckDelayedPractice(const char* url) {
   const auto age = [&](int hours) {
     const auto interval = "now()-INTERVAL '" + std::to_string(hours) + " hours'";
     Sql(db.get(), "UPDATE attempts SET answered_at=" + interval + " WHERE user_id=" + owner +
-                      "; UPDATE learning_events SET occurred_at=" + interval + " WHERE user_id=" + owner);
+                      "; UPDATE learning_events SET occurred_at=" + interval + " WHERE user_id=" + owner +
+                      "; UPDATE study_contacts SET offered_at=" + interval +
+                      "+INTERVAL '1 second' WHERE user_id=" + owner);
   };
+  // Remove the earlier synthetic observation, retaining the real encounter.
+  std::string seed_filter = " WHERE user_id=" + owner;
+  seed_filter += " AND session_id IN (SELECT id FROM sessions WHERE user_id=" + owner;
+  seed_filter += " AND mode='miniapp:synthetic-delayed-preparation') AND question_id='" + real_prerequisite->id + "'";
+  Sql(db.get(), "DELETE FROM learning_events" + seed_filter);
+  Sql(db.get(), "DELETE FROM attempts" + seed_filter);
   age(71);
   Check(service.Bootstrap(user).at("delayed_practice").is_null(), "control was offered before its pause");
   age(80);
@@ -119,7 +151,7 @@ void CheckDelayedPractice(const char* url) {
   Sql(db.get(), "UPDATE study_contact_tracking SET started_at=now()");
   Check(!repository.LoadDelayedPracticeState(uid).ready, "pre-tracking history counted as known preparation");
   Sql(db.get(), "UPDATE study_contact_tracking SET started_at=now()-INTERVAL '40 days'");
-  const auto& prerequisite = *std::ranges::find(cards, "references.fundamentals", &Question::skill_id);
+  const auto& prerequisite = *real_prerequisite;
   Sql(db.get(),
       "UPDATE attempts SET assisted=true WHERE user_id=" + owner + " AND question_id='" + prerequisite.id + "'");
   Check(!repository.LoadDelayedPracticeState(uid).ready, "assisted prerequisite counted as independent knowledge");
@@ -129,6 +161,15 @@ void CheckDelayedPractice(const char* url) {
   Sql(db.get(), "UPDATE attempts SET content_revision='" + prerequisite.content_revision + "' WHERE user_id=" + owner +
                     " AND question_id='" + prerequisite.id + "'");
   Check(repository.LoadDelayedPracticeState(uid).ready, "restored clean prerequisite did not recover availability");
+  // Normal feedback after a correct prerequisite is not answer assistance.
+  Sql(db.get(),
+      "INSERT INTO "
+      "study_contacts(user_id,session_id,question_id,question_content_revision,attempt_number,kind,offered_at) "
+      "SELECT user_id,session_id,question_id,content_revision,attempt_number,'answer_revealed',"
+      "answered_at+INTERVAL '1 second' FROM attempts WHERE user_id=" +
+          owner + " AND question_id='" + prerequisite.id + "'");
+  Check(repository.LoadDelayedPracticeState(uid).ready, "ordinary correct feedback blocked delayed practice");
+  Sql(db.get(), "DELETE FROM study_contacts WHERE user_id=" + owner);
   auto revised_cards = cards;
   auto& revised_preparation = *std::ranges::find(revised_cards, "vector_raii_early_return", &Question::id);
   revised_preparation.content_revision = std::string(64, '0');

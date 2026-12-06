@@ -1780,6 +1780,11 @@ WITH observations AS (
     LEFT JOIN question_content_revisions r
       ON r.question_id=c.question_id AND r.content_revision=c.question_content_revision
     WHERE c.user_id=$1 AND s.subject_id='cpp'
+      AND NOT (c.kind='answer_revealed' AND EXISTS (
+          SELECT 1 FROM attempts a WHERE a.user_id=c.user_id AND a.session_id=c.session_id
+            AND a.question_id=c.question_id AND a.content_revision=c.question_content_revision
+            AND a.attempt_number=c.attempt_number AND a.correct AND a.answered_at<=c.offered_at
+      ) AND COALESCE(r.content_snapshot->>'skill_id','') IN ('references.fundamentals','oop.objects'))
     UNION ALL
     SELECT e.occurred_at, e.session_id, e.question_id, e.content_revision,
            r.content_snapshot->>'skill_id', e.event_name, FALSE, FALSE
@@ -2456,6 +2461,39 @@ ON CONFLICT (session_id, question_id, question_content_revision, reference_id, r
   return next_version;
 }
 
+namespace {
+// Temporary conservative evidence interval, aligned with the existing minimum
+// retention delay. This is a policy choice, not a measured learning optimum.
+// Ordinary correct-result feedback shares the legacy contact kind; only a
+// contact associated with an incorrect attempt constitutes explicit reveal.
+constexpr auto kRecentAnswerRevealSql = R"sql(
+SELECT EXISTS (
+    SELECT 1 FROM study_contacts c
+    JOIN sessions s ON s.id=c.session_id AND s.user_id=c.user_id
+    JOIN attempts a ON a.session_id=c.session_id AND a.user_id=c.user_id
+        AND a.question_id=c.question_id AND a.attempt_number=c.attempt_number
+        AND a.content_revision=c.question_content_revision
+    WHERE c.user_id=$1 AND s.subject_id=$2 AND c.question_id=$3
+      AND c.question_content_revision=$4 AND c.kind='answer_revealed'
+      AND NOT a.correct AND c.offered_at > now() - INTERVAL '1 day'
+);
+)sql";
+}  // namespace
+
+bool AttemptRepository::HasRecentAnswerReveal(std::int64_t user_id, std::string_view subject_id,
+                                              std::string_view question_id, std::string_view revision) {
+  ValidateCardSubject(subject_id);
+  if (revision.empty())
+    return false;
+  auto connection = impl_->Acquire();
+  const std::vector<std::string> params{std::to_string(user_id), std::string(subject_id), std::string(question_id),
+                                        std::string(revision)};
+  const auto result = ExecuteParams(connection.Get(), kRecentAnswerRevealSql, params, true);
+  if (PQntuples(result.Get()) != 1)
+    throw std::runtime_error("unexpected recent answer reveal result");
+  return ParseBool(PQgetvalue(result.Get(), 0, 0));
+}
+
 void AttemptRepository::RecordStudyContact(std::int64_t user_id, std::int64_t session_id, std::int64_t expected_version,
                                            const StudyContactContext& contact) {
   const bool reference = contact.kind == "reference_opened";
@@ -2470,8 +2508,12 @@ void AttemptRepository::RecordStudyContact(std::int64_t user_id, std::int64_t se
     throw std::invalid_argument("invalid study contact");
   }
   auto connection = impl_->Acquire();
-  const auto inserted =
-      ExecuteParams(connection.Get(), R"sql(
+  Transaction transaction(connection.Get());
+  const auto owner = transaction.ExecuteParams("SELECT user_id FROM users WHERE user_id=$1 FOR UPDATE;",
+                                               {std::to_string(user_id)}, true);
+  if (PQntuples(owner.Get()) != 1)
+    throw SavedTrainingSessionConflict();
+  const auto sql = R"sql(
 INSERT INTO study_contacts(user_id, session_id, question_id, question_content_revision, attempt_number,
                            kind, reference_id, reference_content_revision)
 SELECT a.user_id, a.session_id, $4, NULLIF($5, ''), $6::INTEGER, $7, NULLIF($8, ''), NULLIF($9, '')
@@ -2495,14 +2537,22 @@ WHERE a.user_id=$1 AND a.session_id=$2 AND a.state_version=$3
         AND v.question_id=$4 AND v.question_content_revision=$5 AND v.reference_id=$8
         AND v.reference_content_revision=$9))
 RETURNING id;
-)sql",
-                    {std::to_string(user_id), std::to_string(session_id), std::to_string(expected_version),
-                     std::string(contact.question_id), std::string(contact.question_content_revision),
-                     std::to_string(contact.attempt_number), std::string(contact.kind),
-                     std::string(contact.reference_id), std::string(contact.reference_content_revision)},
-                    true);
+)sql";
+  const std::vector<std::string> params{
+      std::to_string(user_id),
+      std::to_string(session_id),
+      std::to_string(expected_version),
+      std::string(contact.question_id),
+      std::string(contact.question_content_revision),
+      std::to_string(contact.attempt_number),
+      std::string(contact.kind),
+      std::string(contact.reference_id),
+      std::string(contact.reference_content_revision),
+  };
+  const auto inserted = transaction.ExecuteParams(sql, params, true);
   if (PQntuples(inserted.Get()) != 1)
     throw SavedTrainingSessionConflict();
+  transaction.Commit();
 }
 
 RecordSubmissionOutcome AttemptRepository::RecordSubmission(const SubmissionRecord& submission) {
@@ -2766,6 +2816,19 @@ WHERE session_id = $1
           .xp_gained = 0,
           .rewards_unlocked = {},
       };
+    }
+
+    // Revalidate the exposure decision under the same lock as contact writes.
+    // Duplicate receipts above are intentionally exempt.
+    if (active_session_update && active_session_update->expected_recent_reveal) {
+      const std::vector<std::string> params{user_id, subject, std::string(submission.question_id),
+                                            std::string(submission.content_revision)};
+      const auto exposure = transaction.ExecuteParams(kRecentAnswerRevealSql, params, true);
+      if (PQntuples(exposure.Get()) != 1 ||
+          ParseBool(PQgetvalue(exposure.Get(), 0, 0)) != *active_session_update->expected_recent_reveal)
+        throw SavedTrainingSessionConflict();
+      if (*active_session_update->expected_recent_reveal && !submission.assisted)
+        throw std::logic_error("recent answer disclosure cannot count as independent evidence");
     }
 
     // Check the inputs of the adaptive calculation under the same user lock
@@ -3045,7 +3108,9 @@ RETURNING delta;
         }
       }
 
-      const bool preserve_review = !review_cycle.empty() && !review_was_due && clean_success;
+      const bool recent_reveal = active_session_update && active_session_update->expected_recent_reveal.value_or(false);
+      const bool preserve_review =
+          !review_cycle.empty() && ((!review_was_due && clean_success) || (submission.correct && recent_reveal));
       const auto review_schedule = PlanQuestionReview(static_cast<int>(previous_review_stage), submission.correct,
                                                       submission.attempt_number, submission.assisted);
       static_cast<void>(transaction.ExecuteParams(

@@ -108,6 +108,7 @@ struct ActiveSessionUpdate {
   std::string_view content_version;
   std::function<std::string(const RecordSubmissionOutcome&)> build_state_json;
   std::optional<AnswerProgressExpectation> expected_progress = std::nullopt;
+  std::optional<bool> expected_recent_reveal = std::nullopt;
 };
 
 struct StudyContactContext {
@@ -286,6 +287,10 @@ class AttemptRepository {
                                            std::string_view content_version, std::string_view state_json,
                                            std::optional<ReviewFailureContext> review_failure = std::nullopt,
                                            std::optional<ReferenceViewContext> reference_view = std::nullopt);
+
+  // Recent explicit wrong-answer disclosure, scoped to the exact archived revision.
+  [[nodiscard]] bool HasRecentAnswerReveal(std::int64_t user_id, std::string_view subject_id,
+                                           std::string_view question_id, std::string_view revision);
 
   // Every successful server offer is retained, including repeated requests.
   // Throws for an unowned/stale snapshot; never changes learning progress.
