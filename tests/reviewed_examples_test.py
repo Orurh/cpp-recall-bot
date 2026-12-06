@@ -202,20 +202,25 @@ class ReviewedExamplesTest(unittest.TestCase):
         }
         articles = {}
         theories = {}
+        historical = {}
         bindings = {}
         for path in (ROOT / 'content/cpp/topics/containers/skills').glob('*/materials-cpp05.json'):
             material = json.loads(path.read_text(encoding='utf-8'))
             articles.update({a['id']: a for a in material['references']})
             bindings.update({b['question_id']: b for b in material['reference_bindings']})
             theory = {a['id']: a for a in material['theory']}
-            self.assertEqual(len(theory), len(material['theory_bindings']))
-            family_bindings = {b['theory_id']: b['question_family_id'] for b in material['theory_bindings']}
-            self.assertEqual(set(theory), set(family_bindings))
-            for article in material['references']:
-                lesson = theory[article['id'] + '.theory']
-                theories[article['id']] = (lesson, family_bindings[lesson['id']])
+            self.assertEqual(len(theory), len(material['theory']))
+            for binding in material['theory_bindings']:
+                family = binding['question_family_id']
+                self.assertNotIn(family, theories)
+                theories[family] = theory[binding['theory_id']]
+            active_ids = {b['theory_id'] for b in material['theory_bindings']}
+            for tid in set(theory) - active_ids:
+                self.assertNotIn(tid, historical)
+                historical[tid] = theory[tid]
         self.assertEqual(set(cases), set(bindings))
         self.assertEqual(len(articles), len(cases))
+        self.assertEqual(len(theories), len(cases))
         registry = json.loads((ROOT / 'content/question_registry.json').read_text(encoding='utf-8'))
         with tempfile.TemporaryDirectory(prefix='cpp-recall-cpp05-') as directory:
             for qid, expected in cases.items():
@@ -231,8 +236,7 @@ class ReviewedExamplesTest(unittest.TestCase):
                 self.assertEqual(binding['reference_ids'], ['cpp05.' + qid])
                 example = articles[binding['reference_ids'][0]]['example']
                 self.assertNotEqual(card['code'], example)
-                lesson, family = theories[binding['reference_ids'][0]]
-                self.assertEqual(family, card['question_family_id'])
+                lesson = theories[card['question_family_id']]
                 self.assertTrue(lesson['sources'])
                 self.assertNotEqual(card['code'], lesson['example'])
                 for name, code, stdout in (('card', card['code'], expected), ('reference', example, ''),
@@ -247,6 +251,27 @@ class ReviewedExamplesTest(unittest.TestCase):
                         self.assertEqual(compiled.returncode, 0, compiled.stderr)
                         executed = subprocess.run([str(binary)], text=True, capture_output=True, timeout=5)
                         self.assertEqual((executed.returncode, executed.stdout), (0, stdout), executed.stderr)
+
+    def test_cpp05_historical_theory_examples(self):
+        # Superseded articles remain immutable and executable, even when no
+        # active family points to them. The review ledger checks provenance.
+        for path in (ROOT / 'content/cpp/topics/containers/skills').glob('*/materials-cpp05.json'):
+            material = json.loads(path.read_text(encoding='utf-8'))
+            active = {b['theory_id'] for b in material['theory_bindings']}
+            for lesson in material['theory']:
+                if lesson['id'] in active:
+                    continue
+                with self.subTest(theory=lesson['id']), tempfile.TemporaryDirectory(
+                        prefix='cpp-recall-historical-theory-') as directory:
+                    source = Path(directory) / 'example.cc'
+                    binary = Path(directory) / 'example'
+                    source.write_text(lesson['example'], encoding='utf-8')
+                    compiled = subprocess.run([COMPILER, '-std=c++23', '-Wall', '-Wextra',
+                                               '-pedantic-errors', str(source), '-o', str(binary)],
+                                              text=True, capture_output=True, timeout=30)
+                    self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                    executed = subprocess.run([str(binary)], text=True, capture_output=True, timeout=5)
+                    self.assertEqual((executed.returncode, executed.stdout), (0, ''), executed.stderr)
 
     def test_move_fundamentals_primary_theory_compiles(self):
         example = theory_records()['move_semantics.cast_and_resource_transfer']['example']
