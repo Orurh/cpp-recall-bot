@@ -1198,6 +1198,46 @@
       ],
       "impact": "Imprecise teaching language can encourage incorrect generalization; no incorrect expected answer established.",
       "remediation_candidate": "Explicit preconditions and boundary examples, preserve correct answers."
+    },
+    {
+      "id": "LQ-017",
+      "status": "confirmed_material_structure",
+      "priority": "P1_candidate",
+      "title": "Special-member theory adds generic reflection instruction rather than mechanism teaching",
+      "affected_cards": [
+        "CR-000282",
+        "CR-000283",
+        "CR-000284",
+        "CR-000285",
+        "CR-000286",
+        "CR-000287",
+        "CR-000288",
+        "CR-000289",
+        "CR-000290",
+        "CR-000292",
+        "CR-000293",
+        "CR-000294",
+        "CR-000295",
+        "CR-000296"
+      ],
+      "evidence": {
+        "paths": [
+          "content/cpp/topics/special_member_functions/skills/special_members.generation/materials-qa01.json",
+          "content/cpp/topics/special_member_functions/skills/special_members.assignment/materials-qa01.json",
+          "content/cpp/topics/special_member_functions/skills/special_members.resource_ownership/materials-qa01.json"
+        ],
+        "article_ids": [
+          "qa20261130.default.theory",
+          "qa20261130.copy_move.theory",
+          "qa20261130.member_constraints.theory",
+          "qa20261130.assignment.theory",
+          "qa20261130.owners.theory",
+          "qa20261130.exception.theory"
+        ],
+        "exception": "CR-000291 has distinct reference and theory examples."
+      },
+      "impact": "14 short-answer cards have generic repeated material rather than additional mechanism explanation after errors; exact reveal unavailable. Reflection instruction points at card explanation that may be inaccessible after error. Actual learner outcomes unmeasured.",
+      "remediation_candidate": "Replace generic suffix with concrete worked independent examples and reasoning; preserve pre-answer reference role; coordinate reveal policy."
     }
   ]
 }
