@@ -38,3 +38,47 @@ inline std::optional<boost::json::object> SingleChoiceAnswerHelp(const boost::js
   }
   throw std::invalid_argument("Ответ для этой редакции недоступен.");
 }
+
+// For short answers show all accepted forms; for multiple choice show the full
+ // correct set in archived option order. Matching has its own interaction flow.
+inline std::optional<boost::json::object> ArchivedAnswerHelp(const boost::json::object& content) {
+  if (auto single = SingleChoiceAnswerHelp(content))
+    return single;
+  const auto& task = content.at("task").as_object();
+  const auto& type = task.at("type").as_string();
+  std::string answer;
+  const auto append = [&](const boost::json::string& value) {
+    if (!answer.empty())
+      answer += "\n";
+    answer.append(value.data(), value.size());
+  };
+  if (type == "short_answer") {
+    const auto& answers = task.at("accepted_answers").as_array();
+    for (const auto& value : answers)
+      append(value.as_string());
+  } else if (type == "multiple_choice") {
+    const auto& keys = task.at("correct_option_ids").as_array();
+    std::size_t matched = 0;
+    for (const auto& value : task.at("options").as_array()) {
+      const auto& option = value.as_object();
+      for (const auto& key : keys) {
+        if (option.at("id") != key)
+          continue;
+        append(option.at("text").as_string());
+        ++matched;
+      }
+    }
+    if (matched != keys.size())
+      throw std::invalid_argument("Ответ для этой редакции недоступен.");
+  } else {
+    return std::nullopt;
+  }
+  if (answer.empty())
+    return std::nullopt;
+  boost::json::object result{{"correct_answer", answer}, {"explanation", ""}};
+  if (const auto* explanation = content.if_contains("explanation"); explanation && explanation->is_string())
+    result["explanation"] = *explanation;
+  if (const auto* source = content.if_contains("source"); source && source->is_string())
+    result["source"] = *source;
+  return result;
+}
