@@ -330,7 +330,7 @@
         ],
         "matching_without_theory": 6
       },
-      "impact": "Ordinary static short-answer and multiple-choice cards lack both explicit reveal and bound theory; subset also lacks pre-answer reference. Matching excluded pending round review.",
+      "impact": "17 static cards lack both post-error actions, not necessarily every recovery path. Five C++ cards have pre-answer reference on retry; 12 Linux short answers have no built-in help.",
       "remediation_candidate": "Prioritize these cards and safe subject-aware exact-answer disclosure; assess related theory coverage."
     },
     {
@@ -387,7 +387,7 @@
     },
     {
       "id": "LQ-011",
-      "status": "source_supported_counterexample_pending_integration",
+      "status": "independent_reviewer_runtime_reproduction_reported",
       "priority": "P1",
       "title": "Recent answer disclosure can qualify as clean evidence in a new session",
       "evidence": [
@@ -430,12 +430,17 @@
       "counterexample": "New user fails static single-choice card, reveals answer, leaves session, starts a distinct eligible session containing same card, submits memorized answer as first attempt without opening help. Session-local assistance resets; clean_success can be true. Family XP may be available if no prior successful family record; adaptive evidence conditional on progression eligibility.",
       "impact": "False independence signal, potentially XP/mastery promotion; not an observed exploit or claim of retention promotion.",
       "remediation_candidate": "Define recent exposure separately from same-session assistance, use durable exposure identity and timestamps, distinguish practice from assessment; no permanent penalty for learning. Consider shared material/family exposure separately.",
-      "acceptance": "Integration tests for same-session reveal, fresh-session replay immediately, after allowed delay, alternate family member, due review and archive revisions. Preserve recovery and no double awards."
+      "acceptance": "Integration tests for same-session reveal, fresh-session replay immediately, after allowed delay, alternate family member, due review and archive revisions. Preserve recovery and no double awards.",
+      "independent_review": {
+        "source": "INDEPENDENT_REVIEW.md",
+        "result": "CR-000181 immediate replay +42 XP, clean attempt, adaptive family, encountered→demonstrated",
+        "limitation": "Owner-supplied report; raw test logs unavailable to this reviewer"
+      }
     },
     {
       "id": "LQ-012",
-      "status": "source_supported_candidate",
-      "priority": "P2",
+      "status": "independent_reviewer_runtime_reproduction_reported",
+      "priority": "P1",
       "title": "Retention delay anchored to skill demonstration rather than latest answer exposure",
       "evidence": [
         {
@@ -462,7 +467,11 @@
       ],
       "impact": "At least one day since skill demonstration and a later session are required; same-card due status or unseen card also required. No explicit recent disclosure check in these predicates. A due card can have a newly disclosed solution in a prior session; immediate fresh-session replay may satisfy retention gate if other conditions hold.",
       "remediation_candidate": "Test delayed evidence against last answer-bearing contact, not just demonstration timestamp; establish educational interval before changing policy.",
-      "acceptance": "Reproduce conditional scenario with database clock fixtures; prove genuinely delayed independent application still qualifies."
+      "acceptance": "Reproduce conditional scenario with database clock fixtures; prove genuinely delayed independent application still qualifies.",
+      "independent_review": {
+        "source": "INDEPENDENT_REVIEW.md",
+        "result": "Due error and immediate replay +8 XP and demonstrated; separate pre-due disclosure fixture +8 XP and retained within seconds of disclosure"
+      }
     },
     {
       "id": "LQ-013",
@@ -1142,7 +1151,11 @@
         ]
       },
       "impact": "For a fresh local level 3, ordinary static-bank transitions cannot cross the first insufficient promotion cell even with all cards accessible. Demotion cannot bypass it. Global unlock is separate; free practice may still access higher cards. Not a global deadlock claim.",
-      "remediation_candidate": "Check reachability before choosing between curriculum expansion and revised promotion policy."
+      "remediation_candidate": "Check reachability before choosing between curriculum expansion and revised promotion policy.",
+      "independent_review": {
+        "source": "INDEPENDENT_REVIEW.md",
+        "result": "Templates L3→L2 downgrade produced empty mixed plan and difficulty_locked route; references new L4 recommendation blocked but due L4 and exact manual API possible; UI balanced:true."
+      }
     },
     {
       "id": "LQ-016",
@@ -1381,7 +1394,54 @@
         "note": "181/182 explanations explicitly identify introductory practice with rule supplied; metadata application. Related cards provide rule in stem. Prior engine review establishes clean application uses evidence_type and assistance/attempt flags; actual mastery impact requires integration test."
       },
       "impact": "A successful guided exercise may count as independent application when no explicit assistance action occurs. Not proof of actual false mastery; guided practice itself is useful.",
-      "remediation_candidate": "Distinguish guided application from independent evidence; verify progression and mastery consequences before choosing metadata or engine changes."
+      "remediation_candidate": "Distinguish guided application from independent evidence; verify progression and mastery consequences before choosing metadata or engine changes.",
+      "independent_review": {
+        "source": "INDEPENDENT_REVIEW.md",
+        "result": "CR-000181 rule supplied in stem; pair with CR-000045 can contribute skill confirmation; combined replay case reproduced, isolate guided-only evidence in regression test."
+      }
+    },
+    {
+      "id": "LQ-023",
+      "priority": "P1",
+      "status": "independent_reviewer_source_and_sql_fixture_confirmation_reported",
+      "title": "Ordinary clean answer feedback blocks RAII delayed practice eligibility",
+      "evidence": [
+        {
+          "path": "src/miniapp/miniapp_service.cc",
+          "lines": [
+            1232,
+            1241
+          ],
+          "note": "Normal correct answer feedback records answer_revealed."
+        },
+        {
+          "path": "src/storage/attempt_repository.cc",
+          "lines": [
+            1809,
+            1843
+          ],
+          "note": "Latest significant prerequisite event must be clean answer."
+        },
+        {
+          "path": "tests/delayed_practice_checks.cc",
+          "lines": [
+            72,
+            72
+          ],
+          "note": "Existing fixture bypasses actual MiniApp result path."
+        },
+        {
+          "path": "scripts/transfer_encounters.py",
+          "lines": [
+            191,
+            191
+          ],
+          "note": "Existing report distinction worth reuse."
+        }
+      ],
+      "impact": "Reported SQL fixture readiness false after adding normal feedback contact and true after removal; not yet full end-to-end reproduction.",
+      "remediation_candidate": "Distinguish ordinary result explanation from explicit pre-answer help and wrong-answer reveal by encounter identity; fix before expanding reveal.",
+      "acceptance": "Real MiniAppService clean prerequisite completion with normal feedback then elapsed required delay permits RAII control; genuine help/reveal does not qualify as clean prerequisite; preserve legacy history interpretation."
     }
   ]
 }
