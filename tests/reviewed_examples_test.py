@@ -140,6 +140,7 @@ class ReviewedExamplesTest(unittest.TestCase):
         bank = {q['id']: q for p in (ROOT / 'content/questions').rglob('*.json')
                 for q in [json.loads(p.read_text(encoding='utf-8'))]}
         articles = {}
+        theories = {}
         bindings = {}
         for topic, skill in (('language_core', 'core.value_categories'),
                              ('references', 'references.fundamentals')):
@@ -149,8 +150,11 @@ class ReviewedExamplesTest(unittest.TestCase):
             bindings.update({b['question_id']: b['reference_ids'] for b in material['reference_bindings']})
             theory = {a['id']: a for a in material['theory']}
             self.assertEqual(len(theory), len(material['theory_bindings']))
+            family_bindings = {b['theory_id']: b['question_family_id'] for b in material['theory_bindings']}
+            self.assertEqual(set(theory), set(family_bindings))
             for article in material['references']:
-                self.assertEqual(theory[article['id'] + '.theory']['example'], article['example'])
+                lesson = theory[article['id'] + '.theory']
+                theories[article['id']] = (lesson, family_bindings[lesson['id']])
         self.assertEqual(set(cases), set(bindings))
         self.assertEqual(len(articles), len(cases))
         registry = json.loads((ROOT / 'content/question_registry.json').read_text(encoding='utf-8'))
@@ -167,7 +171,12 @@ class ReviewedExamplesTest(unittest.TestCase):
                 self.assertEqual(bindings[qid], ['cpp04.' + qid])
                 example = articles[bindings[qid][0]]['example']
                 self.assertNotEqual(card['code'], example)
-                for name, code, stdout in (('card', card['code'], expected), ('help', example, '')):
+                lesson, family = theories[bindings[qid][0]]
+                self.assertEqual(family, card['question_family_id'])
+                self.assertTrue(lesson['sources'])
+                self.assertNotEqual(card['code'], lesson['example'])
+                for name, code, stdout in (('card', card['code'], expected), ('reference', example, ''),
+                                           ('theory', lesson['example'], '')):
                     with self.subTest(question=qid, example=name):
                         source = Path(directory) / 'example.cc'
                         binary = Path(directory) / 'example'
@@ -192,6 +201,7 @@ class ReviewedExamplesTest(unittest.TestCase):
             'unique_adjacent_runs': '121',
         }
         articles = {}
+        theories = {}
         bindings = {}
         for path in (ROOT / 'content/cpp/topics/containers/skills').glob('*/materials-cpp05.json'):
             material = json.loads(path.read_text(encoding='utf-8'))
@@ -199,8 +209,11 @@ class ReviewedExamplesTest(unittest.TestCase):
             bindings.update({b['question_id']: b for b in material['reference_bindings']})
             theory = {a['id']: a for a in material['theory']}
             self.assertEqual(len(theory), len(material['theory_bindings']))
+            family_bindings = {b['theory_id']: b['question_family_id'] for b in material['theory_bindings']}
+            self.assertEqual(set(theory), set(family_bindings))
             for article in material['references']:
-                self.assertEqual(theory[article['id'] + '.theory']['example'], article['example'])
+                lesson = theory[article['id'] + '.theory']
+                theories[article['id']] = (lesson, family_bindings[lesson['id']])
         self.assertEqual(set(cases), set(bindings))
         self.assertEqual(len(articles), len(cases))
         registry = json.loads((ROOT / 'content/question_registry.json').read_text(encoding='utf-8'))
@@ -218,7 +231,12 @@ class ReviewedExamplesTest(unittest.TestCase):
                 self.assertEqual(binding['reference_ids'], ['cpp05.' + qid])
                 example = articles[binding['reference_ids'][0]]['example']
                 self.assertNotEqual(card['code'], example)
-                for name, code, stdout in (('card', card['code'], expected), ('help', example, '')):
+                lesson, family = theories[binding['reference_ids'][0]]
+                self.assertEqual(family, card['question_family_id'])
+                self.assertTrue(lesson['sources'])
+                self.assertNotEqual(card['code'], lesson['example'])
+                for name, code, stdout in (('card', card['code'], expected), ('reference', example, ''),
+                                           ('theory', lesson['example'], '')):
                     with self.subTest(question=qid, example=name):
                         source = Path(directory) / 'example.cc'
                         binary = Path(directory) / 'example'
