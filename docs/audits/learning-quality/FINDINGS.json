@@ -167,7 +167,7 @@
           ]
         }
       ],
-      "impact": "No exact reveal after error for these ordinary static tasks. Missing theory intersection pending scan. Matching round is separate and not counted.",
+      "impact": "84 ordinary static short_answer/multiple_choice cards lack explicit answer reveal; 17 also lack theory (LQ-008). Matching separate.",
       "remediation_candidate": "Assess canonical-answer reveal across task types, voluntary help and repair queue; no forced three guesses.",
       "acceptance": "Scenario tests for availability, correct archival answer, assistance accounting and no false mastery.",
       "affected_static_counts": {
@@ -185,10 +185,15 @@
         "run": 47652107791,
         "without_reference": 87,
         "without_theory": 118,
-        "denominator": 301
+        "denominator": 301,
+        "without_both": 73,
+        "with_both": 169,
+        "reference_only": 45,
+        "theory_only": 14
       },
       "impact": "Potentially no principle help after errors; overlap and runtime eligibility require scenario checks.",
-      "remediation_candidate": "Prioritize missing theory for non-reveal task types and introductory coverage; shared lessons where appropriate."
+      "remediation_candidate": "Prioritize missing theory for non-reveal task types and introductory coverage; shared lessons where appropriate.",
+      "acceptance": "Every card has an explicit instructional-support decision; all 17 post-error dead ends eliminated; shared articles validated per binding. Missing reference is not automatically a defect."
     },
     {
       "id": "LQ-005",
@@ -1205,20 +1210,8 @@
       "priority": "P1_candidate",
       "title": "QA01 theory repeats reference with generic reflection instruction",
       "affected_cards": [
-        "CR-000282",
-        "CR-000283",
-        "CR-000284",
-        "CR-000285",
-        "CR-000286",
-        "CR-000287",
-        "CR-000288",
-        "CR-000289",
-        "CR-000290",
-        "CR-000292",
-        "CR-000293",
-        "CR-000294",
-        "CR-000295",
-        "CR-000296",
+        "CR-000043",
+        "CR-000116",
         "CR-000264",
         "CR-000265",
         "CR-000266",
@@ -1237,6 +1230,20 @@
         "CR-000279",
         "CR-000280",
         "CR-000281",
+        "CR-000282",
+        "CR-000283",
+        "CR-000284",
+        "CR-000285",
+        "CR-000286",
+        "CR-000287",
+        "CR-000288",
+        "CR-000289",
+        "CR-000290",
+        "CR-000292",
+        "CR-000293",
+        "CR-000294",
+        "CR-000295",
+        "CR-000296",
         "CR-000297",
         "CR-000298",
         "CR-000299",
@@ -1279,9 +1286,10 @@
           "qa20261130.bounded_slot_backpressure.theory",
           "qa20261130.stop_aware_wait.theory",
           "qa20261130.scoped_lock_transfer.theory"
-        ]
+        ],
+        "reconciliation": "Full inventory binding cross-check adds CR-000043 and CR-000116."
       },
-      "impact": "36 inspected cards share 19 theory articles that repeat reference and add generic reflection or invariant-analysis instruction rather than a worked mechanism. 35 are short_answer without ordinary reveal; CR-000281 is single_choice. Older linked cards not counted. Actual learner outcomes unmeasured.",
+      "impact": "38 baseline cards bind 19 inspected theory articles repeating reference with generic reflection or invariant-analysis suffix; 35 short_answer, 3 single_choice. Actual learning outcomes unmeasured.",
       "remediation_candidate": "Replace generic suffix with concrete worked independent examples and reasoning; preserve pre-answer reference role; coordinate reveal policy."
     },
     {
