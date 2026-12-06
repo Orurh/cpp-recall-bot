@@ -1,0 +1,444 @@
+{
+  "schema_version": 1,
+  "baseline": "be6632f1aa69e2b5a9ee3596e8cb9fa721f2dea7",
+  "scope": "CR-000210–233 static card and bound article review",
+  "limitations": [
+    "No fresh normative retrieval or compiler execution in this pass.",
+    "Exact accepted-answer normalization and empirical level calibration pending.",
+    "Material IDs reconciled with pinned inventory; no final normative PASS."
+  ],
+  "cards": [
+    {
+      "public_id": "CR-000210",
+      "question_id": "map_try_emplace_completion",
+      "content_revision": "cb92c46529e22f3c423a2d5a1e92cda8c5f19c54a6ab42b88066b4b6a51d4c28",
+      "path": "content/questions/containers/map_try_emplace_completion.json",
+      "reference_ids": [
+        "qa20261124.map_mutation_checklist"
+      ],
+      "theory_id": "qa20261124.map_contract_checklist",
+      "answer": "prices.try_emplace(key, value)",
+      "trace": "Insertion only; bool reports insertion.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Shared map checklist useful before answer; theory needs concrete method effects.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000211",
+      "question_id": "map_insert_or_assign_completion",
+      "content_revision": "22697b13e1d3c669bb013c262f564d71ab4181fd73623f5e1e155cc18c76b9bd",
+      "path": "content/questions/containers/map_insert_or_assign_completion.json",
+      "reference_ids": [
+        "qa20261124.map_mutation_checklist"
+      ],
+      "theory_id": "qa20261124.map_contract_checklist",
+      "answer": "prices.insert_or_assign(key, value)",
+      "trace": "Insert or assign; false reports assignment.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Same family as 210 appropriate; assess exact literal grading variants.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000212",
+      "question_id": "review_cache_read_contract",
+      "content_revision": "2b333c51c95d958766e98b663f472af9d66c8febff9a9fae9803c3afa3a15956",
+      "path": "content/questions/containers/review_cache_read_contract.json",
+      "reference_ids": [
+        "qa20261124.map_lookup_checklist"
+      ],
+      "theory_id": "qa20261124.map_contract_checklist",
+      "answer": "a",
+      "trace": "Missing key inserts value-initialized int; at throws.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Good counterexample; theory needs nonmutating lookup comparison.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000213",
+      "question_id": "review_mark_existing_contract",
+      "content_revision": "30c2a18063c0a9f63ba2f3df5b2e346c34871af5e4fd4f0dc7b167e04ec632bc",
+      "path": "content/questions/containers/review_mark_existing_contract.json",
+      "reference_ids": [
+        "qa20261124.map_mutation_checklist"
+      ],
+      "theory_id": "qa20261124.map_contract_checklist",
+      "answer": "c",
+      "trace": "const iterator object not const_iterator; find does not insert.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Good contract reasoning; transfer label plausible but cross-family independence pending.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000214",
+      "question_id": "vector_reserve_bug_line",
+      "content_revision": "9dca3e43cc99c9970435d174510f3d75ffec5aa4019e61751261f28d23e7af16",
+      "path": "content/questions/containers/vector/vector_reserve_bug_line.json",
+      "reference_ids": [
+        "audit20261126.index_precondition_trace"
+      ],
+      "theory_id": null,
+      "answer": "line_6",
+      "trace": "clear leaves size zero; reserve does not create elements; out-of-bounds access UB in C++23.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference appropriate; theory absent.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000215",
+      "question_id": "raii_state_rollback_commit",
+      "content_revision": "674e69a7d8221b155ebb5a01665610d90ab3462d80ef2b9bf1068e606a27e3ad",
+      "path": "content/questions/language_core/raii_state_rollback_commit.json",
+      "reference_ids": [
+        "scope_cleanup"
+      ],
+      "theory_id": "raii.scope_cleanup",
+      "answer": "c",
+      "trace": "Guard restores on false and commit disables rollback on true.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Excellent explanation; primary RAII theory lacks conditional rollback mechanism.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000216",
+      "question_id": "vector_push_pop_trace",
+      "content_revision": "0e609778a89968f1ad96259c7982791e944d5d06868a167db7b3c727804fe4db",
+      "path": "content/questions/containers/vector_push_pop_trace.json",
+      "reference_ids": [
+        "content02.vector_value_basics.reference"
+      ],
+      "theory_id": "content02.vector_value_basics",
+      "answer": "b",
+      "trace": "{4}->{4,9}->{4,9,6}->{4,9}; size 2, back 9.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Distinct roles; preserve explanation.",
+      "pedagogy_status": "preserve_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000217",
+      "question_id": "vector_copy_independent_elements",
+      "content_revision": "fa91c053356092fede51bc212508783495dac2bc1eed0e10124507df0ac52221",
+      "path": "content/questions/containers/vector_copy_independent_elements.json",
+      "reference_ids": [
+        "content02.vector_value_basics.reference"
+      ],
+      "theory_id": "content02.vector_value_basics",
+      "answer": "d",
+      "trace": "Copied vector<int> owns distinct int objects; 3 11.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Distinct roles; preserve pointer-element caveat.",
+      "pedagogy_status": "preserve_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000218",
+      "question_id": "unordered_hash_equality_contract",
+      "content_revision": "293f9cdc83b86c658c6f1df06710aaf992bea459e57db2147e2914f1592f5c03",
+      "path": "content/questions/containers/unordered_hash_equality_contract.json",
+      "reference_ids": [
+        "content02.hash_equivalence.reference"
+      ],
+      "theory_id": "content02.hash_equivalence",
+      "answer": "a",
+      "trace": "Equal account requires same hash; revision violates implication.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Good independent collision example and concrete explanation.",
+      "pedagogy_status": "preserve_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000219",
+      "question_id": "map_node_collision_preserves_payload",
+      "content_revision": "c3e799d705a7a4b36e86490b22d67a7561ebee059a4059b436fa9baad60d4674",
+      "path": "content/questions/containers/map_node_collision_preserves_payload.json",
+      "reference_ids": [
+        "qa20261125.node_collision_trace"
+      ],
+      "theory_id": "qa20261125.node_ownership_principle",
+      "answer": "c",
+      "trace": "Failed node insertion returns ownership in result.node; restore free key 1.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Teach node ownership state transitions; allocator equality wording precision.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000220",
+      "question_id": "vector_append_exception_contract",
+      "content_revision": "ea1449268393d9c7ebdec3d255d4a1e781f8e86589e511c857574456bd8687aa",
+      "path": "content/questions/containers/vector_append_exception_contract.json",
+      "reference_ids": [
+        "content02.vector_exception_guarantees.reference"
+      ],
+      "theory_id": "content02.vector_exception_guarantees",
+      "answer": "b",
+      "trace": "Single end insertion no effects on exception under Cpp17CopyInsertable premise.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Good distinction of external effects; normative check pending.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000221",
+      "question_id": "comparator_cycle_counterexample",
+      "content_revision": "88d03b716cbeb0c273d90308890cb17c624739242c12adfe0e3136d0977b464e",
+      "path": "content/questions/containers/comparator_cycle_counterexample.json",
+      "reference_ids": [
+        "content02.ordering_contract.reference"
+      ],
+      "theory_id": "qa20261125.order_counterexample",
+      "answer": "d",
+      "trace": "Before(0,1), Before(1,2) true but Before(0,2) false.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Good counterexample; theory should explicitly distinguish relation and equivalence transitivity.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000222",
+      "question_id": "ranges_search_local_owner_return",
+      "content_revision": "295306949c8a1340a2fafa59c9f285824fb24828f0b1a9b14c2bc024c3263a3b",
+      "path": "content/questions/containers/ranges_search_local_owner_return.json",
+      "reference_ids": [
+        "qa20261125.local_owner_trace"
+      ],
+      "theory_id": "qa20261125.range_owner_principle",
+      "answer": "a",
+      "trace": "Named parameter lvalue gives iterator; owner destroyed by end of full expression.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Explain borrowed_range and parameter destruction timing; normative check pending.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000223",
+      "question_id": "stable_sort_multi_key_review",
+      "content_revision": "83f7c1122a2eb41e1d6b4b36f512115067bbecfb09c9f842a11c3a28924bdb89",
+      "path": "content/questions/containers/stable_sort_multi_key_review.json",
+      "reference_ids": [
+        "qa20261125.multi_key_trace"
+      ],
+      "theory_id": "qa20261125.stable_order_principle",
+      "answer": "reverse, one",
+      "trace": "Stable secondary sort then primary, or stable lexicographic comparator.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Theory needs worked multi-key example; preserve concrete counterexamples.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000224",
+      "question_id": "unordered_pointer_rehash_erase_review",
+      "content_revision": "b4eefc8b86145f8ca382783adc37aca9feffeaa61e819533962397c333a3f48d",
+      "path": "content/questions/containers/unordered_pointer_rehash_erase_review.json",
+      "reference_ids": [
+        "qa20261124.unordered_handle_check"
+      ],
+      "theory_id": "qa20261124.unordered_handle_principle",
+      "answer": "pointer, erased",
+      "trace": "Rehash preserves pointers but invalidates iterators; erase destroys target.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Theory abstract; concrete operation-specific guarantees needed.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000225",
+      "question_id": "span_owner_mutation_without_reallocation",
+      "content_revision": "b166b7fe3ebd2ea649f1d5a20605167b2089d92cb39458b203606070eb4e8b9c",
+      "path": "content/questions/containers/span_owner_mutation_without_reallocation.json",
+      "reference_ids": [
+        "qa20261125.span_extent_trace"
+      ],
+      "theory_id": "qa20261125.view_validity_principle",
+      "answer": "extent, dead",
+      "trace": "Span retains extent 3; resize destroys second element.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Distinguish storage address, extent, lifetime; no UB execution.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000226",
+      "question_id": "vector_filter_transaction_review",
+      "content_revision": "b0ad00f7ae4b37c102a4b6b4a17124758bd2379d4032a305377635db4e1aa5e5",
+      "path": "content/questions/containers/vector_filter_transaction_review.json",
+      "reference_ids": [
+        "qa20261125.filter_exception_trace"
+      ],
+      "theory_id": "qa20261125.transaction_contract_principle",
+      "answer": "b",
+      "trace": "Separate preparation and swap preserve original on throwing predicate.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Theory needs worked prepare/commit example.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000227",
+      "question_id": "map_interval_query_review",
+      "content_revision": "de1a385633c2ce7887ed89aa8604aa7ad7b0d738daff1f9ff375f758df618b65",
+      "path": "content/questions/containers/map_interval_query_review.json",
+      "reference_ids": [
+        "qa20261125.interval_position_trace"
+      ],
+      "theory_id": "qa20261125.interval_position_principle",
+      "answer": "c",
+      "trace": "Both boundaries lower_bound for [lo,hi); logarithmic lookups and linear traversal.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "L9 appears high relative to reasoning; provisional calibration.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "possible_overlevel",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000228",
+      "question_id": "snapshot_owns_projected_keys_review",
+      "content_revision": "3cc5b46a0a7e0666bd43a4d58536ca929dea3dab969dfa30a2819ad15d0866f8",
+      "path": "content/questions/containers/snapshot_owns_projected_keys_review.json",
+      "reference_ids": [
+        "qa20261125.snapshot_owner_trace"
+      ],
+      "theory_id": "qa20261125.snapshot_owner_principle",
+      "answer": "d",
+      "trace": "Owning string copies bytes, stable projection preserves required ordering.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Theory reasonably distinct but could show owner timeline.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000229",
+      "question_id": "lru_insert_failure_atomicity_review",
+      "content_revision": "54c1283a6352811150b2eac9127d70b6e6551abffcee7c4b8e6558ad167b5962",
+      "path": "content/questions/containers/lru_insert_failure_atomicity_review.json",
+      "reference_ids": [
+        "qa20261124.unordered_commit_check"
+      ],
+      "theory_id": "qa20261124.unordered_commit_principle",
+      "answer": "a",
+      "trace": "Eviction before throwing insertion loses old tail; rollback only removes new node.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "High-level invariant question; teach rollback across two containers.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000230",
+      "question_id": "vector_append_selected_transaction_review",
+      "content_revision": "c90e8639c61755c1b8981650870195b271baf0dc7d9aa0607fc4b9af96b098ac",
+      "path": "content/questions/containers/vector_append_selected_transaction_review.json",
+      "reference_ids": [
+        "qa20261125.append_contract_trace"
+      ],
+      "theory_id": "qa20261125.transaction_contract_principle",
+      "answer": "original, rollback, throw",
+      "trace": "Growing size admits invalid original index; partial writes survive false/exception.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Shared transaction family appropriate; worked independent example needed.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000231",
+      "question_id": "deduplicate_first_seen_contract_review",
+      "content_revision": "6843add10b128242d804eab6cb3a1c164e635c21579ce5e92e49baf54968d514",
+      "path": "content/questions/containers/deduplicate_first_seen_contract_review.json",
+      "reference_ids": [
+        "qa20261125.dedup_trace"
+      ],
+      "theory_id": "qa20261125.dedup_principle",
+      "answer": "stable, ordinal",
+      "trace": "Group by key preserving earliest original index; final sort restores first-seen order.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Good counterexample; theory should demonstrate representative selection.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000232",
+      "question_id": "move_named_rvalue_reference_is_lvalue",
+      "content_revision": "f67682d5874f3364a0870d4cc02bbae6109707bab2077ef4db8a08c42a8aacc5",
+      "path": "content/questions/move_semantics/move_named_rvalue_reference_is_lvalue.json",
+      "reference_ids": [
+        "move01.named_reference_category"
+      ],
+      "theory_id": "move_semantics.cast_and_resource_transfer",
+      "answer": "b (CM)",
+      "trace": "Named Item&& expression lvalue; explicit move xvalue.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference example appropriate; primary theory should explicitly cover named reference exception.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000233",
+      "question_id": "move_if_noexcept_copy_fallback",
+      "content_revision": "3d80e9c16b4a3dad55a59d2a56e9a33ce26d38c87381fba6f59e970a5600e783",
+      "path": "content/questions/move_semantics/move_if_noexcept_copy_fallback.json",
+      "reference_ids": [
+        "qa20261126.move_exception_trace"
+      ],
+      "theory_id": "move_semantics.cast_and_resource_transfer",
+      "answer": "b (C)",
+      "trace": "Potentially throwing move and available copy => const Packet& from move_if_noexcept.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Explanation strong; primary theory does not teach conditional return type.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    }
+  ]
+}
