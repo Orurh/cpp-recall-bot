@@ -2513,8 +2513,7 @@ void AttemptRepository::RecordStudyContact(std::int64_t user_id, std::int64_t se
                                                {std::to_string(user_id)}, true);
   if (PQntuples(owner.Get()) != 1)
     throw SavedTrainingSessionConflict();
-  const auto inserted =
-      transaction.ExecuteParams(R"sql(
+  const auto sql = R"sql(
 INSERT INTO study_contacts(user_id, session_id, question_id, question_content_revision, attempt_number,
                            kind, reference_id, reference_content_revision)
 SELECT a.user_id, a.session_id, $4, NULLIF($5, ''), $6::INTEGER, $7, NULLIF($8, ''), NULLIF($9, '')
@@ -2538,12 +2537,19 @@ WHERE a.user_id=$1 AND a.session_id=$2 AND a.state_version=$3
         AND v.question_id=$4 AND v.question_content_revision=$5 AND v.reference_id=$8
         AND v.reference_content_revision=$9))
 RETURNING id;
-)sql",
-                                  {std::to_string(user_id), std::to_string(session_id), std::to_string(expected_version),
-                                   std::string(contact.question_id), std::string(contact.question_content_revision),
-                                   std::to_string(contact.attempt_number), std::string(contact.kind),
-                                   std::string(contact.reference_id), std::string(contact.reference_content_revision)},
-                                  true);
+)sql";
+  const std::vector<std::string> params{
+      std::to_string(user_id),
+      std::to_string(session_id),
+      std::to_string(expected_version),
+      std::string(contact.question_id),
+      std::string(contact.question_content_revision),
+      std::to_string(contact.attempt_number),
+      std::string(contact.kind),
+      std::string(contact.reference_id),
+      std::string(contact.reference_content_revision),
+  };
+  const auto inserted = transaction.ExecuteParams(sql, params, true);
   if (PQntuples(inserted.Get()) != 1)
     throw SavedTrainingSessionConflict();
   transaction.Commit();
