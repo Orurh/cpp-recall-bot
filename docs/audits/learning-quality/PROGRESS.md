@@ -68,3 +68,6 @@ All 30 Linux cards statically reviewed and saved in reviews/content/LINUX-234-26
 
 ## CR-000030–049 review
 20 additional static answer and bound-material inspections saved in reviews/content/CPP-030-049.json. Total preliminary coverage 302/331, contiguous CR-000030–331. 11 lack reference, 12 lack theory, 9 lack both. Existing LQ-004/018/020 cover support gaps and duplicated/procedural theory. CR-000039 positive role-separation candidate; CR-000043 shares already identified generic reflection-only theory. CR-000040 IFNDR and other normative precision cases marked for control review. No fresh normative/compile verification. Next CR-000010–029, then CR-000001–009. No production changes.
+
+## CR-000010–029 review
+20 additional static answer and bound-material inspections saved in reviews/content/CPP-010-029.json. Total preliminary coverage 322/331, contiguous CR-000010–331. 16 lack reference, 11 lack theory, 11 lack both. Existing support-gap and procedural-theory findings apply. Positive theory exemplars: CR-000014/017/020/021/022. Normative precision and C++17 source alignment pending control review. No fresh compile verification. Next CR-000001–009. No production changes.
