@@ -1327,6 +1327,25 @@
       },
       "impact": "Learner may need missing mechanism after failure; actual learning effect unmeasured.",
       "remediation_candidate": "Preserve useful reference checklists, add independent worked mechanism to selected theory and coordinate voluntary answer reveal."
+    },
+    {
+      "id": "LQ-021",
+      "status": "confirmed_catalog_gap",
+      "priority": "P2",
+      "title": "Four SOLID skills have no post-error principle article",
+      "affected_cards": [
+        "CR-000194",
+        "CR-000195",
+        "CR-000196",
+        "CR-000197"
+      ],
+      "evidence": {
+        "review": "docs/audits/learning-quality/reviews/content/CPP-190-209.json",
+        "inventory": "docs/audits/learning-quality/INVENTORY.json",
+        "note": "Each has a reference but no bound or primary theory; ordinary single-choice reveal remains available."
+      },
+      "impact": "No separate mechanism lesson for OCP/LSP/ISP/DIP; not total absence of post-error help.",
+      "remediation_candidate": "Create independent worked theory per principle, preserve scenario-specific explanations."
     }
   ]
 }
