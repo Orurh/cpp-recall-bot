@@ -379,6 +379,85 @@
       ],
       "impact": "Mismatch increments mistakes and resets selections, but no explanatory payload in round selection path. Entire completed round with any mistake is incorrect. UI and alternative help still need verification.",
       "remediation_candidate": "Review staged hints and explanations for matching without awarding clean mastery for guessing."
+    },
+    {
+      "id": "LQ-011",
+      "status": "source_supported_counterexample_pending_integration",
+      "priority": "P1",
+      "title": "Recent answer disclosure can qualify as clean evidence in a new session",
+      "evidence": [
+        {
+          "path": "src/miniapp/miniapp_service.cc",
+          "lines": [
+            628,
+            638
+          ]
+        },
+        {
+          "path": "src/miniapp/miniapp_service.cc",
+          "lines": [
+            1263,
+            1278
+          ]
+        },
+        {
+          "path": "src/miniapp/miniapp_service.cc",
+          "lines": [
+            2682,
+            2704
+          ]
+        },
+        {
+          "path": "src/storage/attempt_repository.cc",
+          "lines": [
+            2854,
+            2924
+          ]
+        },
+        {
+          "path": "src/app/quiz_session_service.cc",
+          "lines": [
+            318,
+            376
+          ]
+        }
+      ],
+      "counterexample": "New user fails static single-choice card, reveals answer, leaves session, starts a distinct eligible session containing same card, submits memorized answer as first attempt without opening help. Session-local assistance resets; clean_success can be true. Family XP may be available if no prior successful family record; adaptive evidence conditional on progression eligibility.",
+      "impact": "False independence signal, potentially XP/mastery promotion; not an observed exploit or claim of retention promotion.",
+      "remediation_candidate": "Define recent exposure separately from same-session assistance, use durable exposure identity and timestamps, distinguish practice from assessment; no permanent penalty for learning. Consider shared material/family exposure separately.",
+      "acceptance": "Integration tests for same-session reveal, fresh-session replay immediately, after allowed delay, alternate family member, due review and archive revisions. Preserve recovery and no double awards."
+    },
+    {
+      "id": "LQ-012",
+      "status": "source_supported_candidate",
+      "priority": "P2",
+      "title": "Retention delay anchored to skill demonstration rather than latest answer exposure",
+      "evidence": [
+        {
+          "path": "src/storage/attempt_repository.cc",
+          "lines": [
+            2643,
+            2686
+          ]
+        },
+        {
+          "path": "src/storage/attempt_repository.cc",
+          "lines": [
+            2929,
+            2932
+          ]
+        },
+        {
+          "path": "src/learning/skill_mastery.cc",
+          "lines": [
+            46,
+            60
+          ]
+        }
+      ],
+      "impact": "At least one day since skill demonstration and a later session are required; same-card due status or unseen card also required. No explicit recent disclosure check in these predicates. A due card can have a newly disclosed solution in a prior session; immediate fresh-session replay may satisfy retention gate if other conditions hold.",
+      "remediation_candidate": "Test delayed evidence against last answer-bearing contact, not just demonstration timestamp; establish educational interval before changing policy.",
+      "acceptance": "Reproduce conditional scenario with database clock fixtures; prove genuinely delayed independent application still qualifies."
     }
   ]
 }
