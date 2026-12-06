@@ -455,23 +455,28 @@ void CheckWrongAnswerHelp(const char* url) {
   for (int scenario = 0; scenario < 3; ++scenario) {
     const auto learner = uid - 100 - scenario;
     const std::string subject = scenario == 2 ? "linux" : "cpp";
-    const auto found = std::ranges::find_if(all_cards, [&](const Question& card) {
-      if (card.subject_id != subject || card.level != 1)
-        return false;
-      const auto fillers = std::ranges::count_if(all_cards, [&](const Question& other) {
-        return other.subject_id == subject && other.level == card.level && other.topic != card.topic;
-      });
-      return fillers >= 2 && (scenario == 1 ? std::holds_alternative<MultipleChoiceTask>(card.task)
-                                            : std::holds_alternative<ShortAnswerTask>(card.task));
-    });
+    const std::array<std::string_view, 3> targets{
+        "concurrency_unsynchronized_increment",
+        "subobject_inherits_storage_duration",
+        "linux.read_zero_count",
+    };
+    const auto found_target = targets.at(static_cast<std::size_t>(scenario));
+    const auto found = std::ranges::find(all_cards, found_target, &Question::id);
     Check(found != all_cards.end(), "expanded answer help fixture missing");
     const auto& card = *found;
+    Check(card.subject_id == subject, "expanded fixture subject mismatch");
     std::vector<Question> fixtures{card};
     for (const auto& other : all_cards) {
       if (fixtures.size() == 5)
         break;
-      if (other.subject_id == subject && other.level == card.level && other.topic != card.topic)
+      if (other.subject_id != subject || other.level != card.level || other.id == card.id)
+        continue;
+      if (subject == "linux") {
+        if (other.kind == QuestionKind::kTheory || other.kind == QuestionKind::kApiKnowledge)
+          fixtures.push_back(other);
+      } else if (other.topic != card.topic) {
         fixtures.push_back(other);
+      }
     }
     Check(fixtures.size() >= 3, "expanded help level needs at least three cards");
     QuestionBank bank(fixtures);
