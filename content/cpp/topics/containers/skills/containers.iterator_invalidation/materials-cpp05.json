@@ -20,9 +20,9 @@
       "id": "cpp05.deque_push_back_reference.theory",
       "title": "Ссылки и итераторы deque",
       "principle": "Действительность ссылки и итератора необходимо проверять отдельно.",
-      "mechanism": "Вставка на любом конце deque инвалидирует все итераторы, но сохраняет ссылки на существующие элементы. Вставка в середину инвалидирует и ссылки, и итераторы. Не выводи гарантии deque из предполагаемого внутреннего устройства. Стандарт задаёт эффекты операций непосредственно. После изменения контейнера получай новый итератор; сохранённая ссылка пригодна только если соответствующий элемент не удалён и операция сохраняет ссылки.",
-      "example": "#include <cassert>\n#include <deque>\n\nint main() {\n  std::deque<int> work{12};\n  int& saved = work.back();\n  work.push_front(3);\n  assert(&saved == &work.back());\n}",
-      "common_mistake": "Считать, что сохранение адреса элемента гарантирует действительность итератора.",
+      "mechanism": "У итератора и ссылки разные контракты. При успешной вставке на любом конце deque все прежние итераторы инвалидируются, но ссылки на существующие элементы сохраняются. В примере курсор был получен до emplace_back: его больше нельзя использовать для обхода, даже если active остаётся действительной ссылкой. Ссылка изменяет прежнюю строку; для перехода к следующей задаче получаем новый begin(). При вставке в середину инвалидируются и ссылки, и итераторы. Не выводи эти гарантии из предполагаемого внутреннего устройства deque. Отдельно проверяй, существует ли сам элемент после удаления.",
+      "example": "#include <cassert>\n#include <deque>\n#include <string>\n\nint main() {\n  std::deque<std::string> jobs{\"compile\", \"test\"};\n  auto cursor = jobs.begin();\n  std::string& active = *cursor;\n  jobs.emplace_back(\"package\");\n  // cursor is invalidated; active still denotes the same string.\n  active += \" done\";\n  auto next = jobs.begin();\n  ++next;\n  assert(*next == \"test\");\n  assert(jobs.front() == \"compile done\");\n  assert(jobs.back() == \"package\");\n}",
+      "common_mistake": "Продолжать обход старым итератором только потому, что сохранённая ссылка всё ещё работает. Исправление — получить новый итератор, а не проверять старый сравнением.",
       "sources": [
         "https://timsong-cpp.github.io/cppwp/n4950/deque.modifiers"
       ],
