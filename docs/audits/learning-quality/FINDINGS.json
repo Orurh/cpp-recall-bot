@@ -148,6 +148,83 @@
       "impact": "Potential dead end when principle is insufficient or unavailable; actual frequency and user impact unmeasured.",
       "remediation_candidate": "Assess canonical-answer reveal across task types, voluntary help and repair queue; no forced three guesses.",
       "acceptance": "Scenario tests for availability, correct archival answer, assistance accounting and no false mastery."
+    },
+    {
+      "id": "LQ-004",
+      "status": "confirmed_structural",
+      "priority": "P1_candidate",
+      "title": "Missing C++ learning support",
+      "evidence": {
+        "run": 47652107791,
+        "without_reference": 87,
+        "without_theory": 118,
+        "denominator": 301
+      },
+      "impact": "Potentially no principle help after errors; overlap and runtime eligibility require scenario checks.",
+      "remediation_candidate": "Prioritize missing theory for non-reveal task types and introductory coverage; shared lessons where appropriate."
+    },
+    {
+      "id": "LQ-005",
+      "status": "confirmed_structural",
+      "priority": "P2",
+      "title": "Reference/theory reuse extends beyond CPP-05",
+      "evidence": {
+        "run": 47652107791,
+        "summary": {
+          "cards": 331,
+          "cards_with_equal_common_mistake": 73,
+          "cards_with_equal_example": 69,
+          "cards_with_equal_principle": 73,
+          "cards_with_mechanism_prefix": 69,
+          "compared_card_reference_theory_triples": 180,
+          "cpp_family_bindings": 123,
+          "cpp_reference_articles": 196,
+          "cpp_reference_bindings": 214,
+          "cpp_theory_articles": 107,
+          "cpp_without_reference": 87,
+          "cpp_without_theory": 118,
+          "subjects": {
+            "cpp": 301,
+            "linux": 30
+          },
+          "task_types_by_subject": {
+            "cpp": {
+              "matching": 8,
+              "multiple_choice": 7,
+              "short_answer": 65,
+              "single_choice": 221
+            },
+            "linux": {
+              "short_answer": 12,
+              "single_choice": 18
+            }
+          },
+          "unique_reference_theory_pairs": 129,
+          "without_explanation_by_subject": {
+            "cpp": 0,
+            "linux": 0
+          }
+        }
+      },
+      "impact": "Semantic quality not inferred from lexical overlap.",
+      "remediation_candidate": "Review unique pairs and each binding; preserve useful repeated rules."
+    },
+    {
+      "id": "LQ-006",
+      "status": "candidate",
+      "priority": "P2_candidate",
+      "title": "Answer wording and hint cues",
+      "evidence": {
+        "asymmetric_rationale": 6,
+        "help_high_overlap": 1,
+        "questions": 301,
+        "rationales_in_choices": 14,
+        "reference_articles": 196,
+        "reference_bindings": 214,
+        "result_with_rationale": 1,
+        "single_choice": 221
+      },
+      "impact": "Heuristic flags, not proven leaks or bad distractors."
     }
   ]
 }
