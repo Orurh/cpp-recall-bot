@@ -320,5 +320,14 @@
   "reference_binding_converted_temporary": "CR-000319",
   "reference_binding_bitfield_snapshot": "CR-000320",
   "reference_wrapper_assignment_and_copy": "CR-000321",
-  "reference_subobject_lifetime_direct_vs_getter": "CR-000322"
+  "reference_subobject_lifetime_direct_vs_getter": "CR-000322",
+  "vector_swap_iterator_owner": "CR-000323",
+  "deque_push_back_reference": "CR-000324",
+  "list_splice_iterator_owner": "CR-000325",
+  "list_sort_element_identity": "CR-000326",
+  "forward_list_erase_after_return": "CR-000327",
+  "map_merge_collision_retained": "CR-000328",
+  "multimap_equal_range_count": "CR-000329",
+  "unordered_insert_reserved_iterator": "CR-000330",
+  "unique_adjacent_runs": "CR-000331"
 }
