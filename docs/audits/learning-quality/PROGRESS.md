@@ -23,3 +23,6 @@ REACHABILITY.json derives optimistic local ceilings from verified topic-level co
 
 ## A09–A11 source review
 UI feedback, matching mismatch presentation and specialized delayed-practice contact logic inspected. LQ-016 wording candidate; ordinary click race not established because shared API busy gate exists. See reviews/experience/A09-A11-ui-contact-review.md. Browser/DB scenarios and broader metrics pending. No production changes.
+
+## CPP-05 detailed review
+Nine cards and their nine reference/theory pairs reviewed and documented in reviews/content/CPP-05.json; eight answers checked against relevant N4950 sections, CR-000331 normative source unavailable (provisional). LQ-017 precision findings. No new compiler runs. Semantic coverage still 9/331, now with persisted individual verdicts; not nine additional cards. No production changes.
