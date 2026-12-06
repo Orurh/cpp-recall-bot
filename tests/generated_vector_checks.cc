@@ -147,8 +147,9 @@ void CheckGeneratedVector(const char* url) {
   const auto third_snapshot =
       ParseMiniAppSessionSnapshot(third_saved->state_json, third_saved->session_id, third_saved->state_version, bank);
   const auto& third_question = third_snapshot.quiz.generated_vector->question;
-  Check(repository.HasRecentAnswerReveal(uid, next_question.subject_id, next_question.id, next_question.content_revision),
-        "generated disclosure was not recorded for its exact revision");
+  const bool revealed =
+      repository.HasRecentAnswerReveal(uid, next_question.subject_id, next_question.id, next_question.content_revision);
+  Check(revealed, "generated disclosure was not recorded for its exact revision");
   Check(third_question.content_revision != next_question.content_revision &&
             !repository.HasRecentAnswerReveal(uid, third_question.subject_id, third_question.id,
                                               third_question.content_revision),
