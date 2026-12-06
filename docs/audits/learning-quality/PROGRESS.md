@@ -50,3 +50,6 @@ All 30 Linux cards statically reviewed and saved in reviews/content/LINUX-234-26
 
 ## CR-000150–169 review
 20 additional static answer and bound-material inspections saved in reviews/content/CPP-150-169.json. Total preliminary coverage 182/331, contiguous CR-000150–331. 17/20 lack theory (inventory-derived); CR-000150 lacks reference too. Existing LQ-004/008 cover support gaps; no duplicate finding added. CR-000154 rolling-draft source and CR-000156 lifetime nuances marked for control review. No fresh normative/compile verification. Next CR-000130–149. No production changes.
+
+## CR-000130–149 review
+20 additional static answer and bound-material inspections saved in reviews/content/CPP-130-149.json. Total preliminary coverage 202/331, contiguous CR-000130–331. Seven cards lack theory, nine lack references; five lack both (verify counts from inventory before final synthesis). Existing support-gap findings cover omissions. Focused normative checks remain for mutable member copy, dynamic initialization timing, exception termination and exact answer normalization. No production changes. Next CR-000110–129.
