@@ -62,3 +62,6 @@ All 30 Linux cards statically reviewed and saved in reviews/content/LINUX-234-26
 
 ## CR-000070–089 review
 20 additional static answer and bound-material inspections saved in reviews/content/CPP-070-089.json. Total preliminary coverage 262/331, contiguous CR-000070–331. All 20 lack theory; 16 lack reference too. Three distinct bound reference articles inspected. Existing LQ-004/020 cover support gaps. CR-000074/075 snippet counterfactual/context and CR-000085 normative diagnostic classification queued for control review. No fresh normative/compile verification. Next CR-000050–069. No production changes.
+
+## CR-000050–069 review
+20 additional static answer and bound-material inspections saved in reviews/content/CPP-050-069.json. Total preliminary coverage 282/331, contiguous CR-000050–331. 16 lack reference, 16 lack theory, 15 lack both. Three distinct references and three theory articles inspected. LQ-004/020 cover support gaps and procedural theory; CR-000054 primary move theory positive exemplar. CR-000050 matching terminology, CR-000053 homogeneous reference example, CR-000062 covariance, CR-000066 sequencing and CR-000068/069 rolling draft sources noted for control review. No fresh normative/compile verification. Next CR-000030–049. No production changes.
