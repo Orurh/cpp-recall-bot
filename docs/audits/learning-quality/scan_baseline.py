@@ -97,6 +97,7 @@ def scan(root):
             "topic": card["topic"], "skill_id": card["skill_id"],
             "family_id": card["question_family_id"], "task_type": card["task"]["type"],
             "kind": card["kind"], "level": card["level"], "standard": card["standard"],
+            "evidence_type": card["evidence_type"], "transfer": card["transfer"],
             "source": card.get("source"), "explanation_chars": len(explanation.strip()),
             "reference_ids": rids, "theory_id": t, "theory_origin": origin,
             "technical": "not_reviewed", "pedagogy": "not_reviewed",
@@ -137,7 +138,46 @@ def scan(root):
         row["subject"] for row in blocked if not row["reference_ids"]))
     summary["static_blocked_public_ids"] = [row["public_id"] for row in blocked]
     summary["matching_without_theory"] = sum(row["task_type"] == "matching" and not row["theory_id"] for row in rows)
+    catalog = (root / "src/learning/skill_catalog.cc").read_text(encoding="utf-8")
+    definitions = {}
+    pilots = set()
+    for subject, skills_name, pilot_name in (
+        ("cpp", "kSkills", "kMasteryPilotSkills"), ("linux", "kLinuxSkills", "kLinuxMastery")
+    ):
+        section = catalog.split(skills_name + "{", 1)[1].split("};", 1)[0]
+        for sid, topic, title, raw in re.findall(r'\{\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*\{([^}]*)\}\s*\}', section):
+            definitions[sid] = {"subject": subject, "topic": topic, "title": title,
+                                "prerequisites": re.findall(r'"([^"]+)"', raw)}
+        section = catalog.split(pilot_name + "{", 1)[1].split("};", 1)[0]
+        pilots.update(re.findall(r'"([^"]+)"', section))
+    if set(definitions) != {row["skill_id"] for row in rows} or not pilots <= set(definitions):
+        raise ValueError("catalog extraction did not reconcile with card skills; inspect source")
+    def counts(group):
+        return {"cards": len(group), "families": len({r["family_id"] for r in group}),
+                "application_families": len({r["family_id"] for r in group if r["evidence_type"] == "application"}),
+                "transfer_families": len({r["family_id"] for r in group if r["transfer"]})}
+    skills = []
+    for sid, definition in sorted(definitions.items()):
+        group = [r for r in rows if r["skill_id"] == sid]
+        skills.append({"skill_id": sid, **definition, "pilot": sid in pilots,
+                       **counts(group), "initial_L1_L3": counts([r for r in group if r["level"] <= 3]),
+                       "levels": {str(level): counts([r for r in group if r["level"] == level]) for level in range(1,11)}})
+    levels = []
+    for subject in sorted(set(subjects.values())):
+        for topic in sorted({r["topic"] for r in rows if r["subject"] == subject}):
+            for level in range(1,11):
+                group = [r for r in rows if r["subject"] == subject and r["topic"] == topic and r["level"] == level]
+                levels.append({"subject": subject, "topic": topic, "level": level, **counts(group)})
+    curriculum = {"skills": skills, "topic_levels": levels,
+                  "pilot_initial_insufficient": [r for r in skills if r["pilot"] and (r["initial_L1_L3"]["families"] < 2 or r["initial_L1_L3"]["application_families"] < 1)],
+                  "topic_level_promotion_insufficient": [r for r in levels if r["level"] < 10 and (r["families"] < 3 or r["application_families"] < 1)]}
+    summary["curriculum_skill_count"] = len(skills)
+    summary["curriculum_pilot_count"] = len(pilots)
+    summary["curriculum_single_family_skills"] = [r["skill_id"] for r in skills if r["families"] < 2]
+    summary["curriculum_pilot_initial_insufficient"] = [r["skill_id"] for r in curriculum["pilot_initial_insufficient"]]
+    summary["curriculum_topic_level_promotion_insufficient"] = curriculum["topic_level_promotion_insufficient"]
     return {
+        "curriculum": curriculum,
         "schema_version": 1, "baseline": BASELINE, "summary": summary,
         "cards": rows, "comparisons": comparisons,
         "existing_cpp_answer_quality_audit": existing_audit.audit(root),
@@ -160,7 +200,7 @@ def main():
         root = Path(directory)
         archive = root / "baseline.tar"
         with archive.open("wb") as stream:
-            subprocess.run(["git", "-C", str(args.repo), "archive", BASELINE, "content", "scripts"],
+            subprocess.run(["git", "-C", str(args.repo), "archive", BASELINE, "content", "scripts", "src/learning/skill_catalog.cc"],
                            stdout=stream, check=True)
         with tarfile.open(archive) as tar:
             tar.extractall(root, filter="data")
