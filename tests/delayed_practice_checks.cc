@@ -131,7 +131,8 @@ void CheckDelayedPractice(const char* url) {
   Check(repository.LoadDelayedPracticeState(uid).ready, "restored clean prerequisite did not recover availability");
   // Normal feedback after a correct prerequisite is not answer assistance.
   Sql(db.get(),
-      "INSERT INTO study_contacts(user_id,session_id,question_id,question_content_revision,attempt_number,kind,offered_at) "
+      "INSERT INTO "
+      "study_contacts(user_id,session_id,question_id,question_content_revision,attempt_number,kind,offered_at) "
       "SELECT user_id,session_id,question_id,content_revision,attempt_number,'answer_revealed',"
       "answered_at+INTERVAL '1 second' FROM attempts WHERE user_id=" +
           owner + " AND question_id='" + prerequisite.id + "'");
