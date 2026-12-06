@@ -3,3 +3,6 @@ A01 started: baseline and registry captured; 331 unique registered cards, 0 gaps
 
 ## Full baseline scan
 A01 registry/file reconciliation and C++ material binding scan succeeded, run 47652107791, job 146090288494, artifact 15988418282. Aggregate data preserved in SCAN_SUMMARY.json. Full per-card artifact exists but not yet imported into Git; Linux-specific runtime help and authoritative skill/route coverage remain to review. A03 structural candidates: 87 missing references, 118 missing theory, 69 equal examples. Semantic review remains preliminary 9/331. No production changes.
+
+## A05 source review
+Verified ordinary Mini App post-error reveal contracts, generated vector short-answer exception and Linux subject gates; see reviews/engine/A05-post-error-help.md and LQ-003/LQ-007. Static C++ blocked-card intersection scan updated in 580aee4; results pending. Matching/Telegram flow, runtime scenarios, adaptive and retention review remain pending. No production changes.
