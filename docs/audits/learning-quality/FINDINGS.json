@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "baseline": "be6632f1aa69e2b5a9ee3596e8cb9fa721f2dea7",
+  "findings": [
+    {
+      "id": "LQ-001",
+      "status": "confirmed_structural",
+      "priority": "P2",
+      "title": "CPP-05 reference/theory structural reuse",
+      "affected_public_ids": [
+        "CR-000323",
+        "CR-000324",
+        "CR-000325",
+        "CR-000326",
+        "CR-000327",
+        "CR-000328",
+        "CR-000329",
+        "CR-000330",
+        "CR-000331"
+      ],
+      "evidence": [
+        {
+          "id": "cpp05.vector_swap_iterator_owner",
+          "source": "content/cpp/topics/containers/skills/containers.iterator_invalidation/materials-cpp05.json",
+          "principle_equal": true,
+          "example_equal": true,
+          "common_mistake_equal": true,
+          "mechanism_prefix": true,
+          "added_mechanism": "При анализе операций с несколькими контейнерами различай идентичность элемента и принадлежность диапазону. Для swap вектора с непропагируемым аллокатором равенство аллокаторов является предусловием. При стандартном аллокаторе оно выполнено. Для последующего обхода запрашивай новый end() у соответствующего владельца."
+        },
+        {
+          "id": "cpp05.deque_push_back_reference",
+          "source": "content/cpp/topics/containers/skills/containers.iterator_invalidation/materials-cpp05.json",
+          "principle_equal": true,
+          "example_equal": true,
+          "common_mistake_equal": true,
+          "mechanism_prefix": true,
+          "added_mechanism": "Не выводи гарантии deque из предполагаемого внутреннего устройства. Стандарт задаёт эффекты операций непосредственно. После изменения контейнера получай новый итератор; сохранённая ссылка пригодна только если соответствующий элемент не удалён и операция сохраняет ссылки."
+        },
+        {
+          "id": "cpp05.list_splice_iterator_owner",
+          "source": "content/cpp/topics/containers/skills/containers.iterator_invalidation/materials-cpp05.json",
+          "principle_equal": true,
+          "example_equal": true,
+          "common_mistake_equal": true,
+          "mechanism_prefix": true,
+          "added_mechanism": "У splice есть перегрузки для целого списка, отдельного элемента и диапазона. Для каждой существуют свои ограничения на позицию назначения, особенно при переносе внутри одного списка. Не смешивай перенос узлов с вставкой копий и последующим erase."
+        },
+        {
+          "id": "cpp05.list_sort_element_identity",
+          "source": "content/cpp/topics/containers/skills/containers.iterator_invalidation/materials-cpp05.json",
+          "principle_equal": true,
+          "example_equal": true,
+          "common_mistake_equal": true,
+          "mechanism_prefix": true,
+          "added_mechanism": "При сохранении позиции различай числовой индекс и конкретный элемент. После сортировки элемента по прежнему индексу может уже не быть, но ссылка на конкретный элемент остаётся действительной. В отличие от std::sort, list::sort не требует random access итераторов."
+        },
+        {
+          "id": "cpp05.forward_list_erase_after_return",
+          "source": "content/cpp/topics/containers/skills/algorithms.stl/materials-cpp05.json",
+          "principle_equal": true,
+          "example_equal": true,
+          "common_mistake_equal": true,
+          "mechanism_prefix": true,
+          "added_mechanism": "Для erase_after требуется, чтобы следующий за pos итератор был разыменовываемым. При фильтрации односвязного списка удобно сохранять предшественника: после удаления его не надо продвигать; при сохранении элемента продвигай его. Удалённый элемент больше не существует."
+        },
+        {
+          "id": "cpp05.unique_adjacent_runs",
+          "source": "content/cpp/topics/containers/skills/algorithms.stl/materials-cpp05.json",
+          "principle_equal": true,
+          "example_equal": true,
+          "common_mistake_equal": true,
+          "mechanism_prefix": true,
+          "added_mechanism": "Для overload с предикатом требуется отношение эквивалентности. Элементы после логического конца остаются существующими, но имеют неопределённые в смысле unspecified значения. Для физического удаления вызови erase. Для глобального удаления дублей сортировка перед unique меняет порядок; если порядок важен, нужен другой подход."
+        },
+        {
+          "id": "cpp05.map_merge_collision_retained",
+          "source": "content/cpp/topics/containers/skills/containers.map_lookup/materials-cpp05.json",
+          "principle_equal": true,
+          "example_equal": true,
+          "common_mistake_equal": true,
+          "mechanism_prefix": true,
+          "added_mechanism": "Эквивалентность ключей определяется компаратором назначения. Для контейнера уникальных ключей это условие запрещает перенос конфликтующего узла, тогда как multimap допускает несколько эквивалентных ключей. merge не является insert_or_assign и не гарантирует опустошение источника."
+        },
+        {
+          "id": "cpp05.multimap_equal_range_count",
+          "source": "content/cpp/topics/containers/skills/containers.map_lookup/materials-cpp05.json",
+          "principle_equal": true,
+          "example_equal": true,
+          "common_mistake_equal": true,
+          "mechanism_prefix": true,
+          "added_mechanism": "Эквивалентность ключей определяется отношением сравнения, а не обязательно operator==. Для multimap диапазон может содержать несколько записей. Сначала проверяй границы, затем разыменовывай элементы внутри диапазона. Конечный итератор может совпадать с end()."
+        },
+        {
+          "id": "cpp05.unordered_insert_reserved_iterator",
+          "source": "content/cpp/topics/containers/skills/containers.unordered/materials-cpp05.json",
+          "principle_equal": true,
+          "example_equal": true,
+          "common_mistake_equal": true,
+          "mechanism_prefix": true,
+          "added_mechanism": "reserve(n) рассчитывает необходимое число корзин с учётом текущего max_load_factor. Получай сохраняемые итераторы после reserve: сам вызов может инвалидировать их. Если условие сохранения не доказано, не используй старые итераторы. Ссылки на существующие элементы при вставке остаются действительными даже при rehash."
+        }
+      ],
+      "impact": "Potentially limits added understanding; all theory articles add mechanism detail, so not total duplication or proof of educational harm.",
+      "remediation_candidate": "Independently designed principle lesson; preserve useful repeated rule, assess examples for transfer.",
+      "acceptance": "Semantic review confirms distinct educational function; technical correctness independently checked."
+    },
+    {
+      "id": "LQ-002",
+      "status": "confirmed_contract",
+      "priority": "P2",
+      "title": "Tests require identical reference and theory examples",
+      "evidence": [
+        {
+          "path": "tests/reviewed_examples_test.py",
+          "lines": [
+            153,
+            203
+          ],
+          "snippet": "self.assertEqual(theory[article['id'] + '.theory']['example'], article['example'])"
+        }
+      ],
+      "impact": "Current test prevents introducing distinct examples without changing contract; also found outside CPP-05.",
+      "remediation_candidate": "Test both examples for technical correctness and binding; remove equality requirement only during remediation.",
+      "acceptance": "Distinct independently correct examples accepted; existing regression guarantees preserved."
+    },
+    {
+      "id": "LQ-003",
+      "status": "confirmed_design_asymmetry",
+      "priority": "P1",
+      "title": "No answer reveal after short_answer error",
+      "evidence": [
+        {
+          "path": "docs/training_methodology.md",
+          "lines": [
+            668,
+            676
+          ]
+        },
+        {
+          "path": "docs/miniapp/app.js",
+          "lines": [
+            2638,
+            2650
+          ]
+        }
+      ],
+      "impact": "Potential dead end when principle is insufficient or unavailable; actual frequency and user impact unmeasured.",
+      "remediation_candidate": "Assess canonical-answer reveal across task types, voluntary help and repair queue; no forced three guesses.",
+      "acceptance": "Scenario tests for availability, correct archival answer, assistance accounting and no false mastery."
+    }
+  ]
+}
