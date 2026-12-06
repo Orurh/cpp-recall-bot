@@ -1,0 +1,43 @@
+{
+  "id": "vector_swap_iterator_owner",
+  "public_id": "CR-000323",
+  "topic": "containers",
+  "skill_id": "containers.iterator_invalidation",
+  "question_family_id": "containers.iterator_invalidation.vector_swap_iterator_owner",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "vector",
+    "swap",
+    "iterator"
+  ],
+  "text": "Все операции успешно завершились. Что выведет программа?",
+  "code": "#include <iostream>\n#include <vector>\n\nint main() {\n  std::vector<int> a{2, 4}, b{9};\n  auto it = a.begin();\n  a.swap(b);\n  *it = 7;\n  std::cout << a.front() << ' ' << b.front();\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "9 7"
+      },
+      {
+        "id": "b",
+        "text": "7 2"
+      },
+      {
+        "id": "c",
+        "text": "7 9"
+      },
+      {
+        "id": "d",
+        "text": "9 2"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "swap сохраняет итераторы на элементы vector: сохранённый итератор теперь обозначает элемент контейнера b. Присваивание через него меняет b, а не a. Гарантия не распространяется на прежний past-the-end итератор. Здесь стандартные аллокаторы совместимы.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/container.reqmts"
+}
