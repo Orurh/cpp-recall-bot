@@ -27,6 +27,33 @@ void Reject(F&& operation) {
 
 void CheckAnswerHelpContent() {
   const auto cards = LoadQuestions("content/questions");
+  for (const auto& card : cards) {
+    const auto content = ParseFeedbackContent(card.content_snapshot_json, card.id, card.content_revision);
+    const auto help = ArchivedAnswerHelp(content);
+    Check(help.has_value() != std::holds_alternative<MatchingTask>(card.task),
+          "archive resolver availability disagreed with task type");
+    if (!help)
+      continue;
+    std::string expected;
+    const auto append = [&](const std::string& value) {
+      if (!expected.empty())
+        expected += "\n";
+      expected += value;
+    };
+    if (const auto* task = std::get_if<ShortAnswerTask>(&card.task)) {
+      for (const auto& answer : task->accepted_answers)
+        append(answer);
+    } else if (const auto* task = std::get_if<MultipleChoiceTask>(&card.task)) {
+      for (const auto& option : task->options) {
+        if (std::ranges::find(task->correct_option_ids, option.id) != task->correct_option_ids.end())
+          append(option.text);
+      }
+    } else {
+      continue;
+    }
+    Check(help->at("correct_answer").as_string() == expected && help->at("explanation").as_string() == card.explanation,
+          "archive resolver omitted or changed accepted answers");
+  }
   for (const auto kind : {QuestionKind::kTheory, QuestionKind::kCodeReading}) {
     const auto card = std::ranges::find_if(cards, [kind](const auto& question) {
       return question.kind == kind && std::holds_alternative<SingleChoiceTask>(question.task);
