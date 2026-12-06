@@ -65,3 +65,6 @@ All 30 Linux cards statically reviewed and saved in reviews/content/LINUX-234-26
 
 ## CR-000050–069 review
 20 additional static answer and bound-material inspections saved in reviews/content/CPP-050-069.json. Total preliminary coverage 282/331, contiguous CR-000050–331. 16 lack reference, 16 lack theory, 15 lack both. Three distinct references and three theory articles inspected. LQ-004/020 cover support gaps and procedural theory; CR-000054 primary move theory positive exemplar. CR-000050 matching terminology, CR-000053 homogeneous reference example, CR-000062 covariance, CR-000066 sequencing and CR-000068/069 rolling draft sources noted for control review. No fresh normative/compile verification. Next CR-000030–049. No production changes.
+
+## CR-000030–049 review
+20 additional static answer and bound-material inspections saved in reviews/content/CPP-030-049.json. Total preliminary coverage 302/331, contiguous CR-000030–331. 11 lack reference, 12 lack theory, 9 lack both. Existing LQ-004/018/020 cover support gaps and duplicated/procedural theory. CR-000039 positive role-separation candidate; CR-000043 shares already identified generic reflection-only theory. CR-000040 IFNDR and other normative precision cases marked for control review. No fresh normative/compile verification. Next CR-000010–029, then CR-000001–009. No production changes.
