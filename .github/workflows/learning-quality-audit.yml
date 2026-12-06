@@ -1,0 +1,26 @@
+name: Learning quality baseline audit
+on:
+  push:
+    branches:
+      - audit/learning-quality
+    paths:
+      - 'docs/audits/learning-quality/scan_baseline.py'
+      - '.github/workflows/learning-quality-audit.yml'
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan immutable audit baseline
+        run: python3 docs/audits/learning-quality/scan_baseline.py --output /tmp/learning-audit.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: learning-quality-baseline
+          path: /tmp/learning-audit.json
+          retention-days: 30
