@@ -127,6 +127,16 @@ def scan(root):
         "cards_with_equal_common_mistake": len({c["question_id"] for c in comparisons if "common_mistake" in c["equal_fields"]}),
         "cards_with_mechanism_prefix": len({c["question_id"] for c in comparisons if c["mechanism_prefix"]}),
     }
+    # Ordinary static cards only. Generated vector exercises have their own
+    # reveal path. Matching has a separate round flow, so report it separately.
+    blocked = [row for row in rows
+               if row["task_type"] in ("short_answer", "multiple_choice")
+               and not row["theory_id"]]
+    summary["static_without_principle_or_reveal"] = dict(Counter(row["subject"] for row in blocked))
+    summary["static_without_any_builtin_help"] = dict(Counter(
+        row["subject"] for row in blocked if not row["reference_ids"]))
+    summary["static_blocked_public_ids"] = [row["public_id"] for row in blocked]
+    summary["matching_without_theory"] = sum(row["task_type"] == "matching" and not row["theory_id"] for row in rows)
     return {
         "schema_version": 1, "baseline": BASELINE, "summary": summary,
         "cards": rows, "comparisons": comparisons,
