@@ -1,0 +1,43 @@
+{
+  "id": "unique_adjacent_runs",
+  "public_id": "CR-000331",
+  "topic": "containers",
+  "skill_id": "algorithms.stl",
+  "question_family_id": "algorithms.stl.unique_adjacent_runs",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "unique",
+    "erase",
+    "adjacent"
+  ],
+  "text": "Все операции успешно завершились. Что выведет программа?",
+  "code": "#include <algorithm>\n#include <iostream>\n#include <vector>\n\nint main() {\n  std::vector<int> xs{1, 1, 2, 1, 1};\n  xs.erase(std::unique(xs.begin(), xs.end()), xs.end());\n  for (int x : xs) std::cout << x;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "121"
+      },
+      {
+        "id": "b",
+        "text": "12"
+      },
+      {
+        "id": "c",
+        "text": "11211"
+      },
+      {
+        "id": "d",
+        "text": "21"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "unique оставляет один элемент из каждой последовательной группы равных элементов, сохраняя порядок групп. Две группы единиц разделены двойкой, поэтому обе остаются. erase уничтожает хвост за логическим концом.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/alg.unique"
+}
