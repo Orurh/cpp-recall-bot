@@ -1200,10 +1200,10 @@
       "remediation_candidate": "Explicit preconditions and boundary examples, preserve correct answers."
     },
     {
-      "id": "LQ-017",
+      "id": "LQ-018",
       "status": "confirmed_material_structure",
       "priority": "P1_candidate",
-      "title": "Special-member theory adds generic reflection instruction rather than mechanism teaching",
+      "title": "QA01 theory repeats reference with generic reflection instruction",
       "affected_cards": [
         "CR-000282",
         "CR-000283",
@@ -1218,7 +1218,25 @@
         "CR-000293",
         "CR-000294",
         "CR-000295",
-        "CR-000296"
+        "CR-000296",
+        "CR-000264",
+        "CR-000265",
+        "CR-000266",
+        "CR-000267",
+        "CR-000268",
+        "CR-000269",
+        "CR-000270",
+        "CR-000271",
+        "CR-000272",
+        "CR-000273",
+        "CR-000274",
+        "CR-000275",
+        "CR-000276",
+        "CR-000277",
+        "CR-000278",
+        "CR-000279",
+        "CR-000280",
+        "CR-000281"
       ],
       "evidence": {
         "paths": [
@@ -1234,10 +1252,46 @@
           "qa20261130.owners.theory",
           "qa20261130.exception.theory"
         ],
-        "exception": "CR-000291 has distinct reference and theory examples."
+        "exception": "CR-000291 has distinct reference and theory examples.",
+        "additional_paths": [
+          "content/cpp/topics/concurrency/skills/concurrency.atomics/materials-qa01.json",
+          "content/cpp/topics/concurrency/skills/concurrency.execution/materials-qa01.json",
+          "content/cpp/topics/concurrency/skills/concurrency.memory_model/materials-qa01.json",
+          "content/cpp/topics/concurrency/skills/concurrency.primitives/materials-qa01.json"
+        ],
+        "additional_article_ids": [
+          "qa20261130.hb.theory",
+          "qa20261130.locations.theory",
+          "qa20261130.ownership.theory",
+          "qa20261130.ordering.theory",
+          "qa20261130.condition.theory",
+          "qa20261130.rmw.theory",
+          "qa20261130.publication.theory",
+          "qa20261130.thread_lifecycle.theory",
+          "qa20261130.stop.theory"
+        ]
       },
-      "impact": "14 short-answer cards have generic repeated material rather than additional mechanism explanation after errors; exact reveal unavailable. Reflection instruction points at card explanation that may be inaccessible after error. Actual learner outcomes unmeasured.",
+      "impact": "32 inspected cards (14 special members and 18 concurrency) share 15 theory articles adding generic reflection rather than a worked mechanism. 31 are short_answer without ordinary reveal; CR-000281 is single_choice. Older linked cards and QA02 not yet counted. Actual learner outcomes unmeasured.",
       "remediation_candidate": "Replace generic suffix with concrete worked independent examples and reasoning; preserve pre-answer reference role; coordinate reveal policy."
+    },
+    {
+      "id": "LQ-019",
+      "status": "confirmed_stem_leakage_and_quality_candidates",
+      "priority": "P2",
+      "title": "Concurrency API recall question exposes its own answer",
+      "affected_cards": [
+        "CR-000268"
+      ],
+      "related_candidates": [
+        "CR-000273",
+        "CR-000275"
+      ],
+      "evidence": {
+        "path": "content/questions/concurrency/concurrency_try_lock_failure_ownership.json",
+        "note": "Stem names try_lock() and asks for method name for a new nonblocking attempt; accepted answer try_lock."
+      },
+      "impact": "Correct answer can be copied without demonstrating mutex ownership semantics. Related API recall cards require judgment rather than automatic failure.",
+      "remediation_candidate": "Replace with a scenario testing ownership and valid next operation without exposing the answer; preserve family and revision history."
     }
   ]
 }
