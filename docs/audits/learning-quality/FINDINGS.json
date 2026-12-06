@@ -458,6 +458,464 @@
       "impact": "At least one day since skill demonstration and a later session are required; same-card due status or unseen card also required. No explicit recent disclosure check in these predicates. A due card can have a newly disclosed solution in a prior session; immediate fresh-session replay may satisfy retention gate if other conditions hold.",
       "remediation_candidate": "Test delayed evidence against last answer-bearing contact, not just demonstration timestamp; establish educational interval before changing policy.",
       "acceptance": "Reproduce conditional scenario with database clock fixtures; prove genuinely delayed independent application still qualifies."
+    },
+    {
+      "id": "LQ-013",
+      "status": "confirmed_structural",
+      "priority": "P2",
+      "title": "Thirteen C++ skills have only one family",
+      "evidence": {
+        "run": 47674165730,
+        "skills": [
+          "algorithms.sorting",
+          "core.const",
+          "core.copy_semantics",
+          "core.scope",
+          "core.undefined_behavior",
+          "functions.default_arguments",
+          "library.vocabulary_types",
+          "oop.composition",
+          "oop.dip",
+          "oop.isp",
+          "oop.lsp",
+          "oop.ocp",
+          "templates.constexpr"
+        ],
+        "source": "src/learning/skill_catalog.cc"
+      },
+      "impact": "Cannot independently demonstrate diversity within a single-family skill using current bank; none of these are mastery pilot skills. Scope, copy semantics and UB are dependencies for other skills. Educational sufficiency remains to be judged per mechanism.",
+      "remediation_candidate": "Prioritize foundational gaps and genuinely different application families; do not mechanically add near-duplicates."
+    },
+    {
+      "id": "LQ-014",
+      "status": "confirmed_structural_candidate",
+      "priority": "P2",
+      "title": "Seven mastery pilot skills lack sufficient initial L1-L3 evidence",
+      "evidence": {
+        "run": 47674165730,
+        "skills": [
+          "concurrency.async",
+          "concurrency.atomics",
+          "oop.object_slicing",
+          "oop.overload_override",
+          "oop.virtual_functions",
+          "templates.deduction",
+          "templates.instantiation"
+        ]
+      },
+      "impact": "Cannot attain demonstrated using only initial L1-L3 static cards for these skills. Higher-level progression may resolve; actual route reachability not yet established."
+    },
+    {
+      "id": "LQ-015",
+      "status": "confirmed_structural_candidate",
+      "priority": "P1_candidate",
+      "title": "Some topic/level combinations cannot satisfy local promotion threshold",
+      "evidence": {
+        "run": 47674165730,
+        "rule": "three different families at current level, at least one application",
+        "cpp_insufficient": [
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 7,
+            "subject": "cpp",
+            "topic": "concurrency",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 8,
+            "subject": "cpp",
+            "topic": "concurrency",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 9,
+            "subject": "cpp",
+            "topic": "concurrency",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 7,
+            "subject": "cpp",
+            "topic": "language_core",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 8,
+            "subject": "cpp",
+            "topic": "language_core",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 9,
+            "subject": "cpp",
+            "topic": "language_core",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 1,
+            "cards": 2,
+            "families": 2,
+            "level": 1,
+            "subject": "cpp",
+            "topic": "lifetime",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 2,
+            "cards": 2,
+            "families": 2,
+            "level": 6,
+            "subject": "cpp",
+            "topic": "lifetime",
+            "transfer_families": 2
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 7,
+            "subject": "cpp",
+            "topic": "lifetime",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 8,
+            "subject": "cpp",
+            "topic": "lifetime",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 9,
+            "subject": "cpp",
+            "topic": "lifetime",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 1,
+            "subject": "cpp",
+            "topic": "move_semantics",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 1,
+            "families": 1,
+            "level": 2,
+            "subject": "cpp",
+            "topic": "move_semantics",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 2,
+            "cards": 2,
+            "families": 2,
+            "level": 6,
+            "subject": "cpp",
+            "topic": "move_semantics",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 7,
+            "subject": "cpp",
+            "topic": "move_semantics",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 8,
+            "subject": "cpp",
+            "topic": "move_semantics",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 9,
+            "subject": "cpp",
+            "topic": "move_semantics",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 8,
+            "subject": "cpp",
+            "topic": "oop",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 9,
+            "subject": "cpp",
+            "topic": "oop",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 1,
+            "cards": 2,
+            "families": 2,
+            "level": 1,
+            "subject": "cpp",
+            "topic": "references",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 1,
+            "cards": 1,
+            "families": 1,
+            "level": 3,
+            "subject": "cpp",
+            "topic": "references",
+            "transfer_families": 1
+          },
+          {
+            "application_families": 2,
+            "cards": 2,
+            "families": 2,
+            "level": 4,
+            "subject": "cpp",
+            "topic": "references",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 1,
+            "cards": 1,
+            "families": 1,
+            "level": 5,
+            "subject": "cpp",
+            "topic": "references",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 1,
+            "cards": 1,
+            "families": 1,
+            "level": 6,
+            "subject": "cpp",
+            "topic": "references",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 7,
+            "subject": "cpp",
+            "topic": "references",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 8,
+            "subject": "cpp",
+            "topic": "references",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 9,
+            "subject": "cpp",
+            "topic": "references",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 1,
+            "subject": "cpp",
+            "topic": "special_member_functions",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 2,
+            "cards": 3,
+            "families": 2,
+            "level": 5,
+            "subject": "cpp",
+            "topic": "special_member_functions",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 6,
+            "subject": "cpp",
+            "topic": "special_member_functions",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 1,
+            "cards": 1,
+            "families": 1,
+            "level": 7,
+            "subject": "cpp",
+            "topic": "special_member_functions",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 8,
+            "subject": "cpp",
+            "topic": "special_member_functions",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 9,
+            "subject": "cpp",
+            "topic": "special_member_functions",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 1,
+            "subject": "cpp",
+            "topic": "templates",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 2,
+            "subject": "cpp",
+            "topic": "templates",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 7,
+            "subject": "cpp",
+            "topic": "templates",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 8,
+            "subject": "cpp",
+            "topic": "templates",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 9,
+            "subject": "cpp",
+            "topic": "templates",
+            "transfer_families": 0
+          }
+        ],
+        "linux_insufficient": [
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 4,
+            "subject": "linux",
+            "topic": "linux.process_io",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 5,
+            "subject": "linux",
+            "topic": "linux.process_io",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 6,
+            "subject": "linux",
+            "topic": "linux.process_io",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 7,
+            "subject": "linux",
+            "topic": "linux.process_io",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 8,
+            "subject": "linux",
+            "topic": "linux.process_io",
+            "transfer_families": 0
+          },
+          {
+            "application_families": 0,
+            "cards": 0,
+            "families": 0,
+            "level": 9,
+            "subject": "linux",
+            "topic": "linux.process_io",
+            "transfer_families": 0
+          }
+        ]
+      },
+      "impact": "38 of 81 C++ topic-level combinations L1-L9 fail the static promotion criterion, 27 are empty. References L3 has only one family. Does not prove a global progression deadlock; check topic state transitions, global unlock and alternate selection paths.",
+      "remediation_candidate": "Check reachability before choosing between curriculum expansion and revised promotion policy."
     }
   ]
 }
