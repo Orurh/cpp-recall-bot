@@ -126,7 +126,7 @@ assert.equal(byId('feedback-error').textContent, 'lost response');
 assert.equal(byId('result-correct-answer').hidden, true);
 assert.equal(byId('reveal-answer').hidden, false);
 assert.deepEqual(requests[0], { path: '/api/v1/session/theory',
-  body: { session_id: 42, question_id: 'card', content_revision: wrong.content_revision, kind: 'answer' } });
+  body: { session_id: 42, question_id: 'card', content_revision: wrong.content_revision, expected_attempt: 1, kind: 'answer' } });
 
 const revealed = { ...wrong, answer_revealed: true, theory_viewed: true,
   correct_answer: 'std::vector<T> & <script>key</script>', explanation: '<script>rationale()</script>\n& text',
@@ -158,6 +158,14 @@ byId('quick-start').events.click[0](); // Existing Mini App continuation entry.
 assert.equal(byId('feedback').hidden, false);
 assert.equal(byId('explanation-text').textContent, revealed.explanation);
 assert.equal(requests.length, beforeResume, 'resuming saved feedback resubmitted an answer or opening');
+
+// Expanded help uses literal text for both accepted short answers and correct option sets.
+for (const correct_answer of ['0\n00', 'Option A\nOption C']) {
+  render({ ...revealed, correct_answer });
+  assert.equal(byId('result-correct-answer').textContent, `Правильный ответ: ${correct_answer}`);
+  assert.equal(byId('result-correct-answer').hidden, false);
+  assert.equal(byId('explanation').hidden, false);
+}
 
 for (const explanation of [undefined, '', ' \n\t']) {
   render({ ...revealed, explanation });
