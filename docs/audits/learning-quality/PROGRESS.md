@@ -44,3 +44,6 @@ All 30 Linux cards statically reviewed and saved in reviews/content/LINUX-234-26
 
 ## CR-000190–209 review
 20 additional static answer reviews saved in reviews/content/CPP-190-209.json; 19 bound-material inspections complete, CR-000190 invoke_result article unresolved. Total persisted answer reviews 142/331; complete preliminary card/material inspections 141/331. LQ-021 four SOLID skills lack theory; reveal remains available. No fresh normative/compile verification. Next resolve invoke_result and audit CR-000001–189. No production changes.
+
+## CR-000170–189 review
+20 additional static card and bound-material inspections recorded in reviews/content/CPP-170-189.json. Cross-skill invoke_result reference found in library.callables/materials.json; CR-000190 material gap resolved in prior review file. Total persisted preliminary answer and material coverage 162/331, contiguous CR-000170–331. LQ-022 guided application evidence candidate; runtime impact and normative/compile verification pending. Next CR-000150–169. No production changes.
