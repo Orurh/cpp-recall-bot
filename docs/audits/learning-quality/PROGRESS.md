@@ -29,3 +29,6 @@ Nine cards and their nine reference/theory pairs reviewed and documented in revi
 
 ## CR-000304–322 content review
 19 additional static answer traces and linked material reviews recorded in reviews/content/CPP-03-04-304-322.json. 28/331 preliminary card reviews including CPP-05; no final normative/compile verdict for these 19. All 19 reference/theory pairs repeat three fields and mechanism prefix, with added qualifications. No production changes.
+
+## CPP-01/02 QA01 review
+33 additional cards and 16 distinct bound reference/theory pairs inspected (7 special-member, 9 concurrency). Saved reviews/content/CPP-02-282-296.json and CPP-01-264-281.json. 61/331 preliminary card reviews total. LQ-017 remains CPP-05 technical precision; LQ-018 generic reflection-only theory across 32 cards/15 shared articles; LQ-019 answer copied from stem CR-000268. No new normative retrieval or compile/run for these 33. No production changes.
