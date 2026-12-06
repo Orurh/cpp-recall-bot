@@ -17,3 +17,6 @@ LQ-011/012 source-supported candidates; see reviews/engine/A07-cross-session-ret
 
 ## A08 curriculum
 Successful scan 47674165730; CURRICULUM_SCAN.json and reviews/engine/A08-curriculum-coverage.md saved. LQ-013–015 structural findings/candidates. 66 skills, 23 pilots, 13 single-family skills, 7 pilots insufficient at L1–L3; 38/81 C++ L1–L9 topic-level cells insufficient for local promotion. Semantic independence and global/route reachability still pending. No production changes.
+
+## A08 local reachability and reporting
+REACHABILITY.json derives optimistic local ceilings from verified topic-level coverage and adjacent promotion rule; demotion cannot bypass the first insufficient upward cut. LQ-015 refined. INTERIM_REPORT.md consolidates current measurements, grouped findings, limitations and completion gates. Final report remains explicitly pending until full audit. No production changes.
