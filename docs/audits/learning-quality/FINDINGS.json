@@ -1138,6 +1138,30 @@
       },
       "impact": "For a fresh local level 3, ordinary static-bank transitions cannot cross the first insufficient promotion cell even with all cards accessible. Demotion cannot bypass it. Global unlock is separate; free practice may still access higher cards. Not a global deadlock claim.",
       "remediation_candidate": "Check reachability before choosing between curriculum expansion and revised promotion policy."
+    },
+    {
+      "id": "LQ-016",
+      "status": "confirmed_ui_wording_candidate",
+      "priority": "P3",
+      "title": "Assisted completion feedback does not distinguish clean evidence from familiarization",
+      "evidence": [
+        {
+          "path": "docs/miniapp/app.js",
+          "lines": [
+            2625,
+            2634
+          ]
+        },
+        {
+          "path": "src/learning/skill_mastery.cc",
+          "lines": [
+            20,
+            34
+          ]
+        }
+      ],
+      "impact": "The message says no skill confirmation while successful assisted practice can establish encountered status. This is ambiguous rather than a false mastery award.",
+      "remediation_candidate": "Explain that assistance excludes independent mastery evidence and XP; familiarization remains possible."
     }
   ]
 }
