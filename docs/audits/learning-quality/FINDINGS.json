@@ -288,6 +288,45 @@
       "impact": "12 short-answer cards cannot provide instructional help before or after a wrong answer in ordinary Mini App flow. 18 single-choice cards can disclose their archived answer. Impact on actual retention unmeasured.",
       "remediation_candidate": "Subject-aware help catalog and safe reveal for canonical Linux literal answers; do not reuse unrelated C++ articles.",
       "acceptance": "Test all 30 cards for intended help routing, archived answer integrity, assistance tracking, no false XP/mastery; no cross-subject leakage."
+    },
+    {
+      "id": "LQ-008",
+      "status": "confirmed_static_catalog_and_runtime_contract",
+      "priority": "P1",
+      "title": "Static cards without both post-error assistance paths",
+      "evidence": {
+        "run": 47672711080,
+        "job": 146155308342,
+        "counts": {
+          "cpp": 5,
+          "linux": 12
+        },
+        "no_builtin_help": {
+          "linux": 12
+        },
+        "public_ids": [
+          "CR-000148",
+          "CR-000152",
+          "CR-000173",
+          "CR-000189",
+          "CR-000190",
+          "CR-000252",
+          "CR-000253",
+          "CR-000254",
+          "CR-000255",
+          "CR-000256",
+          "CR-000257",
+          "CR-000258",
+          "CR-000259",
+          "CR-000260",
+          "CR-000261",
+          "CR-000262",
+          "CR-000263"
+        ],
+        "matching_without_theory": 6
+      },
+      "impact": "Ordinary static short-answer and multiple-choice cards lack both explicit reveal and bound theory; subset also lacks pre-answer reference. Matching excluded pending round review.",
+      "remediation_candidate": "Prioritize these cards and safe subject-aware exact-answer disclosure; assess related theory coverage."
     }
   ]
 }
