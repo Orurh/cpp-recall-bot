@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-06",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-05 nine container contracts; semantic author self-review, compiler verification pending.",
+  "reviews": [
+    {
+      "question_id": "vector_swap_iterator_owner",
+      "public_id": "CR-000323",
+      "content_revision": "68809295e049561a4f5b6070f27d1b9c082c2b33849b82dc2a06db0baa979522",
+      "standard": "C++23",
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.vector_swap_iterator_owner",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "swap сохраняет итераторы на элементы vector: сохранённый итератор теперь обозначает элемент контейнера b. Присваивание через него меняет b, а не a. Гарантия не распространяется на прежний past-the-end итератор. Здесь стандартные аллокаторы совместимы.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/container.reqmts"
+      ],
+      "verification": "Author semantic self-review of code and expected result; exact-source compilation and independent review not yet performed.",
+      "independent": false
+    },
+    {
+      "question_id": "deque_push_back_reference",
+      "public_id": "CR-000324",
+      "content_revision": "be60cac0d1906065e7a5a2151ddaf21883c4ce823bd6b068e93cabd2d1854f48",
+      "standard": "C++23",
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.deque_push_back_reference",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Вставка в конец deque инвалидирует итераторы, но не ссылки на существующие элементы. first остаётся ссылкой на исходный первый элемент. Это не гарантия для вставки в середину.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/deque.modifiers"
+      ],
+      "verification": "Author semantic self-review of code and expected result; exact-source compilation and independent review not yet performed.",
+      "independent": false
+    },
+    {
+      "question_id": "list_splice_iterator_owner",
+      "public_id": "CR-000325",
+      "content_revision": "7d7a523e9188b44ec9a66898c0147dc2a7ca5cea004d0e972fe57dfe1f4842b4",
+      "standard": "C++23",
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.list_splice_iterator_owner",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "splice переносит узел без копирования элемента. Итератор на перенесённый элемент остаётся действительным и теперь относится к b. В a остаётся 2. Аллокаторы обоих списков равны.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops"
+      ],
+      "verification": "Author semantic self-review of code and expected result; exact-source compilation and independent review not yet performed.",
+      "independent": false
+    },
+    {
+      "question_id": "list_sort_element_identity",
+      "public_id": "CR-000326",
+      "content_revision": "81fac70870193b608ac2891f5745c3e31979207dd119fa7d7ad50db35664ef7f",
+      "standard": "C++23",
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.list_sort_element_identity",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "list::sort сохраняет действительность итераторов и ссылок. Сохранённый итератор по-прежнему обозначает элемент со значением 8, который после сортировки расположен в конце. Изменение его значения не запускает повторную сортировку.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops"
+      ],
+      "verification": "Author semantic self-review of code and expected result; exact-source compilation and independent review not yet performed.",
+      "independent": false
+    },
+    {
+      "question_id": "forward_list_erase_after_return",
+      "public_id": "CR-000327",
+      "content_revision": "451b07ff11c4906699360b412f655829d7bc9dc0c76d319687003990424b65bc",
+      "standard": "C++23",
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.forward_list_erase_after_return",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "erase_after удаляет элемент, следующий за переданным итератором, и возвращает итератор на следующий за удалённым элемент. before_begin позволяет удалить первый элемент. Здесь возвращается итератор на 7.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/forwardlist.modifiers"
+      ],
+      "verification": "Author semantic self-review of code and expected result; exact-source compilation and independent review not yet performed.",
+      "independent": false
+    },
+    {
+      "question_id": "map_merge_collision_retained",
+      "public_id": "CR-000328",
+      "content_revision": "9a21f045f8acc310bca673731a9edbc19b2c43729fab221b86b8e872d888df1a",
+      "standard": "C++23",
+      "skill_id": "containers.map_lookup",
+      "question_family_id": "containers.map_lookup.map_merge_collision_retained",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "merge переносит из источника только узлы, для которых в целевом map нет эквивалентного ключа. Конфликтующий узел остаётся в src, а значение dst не перезаписывается. Аллокаторы совместимы.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts"
+      ],
+      "verification": "Author semantic self-review of code and expected result; exact-source compilation and independent review not yet performed.",
+      "independent": false
+    },
+    {
+      "question_id": "multimap_equal_range_count",
+      "public_id": "CR-000329",
+      "content_revision": "ec1399c8aa0fefa77868b6c32ce6de9a5994babaa701992aed58972bfdf7012c",
+      "standard": "C++23",
+      "skill_id": "containers.map_lookup",
+      "question_family_id": "containers.map_lookup.multimap_equal_range_count",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "equal_range возвращает полуоткрытый диапазон всех элементов с эквивалентным ключом. Его конец не входит в диапазон. Здесь за двумя элементами с ключом 2 следует элемент с ключом 3; last можно разыменовать, поскольку он не равен m.end().",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts"
+      ],
+      "verification": "Author semantic self-review of code and expected result; exact-source compilation and independent review not yet performed.",
+      "independent": false
+    },
+    {
+      "question_id": "unordered_insert_reserved_iterator",
+      "public_id": "CR-000330",
+      "content_revision": "57b5d2d7d0e49d890931858c4b22cf83f4a58e97b5a778267449c8d1526bb38a",
+      "standard": "C++23",
+      "skill_id": "containers.unordered",
+      "question_family_id": "containers.unordered.unordered_insert_reserved_iterator",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Вставка гарантированно не инвалидирует итераторы, если новый размер не превышает max_load_factor() * bucket_count(). reserve(10) при коэффициенте 1 обеспечивает минимум десять корзин; итоговый размер 2. Итератор получен после reserve, поэтому сохраняет действительность.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/unord.req.general"
+      ],
+      "verification": "Author semantic self-review of code and expected result; exact-source compilation and independent review not yet performed.",
+      "independent": false
+    },
+    {
+      "question_id": "unique_adjacent_runs",
+      "public_id": "CR-000331",
+      "content_revision": "59c6aa336b22a9f27e36ca4482ff5f135d27674c512628bb1c740b6e59fdfaa5",
+      "standard": "C++23",
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.unique_adjacent_runs",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "unique оставляет один элемент из каждой последовательной группы равных элементов, сохраняя порядок групп. Две группы единиц разделены двойкой, поэтому обе остаются. erase уничтожает хвост за логическим концом.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.unique"
+      ],
+      "verification": "Author semantic self-review of code and expected result; exact-source compilation and independent review not yet performed.",
+      "independent": false
+    }
+  ]
+}
