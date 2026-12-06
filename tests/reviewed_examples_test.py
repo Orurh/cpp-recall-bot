@@ -179,6 +179,57 @@ class ReviewedExamplesTest(unittest.TestCase):
                         executed = subprocess.run([str(binary)], text=True, capture_output=True, timeout=5)
                         self.assertEqual((executed.returncode, executed.stdout), (0, stdout), executed.stderr)
 
+    def test_cpp05_exact_cards_and_help(self):
+        cases = {
+            'vector_swap_iterator_owner': '9 7',
+            'deque_push_back_reference': '7 8',
+            'list_splice_iterator_owner': '2 6',
+            'list_sort_element_identity': '2 9',
+            'forward_list_erase_after_return': '7 7',
+            'map_merge_collision_retained': '4 9 1',
+            'multimap_equal_range_count': '2 3',
+            'unordered_insert_reserved_iterator': '8 2',
+            'unique_adjacent_runs': '121',
+        }
+        articles = {}
+        bindings = {}
+        for path in (ROOT / 'content/cpp/topics/containers/skills').glob('*/materials-cpp05.json'):
+            material = json.loads(path.read_text(encoding='utf-8'))
+            articles.update({a['id']: a for a in material['references']})
+            bindings.update({b['question_id']: b for b in material['reference_bindings']})
+            theory = {a['id']: a for a in material['theory']}
+            self.assertEqual(len(theory), len(material['theory_bindings']))
+            for article in material['references']:
+                self.assertEqual(theory[article['id'] + '.theory']['example'], article['example'])
+        self.assertEqual(set(cases), set(bindings))
+        self.assertEqual(len(articles), len(cases))
+        registry = json.loads((ROOT / 'content/question_registry.json').read_text(encoding='utf-8'))
+        with tempfile.TemporaryDirectory(prefix='cpp-recall-cpp05-') as directory:
+            for qid, expected in cases.items():
+                path = ROOT / 'content/questions/containers' / (qid + '.json')
+                card = json.loads(path.read_text(encoding='utf-8'))
+                self.assertEqual(registry[qid], card['public_id'])
+                canonical = json.dumps(card, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+                binding = bindings[qid]
+                self.assertEqual(binding['content_revision'], hashlib.sha256(canonical.encode()).hexdigest())
+                task = card['task']
+                correct = next(o['text'] for o in task['options'] if o['id'] == task['correct_option_id'])
+                self.assertEqual(correct, expected)
+                self.assertEqual(binding['reference_ids'], ['cpp05.' + qid])
+                example = articles[binding['reference_ids'][0]]['example']
+                self.assertNotEqual(card['code'], example)
+                for name, code, stdout in (('card', card['code'], expected), ('help', example, '')):
+                    with self.subTest(question=qid, example=name):
+                        source = Path(directory) / 'example.cc'
+                        binary = Path(directory) / 'example'
+                        source.write_text(code, encoding='utf-8')
+                        compiled = subprocess.run([COMPILER, '-std=c++23', '-Wall', '-Wextra',
+                                                   '-pedantic-errors', str(source), '-o', str(binary)],
+                                                  text=True, capture_output=True, timeout=30)
+                        self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                        executed = subprocess.run([str(binary)], text=True, capture_output=True, timeout=5)
+                        self.assertEqual((executed.returncode, executed.stdout), (0, stdout), executed.stderr)
+
     def test_move_fundamentals_primary_theory_compiles(self):
         example = theory_records()['move_semantics.cast_and_resource_transfer']['example']
         compiled = self.compile_preparation(example)
