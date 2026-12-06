@@ -100,8 +100,8 @@ void CheckDelayedPractice(const char* url) {
     const auto started = prerequisite_service.StartSession(uid, {{"recommended", true}});
     Check(started.at("question").as_object().at("id") == real_prerequisite->id, "wrong prerequisite selected");
     const auto& task = std::get<SingleChoiceTask>(real_prerequisite->task);
-    const auto result =
-        prerequisite_service.SubmitAnswer(uid, {{"question_id", real_prerequisite->id}, {"answer", task.correct_option_id}});
+    const boost::json::object request{{"question_id", real_prerequisite->id}, {"answer", task.correct_option_id}};
+    const auto result = prerequisite_service.SubmitAnswer(uid, request);
     const auto& feedback = result.at("session").as_object().at("feedback").as_object();
     Check(feedback.at("correct").as_bool() && !feedback.at("assisted").as_bool(),
           "prerequisite answer was not independent");
@@ -123,13 +123,12 @@ void CheckDelayedPractice(const char* url) {
                       "; UPDATE study_contacts SET offered_at=" + interval +
                       "+INTERVAL '1 second' WHERE user_id=" + owner);
   };
-  // Keep the synthetic earlier seed strictly older than the real encounter.
-  Sql(db.get(), "DELETE FROM learning_events WHERE user_id=" + owner +
-                    " AND session_id IN (SELECT id FROM sessions WHERE user_id=" + owner +
-                    " AND mode='miniapp:synthetic-delayed-preparation') AND question_id='" + real_prerequisite->id + "'");
-  Sql(db.get(), "DELETE FROM attempts WHERE user_id=" + owner +
-                    " AND session_id IN (SELECT id FROM sessions WHERE user_id=" + owner +
-                    " AND mode='miniapp:synthetic-delayed-preparation') AND question_id='" + real_prerequisite->id + "'");
+  // Remove the earlier synthetic observation, retaining the real encounter.
+  std::string seed_filter = " WHERE user_id=" + owner;
+  seed_filter += " AND session_id IN (SELECT id FROM sessions WHERE user_id=" + owner;
+  seed_filter += " AND mode='miniapp:synthetic-delayed-preparation') AND question_id='" + real_prerequisite->id + "'";
+  Sql(db.get(), "DELETE FROM learning_events" + seed_filter);
+  Sql(db.get(), "DELETE FROM attempts" + seed_filter);
   age(71);
   Check(service.Bootstrap(user).at("delayed_practice").is_null(), "control was offered before its pause");
   age(80);
