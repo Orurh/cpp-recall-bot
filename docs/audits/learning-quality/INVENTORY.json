@@ -1,0 +1,2331 @@
+{
+  "schema_version": 1,
+  "baseline": "be6632f1aa69e2b5a9ee3596e8cb9fa721f2dea7",
+  "registry_blob": "ee710b1982803c619d775289e39bc6d35f9e5297",
+  "stage": "registry_only",
+  "registry_count": 331,
+  "unique_public_ids": 331,
+  "missing_expected_ids": [],
+  "limitations": [
+    "Registry entries are not yet reconciled to question files, materials or bindings."
+  ],
+  "cards": [
+    {
+      "question_id": "abi_definition",
+      "public_id": "CR-000001",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "aggregate_reference_paren_vs_brace",
+      "public_id": "CR-000002",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "async_default_launch_policy",
+      "public_id": "CR-000003",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "atomic_fetch_add_returns_old_value",
+      "public_id": "CR-000004",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "atomic_flag_lock_free_guarantee",
+      "public_id": "CR-000005",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "atomic_relaxed_guarantees",
+      "public_id": "CR-000006",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "automatic_vs_dynamic_storage",
+      "public_id": "CR-000007",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "binary_fold_empty_pack_initial_value",
+      "public_id": "CR-000008",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "bit_fields_memory_location_data_race",
+      "public_id": "CR-000009",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "block_scope_destruction_order",
+      "public_id": "CR-000010",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "c_str_from_temporary_dangles",
+      "public_id": "CR-000011",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "compare_exchange_updates_expected",
+      "public_id": "CR-000012",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "compare_exchange_weak_loop",
+      "public_id": "CR-000013",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "compilation_vs_linking",
+      "public_id": "CR-000014",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_primitives_matching",
+      "public_id": "CR-000015",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "const_definition",
+      "public_id": "CR-000016",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "const_move_001",
+      "public_id": "CR-000017",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "const_reference_extends_temporary",
+      "public_id": "CR-000018",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "constrained_overload_selection",
+      "public_id": "CR-000019",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "construct_on_first_use_cross_tu",
+      "public_id": "CR-000020",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "copy_constructor_const_ref_non_const_source",
+      "public_id": "CR-000021",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "copy_constructor_non_const_ref_const_source",
+      "public_id": "CR-000022",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "copy_semantics_definition",
+      "public_id": "CR-000023",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "decltype_auto_parenthesized_return",
+      "public_id": "CR-000024",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "default_argument_lambda_static",
+      "public_id": "CR-000025",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "deferred_future_wait_for_status",
+      "public_id": "CR-000026",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "dependent_member_template_keyword",
+      "public_id": "CR-000027",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "dependent_type_requires_typename",
+      "public_id": "CR-000028",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "dynamic_object_outlives_pointer_scope",
+      "public_id": "CR-000029",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "erase_remove_vector_size",
+      "public_id": "CR-000030",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "extern_c_language_linkage",
+      "public_id": "CR-000031",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "extern_variable_declaration",
+      "public_id": "CR-000032",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "flat_map_min_dangling_reference",
+      "public_id": "CR-000033",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "fold_and_empty_pack_identity",
+      "public_id": "CR-000034",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "forwarding_reference_lvalue_deduction",
+      "public_id": "CR-000035",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "function_parameter_address_dangles",
+      "public_id": "CR-000036",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "function_template_partial_specialization",
+      "public_id": "CR-000037",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "future_get_consumes_state",
+      "public_id": "CR-000038",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "header_guard_purpose",
+      "public_id": "CR-000039",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "if_constexpr_non_dependent_invalid_branch",
+      "public_id": "CR-000040",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "inline_keyword_meaning",
+      "public_id": "CR-000041",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "inline_thread_local_across_tus",
+      "public_id": "CR-000042",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "jthread_destructor_stop_and_join",
+      "public_id": "CR-000043",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "language_core_scope_definition",
+      "public_id": "CR-000044",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "lifetime_definition",
+      "public_id": "CR-000045",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linkage_definition",
+      "public_id": "CR-000046",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linker_symbol_definition",
+      "public_id": "CR-000047",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "lower_bound_partition_precondition",
+      "public_id": "CR-000048",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "lvalue_rvalue_basic_definition",
+      "public_id": "CR-000049",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "map_lookup_methods_matching",
+      "public_id": "CR-000050",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "map_node_handle_change_key",
+      "public_id": "CR-000051",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "map_subscript_inserts_default_value",
+      "public_id": "CR-000052",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "map_transparent_lookup",
+      "public_id": "CR-000053",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "move_semantics_definition",
+      "public_id": "CR-000054",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "name_mangling_definition",
+      "public_id": "CR-000055",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "odr_basic_definition",
+      "public_id": "CR-000056",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_abstract_class_definition",
+      "public_id": "CR-000057",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_abstraction_definition",
+      "public_id": "CR-000058",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_abstraction_replace_implementation",
+      "public_id": "CR-000059",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_composition_vs_inheritance",
+      "public_id": "CR-000060",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_concept_static_interface",
+      "public_id": "CR-000061",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_covariant_virtual_return",
+      "public_id": "CR-000062",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_crtp_static_dispatch",
+      "public_id": "CR-000063",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_dynamic_cast_pointer_failure",
+      "public_id": "CR-000064",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_encapsulation_definition",
+      "public_id": "CR-000065",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_encapsulation_preserves_invariant",
+      "public_id": "CR-000066",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_final_prevents_override",
+      "public_id": "CR-000067",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_friend_grants_specific_access",
+      "public_id": "CR-000068",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_inheritance_definition",
+      "public_id": "CR-000069",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_mutable_reference_breaks_invariant",
+      "public_id": "CR-000070",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_nonvirtual_static_binding",
+      "public_id": "CR-000071",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_object_definition",
+      "public_id": "CR-000072",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_object_slicing_definition",
+      "public_id": "CR-000073",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_objects_independent_state",
+      "public_id": "CR-000074",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_overload_static_dispatch",
+      "public_id": "CR-000075",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_overload_then_virtual_dispatch",
+      "public_id": "CR-000076",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_override_const_mismatch",
+      "public_id": "CR-000077",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_override_vs_overload",
+      "public_id": "CR-000078",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_polymorphism_definition",
+      "public_id": "CR-000079",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_polymorphism_mechanisms_matching",
+      "public_id": "CR-000080",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_private_inheritance_conversion",
+      "public_id": "CR-000081",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_private_virtual_override",
+      "public_id": "CR-000082",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_public_inheritance_upcast",
+      "public_id": "CR-000083",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_pure_virtual_definition",
+      "public_id": "CR-000084",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_pure_virtual_destructor_definition",
+      "public_id": "CR-000085",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_slicing_value_vs_reference",
+      "public_id": "CR-000086",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_static_dynamic_polymorphism_distinction",
+      "public_id": "CR-000087",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_static_member_shared_state",
+      "public_id": "CR-000088",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_template_static_interface",
+      "public_id": "CR-000089",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_this_current_object",
+      "public_id": "CR-000090",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_using_restores_base_overload",
+      "public_id": "CR-000091",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_vector_base_slices_derived",
+      "public_id": "CR-000092",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_virtual_call_in_constructor",
+      "public_id": "CR-000093",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_virtual_default_argument",
+      "public_id": "CR-000094",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_virtual_destructor_reason",
+      "public_id": "CR-000095",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_virtual_diamond_single_base",
+      "public_id": "CR-000096",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_virtual_dispatch_basic",
+      "public_id": "CR-000097",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "oop_virtual_function_definition",
+      "public_id": "CR-000098",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "optional_emplace_starts_object_lifetime",
+      "public_id": "CR-000099",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "optional_value_or_eager_argument",
+      "public_id": "CR-000100",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "placement_new_starts_new_lifetime",
+      "public_id": "CR-000101",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "pointer_after_local_lifetime",
+      "public_id": "CR-000102",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "promise_broken_promise",
+      "public_id": "CR-000103",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "raii_closes_file_on_early_exit",
+      "public_id": "CR-000104",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "raii_definition",
+      "public_id": "CR-000105",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "raii_lock_guard_unlocks_during_unwinding",
+      "public_id": "CR-000106",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "raii_member_destruction_dependency",
+      "public_id": "CR-000107",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "raii_move_assignment_releases_old_resource",
+      "public_id": "CR-000108",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "raii_partial_construction_cleanup",
+      "public_id": "CR-000109",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "raii_raw_owner_copy_double_delete",
+      "public_id": "CR-000110",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "raii_reverse_local_destruction_order",
+      "public_id": "CR-000111",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "ranges_find_rvalue_vector_result",
+      "public_id": "CR-000112",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "ranges_sort_list_constraints",
+      "public_id": "CR-000113",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "reference_definition",
+      "public_id": "CR-000114",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "reference_member_assignment",
+      "public_id": "CR-000115",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "release_acquire_publishes_data",
+      "public_id": "CR-000116",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "requires_expression_invalid_requirement",
+      "public_id": "CR-000117",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "return_reference_does_not_extend_temporary",
+      "public_id": "CR-000118",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "return_rvalue_reference_to_local",
+      "public_id": "CR-000119",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "shared_future_deferred_side_effect",
+      "public_id": "CR-000120",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "shared_future_repeated_get",
+      "public_id": "CR-000121",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "shared_ptr_alias_keeps_owner_alive",
+      "public_id": "CR-000122",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "shared_ptr_copy_use_count",
+      "public_id": "CR-000123",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "shared_ptr_cycle_requires_weak_back_reference",
+      "public_id": "CR-000124",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "shared_ptr_duplicate_control_blocks",
+      "public_id": "CR-000125",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "shared_ptr_same_instance_data_race",
+      "public_id": "CR-000126",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "smart_pointers_matching",
+      "public_id": "CR-000127",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "sorting_algorithms_matching",
+      "public_id": "CR-000128",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "span_after_vector_reallocation",
+      "public_id": "CR-000129",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_mutable_copy_from_rvalue",
+      "public_id": "CR-000130",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "stable_sort_equivalent_order",
+      "public_id": "CR-000131",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "static_internal_linkage",
+      "public_id": "CR-000132",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "static_local_persists_between_calls",
+      "public_id": "CR-000133",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "static_object_surrounds_main",
+      "public_id": "CR-000134",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "stl_algorithms_matching",
+      "public_id": "CR-000135",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "string_view_from_temporary_string",
+      "public_id": "CR-000136",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "subobject_inherits_storage_duration",
+      "public_id": "CR-000137",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "template_by_value_drops_top_const",
+      "public_id": "CR-000138",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "templates_implicit_instantiation_pointer",
+      "public_id": "CR-000139",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "thread_local_has_one_object_per_thread",
+      "public_id": "CR-000140",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "thread_of_execution_definition",
+      "public_id": "CR-000141",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "throwing_destructor_during_unwinding",
+      "public_id": "CR-000142",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "translation_unit_definition",
+      "public_id": "CR-000143",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "undefined_behavior_definition",
+      "public_id": "CR-000144",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "unique_ptr_borrow_without_transfer",
+      "public_id": "CR-000145",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "unique_ptr_move_transfers_ownership",
+      "public_id": "CR-000146",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "unique_ptr_scope_deletes_object",
+      "public_id": "CR-000147",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "unordered_map_iterator_member_address_completion",
+      "public_id": "CR-000148",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "unordered_map_reserve_vs_rehash",
+      "public_id": "CR-000149",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "unused_member_not_instantiated",
+      "public_id": "CR-000150",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "vector_access_complexity_matching",
+      "public_id": "CR-000151",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "vector_invalidation_multiple_choice",
+      "public_id": "CR-000152",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "vector_methods_matching",
+      "public_id": "CR-000153",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "vector_raii_early_return",
+      "public_id": "CR-000154",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "vector_reserve_does_not_change_size",
+      "public_id": "CR-000155",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "weak_ptr_lock_is_atomic_access",
+      "public_id": "CR-000156",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "invoke_member_data_write",
+      "public_id": "CR-000157",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "invoke_const_member_function",
+      "public_id": "CR-000158",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "invoke_result_const_member_type",
+      "public_id": "CR-000159",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "remove_cvref_const_reference",
+      "public_id": "CR-000160",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "remove_cvref_keeps_pointee_const",
+      "public_id": "CR-000161",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "lower_bound_first_equal_position",
+      "public_id": "CR-000162",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "lower_bound_descending_boundary",
+      "public_id": "CR-000163",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "lower_bound_candidate_not_match",
+      "public_id": "CR-000164",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "span_observes_owner_changes",
+      "public_id": "CR-000165",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "const_span_mutable_elements",
+      "public_id": "CR-000166",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "comparator_equivalence_not_equality",
+      "public_id": "CR-000167",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "ranges_sort_member_projection",
+      "public_id": "CR-000168",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "parameter_pack_element_count",
+      "public_id": "CR-000169",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "parameter_pack_expand_call",
+      "public_id": "CR-000170",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "fold_and_nonempty_pack",
+      "public_id": "CR-000171",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "fold_subtraction_grouping",
+      "public_id": "CR-000172",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "sorted_snapshot_key_alias_completion",
+      "public_id": "CR-000173",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "vector_resize_adds_elements",
+      "public_id": "CR-000174",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "find_missing_end_guard",
+      "public_id": "CR-000175",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "vector_erase_return_next",
+      "public_id": "CR-000176",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "vector_erase_filter_loop",
+      "public_id": "CR-000177",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "map_find_without_insertion",
+      "public_id": "CR-000178",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "map_insert_or_assign_vs_try_emplace",
+      "public_id": "CR-000179",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "map_update_existing_stock",
+      "public_id": "CR-000180",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "pointer_reference_share_object",
+      "public_id": "CR-000181",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "unique_ptr_make_get_observe",
+      "public_id": "CR-000182",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "unique_ptr_reset_destroys_now",
+      "public_id": "CR-000183",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "raii_unique_ptr_caught_exception",
+      "public_id": "CR-000184",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "unique_ptr_borrow_across_owner_move",
+      "public_id": "CR-000185",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "parameter_pack_frame_arguments",
+      "public_id": "CR-000186",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "fold_validate_each_measurement",
+      "public_id": "CR-000187",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "binary_fold_registration_fee",
+      "public_id": "CR-000188",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "projected_name_key_concrete_type",
+      "public_id": "CR-000189",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "projected_pointer_key_concrete_type",
+      "public_id": "CR-000190",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "srp_actor_not_method_count",
+      "public_id": "CR-000191",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "srp_grading_and_public_ranking",
+      "public_id": "CR-000192",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "srp_related_operations_one_actor",
+      "public_id": "CR-000193",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "ocp_extend_selected_variation",
+      "public_id": "CR-000194",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "lsp_override_does_not_prove_contract",
+      "public_id": "CR-000195",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "isp_read_client_narrow_contract",
+      "public_id": "CR-000196",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "dip_injection_is_not_abstraction",
+      "public_id": "CR-000197",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "sfinae_substitution_not_any_error",
+      "public_id": "CR-000198",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "sfinae_trailing_return_fallback",
+      "public_id": "CR-000199",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "sfinae_enable_if_integral_condition",
+      "public_id": "CR-000200",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "sfinae_body_error_is_hard_error",
+      "public_id": "CR-000201",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "value_category_name_and_sum",
+      "public_id": "CR-000202",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "reference_alias_and_copy",
+      "public_id": "CR-000203",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "reference_parameter_updates_argument",
+      "public_id": "CR-000204",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "value_category_reference_call_assignment",
+      "public_id": "CR-000205",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "reference_return_existing_member",
+      "public_id": "CR-000206",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "const_reference_observes_changes",
+      "public_id": "CR-000207",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "map_find_iterator_completion",
+      "public_id": "CR-000208",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "map_contains_completion",
+      "public_id": "CR-000209",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "map_try_emplace_completion",
+      "public_id": "CR-000210",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "map_insert_or_assign_completion",
+      "public_id": "CR-000211",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "review_cache_read_contract",
+      "public_id": "CR-000212",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "review_mark_existing_contract",
+      "public_id": "CR-000213",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "vector_reserve_bug_line",
+      "public_id": "CR-000214",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "raii_state_rollback_commit",
+      "public_id": "CR-000215",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "vector_push_pop_trace",
+      "public_id": "CR-000216",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "vector_copy_independent_elements",
+      "public_id": "CR-000217",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "unordered_hash_equality_contract",
+      "public_id": "CR-000218",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "map_node_collision_preserves_payload",
+      "public_id": "CR-000219",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "vector_append_exception_contract",
+      "public_id": "CR-000220",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "comparator_cycle_counterexample",
+      "public_id": "CR-000221",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "ranges_search_local_owner_return",
+      "public_id": "CR-000222",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "stable_sort_multi_key_review",
+      "public_id": "CR-000223",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "unordered_pointer_rehash_erase_review",
+      "public_id": "CR-000224",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "span_owner_mutation_without_reallocation",
+      "public_id": "CR-000225",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "vector_filter_transaction_review",
+      "public_id": "CR-000226",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "map_interval_query_review",
+      "public_id": "CR-000227",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "snapshot_owns_projected_keys_review",
+      "public_id": "CR-000228",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "lru_insert_failure_atomicity_review",
+      "public_id": "CR-000229",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "vector_append_selected_transaction_review",
+      "public_id": "CR-000230",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "deduplicate_first_seen_contract_review",
+      "public_id": "CR-000231",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "move_named_rvalue_reference_is_lvalue",
+      "public_id": "CR-000232",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "move_if_noexcept_copy_fallback",
+      "public_id": "CR-000233",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.open_zero",
+      "public_id": "CR-000234",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.read_partial",
+      "public_id": "CR-000235",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.read_eof",
+      "public_id": "CR-000236",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.write_partial",
+      "public_id": "CR-000237",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.close_reuse",
+      "public_id": "CR-000238",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.read_error",
+      "public_id": "CR-000239",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.dup_offset",
+      "public_id": "CR-000240",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.dup2_target",
+      "public_id": "CR-000241",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.dup_flags",
+      "public_id": "CR-000242",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.dup_lowest",
+      "public_id": "CR-000243",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.close_alias",
+      "public_id": "CR-000244",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.dup2_atomic",
+      "public_id": "CR-000245",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.fork_shared_offset",
+      "public_id": "CR-000246",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.fork_close_child",
+      "public_id": "CR-000247",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.exec_preserve",
+      "public_id": "CR-000248",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.exec_cloexec",
+      "public_id": "CR-000249",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.fork_result",
+      "public_id": "CR-000250",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.exec_two_aliases",
+      "public_id": "CR-000251",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.read_zero_count",
+      "public_id": "CR-000252",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.read_wrong_access",
+      "public_id": "CR-000253",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.write_retry_offset",
+      "public_id": "CR-000254",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.read_actual_offset",
+      "public_id": "CR-000255",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.independent_open_offset",
+      "public_id": "CR-000256",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.dup2_invalid_source",
+      "public_id": "CR-000257",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.dup2_same_number",
+      "public_id": "CR-000258",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.dup_offset_trace",
+      "public_id": "CR-000259",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.fork_ordered_read",
+      "public_id": "CR-000260",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.fork_failure_count",
+      "public_id": "CR-000261",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.exec_return_failure",
+      "public_id": "CR-000262",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "linux.atomic_cloexec_open",
+      "public_id": "CR-000263",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_join_visibility",
+      "public_id": "CR-000264",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_disjoint_array_elements",
+      "public_id": "CR-000265",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_unsynchronized_increment",
+      "public_id": "CR-000266",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_thread_creation_visibility",
+      "public_id": "CR-000267",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_try_lock_failure_ownership",
+      "public_id": "CR-000268",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_unique_lock_deferred",
+      "public_id": "CR-000269",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_opposite_mutex_order",
+      "public_id": "CR-000270",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_scoped_lock_scope",
+      "public_id": "CR-000271",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_cv_predicate_initial_true",
+      "public_id": "CR-000272",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_cv_wait_returns_locked",
+      "public_id": "CR-000273",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_cv_spurious_predicate",
+      "public_id": "CR-000274",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_cv_notify_not_stored",
+      "public_id": "CR-000275",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_relaxed_fetch_add_total",
+      "public_id": "CR-000276",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_exchange_previous_value",
+      "public_id": "CR-000277",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_relaxed_flag_nonatomic_payload",
+      "public_id": "CR-000278",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_thread_move_joinable",
+      "public_id": "CR-000279",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_stop_request_is_cooperative",
+      "public_id": "CR-000280",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_thread_destructor_joinable",
+      "public_id": "CR-000281",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_default_ctor_suppressed",
+      "public_id": "CR-000282",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_default_ctor_restored",
+      "public_id": "CR-000283",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_destructor_suppresses_move",
+      "public_id": "CR-000284",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_explicit_move_restores_member_move",
+      "public_id": "CR-000285",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_move_declaration_deletes_copy",
+      "public_id": "CR-000286",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_unique_ptr_member_deletes_copy",
+      "public_id": "CR-000287",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_deleted_move_blocks_copy_fallback",
+      "public_id": "CR-000288",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_copy_assignment_trace",
+      "public_id": "CR-000289",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_const_member_deletes_assignment",
+      "public_id": "CR-000290",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_reference_member_deletes_assignment",
+      "public_id": "CR-000291",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_move_assignment_member_trace",
+      "public_id": "CR-000292",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_rule_zero_unique_ptr_move",
+      "public_id": "CR-000293",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_raw_pointer_alias_copy",
+      "public_id": "CR-000294",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_copy_before_commit_failure",
+      "public_id": "CR-000295",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "special_members_assignment_partial_commit_failure",
+      "public_id": "CR-000296",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_producer_consumer_drain",
+      "public_id": "CR-000297",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_bounded_slot_backpressure",
+      "public_id": "CR-000298",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_stop_aware_wait",
+      "public_id": "CR-000299",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "concurrency_scoped_lock_transfer",
+      "public_id": "CR-000300",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "move_cast_does_not_transfer_resource",
+      "public_id": "CR-000301",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "move_string_reuse_after_move",
+      "public_id": "CR-000302",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "move_optional_engagement_vs_payload",
+      "public_id": "CR-000303",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "move_forward_preserves_overload",
+      "public_id": "CR-000304",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "move_forward_preserves_const",
+      "public_id": "CR-000305",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "move_class_template_fixed_rvalue_parameter",
+      "public_id": "CR-000306",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "move_const_rvalue_not_forwarding",
+      "public_id": "CR-000307",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "move_reference_collapsing_alias",
+      "public_id": "CR-000308",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "move_auto_reference_deduction",
+      "public_id": "CR-000309",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "move_unconditional_move_in_relay",
+      "public_id": "CR-000310",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "move_repeat_explicit_source_contract",
+      "public_id": "CR-000311",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "move_return_explicit_move_disables_nrvo",
+      "public_id": "CR-000312",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "value_category_conditional_reference_or_value",
+      "public_id": "CR-000313",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "value_category_builtin_increment_result",
+      "public_id": "CR-000314",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "value_category_builtin_comma_assignment",
+      "public_id": "CR-000315",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "value_category_member_reference_exception",
+      "public_id": "CR-000316",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "value_category_array_vs_pointer_subscript",
+      "public_id": "CR-000317",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "value_category_ref_qualified_methods",
+      "public_id": "CR-000318",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "reference_binding_converted_temporary",
+      "public_id": "CR-000319",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "reference_binding_bitfield_snapshot",
+      "public_id": "CR-000320",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "reference_wrapper_assignment_and_copy",
+      "public_id": "CR-000321",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "reference_subobject_lifetime_direct_vs_getter",
+      "public_id": "CR-000322",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "vector_swap_iterator_owner",
+      "public_id": "CR-000323",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "deque_push_back_reference",
+      "public_id": "CR-000324",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "list_splice_iterator_owner",
+      "public_id": "CR-000325",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "list_sort_element_identity",
+      "public_id": "CR-000326",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "forward_list_erase_after_return",
+      "public_id": "CR-000327",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "map_merge_collision_retained",
+      "public_id": "CR-000328",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "multimap_equal_range_count",
+      "public_id": "CR-000329",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "unordered_insert_reserved_iterator",
+      "public_id": "CR-000330",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    },
+    {
+      "question_id": "unique_adjacent_runs",
+      "public_id": "CR-000331",
+      "inventory_status": "registered",
+      "technical": "not_reviewed",
+      "pedagogy": "not_reviewed"
+    }
+  ]
+}
