@@ -53,3 +53,6 @@ All 30 Linux cards statically reviewed and saved in reviews/content/LINUX-234-26
 
 ## CR-000130–149 review
 20 additional static answer and bound-material inspections saved in reviews/content/CPP-130-149.json. Total preliminary coverage 202/331, contiguous CR-000130–331. Eight cards lack theory, ten lack references; five lack both (inventory-derived). Existing support-gap findings cover omissions. Focused normative checks remain for mutable member copy, dynamic initialization timing, exception termination and exact answer normalization. No production changes. Next CR-000110–129.
+
+## CR-000110–129 review
+20 additional static answer and bound-material inspections saved in reviews/content/CPP-110-129.json. Total preliminary coverage 222/331, contiguous CR-000110–331. Five cards lack theory; four lack both reference and theory (inventory-derived). Existing support gaps cover omissions. Focused control review: C++23 temporary return lifetime, shared_ptr ownership preconditions, deferred shared_future state, external sorting lecture. No fresh normative/compile verification. Next CR-000090–109. No production changes.
