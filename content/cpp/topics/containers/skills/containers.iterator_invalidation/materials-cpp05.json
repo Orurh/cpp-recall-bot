@@ -57,6 +57,20 @@
       "primary": false,
       "source_kind": "cpp_standard",
       "catalog_order": 101
+    },
+    {
+      "id": "r3.deque_iterator_reference.theory",
+      "title": "Ссылки и итераторы deque",
+      "principle": "Действительность ссылки и итератора необходимо проверять отдельно.",
+      "mechanism": "У итератора и ссылки разные контракты. При успешной вставке на любом конце deque все прежние итераторы инвалидируются, но ссылки на существующие элементы сохраняются. В примере курсор был получен до emplace_back: его больше нельзя использовать для обхода, даже если active остаётся действительной ссылкой. Ссылка изменяет прежнюю строку; для перехода к следующей задаче получаем новый begin(). При вставке в середину инвалидируются и ссылки, и итераторы. Не выводи эти гарантии из предполагаемого внутреннего устройства deque. Отдельно проверяй, существует ли сам элемент после удаления.",
+      "example": "#include <cassert>\n#include <deque>\n#include <string>\n\nint main() {\n  std::deque<std::string> jobs{\"compile\", \"test\"};\n  auto cursor = jobs.begin();\n  std::string& active = *cursor;\n  jobs.emplace_back(\"package\");\n  // cursor is invalidated; active still denotes the same string.\n  active += \" done\";\n  auto next = jobs.begin();\n  ++next;\n  assert(*next == \"test\");\n  assert(jobs.front() == \"compile done\");\n  assert(jobs.back() == \"package\");\n}",
+      "common_mistake": "Продолжать обход старым итератором только потому, что сохранённая ссылка всё ещё работает. Исправление — получить новый итератор, а не проверять старый сравнением.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/deque.modifiers"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 107
     }
   ],
   "references": [
@@ -122,7 +136,7 @@
     {
       "catalog_order": 115,
       "question_family_id": "containers.iterator_invalidation.deque_push_back_reference",
-      "theory_id": "cpp05.deque_push_back_reference.theory"
+      "theory_id": "r3.deque_iterator_reference.theory"
     },
     {
       "catalog_order": 116,
