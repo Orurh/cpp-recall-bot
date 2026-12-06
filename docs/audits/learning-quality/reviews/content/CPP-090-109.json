@@ -1,0 +1,374 @@
+{
+  "schema_version": 1,
+  "baseline": "be6632f1aa69e2b5a9ee3596e8cb9fa721f2dea7",
+  "scope": "20 static answer and bound-material inspections",
+  "counts": {
+    "cards": 20,
+    "noTheory": 11,
+    "noRef": 6,
+    "neither": [
+      "CR-000090",
+      "CR-000091",
+      "CR-000093",
+      "CR-000094",
+      "CR-000096",
+      "CR-000103"
+    ]
+  },
+  "limitations": [
+    "No fresh normative retrieval or compiler execution.",
+    "Reused previously inspected RAII and lifetime primary/family theory.",
+    "Some examples are fragments rather than complete translation units; intended semantics assessed, not literal compilation.",
+    "No UB, intentional resource leak or invalid delete examples executed."
+  ],
+  "cards": [
+    {
+      "public_id": "CR-000090",
+      "question_id": "oop_this_current_object",
+      "content_revision": "737ef5617d8d5d27c5e633caeefc2684e0accb5f6ae4e1e04d187e1705ce7121",
+      "path": "content/questions/oop/oop_this_current_object.json",
+      "reference_ids": [],
+      "theory_id": null,
+      "answer": "c (10)",
+      "trace": "this points to a for both calls; distinct complete objects have distinct addresses.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No reference/theory; explain implicit object parameter and const qualification.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000091",
+      "question_id": "oop_using_restores_base_overload",
+      "content_revision": "b62235757cc23708880facd7fbc5f13b57da36207c58df9949ecbb267fa54e74",
+      "path": "content/questions/oop/oop_using_restores_base_overload.json",
+      "reference_ids": [],
+      "theory_id": null,
+      "answer": "a",
+      "trace": "Derived name lookup hides base overload; using introduces Base::set into overload set.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No support; fragment lacks <string> and executable calls need function scope; intended overload answer valid, mark snippet context precision.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000092",
+      "question_id": "oop_vector_base_slices_derived",
+      "content_revision": "27ce4461160829318a114bfeadcd099a85fdf5c8b124dabb06296f1957111a7b",
+      "path": "content/questions/oop/oop_vector_base_slices_derived.json",
+      "reference_ids": [
+        "qa20261126.object_identity_trace"
+      ],
+      "theory_id": null,
+      "answer": "a (BD)",
+      "trace": "vector<Base> stores sliced Base object; reference denotes Base subobject of Derived.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference abstract; no theory; show value copy versus polymorphic reference and owning collection.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000093",
+      "question_id": "oop_virtual_call_in_constructor",
+      "content_revision": "acaa15f884c96e55bbe95f958e537b9d346c92d6edb6dc015da2a7598b096111",
+      "path": "content/questions/oop/oop_virtual_call_in_constructor.json",
+      "reference_ids": [],
+      "theory_id": null,
+      "answer": "a (BD)",
+      "trace": "During Base construction virtual dispatch selects Base final overrider; completed Derived dispatch selects D.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No support; explain constructor/destructor dispatch boundary.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000094",
+      "question_id": "oop_virtual_default_argument",
+      "content_revision": "040bd48c322372ebd205a786c4b8d735cc9155bd7f58a52cbbf091a658006499",
+      "path": "content/questions/oop/oop_virtual_default_argument.json",
+      "reference_ids": [],
+      "theory_id": null,
+      "answer": "c (D1)",
+      "trace": "Default argument selected statically from Base; final overrider Derived receives 1.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No support; distinguish lookup, overload selection, default argument and virtual dispatch.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000095",
+      "question_id": "oop_virtual_destructor_reason",
+      "content_revision": "376c42a5bb003924372b99b477d753f8abd633695c68cac7b4aaa46a6223d409",
+      "path": "content/questions/oop/oop_virtual_destructor_reason.json",
+      "reference_ids": [
+        "qa20261126.delete_sequence_trace"
+      ],
+      "theory_id": null,
+      "answer": "a",
+      "trace": "Ordinary scalar delete through virtual base destructor destroys most derived object and subobjects.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference abstract; no theory; preserve destroying delete exception and array distinction.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000096",
+      "question_id": "oop_virtual_diamond_single_base",
+      "content_revision": "f067370fc306d3bf1f8eb380d2da7499a9b40ea729ea680083e41e0e2a7f4ec9",
+      "path": "content/questions/oop/oop_virtual_diamond_single_base.json",
+      "reference_ids": [],
+      "theory_id": null,
+      "answer": "b (1 7)",
+      "trace": "Virtual Device base shared in most-derived IO; same id accessed via both paths.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No support; diagram virtual versus nonvirtual diamond; L7 calibration provisional.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000097",
+      "question_id": "oop_virtual_dispatch_basic",
+      "content_revision": "9d72f52f7b6e90093c6e0cc2ab8cfa1f043a3da9701e8989997658db91675248",
+      "path": "content/questions/oop/oop_virtual_dispatch_basic.json",
+      "reference_ids": [
+        "qa20261126.call_context_trace"
+      ],
+      "theory_id": null,
+      "answer": "b (DD)",
+      "trace": "Both unqualified virtual calls select Dog final overrider.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Cross-skill reference call_context_trace in oop.virtual_functions; no theory; worked static/dynamic dispatch example needed.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000098",
+      "question_id": "oop_virtual_function_definition",
+      "content_revision": "f88321f2966bf258cb200ef4fa76ac881794ceefa4131c29d3f51bc1ee5aa128",
+      "path": "content/questions/oop/oop_virtual_function_definition.json",
+      "reference_ids": [
+        "qa20261126.call_context_trace"
+      ],
+      "theory_id": null,
+      "answer": "a",
+      "trace": "Overload selected statically; unqualified virtual call dispatches final overrider.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Same reference inspected; no theory; distinguish qualified calls and construction.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000099",
+      "question_id": "optional_emplace_starts_object_lifetime",
+      "content_revision": "88c6c1867b434b6c9766a5c392e41eaac8e1f2e1b501689c0ae008b695b4d4a6",
+      "path": "content/questions/lifetime/optional_emplace_starts_object_lifetime.json",
+      "reference_ids": [
+        "qa20261125.object_storage_trace"
+      ],
+      "theory_id": "qa20261125.storage_object_principle",
+      "answer": "b",
+      "trace": "Empty optional contains no live Widget; emplace constructs and reset destroys it.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference and theory abstract, need optional state timeline; clarify lifetime ends at destructor start for class types.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000100",
+      "question_id": "optional_value_or_eager_argument",
+      "content_revision": "1ecad3ead84cba0ba0e6ae744ae5f984cf3d2e016e04663d26c04a9f0b54f2e1",
+      "path": "content/questions/containers/optional_value_or_eager_argument.json",
+      "reference_ids": [
+        "content02.preparation.argument_or_action"
+      ],
+      "theory_id": null,
+      "answer": "b (41)",
+      "trace": "fallback evaluated before value_or call despite engaged optional; chained shifts sequenced.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference substantive; no theory; compare eager value_or with conditional/lazy action.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000101",
+      "question_id": "placement_new_starts_new_lifetime",
+      "content_revision": "7ab06572c87dae3ccc639f982e784d6ab485f49fc33ea5ee9c66d88c685d2fa7",
+      "path": "content/questions/lifetime/placement_new_starts_new_lifetime.json",
+      "reference_ids": [
+        "qa20261125.object_storage_trace"
+      ],
+      "theory_id": "qa20261125.storage_object_principle",
+      "answer": "a (12)",
+      "trace": "Aligned byte storage; first explicit destructor increments counter; new object initialized in same storage; second destructor after print.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Shared storage theory generic; show storage reuse, lifetime start/end, returned placement-new pointer; normative check for reference member and reuse without explicit destructor.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000102",
+      "question_id": "pointer_after_local_lifetime",
+      "content_revision": "6718ec7863dd5c9e889e6d843c76489f8d645801c2d82e9908ee0164591e3ca9",
+      "path": "content/questions/lifetime/pointer_after_local_lifetime.json",
+      "reference_ids": [
+        "qa20261125.local_scope_trace"
+      ],
+      "theory_id": "qa20261125.live_access_principle",
+      "answer": "c",
+      "trace": "Local int storage duration ends; pointer survives but dereference invalid.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Previously reviewed live_access theory; reference useful timeline; do not execute UB.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000103",
+      "question_id": "promise_broken_promise",
+      "content_revision": "75e2b992c31c47a88eb70705f87346557a857afc284bd69d63838e327b7736f1",
+      "path": "content/questions/concurrency/promise_broken_promise.json",
+      "reference_ids": [],
+      "theory_id": null,
+      "answer": "a",
+      "trace": "Destroying promise abandons unready state; stores broken_promise exception and marks ready; future get rethrows.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No support; teach shared-state lifecycle and abandonment versus no_state.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000104",
+      "question_id": "raii_closes_file_on_early_exit",
+      "content_revision": "068667cf61e8744572df749df17afb5cc151c1c640ce915cfedade23abbd8763",
+      "path": "content/questions/language_core/raii_closes_file_on_early_exit.json",
+      "reference_ids": [
+        "qa20261125.file_exit_trace"
+      ],
+      "theory_id": "raii.scope_cleanup",
+      "answer": "c",
+      "trace": "unique_ptr with fclose deleter retains file through all scoped exits and invokes close once.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference checklist and primary RAII theory useful; add custom deleter independent example; error handling separate.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000105",
+      "question_id": "raii_definition",
+      "content_revision": "ee56b604c3db490d64b36e1d7222b8ce87d5946b6c603be84c1322f6864dfba9",
+      "path": "content/questions/language_core/raii_definition.json",
+      "reference_ids": [
+        "qa20261125.raii_concept_trace"
+      ],
+      "theory_id": "qa20261125.raii_lifetime_principle",
+      "answer": "a",
+      "trace": "RAII binds resource management to owner lifetime, including ordinary return and unwind to handler.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference and theory generic; explicit example beyond memory useful; no guarantee abnormal termination.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000106",
+      "question_id": "raii_lock_guard_unlocks_during_unwinding",
+      "content_revision": "4dcf39ed76c5306230589bf454f3157ded42508bc8064237f46fe53df267ba7e",
+      "path": "content/questions/language_core/raii_lock_guard_unlocks_during_unwinding.json",
+      "reference_ids": [
+        "qa20261125.mutex_unwind_trace"
+      ],
+      "theory_id": "qa20261125.raii_lifetime_principle",
+      "answer": "d",
+      "trace": "lock_guard destroyed during unwind before catch; external mutex remains alive and unlocked.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference/theory abstract; worked stack unwind and lock ownership timeline.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000107",
+      "question_id": "raii_member_destruction_dependency",
+      "content_revision": "ddbb6bbebbadc64e005cc654bcbe067582752ff689e87130f7c5b0acfe4db2db",
+      "path": "content/questions/language_core/raii_member_destruction_dependency.json",
+      "reference_ids": [
+        "qa20261125.member_order_trace"
+      ],
+      "theory_id": "qa20261125.raii_dependency_principle",
+      "answer": "a",
+      "trace": "Member destruction reverses declaration/initialization order; buffer destroyed while socket live.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference and theory previously reviewed dependency pattern; concrete demonstration needed.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000108",
+      "question_id": "raii_move_assignment_releases_old_resource",
+      "content_revision": "e5b02d5de33763000aac21c1bda7f0d927af6936357b28d88118f059cee302aa",
+      "path": "content/questions/language_core/raii_move_assignment_releases_old_resource.json",
+      "reference_ids": [
+        "qa20261125.resource_assignment_trace"
+      ],
+      "theory_id": "qa20261125.raii_special_members_principle",
+      "answer": "b",
+      "trace": "exchange empties source then overwrites destination handle without releasing old resource.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Theory generic; show move assignment into nonempty destination, self-move policy and noexcept constraints.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000109",
+      "question_id": "raii_partial_construction_cleanup",
+      "content_revision": "31a74763e8d4303bc7da2e7cb39335647d1133f88f0145ba5328cdec57eb5b0e",
+      "path": "content/questions/language_core/raii_partial_construction_cleanup.json",
+      "reference_ids": [
+        "qa20261125.partial_init_trace"
+      ],
+      "theory_id": "qa20261125.raii_dependency_principle",
+      "answer": "b",
+      "trace": "Only first fully initialized member destroyed when second construction throws; Owner and second destructors not called.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference and theory generic; show partial construction timeline; snippet omitted destructor definitions and surrounding function context.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    }
+  ]
+}
