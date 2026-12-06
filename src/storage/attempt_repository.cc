@@ -2476,13 +2476,14 @@ SELECT EXISTS (
 }  // namespace
 
 bool AttemptRepository::HasRecentAnswerReveal(std::int64_t user_id, std::string_view subject_id,
-                                               std::string_view question_id, std::string_view revision) {
+                                              std::string_view question_id, std::string_view revision) {
   ValidateCardSubject(subject_id);
   if (revision.empty())
     return false;
   auto connection = impl_->Acquire();
-  const auto result = ExecuteParams(connection.Get(), kRecentAnswerRevealSql,
-      {std::to_string(user_id), std::string(subject_id), std::string(question_id), std::string(revision)}, true);
+  const std::vector<std::string> params{std::to_string(user_id), std::string(subject_id), std::string(question_id),
+                                        std::string(revision)};
+  const auto result = ExecuteParams(connection.Get(), kRecentAnswerRevealSql, params, true);
   if (PQntuples(result.Get()) != 1)
     throw std::runtime_error("unexpected recent answer reveal result");
   return ParseBool(PQgetvalue(result.Get(), 0, 0));
@@ -2504,7 +2505,7 @@ void AttemptRepository::RecordStudyContact(std::int64_t user_id, std::int64_t se
   auto connection = impl_->Acquire();
   Transaction transaction(connection.Get());
   const auto owner = transaction.ExecuteParams("SELECT user_id FROM users WHERE user_id=$1 FOR UPDATE;",
-                                                {std::to_string(user_id)}, true);
+                                               {std::to_string(user_id)}, true);
   if (PQntuples(owner.Get()) != 1)
     throw SavedTrainingSessionConflict();
   const auto inserted =
@@ -2533,11 +2534,11 @@ WHERE a.user_id=$1 AND a.session_id=$2 AND a.state_version=$3
         AND v.reference_content_revision=$9))
 RETURNING id;
 )sql",
-                    {std::to_string(user_id), std::to_string(session_id), std::to_string(expected_version),
-                     std::string(contact.question_id), std::string(contact.question_content_revision),
-                     std::to_string(contact.attempt_number), std::string(contact.kind),
-                     std::string(contact.reference_id), std::string(contact.reference_content_revision)},
-                    true);
+                                  {std::to_string(user_id), std::to_string(session_id), std::to_string(expected_version),
+                                   std::string(contact.question_id), std::string(contact.question_content_revision),
+                                   std::to_string(contact.attempt_number), std::string(contact.kind),
+                                   std::string(contact.reference_id), std::string(contact.reference_content_revision)},
+                                  true);
   if (PQntuples(inserted.Get()) != 1)
     throw SavedTrainingSessionConflict();
   transaction.Commit();
@@ -2809,8 +2810,9 @@ WHERE session_id = $1
     // Revalidate the exposure decision under the same lock as contact writes.
     // Duplicate receipts above are intentionally exempt.
     if (active_session_update && active_session_update->expected_recent_reveal) {
-      const auto exposure = transaction.ExecuteParams(kRecentAnswerRevealSql,
-          {user_id, subject, std::string(submission.question_id), std::string(submission.content_revision)}, true);
+      const std::vector<std::string> params{user_id, subject, std::string(submission.question_id),
+                                            std::string(submission.content_revision)};
+      const auto exposure = transaction.ExecuteParams(kRecentAnswerRevealSql, params, true);
       if (PQntuples(exposure.Get()) != 1 ||
           ParseBool(PQgetvalue(exposure.Get(), 0, 0)) != *active_session_update->expected_recent_reveal)
         throw SavedTrainingSessionConflict();
@@ -3095,10 +3097,9 @@ RETURNING delta;
         }
       }
 
-      const bool recent_reveal = active_session_update &&
-                                 active_session_update->expected_recent_reveal.value_or(false);
-      const bool preserve_review = !review_cycle.empty() &&
-                                   ((!review_was_due && clean_success) || (submission.correct && recent_reveal));
+      const bool recent_reveal = active_session_update && active_session_update->expected_recent_reveal.value_or(false);
+      const bool preserve_review =
+          !review_cycle.empty() && ((!review_was_due && clean_success) || (submission.correct && recent_reveal));
       const auto review_schedule = PlanQuestionReview(static_cast<int>(previous_review_stage), submission.correct,
                                                       submission.attempt_number, submission.assisted);
       static_cast<void>(transaction.ExecuteParams(
