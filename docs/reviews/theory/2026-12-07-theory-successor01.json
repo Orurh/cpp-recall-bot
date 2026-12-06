@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-07",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R3 pilot: deque iterator/reference contracts, independent traversal example",
+  "articles": [
+    {
+      "id": "r3.deque_iterator_reference.theory",
+      "title": "Ссылки и итераторы deque",
+      "principle": "Действительность ссылки и итератора необходимо проверять отдельно.",
+      "mechanism": "У итератора и ссылки разные контракты. При успешной вставке на любом конце deque все прежние итераторы инвалидируются, но ссылки на существующие элементы сохраняются. В примере курсор был получен до emplace_back: его больше нельзя использовать для обхода, даже если active остаётся действительной ссылкой. Ссылка изменяет прежнюю строку; для перехода к следующей задаче получаем новый begin(). При вставке в середину инвалидируются и ссылки, и итераторы. Не выводи эти гарантии из предполагаемого внутреннего устройства deque. Отдельно проверяй, существует ли сам элемент после удаления.",
+      "example": "#include <cassert>\n#include <deque>\n#include <string>\n\nint main() {\n  std::deque<std::string> jobs{\"compile\", \"test\"};\n  auto cursor = jobs.begin();\n  std::string& active = *cursor;\n  jobs.emplace_back(\"package\");\n  // cursor is invalidated; active still denotes the same string.\n  active += \" done\";\n  auto next = jobs.begin();\n  ++next;\n  assert(*next == \"test\");\n  assert(jobs.front() == \"compile done\");\n  assert(jobs.back() == \"package\");\n}",
+      "common_mistake": "Продолжать обход старым итератором только потому, что сохранённая ссылка всё ещё работает. Исправление — получить новый итератор, а не проверять старый сравнением.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/deque.modifiers"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "containers.iterator_invalidation"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.deque_push_back_reference",
+      "previous_theory_id": "cpp05.deque_push_back_reference.theory",
+      "theory_id": "r3.deque_iterator_reference.theory",
+      "questions": [
+        {
+          "id": "deque_push_back_reference",
+          "content_revision": "be60cac0d1906065e7a5a2151ddaf21883c4ce823bd6b068e93cabd2d1854f48"
+        }
+      ],
+      "rationale": "Сохранить прежнюю проверенную редакцию; новый пример показывает получение нового итератора после вставки и сохранение ссылки без обращения к инвалидированному итератору. N4950 [deque.modifiers].",
+      "previous_questions": [
+        {
+          "id": "deque_push_back_reference",
+          "content_revision": "be60cac0d1906065e7a5a2151ddaf21883c4ce823bd6b068e93cabd2d1854f48"
+        }
+      ]
+    }
+  ]
+}
