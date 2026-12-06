@@ -1236,7 +1236,11 @@
         "CR-000278",
         "CR-000279",
         "CR-000280",
-        "CR-000281"
+        "CR-000281",
+        "CR-000297",
+        "CR-000298",
+        "CR-000299",
+        "CR-000300"
       ],
       "evidence": {
         "paths": [
@@ -1269,9 +1273,15 @@
           "qa20261130.publication.theory",
           "qa20261130.thread_lifecycle.theory",
           "qa20261130.stop.theory"
+        ],
+        "qa02_articles": [
+          "qa20261130.producer_consumer_drain.theory",
+          "qa20261130.bounded_slot_backpressure.theory",
+          "qa20261130.stop_aware_wait.theory",
+          "qa20261130.scoped_lock_transfer.theory"
         ]
       },
-      "impact": "32 inspected cards (14 special members and 18 concurrency) share 15 theory articles adding generic reflection rather than a worked mechanism. 31 are short_answer without ordinary reveal; CR-000281 is single_choice. Older linked cards and QA02 not yet counted. Actual learner outcomes unmeasured.",
+      "impact": "36 inspected cards share 19 theory articles that repeat reference and add generic reflection or invariant-analysis instruction rather than a worked mechanism. 35 are short_answer without ordinary reveal; CR-000281 is single_choice. Older linked cards not counted. Actual learner outcomes unmeasured.",
       "remediation_candidate": "Replace generic suffix with concrete worked independent examples and reasoning; preserve pre-answer reference role; coordinate reveal policy."
     },
     {
