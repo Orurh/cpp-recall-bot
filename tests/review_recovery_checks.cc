@@ -209,9 +209,8 @@ void CheckReviewRecovery(const char* url) {
     const auto initial = service.StartSession(learner, {{"recommended", true}});
     Check(initial.at("question").as_object().at("id") == card.id, "disclosure review fixture not selected");
     const auto& task = std::get<SingleChoiceTask>(card.task);
-    const auto wrong = std::ranges::find_if(task.options, [&](const auto& option) {
-      return option.id != task.correct_option_id;
-    });
+    const auto wrong = std::ranges::find_if(
+        task.options, [&](const auto& option) { return option.id != task.correct_option_id; });
     static_cast<void>(service.SubmitAnswer(learner, {{"question_id", card.id}, {"answer", wrong->id}}));
     static_cast<void>(service.OpenTheory(learner, {{"question_id", card.id}, {"kind", "answer"}}));
     static_cast<void>(service.StopSession(learner));
@@ -223,8 +222,7 @@ void CheckReviewRecovery(const char* url) {
     const auto before_review = repository.LoadReviewStates(learner).at(card.id);
     const auto before_adaptive = repository.GetAdaptiveState(learner);
     static_cast<void>(service.StartSession(learner, {{"recommended", true}}));
-    const auto replay =
-        service.SubmitAnswer(learner, {{"question_id", card.id}, {"answer", task.correct_option_id}});
+    const auto replay = service.SubmitAnswer(learner, {{"question_id", card.id}, {"answer", task.correct_option_id}});
     const auto& feedback = replay.at("session").as_object().at("feedback").as_object();
     const auto after_replay = repository.LoadProgressSummary(learner);
     Check(feedback.at("correct").as_bool() && feedback.at("assisted").as_bool() &&
