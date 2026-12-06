@@ -47,3 +47,6 @@ All 30 Linux cards statically reviewed and saved in reviews/content/LINUX-234-26
 
 ## CR-000170–189 review
 20 additional static card and bound-material inspections recorded in reviews/content/CPP-170-189.json. Cross-skill invoke_result reference found in library.callables/materials.json; CR-000190 material gap resolved in prior review file. Total persisted preliminary answer and material coverage 162/331, contiguous CR-000170–331. LQ-022 guided application evidence candidate; runtime impact and normative/compile verification pending. Next CR-000150–169. No production changes.
+
+## CR-000150–169 review
+20 additional static answer and bound-material inspections saved in reviews/content/CPP-150-169.json. Total preliminary coverage 182/331, contiguous CR-000150–331. 17/20 lack theory (inventory-derived); CR-000150 lacks reference too. Existing LQ-004/008 cover support gaps; no duplicate finding added. CR-000154 rolling-draft source and CR-000156 lifetime nuances marked for control review. No fresh normative/compile verification. Next CR-000130–149. No production changes.
