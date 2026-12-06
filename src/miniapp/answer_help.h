@@ -40,7 +40,7 @@ inline std::optional<boost::json::object> SingleChoiceAnswerHelp(const boost::js
 }
 
 // For short answers show all accepted forms; for multiple choice show the full
- // correct set in archived option order. Matching has its own interaction flow.
+// correct set in archived option order. Matching has its own interaction flow.
 inline std::optional<boost::json::object> ArchivedAnswerHelp(const boost::json::object& content) {
   if (auto single = SingleChoiceAnswerHelp(content))
     return single;
