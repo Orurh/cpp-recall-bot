@@ -1260,8 +1260,7 @@ struct MiniAppService::Impl {
     const auto previous_topic_state = quiz.TopicState(submission.session, question.topic);
     const int previous_level = previous_adaptive_state.level;
     const int previous_topic_level = previous_topic_state.level;
-    const bool recent_reveal =
-        attempts.HasRecentAnswerReveal(user_id, subject, question.id, question.content_revision);
+    const bool recent_reveal = attempts.HasRecentAnswerReveal(user_id, subject, question.id, question.content_revision);
     const bool assisted = Assisted(session, question.id) || recent_reveal;
     const bool correct = submission.result == AnswerResult::kCorrect;
     const int practiced_level = session.quiz.training_plan.questions.empty() ? session.selected_level : question.level;
