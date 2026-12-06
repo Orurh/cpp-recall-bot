@@ -10,6 +10,7 @@
 #include <boost/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <memory>
 #include <stdexcept>
@@ -89,7 +90,7 @@ void CheckMechanismHelp(const std::vector<Question>& cards, const std::shared_pt
     const auto& feedback = receipt.at("session").as_object().at("feedback").as_object();
     Check(!feedback.at("correct").as_bool() && !feedback.at("completed").as_bool() &&
               feedback.at("theory_available").as_bool() && !feedback.contains("correct_answer") &&
-              !feedback.contains("explanation") && feedback.at("answer_available").as_bool() == (scenario != 3),
+              !feedback.contains("explanation") && feedback.at("answer_available").as_bool(),
           "wrong feedback hid mechanism help or disclosed the answer");
     const auto before = repository.LoadActiveTrainingSession(uid);
     auto saved = boost::json::parse(before->state_json).as_object();
@@ -105,6 +106,7 @@ void CheckMechanismHelp(const std::vector<Question>& cards, const std::shared_pt
     } else if (scenario == 3) {
       // A pre-patch wrong result had false availability and no mechanism metadata.
       saved_feedback["theory_available"] = false;
+      saved_feedback["answer_available"] = false;
       saved_feedback.erase("skill_id");
       saved_feedback.erase("question_family_id");
     } else if (scenario == 4) {
@@ -143,11 +145,19 @@ void CheckMechanismHelp(const std::vector<Question>& cards, const std::shared_pt
       static_cast<void>(restored.StopSession(uid));
       continue;
     }
-    if (scenario == 1 || scenario == 2 || scenario == 3) {
+    if (scenario == 1 || scenario == 2) {
       const auto unchanged = repository.LoadActiveTrainingSession(uid);
       Reject([&] { static_cast<void>(restored.OpenTheory(uid, {{"question_id", card.id}, {"kind", "answer"}})); });
       Check(repository.LoadActiveTrainingSession(uid)->state_version == unchanged->state_version,
             "unsupported answer disclosure wrote assistance");
+    }
+    if (scenario == 3) {
+      Check(current.at("feedback").as_object().at("answer_available").as_bool(),
+            "old false availability hid short-answer help");
+      auto reveal = request;
+      reveal["kind"] = "answer";
+      reveal["expected_attempt"] = 2;
+      Reject([&] { static_cast<void>(restored.OpenTheory(uid, reveal)); });
     }
     const auto opened = restored.OpenTheory(uid, request);
     const std::string expected = scenario == 3                    ? "copy_construction.object_lifecycle"
@@ -440,4 +450,106 @@ void CheckWrongAnswerHelp(const char* url) {
     static_cast<void>(restarted.StopSession(uid));
   }
   CheckMechanismHelp(cards, pool, repository, db.get(), uid);
+  constexpr std::array<std::string_view, 2> subjects{"cpp", "linux"};
+  const auto all_cards = LoadQuestionPackages("content", subjects);
+  for (int scenario = 0; scenario < 3; ++scenario) {
+    const auto learner = uid - 100 - scenario;
+    const std::string subject = scenario == 2 ? "linux" : "cpp";
+    const std::array<std::string_view, 3> targets{
+        "concurrency_unsynchronized_increment",
+        "subobject_inherits_storage_duration",
+        "linux.read_zero_count",
+    };
+    const auto found_target = targets.at(static_cast<std::size_t>(scenario));
+    const auto found = std::ranges::find(all_cards, found_target, &Question::id);
+    Check(found != all_cards.end(), "expanded answer help fixture missing");
+    const auto& card = *found;
+    Check(card.subject_id == subject, "expanded fixture subject mismatch");
+    std::vector<Question> fixtures{card};
+    for (const auto& other : all_cards) {
+      if (fixtures.size() == 5)
+        break;
+      if (other.subject_id != subject || other.level != card.level || other.id == card.id)
+        continue;
+      if (subject == "linux") {
+        if (other.kind == QuestionKind::kTheory || other.kind == QuestionKind::kApiKnowledge)
+          fixtures.push_back(other);
+      } else if (other.topic != card.topic) {
+        fixtures.push_back(other);
+      }
+    }
+    Check(fixtures.size() >= 3, "expanded help level needs at least three cards");
+    QuestionBank bank(fixtures);
+    repository.EnsureUser(learner);
+    const auto level = std::to_string(card.level);
+    Sql(db.get(), "UPDATE users SET adaptive_level = " + level + ", unlocked_level = " + level +
+                      " WHERE user_id = " + std::to_string(learner));
+    MiniAppService service(bank, pool, 0, "", true);
+    const auto mode = card.kind == QuestionKind::kTheory         ? "theory"
+                      : card.kind == QuestionKind::kApiKnowledge ? "api"
+                                                                 : "code";
+    const boost::json::object start{{"subject_id", subject},
+                                    {"modes", boost::json::array{mode}},
+                                    {"topics", boost::json::array{card.topic}},
+                                    {"level", card.level}};
+    const auto initial = service.StartSession(learner, start);
+    Check(Text(initial.at("question").as_object(), "id") == card.id, "expanded help fixture not selected");
+    boost::json::value wrong;
+    boost::json::value correct;
+    if (const auto* multiple = std::get_if<MultipleChoiceTask>(&card.task)) {
+      boost::json::array keys;
+      for (const auto& key : multiple->correct_option_ids)
+        keys.emplace_back(key);
+      correct = keys;
+      boost::json::array incorrect;
+      for (const auto& option : multiple->options) {
+        if (std::ranges::find(multiple->correct_option_ids, option.id) == multiple->correct_option_ids.end())
+          incorrect.emplace_back(option.id);
+      }
+      Check(!incorrect.empty(), "multiple-choice fixture needs an incorrect option");
+      wrong = incorrect;
+    } else {
+      wrong = "not a valid answer";
+      correct = std::get<ShortAnswerTask>(card.task).accepted_answers.front();
+    }
+    boost::json::object request{
+        {"question_id", card.id},
+        {"session_id", initial.at("session_id")},
+        {"content_revision", card.content_revision},
+        {"expected_attempt", 1},
+    };
+    request["kind"] = "answer";
+    Reject([&] { static_cast<void>(service.OpenTheory(learner, request)); });
+    auto submission = request;
+    submission.erase("kind");
+    submission["answer"] = wrong;
+    const auto result = service.SubmitAnswer(learner, submission);
+    const auto& feedback = result.at("session").as_object().at("feedback").as_object();
+    Check(!feedback.at("correct").as_bool() && feedback.at("answer_available").as_bool() &&
+              !feedback.contains("correct_answer") && !feedback.contains("explanation"),
+          "expanded help leaked an answer before explicit opening");
+    const auto opened = service.OpenTheory(learner, request);
+    const auto& revealed = opened.at("session").as_object().at("feedback").as_object();
+    Check(revealed.at("answer_revealed").as_bool() && !Text(revealed, "correct_answer").empty() &&
+              Text(revealed, "explanation") == card.explanation,
+          "expanded help omitted archived answer or explanation");
+    Check(service.OpenTheory(learner, request) == opened, "expanded disclosure was not idempotent");
+    MiniAppService restored(bank, pool, 0, "", true);
+    Check(restored.CurrentSession(learner).at("feedback") == revealed, "restart lost expanded disclosure");
+    static_cast<void>(restored.NextQuestion(learner));
+    submission["expected_attempt"] = 2;
+    submission["answer"] = correct;
+    const auto repair = restored.SubmitAnswer(learner, submission);
+    const auto& fixed = repair.at("session").as_object().at("feedback").as_object();
+    Check(fixed.at("correct").as_bool() && fixed.at("assisted").as_bool() && fixed.at("xp_gained").as_int64() == 0,
+          "expanded help earned independent XP");
+    static_cast<void>(restored.StopSession(learner));
+    static_cast<void>(restored.StartSession(learner, start));
+    const auto replay = restored.SubmitAnswer(learner, {{"question_id", card.id}, {"answer", correct}});
+    const auto& repeated = replay.at("session").as_object().at("feedback").as_object();
+    Check(repeated.at("correct").as_bool() && repeated.at("assisted").as_bool() &&
+              repeated.at("xp_gained").as_int64() == 0,
+          "expanded disclosure escaped assistance across sessions");
+    static_cast<void>(restored.StopSession(learner));
+  }
 }

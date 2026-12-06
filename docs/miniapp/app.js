@@ -2697,7 +2697,7 @@
     helpReturnFocus = byId('open-theory');
     try {
       const response = await api('session/theory', {
-        question_id: feedback.question_id, content_revision: feedback.content_revision,
+        question_id: feedback.question_id, content_revision: feedback.content_revision, expected_attempt: feedback.attempts,
       });
       state.session = response.session;
       renderFeedback(state.session.feedback);
@@ -2712,7 +2712,8 @@
     const previous = state.session;
     try {
       const response = await api('session/theory', {
-        question_id: previous.feedback.question_id, content_revision: previous.feedback.content_revision, kind: 'answer',
+        question_id: previous.feedback.question_id, content_revision: previous.feedback.content_revision,
+        expected_attempt: previous.feedback.attempts, kind: 'answer',
       });
       state.session = response.session;
       renderFeedback(state.session.feedback);

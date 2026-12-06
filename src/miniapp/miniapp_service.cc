@@ -720,20 +720,7 @@ struct MiniAppService::Impl {
   using SessionState = MiniAppSessionState;
 
   static std::optional<boost::json::object> AnswerHelp(const boost::json::object& content) {
-    if (auto single = SingleChoiceAnswerHelp(content))
-      return single;
-    const auto* generator = content.if_contains("generator");
-    const auto& task = content.at("task").as_object();
-    if (!generator || !generator->is_object() ||
-        CopyString(generator->as_object().at("id").as_string()) != kVectorSizeGenerator ||
-        task.at("type") != "short_answer")
-      return std::nullopt;
-    const auto& answers = task.at("accepted_answers").as_array();
-    if (answers.size() != 1)
-      return std::nullopt;
-    return boost::json::object{{"correct_answer", answers.front()},
-                               {"explanation", content.at("explanation")},
-                               {"source", content.at("source")}};
+    return ArchivedAnswerHelp(content);
   }
 
   Impl(const QuestionBank& question_bank, std::shared_ptr<DatabaseConnectionPool> connection_pool,
@@ -1213,9 +1200,8 @@ struct MiniAppService::Impl {
       if (!feedback.at("correct").as_bool()) {
         const auto content = FeedbackContent(session);
         feedback["theory_available"] = FeedbackTheory(session, content) != nullptr;
-        // Older v2 feedback has no availability flag. Resolve its pinned archive,
-        // without exposing the key or explanation in the initial wrong response.
-        if (!feedback.contains("answer_available")) {
+        // Resolve availability from the pinned archive, including older false flags.
+        {
           feedback["answer_available"] = content && AnswerHelp(*content).has_value();
           const auto* explanation = content ? content->if_contains("explanation") : nullptr;
           feedback["explanation_available"] =
@@ -1340,8 +1326,7 @@ struct MiniAppService::Impl {
                       {"answer", display_answer},
                       {"theory_available", !correct && theory_available},
                       {"theory_viewed", TheoryViewed(session, question.id)},
-                      {"answer_available", !correct && (std::holds_alternative<SingleChoiceTask>(question.task) ||
-                                                        session.quiz.generated_vector.has_value())},
+                      {"answer_available", !correct && !std::holds_alternative<MatchingTask>(question.task)},
                       {"explanation_available", question.explanation.find_first_not_of(" \t\r\n") != std::string::npos},
                       {"previous_topic_level", previous_topic_level},
                       {"topic_level", next_topic_state.level},
@@ -2891,6 +2876,9 @@ boost::json::object MiniAppService::OpenTheory(std::int64_t user_id, const boost
       session.last_feedback->at("content_revision").as_string() != RequireString(request, "content_revision", 64)) {
     throw std::logic_error("Редакция карточки изменилась. Открой разбор текущего результата.");
   }
+
+  if (request.contains("expected_attempt") && RequireSize(request, "expected_attempt") != session.current_attempt)
+    throw std::logic_error("Попытка изменилась. Открой разбор текущего результата.");
 
   const auto* revealed = session.last_feedback->if_contains("answer_revealed");
   if (kind == "answer" && revealed && revealed->is_bool() && revealed->as_bool())
