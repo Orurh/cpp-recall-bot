@@ -197,4 +197,57 @@ void CheckReviewRecovery(const char* url) {
             repository.LoadProgressSummary(uid).skills.front().mastery_status == SkillMasteryStatus::kRetained,
         "an early practice mistake was treated as a failed due review");
   repository.FinishSession(session, "miniapp_stopped");
+
+  // Test due recovery and delayed retention separately using controlled DB dates.
+  for (int scenario = 0; scenario < 2; ++scenario) {
+    const auto learner = base - 20 - scenario;
+    const auto owner = std::to_string(learner);
+    SeedRetained(repository, db.get(), learner, card, scenario == 0);
+    Sql(db.get(), "UPDATE user_skill_state SET status='demonstrated', retained_at=NULL WHERE user_id=" + owner);
+    QuestionBank bank({card});
+    MiniAppService service(bank, pool);
+    const auto initial = service.StartSession(learner, {{"recommended", true}});
+    Check(initial.at("question").as_object().at("id") == card.id, "disclosure review fixture not selected");
+    const auto& task = std::get<SingleChoiceTask>(card.task);
+    const auto wrong = std::ranges::find_if(task.options, [&](const auto& option) {
+      return option.id != task.correct_option_id;
+    });
+    static_cast<void>(service.SubmitAnswer(learner, {{"question_id", card.id}, {"answer", wrong->id}}));
+    static_cast<void>(service.OpenTheory(learner, {{"question_id", card.id}, {"kind", "answer"}}));
+    static_cast<void>(service.StopSession(learner));
+    const auto expected = scenario == 0 ? SkillMasteryStatus::kNeedsRecovery : SkillMasteryStatus::kDemonstrated;
+    Check(repository.LoadProgressSummary(learner).skills.front().mastery_status == expected,
+          "unexpected mastery before disclosure replay");
+    Sql(db.get(), "UPDATE question_progress SET next_review_at=now()-INTERVAL '1 minute' WHERE user_id=" + owner);
+    const auto before_replay = repository.LoadProgressSummary(learner);
+    const auto before_review = repository.LoadReviewStates(learner).at(card.id);
+    const auto before_adaptive = repository.GetAdaptiveState(learner);
+    static_cast<void>(service.StartSession(learner, {{"recommended", true}}));
+    const auto replay =
+        service.SubmitAnswer(learner, {{"question_id", card.id}, {"answer", task.correct_option_id}});
+    const auto& feedback = replay.at("session").as_object().at("feedback").as_object();
+    const auto after_replay = repository.LoadProgressSummary(learner);
+    Check(feedback.at("correct").as_bool() && feedback.at("assisted").as_bool() &&
+              feedback.at("xp_gained").as_int64() == 0 && after_replay.xp_total == before_replay.xp_total &&
+              after_replay.skills.front().mastery_status == expected &&
+              after_replay.answers.correct_first_answers == before_replay.answers.correct_first_answers,
+          "recent disclosure created recovery or retention evidence");
+    Check(repository.LoadReviewStates(learner).at(card.id).due &&
+              repository.LoadReviewStates(learner).at(card.id).stage == before_review.stage &&
+              repository.GetAdaptiveState(learner).level == before_adaptive.level &&
+              repository.GetAdaptiveState(learner).evidence == before_adaptive.evidence,
+          "recent disclosure changed due review or adaptive evidence");
+    static_cast<void>(service.StopSession(learner));
+
+    // Age only explicit disclosure contacts, not normal correct-result feedback.
+    Sql(db.get(), "UPDATE study_contacts SET offered_at=now()-INTERVAL '25 hours' WHERE user_id=" + owner);
+    Check(!repository.HasRecentAnswerReveal(learner, card.subject_id, card.id, card.content_revision),
+          "expired disclosure remained recent");
+    static_cast<void>(service.StartSession(learner, {{"recommended", true}}));
+    const auto independent =
+        service.SubmitAnswer(learner, {{"question_id", card.id}, {"answer", task.correct_option_id}});
+    Check(!independent.at("session").as_object().at("feedback").as_object().at("assisted").as_bool(),
+          "expired disclosure permanently blocked independent practice");
+    static_cast<void>(service.StopSession(learner));
+  }
 }
