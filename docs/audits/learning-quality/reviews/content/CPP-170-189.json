@@ -1,0 +1,382 @@
+{
+  "schema_version": 1,
+  "baseline": "be6632f1aa69e2b5a9ee3596e8cb9fa721f2dea7",
+  "scope": "20 static answer and bound-material inspections",
+  "limitations": [
+    "No fresh normative retrieval or compiler execution.",
+    "Shared map articles previously reviewed in CPP-210-233.",
+    "Finite answer normalization and evidence calibration pending."
+  ],
+  "cards": [
+    {
+      "public_id": "CR-000170",
+      "question_id": "parameter_pack_expand_call",
+      "content_revision": "093bc85ed80e60e9431542087d6a1d48655907bdd09180b493862ae5d85f07f5",
+      "path": "content/questions/templates/parameter_pack_expand_call.json",
+      "reference_ids": [
+        "parameter_packs"
+      ],
+      "theory_id": "parameter_packs.basics",
+      "answer": "a (7)",
+      "trace": "Expansion forms one call difference(11,4).",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Stem supplies rule; theory repeats reference and example, with less detail about pattern expansion.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000171",
+      "question_id": "fold_and_nonempty_pack",
+      "content_revision": "74e5b8867a2bfefa3fe7e2dc7af94adfa3df0cef3419ccc38a1a1ba323cfceeb",
+      "path": "content/questions/templates/fold_and_nonempty_pack.json",
+      "reference_ids": [
+        "parameter_packs",
+        "fold_expressions"
+      ],
+      "theory_id": "fold_expressions.nonempty",
+      "answer": "b (10)",
+      "trace": "Built-in && reduces true,true,true to true and true,false,true to false.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Stem supplies grouping; theory should teach short-circuit versus grouping and empty-pack distinction.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000172",
+      "question_id": "fold_subtraction_grouping",
+      "content_revision": "0807712df0b31c7a4868f59189361511fa64b32649f6a453f02ff3ea6b785f00",
+      "path": "content/questions/templates/fold_subtraction_grouping.json",
+      "reference_ids": [
+        "parameter_packs",
+        "fold_expressions"
+      ],
+      "theory_id": "fold_expressions.nonempty",
+      "answer": "d (12 16)",
+      "trace": "(20-6)-2=12; 20-(6-2)=16.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Stem supplies both grouping rules; good guided arithmetic, weaker independent L4 evidence.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000173",
+      "question_id": "sorted_snapshot_key_alias_completion",
+      "content_revision": "bdb73fa81aa017a6d832f5f512c4d52cd6f05fec53346e5276ef8fa737f31f9c",
+      "path": "content/questions/templates/sorted_snapshot_key_alias_completion.json",
+      "reference_ids": [
+        "invoke",
+        "invoke_result",
+        "remove_cvref"
+      ],
+      "theory_id": null,
+      "answer": "std::remove_cvref_t<std::invoke_result_t<const KeyOf&, const T&>>",
+      "trace": "Invoke result uses exact const reference operand types; remove_cvref strips reference and top-level cv.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "All three references inspected (invoke and invoke_result in library.callables); theory absent. Finite accepted forms need grader verification.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000174",
+      "question_id": "vector_resize_adds_elements",
+      "content_revision": "d1067fe8796703837fcf141806d052a762e31817cb1505b776170f1337f34455",
+      "path": "content/questions/containers/vector/vector_resize_adds_elements.json",
+      "reference_ids": [
+        "vector_storage"
+      ],
+      "theory_id": null,
+      "answer": "b (4 7)",
+      "trace": "reserve preserves size; resize adds two copies of 7.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Stem teaches both rules; reference substantive, theory absent.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000175",
+      "question_id": "find_missing_end_guard",
+      "content_revision": "9d82ab2fc17a354883c34deb2220791fdb1d0f867e22775ec437302c9bcbf167",
+      "path": "content/questions/containers/find_missing_end_guard.json",
+      "reference_ids": [
+        "iterator_range"
+      ],
+      "theory_id": null,
+      "answer": "c (нет)",
+      "trace": "Missing value yields end; guard prevents dereference.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Stem supplies key rule; theory absent; explanation useful contrast with lower_bound.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000176",
+      "question_id": "vector_erase_return_next",
+      "content_revision": "67a6104e6707987331be452117e11fbeeb2948fda7360bd28bb1151f886aab98",
+      "path": "content/questions/containers/vector_erase_return_next.json",
+      "reference_ids": [
+        "iterator_range",
+        "vector_iterators"
+      ],
+      "theory_id": null,
+      "answer": "d (9 3)",
+      "trace": "erase second element returns iterator to 9, size 3.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Stem gives operation contract; theory absent.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000177",
+      "question_id": "vector_erase_filter_loop",
+      "content_revision": "85e46436729bcc5413077f28849ddc5c8929a923244718f9fca7e27953a2765b",
+      "path": "content/questions/containers/vector_erase_filter_loop.json",
+      "reference_ids": [
+        "iterator_range",
+        "vector_iterators"
+      ],
+      "theory_id": null,
+      "answer": "b (1 5)",
+      "trace": "Erase return advances to next live element; no increment after removal; new end checked.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Good transfer candidate; missing theory, should teach traversal invariant.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000178",
+      "question_id": "map_find_without_insertion",
+      "content_revision": "86145cfba2b15d294d7405084d67fa86f6828b687cd2e2030aafb67191fee2ab",
+      "path": "content/questions/containers/map_find_without_insertion.json",
+      "reference_ids": [
+        "qa20261124.map_lookup_checklist"
+      ],
+      "theory_id": "qa20261124.map_contract_checklist",
+      "answer": "a (1 0 1)",
+      "trace": "Missing map key: find=end, contains=false, no mutation.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Shared map reference/theory reviewed earlier; need actual method comparison.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000179",
+      "question_id": "map_insert_or_assign_vs_try_emplace",
+      "content_revision": "ed2bd20124d1c385c51bec61a63ecc7d547e7dad5b05bb09b832be93a5de0b80",
+      "path": "content/questions/containers/map_insert_or_assign_vs_try_emplace.json",
+      "reference_ids": [
+        "qa20261124.map_mutation_checklist"
+      ],
+      "theory_id": "qa20261124.map_contract_checklist",
+      "answer": "d (2 4 1)",
+      "trace": "Existing key unaffected by try_emplace, updated by insert_or_assign.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Shared map material; useful independent trace, preserve explanation.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000180",
+      "question_id": "map_update_existing_stock",
+      "content_revision": "3e3bb4fa0e8f3f83b5d335c4ffe16f6ca0d4fda6d6607bbca9e142655522b1d5",
+      "path": "content/questions/containers/map_update_existing_stock.json",
+      "reference_ids": [
+        "qa20261124.map_mutation_checklist"
+      ],
+      "theory_id": "qa20261124.map_contract_checklist",
+      "answer": "b (3 1 8 2)",
+      "trace": "Existing tea incremented; absent tea inserted with 8.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Two branches well covered; shared map theory needs explicit effects.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000181",
+      "question_id": "pointer_reference_share_object",
+      "content_revision": "62d0ee4ea950f8c6a21984a4ff18bfe3da5dcb3277beae7b04db16a5885e7ff9",
+      "path": "content/questions/lifetime/pointer_reference_share_object.json",
+      "reference_ids": [
+        "qa20261125.live_alias_trace"
+      ],
+      "theory_id": "qa20261125.live_access_principle",
+      "answer": "c (9 9)",
+      "trace": "Reference and pointer observe same live int, assignment changes original.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Stem gives mechanism and explanation explicitly calls guided practice; application evidence may overstate independence.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000182",
+      "question_id": "unique_ptr_make_get_observe",
+      "content_revision": "b905c459a5ce465a0c1165b5b8e625bb794cb55dc8fddb69a4d451a8557ccc9e",
+      "path": "content/questions/lifetime/unique_ptr_make_get_observe.json",
+      "reference_ids": [
+        "unique_ptr_access"
+      ],
+      "theory_id": "qa20261125.unique_resource_principle",
+      "answer": "a (8 1)",
+      "trace": "get returns same pointer without transfer, *owner mutation observed.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Explanation explicitly says introductory not independent new rule; application metadata merits control check; theory more abstract than reference.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000183",
+      "question_id": "unique_ptr_reset_destroys_now",
+      "content_revision": "cd044501876f022e80d9d13d014a5799ac1336f315818e0fbd3dfcce329bb6c8",
+      "path": "content/questions/lifetime/unique_ptr_reset_destroys_now.json",
+      "reference_ids": [
+        "unique_ptr_reset"
+      ],
+      "theory_id": "qa20261125.unique_resource_principle",
+      "answer": "d (AD1)",
+      "trace": "reset invokes deleter immediately, owner then empty.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Stem gives exact mechanism; reference explains reset versus release better than generic theory.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000184",
+      "question_id": "raii_unique_ptr_caught_exception",
+      "content_revision": "30bda6f1659df4e2de7243398b92ae0250de88f5e836757660f20b2b73ab244b",
+      "path": "content/questions/language_core/raii_unique_ptr_caught_exception.json",
+      "reference_ids": [
+        "qa20261125.exception_owner_trace"
+      ],
+      "theory_id": "qa20261125.raii_lifetime_principle",
+      "answer": "b (ARC)",
+      "trace": "Unwinding destroys local unique_ptr and managed Resource before catch.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Good explanation; theory should concretely show unwinding order and separate resource lifetime.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000185",
+      "question_id": "unique_ptr_borrow_across_owner_move",
+      "content_revision": "602ccc5b32fcd40fc5a89cd56c519a4f18e424f0985439270a261309fb8689c0",
+      "path": "content/questions/lifetime/unique_ptr_borrow_across_owner_move.json",
+      "reference_ids": [
+        "qa20261125.unique_owner_transition"
+      ],
+      "theory_id": "qa20261125.unique_resource_principle",
+      "answer": "c",
+      "trace": "Move preserves pointee life, reset ends it; proposed read afterward UB.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Good transfer scenario; theory should show ownership graph and observer validity.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000186",
+      "question_id": "parameter_pack_frame_arguments",
+      "content_revision": "0b7eefcfc8a07c1929db398724898a466d76a1786c90fe488d194e8b2b631c12",
+      "path": "content/questions/templates/parameter_pack_frame_arguments.json",
+      "reference_ids": [
+        "parameter_packs"
+      ],
+      "theory_id": "parameter_packs.basics",
+      "answer": "a (4279)",
+      "trace": "Expansion in place between fixed prefix and suffix.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Explanation distinguishes argument positions from evaluation order; same theory as 170, add patterned examples.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000187",
+      "question_id": "fold_validate_each_measurement",
+      "content_revision": "8ad97ae29b2a91771403e878969b09cc99af1e4a1bb99b2f4b9d120cda344b96",
+      "path": "content/questions/templates/fold_validate_each_measurement.json",
+      "reference_ids": [
+        "parameter_packs",
+        "fold_expressions"
+      ],
+      "theory_id": "fold_expressions.nonempty",
+      "answer": "(... && in_range(values)) or (in_range(values) && ...)",
+      "trace": "Both groupings of built-in && preserve left-to-right short circuit with bool operands.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Theory should demonstrate pattern expansion inside fold; finite accepted forms explicitly limited, grader verification pending.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000188",
+      "question_id": "binary_fold_registration_fee",
+      "content_revision": "81f76a78e91520377d9e4f43eec6bd7046903d2041d6e7022e52e6a9edbffa45",
+      "path": "content/questions/templates/binary_fold_registration_fee.json",
+      "reference_ids": [
+        "parameter_packs",
+        "fold_expressions",
+        "empty_fold"
+      ],
+      "theory_id": "fold_expressions.empty",
+      "answer": "(base + ... + extras) or (extras + ... + base)",
+      "trace": "Binary fold with init returns init for empty pack; assumptions exclude overflow.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference and theory substantially overlap with same product example; add contrasting unary/binary worked examples.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000189",
+      "question_id": "projected_name_key_concrete_type",
+      "content_revision": "75775c6bade47b477ec1103089808dd3e87ec320ea54dab5b81d41cb8d7276d4",
+      "path": "content/questions/templates/projected_name_key_concrete_type.json",
+      "reference_ids": [
+        "invoke_result",
+        "remove_cvref"
+      ],
+      "theory_id": null,
+      "answer": "std::string",
+      "trace": "Invoke result const std::string&, remove_cvref gives owning string type.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Both references now inspected, no theory. Distinguish computing type from constructing owning copy; accepted spelling tests pending.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    }
+  ]
+}
