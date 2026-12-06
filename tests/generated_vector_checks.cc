@@ -146,8 +146,14 @@ void CheckGeneratedVector(const char* url) {
   const auto third_saved = repository.LoadActiveTrainingSession(uid);
   const auto third_snapshot =
       ParseMiniAppSessionSnapshot(third_saved->state_json, third_saved->session_id, third_saved->state_version, bank);
-  const auto third_answer =
-      std::get<ShortAnswerTask>(third_snapshot.quiz.generated_vector->question.task).accepted_answers.front();
+  const auto& third_question = third_snapshot.quiz.generated_vector->question;
+  Check(repository.HasRecentAnswerReveal(uid, next_question.subject_id, next_question.id, next_question.content_revision),
+        "generated disclosure was not recorded for its exact revision");
+  Check(third_question.content_revision != next_question.content_revision &&
+            !repository.HasRecentAnswerReveal(uid, third_question.subject_id, third_question.id,
+                                              third_question.content_revision),
+        "disclosure contaminated an independent generated revision");
+  const auto third_answer = std::get<ShortAnswerTask>(third_question.task).accepted_answers.front();
   const auto third_feedback =
       submit(repaired, third.at("session_id"), third_answer).at("session").as_object().at("feedback").as_object();
   const auto third_mastery = third_feedback.at("skill_mastery").as_object();
