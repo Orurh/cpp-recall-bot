@@ -1,10 +1,9 @@
 {
   "schema_version": 1,
   "baseline": "be6632f1aa69e2b5a9ee3596e8cb9fa721f2dea7",
-  "scope": "20 static answer reviews; 19 complete bound-material inspections; CR-000190 partial",
+  "scope": "20 static answer and complete bound-material inspections",
   "limitations": [
     "No fresh normative/source or compiler execution.",
-    "invoke_result article path unresolved; do not mark CR-000190 complete.",
     "Map shared articles reused from CPP-210-233 review.",
     "No empirical difficulty calibration."
   ],
@@ -22,9 +21,9 @@
       "answer": "const int*",
       "trace": "remove reference then top-level pointer const; pointee const retained",
       "technical_answer": "provisional_pass_static",
-      "materials_technical": "partial_reference_review",
-      "pedagogy": "No theory; invoke_result article not retrieved, remove_cvref reviewed. Check all accepted type spellings.",
-      "pedagogy_status": "partial",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No theory; both invoke_result and remove_cvref reviewed. invoke_result located in content/cpp/topics/containers/skills/library.callables/materials.json; accurate description of const/ref operand types and unevaluated result, but independent worked composition lesson absent. Check all accepted type spellings.",
+      "pedagogy_status": "revision_candidate",
       "level_assessment": "provisional",
       "family_independence": "not established across bank"
     },
