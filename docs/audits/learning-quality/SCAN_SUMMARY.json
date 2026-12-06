@@ -1,0 +1,56 @@
+{
+  "baseline": "be6632f1aa69e2b5a9ee3596e8cb9fa721f2dea7",
+  "run": 47652107791,
+  "job": 146090288494,
+  "artifact": 15988418282,
+  "summary": {
+    "cards": 331,
+    "cards_with_equal_common_mistake": 73,
+    "cards_with_equal_example": 69,
+    "cards_with_equal_principle": 73,
+    "cards_with_mechanism_prefix": 69,
+    "compared_card_reference_theory_triples": 180,
+    "cpp_family_bindings": 123,
+    "cpp_reference_articles": 196,
+    "cpp_reference_bindings": 214,
+    "cpp_theory_articles": 107,
+    "cpp_without_reference": 87,
+    "cpp_without_theory": 118,
+    "subjects": {
+      "cpp": 301,
+      "linux": 30
+    },
+    "task_types_by_subject": {
+      "cpp": {
+        "matching": 8,
+        "multiple_choice": 7,
+        "short_answer": 65,
+        "single_choice": 221
+      },
+      "linux": {
+        "short_answer": 12,
+        "single_choice": 18
+      }
+    },
+    "unique_reference_theory_pairs": 129,
+    "without_explanation_by_subject": {
+      "cpp": 0,
+      "linux": 0
+    }
+  },
+  "existing_counts": {
+    "asymmetric_rationale": 6,
+    "help_high_overlap": 1,
+    "questions": 301,
+    "rationales_in_choices": 14,
+    "reference_articles": 196,
+    "reference_bindings": 214,
+    "result_with_rationale": 1,
+    "single_choice": 221
+  },
+  "support": {
+    "missing_explanation": 0,
+    "missing_reference": 87,
+    "missing_theory": 118
+  }
+}
