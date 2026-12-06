@@ -1162,6 +1162,42 @@
       ],
       "impact": "The message says no skill confirmation while successful assisted practice can establish encountered status. This is ambiguous rather than a false mastery award.",
       "remediation_candidate": "Explain that assistance excludes independent mastery evidence and XP; familiarization remains possible."
+    },
+    {
+      "id": "LQ-017",
+      "status": "confirmed_wording_precision",
+      "priority": "P2",
+      "title": "CPP-05 material precision: allocator equality, empty range and actual load factor",
+      "affected_public_ids": [
+        "CR-000328",
+        "CR-000329",
+        "CR-000330"
+      ],
+      "evidence": [
+        {
+          "source": "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts",
+          "paragraphs": [
+            113,
+            114,
+            169,
+            170
+          ],
+          "note": "merge requires allocator equality; equal_range may be empty, first==last"
+        },
+        {
+          "source": "https://timsong-cpp.github.io/cppwp/n4950/unord.req",
+          "paragraphs": [
+            231,
+            234,
+            236,
+            239,
+            240
+          ],
+          "note": "setter uses hint; reserve uses actual max_load_factor; answer remains justified by actual threshold"
+        }
+      ],
+      "impact": "Imprecise teaching language can encourage incorrect generalization; no incorrect expected answer established.",
+      "remediation_candidate": "Explicit preconditions and boundary examples, preserve correct answers."
     }
   ]
 }
