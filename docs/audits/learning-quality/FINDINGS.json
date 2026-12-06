@@ -1302,6 +1302,31 @@
       },
       "impact": "Correct answer can be copied without demonstrating mutex ownership semantics. Related API recall cards require judgment rather than automatic failure.",
       "remediation_candidate": "Replace with a scenario testing ownership and valid next operation without exposing the answer; preserve family and revision history."
+    },
+    {
+      "id": "LQ-020",
+      "status": "confirmed_content_structure_candidate",
+      "priority": "P2",
+      "title": "Distinct wording does not ensure distinct pedagogical role",
+      "affected_cards": [
+        "CR-000210",
+        "CR-000211",
+        "CR-000212",
+        "CR-000213",
+        "CR-000219",
+        "CR-000222",
+        "CR-000223",
+        "CR-000226",
+        "CR-000229",
+        "CR-000230",
+        "CR-000233"
+      ],
+      "evidence": {
+        "review": "docs/audits/learning-quality/reviews/content/CPP-210-233.json",
+        "note": "Bound articles inspected; some theory provides abstract analysis checklist or generic primary topic rather than teaching tested mechanism. Not identical to LQ-018 literal generic suffix."
+      },
+      "impact": "Learner may need missing mechanism after failure; actual learning effect unmeasured.",
+      "remediation_candidate": "Preserve useful reference checklists, add independent worked mechanism to selected theory and coordinate voluntary answer reveal."
     }
   ]
 }
