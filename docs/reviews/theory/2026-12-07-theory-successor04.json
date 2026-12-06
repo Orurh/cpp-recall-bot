@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-07",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP06 atomic operation progress and RMW reuse; no card revision changes.",
+  "articles": [
+    {
+      "id": "qa20261130.rmw.theory",
+      "title": "Read-modify-write и порядок модификаций",
+      "principle": "Атомарность операции над одним объектом и межпоточная упорядоченность — разные свойства.",
+      "mechanism": "Для каждой операции выдели исходное значение, возвращаемое значение и новую запись. Учитывай единый modification order данного атомарного объекта. Отдельно проверь синхронизацию итогового чтения с рабочими потоками. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Два работника обновляют атомарный счётчик. Составь таблицу допустимого порядка обновлений и отдельно отследи возвращаемые значения каждого вызова.",
+      "common_mistake": "Считать результатом любой атомарной операции значение после изменения или распространять атомарность на соседние обычные объекты.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.atomics"
+    },
+    {
+      "id": "cpp06.atomic_progress_contract.theory",
+      "title": "Атомарность и гарантии прогресса",
+      "principle": "Атомарность не равнозначна lock-free, а lock-free не равнозначна wait-free.",
+      "mechanism": "Атомарная операция соблюдает контракт доступа к объекту даже тогда, когда реализация использует блокировки. Для атомарных операций atomic_flag стандарт требует lock-free; ожидание wait может блокироваться. Для atomic<T> проверяй is_always_lock_free для гарантии на уровне типа в данной реализации и is_lock_free() для конкретного объекта. Lock-free в общем случае не гарантирует завершение каждой операции отдельного потока за ограниченное число шагов: это более сильное свойство wait-free. Алгоритм, использующий lock-free атомики, сам по себе не обязан быть lock-free. Например, ожидание освобождения флага, захваченного остановленным владельцем, может препятствовать продвижению других участников.",
+      "example": "#include <atomic>\n#include <cassert>\n\nint main() {\n  std::atomic_flag occupied = ATOMIC_FLAG_INIT;\n  const bool first = occupied.test_and_set(std::memory_order_relaxed);\n  const bool second = occupied.test_and_set(std::memory_order_relaxed);\n  assert(!first && second);\n  occupied.clear(std::memory_order_relaxed);\n  assert(!occupied.test(std::memory_order_relaxed));\n}",
+      "common_mistake": "Считать спин-блокировку lock-free алгоритмом только потому, что она использует atomic_flag.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.flag",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.progress"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.atomics"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.atomic_fetch_add_returns_old_value",
+      "previous_theory_id": null,
+      "theory_id": "qa20261130.rmw.theory",
+      "questions": [
+        {
+          "id": "atomic_fetch_add_returns_old_value",
+          "content_revision": "b60b43182b2da8308db0602bf62d33a5c44d654972ccca391baefc1b56235b8d"
+        }
+      ],
+      "rationale": "Повторное использование существующего разбора RMW: отдельно отслеживать исходное, возвращённое и записанное значения."
+    },
+    {
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.atomic_flag_lock_free_guarantee",
+      "previous_theory_id": null,
+      "theory_id": "cpp06.atomic_progress_contract.theory",
+      "questions": [
+        {
+          "id": "atomic_flag_lock_free_guarantee",
+          "content_revision": "75c463046daa31b1ed1ce01d915880dd0d428042363b6972967e31a6861f4f88"
+        }
+      ],
+      "rationale": "Новый разбор отделяет прогресс операции от прогресса алгоритма, не меняя проверенную карточку."
+    }
+  ]
+}

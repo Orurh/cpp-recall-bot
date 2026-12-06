@@ -29,6 +29,19 @@ def theory_records():
 
 
 class ReviewedExamplesTest(unittest.TestCase):
+    def test_cpp06_atomic_progress_example(self):
+        example = theory_records()['cpp06.atomic_progress_contract.theory']['example']
+        with tempfile.TemporaryDirectory(prefix='cpp-recall-atomic-progress-') as directory:
+            source = Path(directory) / 'example.cc'
+            binary = Path(directory) / 'example'
+            source.write_text(example, encoding='utf-8')
+            compiled = subprocess.run([COMPILER, '-std=c++23', '-Wall', '-Wextra',
+                                       '-pedantic-errors', str(source), '-o', str(binary)],
+                                      text=True, capture_output=True, timeout=30)
+            self.assertEqual(compiled.returncode, 0, compiled.stderr)
+            executed = subprocess.run([str(binary)], text=True, capture_output=True, timeout=5)
+            self.assertEqual((executed.returncode, executed.stdout), (0, ''), executed.stderr)
+
     def test_cpp06_cas_retry_example(self):
         example = theory_records()['cpp06.cas_retry_contract.theory']['example']
         with tempfile.TemporaryDirectory(prefix='cpp-recall-cas-') as directory:

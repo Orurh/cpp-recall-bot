@@ -47,6 +47,22 @@
       "primary": false,
       "source_kind": "cpp_standard",
       "catalog_order": 108
+    },
+    {
+      "id": "cpp06.atomic_progress_contract.theory",
+      "title": "Атомарность и гарантии прогресса",
+      "principle": "Атомарность не равнозначна lock-free, а lock-free не равнозначна wait-free.",
+      "mechanism": "Атомарная операция соблюдает контракт доступа к объекту даже тогда, когда реализация использует блокировки. Для атомарных операций atomic_flag стандарт требует lock-free; ожидание wait может блокироваться. Для atomic<T> проверяй is_always_lock_free для гарантии на уровне типа в данной реализации и is_lock_free() для конкретного объекта. Lock-free в общем случае не гарантирует завершение каждой операции отдельного потока за ограниченное число шагов: это более сильное свойство wait-free. Алгоритм, использующий lock-free атомики, сам по себе не обязан быть lock-free. Например, ожидание освобождения флага, захваченного остановленным владельцем, может препятствовать продвижению других участников.",
+      "example": "#include <atomic>\n#include <cassert>\n\nint main() {\n  std::atomic_flag occupied = ATOMIC_FLAG_INIT;\n  const bool first = occupied.test_and_set(std::memory_order_relaxed);\n  const bool second = occupied.test_and_set(std::memory_order_relaxed);\n  assert(!first && second);\n  occupied.clear(std::memory_order_relaxed);\n  assert(!occupied.test(std::memory_order_relaxed));\n}",
+      "common_mistake": "Считать спин-блокировку lock-free алгоритмом только потому, что она использует atomic_flag.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.flag",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.progress"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 109
     }
   ],
   "references": [
@@ -110,6 +126,16 @@
       "catalog_order": 126,
       "question_family_id": "concurrency.atomics.compare_exchange_weak_loop",
       "theory_id": "cpp06.cas_retry_contract.theory"
+    },
+    {
+      "catalog_order": 127,
+      "question_family_id": "concurrency.atomics.atomic_fetch_add_returns_old_value",
+      "theory_id": "qa20261130.rmw.theory"
+    },
+    {
+      "catalog_order": 128,
+      "question_family_id": "concurrency.atomics.atomic_flag_lock_free_guarantee",
+      "theory_id": "cpp06.atomic_progress_contract.theory"
     }
   ],
   "reference_bindings": [
