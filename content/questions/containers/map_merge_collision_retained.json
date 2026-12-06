@@ -1,0 +1,43 @@
+{
+  "id": "map_merge_collision_retained",
+  "public_id": "CR-000328",
+  "topic": "containers",
+  "skill_id": "containers.map_lookup",
+  "question_family_id": "containers.map_lookup.map_merge_collision_retained",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "map",
+    "merge",
+    "node"
+  ],
+  "text": "Все операции успешно завершились. Что выведет программа?",
+  "code": "#include <iostream>\n#include <map>\n\nint main() {\n  std::map<int, int> dst{{1, 4}}, src{{1, 8}, {2, 9}};\n  dst.merge(src);\n  std::cout << dst.at(1) << ' ' << dst.at(2) << ' ' << src.size();\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "8 9 0"
+      },
+      {
+        "id": "b",
+        "text": "4 9 1"
+      },
+      {
+        "id": "c",
+        "text": "4 9 0"
+      },
+      {
+        "id": "d",
+        "text": "8 9 1"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "merge переносит из источника только узлы, для которых в целевом map нет эквивалентного ключа. Конфликтующий узел остаётся в src, а значение dst не перезаписывается. Аллокаторы совместимы.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts"
+}

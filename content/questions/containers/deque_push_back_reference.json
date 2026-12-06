@@ -1,0 +1,43 @@
+{
+  "id": "deque_push_back_reference",
+  "public_id": "CR-000324",
+  "topic": "containers",
+  "skill_id": "containers.iterator_invalidation",
+  "question_family_id": "containers.iterator_invalidation.deque_push_back_reference",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "deque",
+    "reference",
+    "iterator"
+  ],
+  "text": "Все операции успешно завершились. Что выведет программа?",
+  "code": "#include <deque>\n#include <iostream>\n\nint main() {\n  std::deque<int> q{3, 5};\n  int& first = q.front();\n  q.push_back(8);\n  first += 4;\n  std::cout << q.front() << ' ' << q.back();\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "3 8"
+      },
+      {
+        "id": "b",
+        "text": "7 8"
+      },
+      {
+        "id": "c",
+        "text": "7 5"
+      },
+      {
+        "id": "d",
+        "text": "Неопределённое поведение"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Вставка в конец deque инвалидирует итераторы, но не ссылки на существующие элементы. first остаётся ссылкой на исходный первый элемент. Это не гарантия для вставки в середину.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/deque.modifiers"
+}

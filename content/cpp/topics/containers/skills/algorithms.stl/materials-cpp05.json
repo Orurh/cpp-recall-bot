@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "skill_id": "algorithms.stl",
+  "theory": [
+    {
+      "id": "cpp05.forward_list_erase_after_return.theory",
+      "title": "Удаление после предшественника",
+      "principle": "В односвязном списке операция erase_after принимает предшественника.",
+      "mechanism": "before_begin() обозначает специальную позицию перед первым элементом, которую нельзя разыменовывать. erase_after(pos) удаляет следующий за pos элемент и возвращает итератор за удалённым элементом либо end(). Для erase_after требуется, чтобы следующий за pos итератор был разыменовываемым. При фильтрации односвязного списка удобно сохранять предшественника: после удаления его не надо продвигать; при сохранении элемента продвигай его. Удалённый элемент больше не существует.",
+      "example": "#include <cassert>\n#include <forward_list>\n\nint main() {\n  std::forward_list<int> values{10, 20};\n  auto next = values.erase_after(values.begin());\n  assert(next == values.end());\n  assert(values.front() == 10);\n}",
+      "common_mistake": "Передавать итератор самого удаляемого элемента вместо предшественника.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/forwardlist.modifiers"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 102
+    },
+    {
+      "id": "cpp05.unique_adjacent_runs.theory",
+      "title": "Сжатие соседних эквивалентных элементов",
+      "principle": "unique обрабатывает последовательные группы, а не весь набор значений.",
+      "mechanism": "std::unique сохраняет первый элемент каждой последовательной группы эквивалентных элементов и возвращает новый логический конец. Сам алгоритм не меняет размер контейнера. Для overload с предикатом требуется отношение эквивалентности. Элементы после логического конца остаются существующими, но имеют неопределённые в смысле unspecified значения. Для физического удаления вызови erase. Для глобального удаления дублей сортировка перед unique меняет порядок; если порядок важен, нужен другой подход.",
+      "example": "#include <algorithm>\n#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> values{4, 4, 8, 8, 8};\n  auto last = std::unique(values.begin(), values.end());\n  assert(values.size() == 5);\n  assert(last - values.begin() == 2);\n}",
+      "common_mistake": "Ожидать глобальной дедупликации без группировки одинаковых элементов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.unique"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 106
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp05.forward_list_erase_after_return",
+      "title": "Удаление после предшественника",
+      "principle": "В односвязном списке операция erase_after принимает предшественника.",
+      "mechanism": "before_begin() обозначает специальную позицию перед первым элементом, которую нельзя разыменовывать. erase_after(pos) удаляет следующий за pos элемент и возвращает итератор за удалённым элементом либо end().",
+      "example": "#include <cassert>\n#include <forward_list>\n\nint main() {\n  std::forward_list<int> values{10, 20};\n  auto next = values.erase_after(values.begin());\n  assert(next == values.end());\n  assert(values.front() == 10);\n}",
+      "common_mistake": "Передавать итератор самого удаляемого элемента вместо предшественника.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/forwardlist.modifiers"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 191
+    },
+    {
+      "id": "cpp05.unique_adjacent_runs",
+      "title": "Сжатие соседних эквивалентных элементов",
+      "principle": "unique обрабатывает последовательные группы, а не весь набор значений.",
+      "mechanism": "std::unique сохраняет первый элемент каждой последовательной группы эквивалентных элементов и возвращает новый логический конец. Сам алгоритм не меняет размер контейнера.",
+      "example": "#include <algorithm>\n#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> values{4, 4, 8, 8, 8};\n  auto last = std::unique(values.begin(), values.end());\n  assert(values.size() == 5);\n  assert(last - values.begin() == 2);\n}",
+      "common_mistake": "Ожидать глобальной дедупликации без группировки одинаковых элементов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.unique"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 195
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 118,
+      "question_family_id": "algorithms.stl.forward_list_erase_after_return",
+      "theory_id": "cpp05.forward_list_erase_after_return.theory"
+    },
+    {
+      "catalog_order": 122,
+      "question_family_id": "algorithms.stl.unique_adjacent_runs",
+      "theory_id": "cpp05.unique_adjacent_runs.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 209,
+      "question_id": "forward_list_erase_after_return",
+      "content_revision": "451b07ff11c4906699360b412f655829d7bc9dc0c76d319687003990424b65bc",
+      "reference_ids": [
+        "cpp05.forward_list_erase_after_return"
+      ]
+    },
+    {
+      "catalog_order": 213,
+      "question_id": "unique_adjacent_runs",
+      "content_revision": "59c6aa336b22a9f27e36ca4482ff5f135d27674c512628bb1c740b6e59fdfaa5",
+      "reference_ids": [
+        "cpp05.unique_adjacent_runs"
+      ]
+    }
+  ]
+}

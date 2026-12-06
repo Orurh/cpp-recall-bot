@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-06",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-05 targeted help; author self-review",
+  "references": [
+    {
+      "id": "cpp05.vector_swap_iterator_owner",
+      "content_revision": "a374b7dd1d97c7329b50ac926a110d500be45e796ab57505da307fa023d0e6d4",
+      "example": "#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> input{11, 12}, output;\n  int* saved = &input[1];\n  input.swap(output);\n  assert(saved == &output[1]);\n}"
+    },
+    {
+      "id": "cpp05.deque_push_back_reference",
+      "content_revision": "cceb1cf39ac42f96d88fb4ef44c8a547d5b596788d1e5ea14c0845f4189361bf",
+      "example": "#include <cassert>\n#include <deque>\n\nint main() {\n  std::deque<int> work{12};\n  int& saved = work.back();\n  work.push_front(3);\n  assert(&saved == &work.back());\n}"
+    },
+    {
+      "id": "cpp05.list_splice_iterator_owner",
+      "content_revision": "70bcba5023531b72a7614f20d8c2c6b247b6904674405b85a7bdab14d9c6da90",
+      "example": "#include <cassert>\n#include <list>\n\nint main() {\n  std::list<int> pending{10, 20}, ready{30};\n  int* address = &pending.front();\n  ready.splice(ready.begin(), pending);\n  assert(pending.empty());\n  assert(address == &ready.front());\n}"
+    },
+    {
+      "id": "cpp05.list_sort_element_identity",
+      "content_revision": "b0fc35bc8fb2c57965d773fc5b04283210846171fdd267327fefa0ba56ab3e34",
+      "example": "#include <cassert>\n#include <list>\n\nint main() {\n  std::list<int> rows{30, 10, 20};\n  int& saved = rows.front();\n  rows.sort();\n  assert(&saved == &rows.back());\n}"
+    },
+    {
+      "id": "cpp05.forward_list_erase_after_return",
+      "content_revision": "3abc2fbfaddc8c2fd19c625e40facfcc8bc440b0687d0e4871b53754e2277d3d",
+      "example": "#include <cassert>\n#include <forward_list>\n\nint main() {\n  std::forward_list<int> values{10, 20};\n  auto next = values.erase_after(values.begin());\n  assert(next == values.end());\n  assert(values.front() == 10);\n}"
+    },
+    {
+      "id": "cpp05.map_merge_collision_retained",
+      "content_revision": "3f2800c535bda98b3c38e934278d9a8948d4de1110192a3c13571c70847fc88b",
+      "example": "#include <cassert>\n#include <map>\n\nint main() {\n  std::map<int, int> active{{5, 100}}, staged{{5, 200}};\n  active.merge(staged);\n  assert(active.at(5) == 100);\n  assert(staged.at(5) == 200);\n}"
+    },
+    {
+      "id": "cpp05.multimap_equal_range_count",
+      "content_revision": "bd62caaa144a39c43a339d449bdebae45ba96dce06238b7558b99c7c66ff26f9",
+      "example": "#include <cassert>\n#include <map>\n\nint main() {\n  std::multimap<int, int> rows{{1, 10}, {4, 20}};\n  auto [first, last] = rows.equal_range(3);\n  assert(first == last);\n  assert(first == rows.find(4));\n}"
+    },
+    {
+      "id": "cpp05.unordered_insert_reserved_iterator",
+      "content_revision": "9bbfaa4fb16358abaf275720ec999f093e8ff9c2b4e809af54838ff82355738a",
+      "example": "#include <cassert>\n#include <unordered_map>\n\nint main() {\n  std::unordered_map<int, int> data{{10, 42}};\n  data.max_load_factor(1.0f);\n  data.reserve(4);\n  auto saved = data.find(10);\n  data.insert({20, 7});\n  assert(saved->second == 42);\n}"
+    },
+    {
+      "id": "cpp05.unique_adjacent_runs",
+      "content_revision": "92ca9151acbb108dea2d75aca80d11e0b9f14567622d8db2d72fb065ecc3c034",
+      "example": "#include <algorithm>\n#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> values{4, 4, 8, 8, 8};\n  auto last = std::unique(values.begin(), values.end());\n  assert(values.size() == 5);\n  assert(last - values.begin() == 2);\n}"
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "vector_swap_iterator_owner",
+      "public_id": "CR-000323",
+      "content_revision": "68809295e049561a4f5b6070f27d1b9c082c2b33849b82dc2a06db0baa979522",
+      "reference_ids": [
+        "cpp05.vector_swap_iterator_owner"
+      ],
+      "rationale": "Правило операции и самостоятельный пример с другими исходными данными."
+    },
+    {
+      "question_id": "deque_push_back_reference",
+      "public_id": "CR-000324",
+      "content_revision": "be60cac0d1906065e7a5a2151ddaf21883c4ce823bd6b068e93cabd2d1854f48",
+      "reference_ids": [
+        "cpp05.deque_push_back_reference"
+      ],
+      "rationale": "Правило операции и самостоятельный пример с другими исходными данными."
+    },
+    {
+      "question_id": "list_splice_iterator_owner",
+      "public_id": "CR-000325",
+      "content_revision": "7d7a523e9188b44ec9a66898c0147dc2a7ca5cea004d0e972fe57dfe1f4842b4",
+      "reference_ids": [
+        "cpp05.list_splice_iterator_owner"
+      ],
+      "rationale": "Правило операции и самостоятельный пример с другими исходными данными."
+    },
+    {
+      "question_id": "list_sort_element_identity",
+      "public_id": "CR-000326",
+      "content_revision": "81fac70870193b608ac2891f5745c3e31979207dd119fa7d7ad50db35664ef7f",
+      "reference_ids": [
+        "cpp05.list_sort_element_identity"
+      ],
+      "rationale": "Правило операции и самостоятельный пример с другими исходными данными."
+    },
+    {
+      "question_id": "forward_list_erase_after_return",
+      "public_id": "CR-000327",
+      "content_revision": "451b07ff11c4906699360b412f655829d7bc9dc0c76d319687003990424b65bc",
+      "reference_ids": [
+        "cpp05.forward_list_erase_after_return"
+      ],
+      "rationale": "Правило операции и самостоятельный пример с другими исходными данными."
+    },
+    {
+      "question_id": "map_merge_collision_retained",
+      "public_id": "CR-000328",
+      "content_revision": "9a21f045f8acc310bca673731a9edbc19b2c43729fab221b86b8e872d888df1a",
+      "reference_ids": [
+        "cpp05.map_merge_collision_retained"
+      ],
+      "rationale": "Правило операции и самостоятельный пример с другими исходными данными."
+    },
+    {
+      "question_id": "multimap_equal_range_count",
+      "public_id": "CR-000329",
+      "content_revision": "ec1399c8aa0fefa77868b6c32ce6de9a5994babaa701992aed58972bfdf7012c",
+      "reference_ids": [
+        "cpp05.multimap_equal_range_count"
+      ],
+      "rationale": "Правило операции и самостоятельный пример с другими исходными данными."
+    },
+    {
+      "question_id": "unordered_insert_reserved_iterator",
+      "public_id": "CR-000330",
+      "content_revision": "57b5d2d7d0e49d890931858c4b22cf83f4a58e97b5a778267449c8d1526bb38a",
+      "reference_ids": [
+        "cpp05.unordered_insert_reserved_iterator"
+      ],
+      "rationale": "Правило операции и самостоятельный пример с другими исходными данными."
+    },
+    {
+      "question_id": "unique_adjacent_runs",
+      "public_id": "CR-000331",
+      "content_revision": "59c6aa336b22a9f27e36ca4482ff5f135d27674c512628bb1c740b6e59fdfaa5",
+      "reference_ids": [
+        "cpp05.unique_adjacent_runs"
+      ],
+      "rationale": "Правило операции и самостоятельный пример с другими исходными данными."
+    }
+  ]
+}

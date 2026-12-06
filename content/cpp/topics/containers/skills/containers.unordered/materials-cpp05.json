@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "skill_id": "containers.unordered",
+  "theory": [
+    {
+      "id": "cpp05.unordered_insert_reserved_iterator.theory",
+      "title": "Условие сохранения итераторов хеш-таблицы",
+      "principle": "Вставка не всегда приводит к инвалидации итераторов.",
+      "mechanism": "Для insert, insert_range и emplace стандарт гарантирует сохранение итераторов, когда (N+n) <= z*B, где N — прежний размер, n — число вставленных элементов, z — max_load_factor(), B — bucket_count(). reserve(n) рассчитывает необходимое число корзин с учётом текущего max_load_factor. Получай сохраняемые итераторы после reserve: сам вызов может инвалидировать их. Если условие сохранения не доказано, не используй старые итераторы. Ссылки на существующие элементы при вставке остаются действительными даже при rehash.",
+      "example": "#include <cassert>\n#include <unordered_map>\n\nint main() {\n  std::unordered_map<int, int> data{{10, 42}};\n  data.max_load_factor(1.0f);\n  data.reserve(4);\n  auto saved = data.find(10);\n  data.insert({20, 7});\n  assert(saved->second == 42);\n}",
+      "common_mistake": "Получать итератор до резервирования корзин или считать любой insert безопасным.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/unord.req.general"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 105
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp05.unordered_insert_reserved_iterator",
+      "title": "Условие сохранения итераторов хеш-таблицы",
+      "principle": "Вставка не всегда приводит к инвалидации итераторов.",
+      "mechanism": "Для insert, insert_range и emplace стандарт гарантирует сохранение итераторов, когда (N+n) <= z*B, где N — прежний размер, n — число вставленных элементов, z — max_load_factor(), B — bucket_count().",
+      "example": "#include <cassert>\n#include <unordered_map>\n\nint main() {\n  std::unordered_map<int, int> data{{10, 42}};\n  data.max_load_factor(1.0f);\n  data.reserve(4);\n  auto saved = data.find(10);\n  data.insert({20, 7});\n  assert(saved->second == 42);\n}",
+      "common_mistake": "Получать итератор до резервирования корзин или считать любой insert безопасным.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/unord.req.general"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 194
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 121,
+      "question_family_id": "containers.unordered.unordered_insert_reserved_iterator",
+      "theory_id": "cpp05.unordered_insert_reserved_iterator.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 212,
+      "question_id": "unordered_insert_reserved_iterator",
+      "content_revision": "57b5d2d7d0e49d890931858c4b22cf83f4a58e97b5a778267449c8d1526bb38a",
+      "reference_ids": [
+        "cpp05.unordered_insert_reserved_iterator"
+      ]
+    }
+  ]
+}

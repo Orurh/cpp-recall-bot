@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "skill_id": "containers.map_lookup",
+  "theory": [
+    {
+      "id": "cpp05.map_merge_collision_retained.theory",
+      "title": "Конфликты при объединении map",
+      "principle": "merge не перезаписывает существующий эквивалентный ключ.",
+      "mechanism": "map::merge пытается перенести узлы из источника в назначение. Если эквивалентный ключ уже существует в назначении, соответствующий узел остаётся в источнике. Для переноса необходимы совместимые аллокаторы. Эквивалентность ключей определяется компаратором назначения. Для контейнера уникальных ключей это условие запрещает перенос конфликтующего узла, тогда как multimap допускает несколько эквивалентных ключей. merge не является insert_or_assign и не гарантирует опустошение источника.",
+      "example": "#include <cassert>\n#include <map>\n\nint main() {\n  std::map<int, int> active{{5, 100}}, staged{{5, 200}};\n  active.merge(staged);\n  assert(active.at(5) == 100);\n  assert(staged.at(5) == 200);\n}",
+      "common_mistake": "Считать merge операцией обновления всех значений.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 103
+    },
+    {
+      "id": "cpp05.multimap_equal_range_count.theory",
+      "title": "Границы диапазона эквивалентных ключей",
+      "principle": "equal_range возвращает полуоткрытый диапазон.",
+      "mechanism": "У упорядоченных ассоциативных контейнеров equal_range(k) возвращает пару lower_bound(k), upper_bound(k). Первый итератор входит в диапазон, второй не входит; при отсутствии ключа диапазон пуст. Эквивалентность ключей определяется отношением сравнения, а не обязательно operator==. Для multimap диапазон может содержать несколько записей. Сначала проверяй границы, затем разыменовывай элементы внутри диапазона. Конечный итератор может совпадать с end().",
+      "example": "#include <cassert>\n#include <map>\n\nint main() {\n  std::multimap<int, int> rows{{1, 10}, {4, 20}};\n  auto [first, last] = rows.equal_range(3);\n  assert(first == last);\n  assert(first == rows.find(4));\n}",
+      "common_mistake": "Включать upper_bound в результаты поиска.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 104
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp05.map_merge_collision_retained",
+      "title": "Конфликты при объединении map",
+      "principle": "merge не перезаписывает существующий эквивалентный ключ.",
+      "mechanism": "map::merge пытается перенести узлы из источника в назначение. Если эквивалентный ключ уже существует в назначении, соответствующий узел остаётся в источнике. Для переноса необходимы совместимые аллокаторы.",
+      "example": "#include <cassert>\n#include <map>\n\nint main() {\n  std::map<int, int> active{{5, 100}}, staged{{5, 200}};\n  active.merge(staged);\n  assert(active.at(5) == 100);\n  assert(staged.at(5) == 200);\n}",
+      "common_mistake": "Считать merge операцией обновления всех значений.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 192
+    },
+    {
+      "id": "cpp05.multimap_equal_range_count",
+      "title": "Границы диапазона эквивалентных ключей",
+      "principle": "equal_range возвращает полуоткрытый диапазон.",
+      "mechanism": "У упорядоченных ассоциативных контейнеров equal_range(k) возвращает пару lower_bound(k), upper_bound(k). Первый итератор входит в диапазон, второй не входит; при отсутствии ключа диапазон пуст.",
+      "example": "#include <cassert>\n#include <map>\n\nint main() {\n  std::multimap<int, int> rows{{1, 10}, {4, 20}};\n  auto [first, last] = rows.equal_range(3);\n  assert(first == last);\n  assert(first == rows.find(4));\n}",
+      "common_mistake": "Включать upper_bound в результаты поиска.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 193
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 119,
+      "question_family_id": "containers.map_lookup.map_merge_collision_retained",
+      "theory_id": "cpp05.map_merge_collision_retained.theory"
+    },
+    {
+      "catalog_order": 120,
+      "question_family_id": "containers.map_lookup.multimap_equal_range_count",
+      "theory_id": "cpp05.multimap_equal_range_count.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 210,
+      "question_id": "map_merge_collision_retained",
+      "content_revision": "9a21f045f8acc310bca673731a9edbc19b2c43729fab221b86b8e872d888df1a",
+      "reference_ids": [
+        "cpp05.map_merge_collision_retained"
+      ]
+    },
+    {
+      "catalog_order": 211,
+      "question_id": "multimap_equal_range_count",
+      "content_revision": "ec1399c8aa0fefa77868b6c32ce6de9a5994babaa701992aed58972bfdf7012c",
+      "reference_ids": [
+        "cpp05.multimap_equal_range_count"
+      ]
+    }
+  ]
+}

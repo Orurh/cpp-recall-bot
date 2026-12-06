@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "skill_id": "containers.iterator_invalidation",
+  "theory": [
+    {
+      "id": "cpp05.vector_swap_iterator_owner.theory",
+      "title": "Перенос принадлежности при swap",
+      "principle": "Итератор на элемент и итератор конца имеют разные гарантии.",
+      "mechanism": "Обмен содержимым векторов с совместимыми аллокаторами сохраняет ссылки, указатели и итераторы на элементы. После обмена элемент принадлежит другому контейнеру; старый end() не следует считать действительным. При анализе операций с несколькими контейнерами различай идентичность элемента и принадлежность диапазону. Для swap вектора с непропагируемым аллокатором равенство аллокаторов является предусловием. При стандартном аллокаторе оно выполнено. Для последующего обхода запрашивай новый end() у соответствующего владельца.",
+      "example": "#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> input{11, 12}, output;\n  int* saved = &input[1];\n  input.swap(output);\n  assert(saved == &output[1]);\n}",
+      "common_mistake": "Использовать сохранённый итератор как позицию в прежнем контейнере.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/container.reqmts"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 98
+    },
+    {
+      "id": "cpp05.deque_push_back_reference.theory",
+      "title": "Ссылки и итераторы deque",
+      "principle": "Действительность ссылки и итератора необходимо проверять отдельно.",
+      "mechanism": "Вставка на любом конце deque инвалидирует все итераторы, но сохраняет ссылки на существующие элементы. Вставка в середину инвалидирует и ссылки, и итераторы. Не выводи гарантии deque из предполагаемого внутреннего устройства. Стандарт задаёт эффекты операций непосредственно. После изменения контейнера получай новый итератор; сохранённая ссылка пригодна только если соответствующий элемент не удалён и операция сохраняет ссылки.",
+      "example": "#include <cassert>\n#include <deque>\n\nint main() {\n  std::deque<int> work{12};\n  int& saved = work.back();\n  work.push_front(3);\n  assert(&saved == &work.back());\n}",
+      "common_mistake": "Считать, что сохранение адреса элемента гарантирует действительность итератора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/deque.modifiers"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 99
+    },
+    {
+      "id": "cpp05.list_splice_iterator_owner.theory",
+      "title": "Перенос узлов списка",
+      "principle": "splice меняет принадлежность элементов, а не копирует их.",
+      "mechanism": "При допустимом splice ссылки и итераторы на перенесённые элементы остаются действительными. Для переноса между списками нужны равные аллокаторы; итераторы перенесённых узлов теперь относятся к принимающему списку. У splice есть перегрузки для целого списка, отдельного элемента и диапазона. Для каждой существуют свои ограничения на позицию назначения, особенно при переносе внутри одного списка. Не смешивай перенос узлов с вставкой копий и последующим erase.",
+      "example": "#include <cassert>\n#include <list>\n\nint main() {\n  std::list<int> pending{10, 20}, ready{30};\n  int* address = &pending.front();\n  ready.splice(ready.begin(), pending);\n  assert(pending.empty());\n  assert(address == &ready.front());\n}",
+      "common_mistake": "Удалять перенесённый узел через итератор в исходном списке.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 100
+    },
+    {
+      "id": "cpp05.list_sort_element_identity.theory",
+      "title": "Идентичность элемента при сортировке списка",
+      "principle": "Сортировка списка не инвалидирует ссылки и итераторы.",
+      "mechanism": "list::sort изменяет порядок элементов, сохраняет их идентичность и является устойчивой сортировкой. Ссылки и итераторы на элементы сохраняются. При сохранении позиции различай числовой индекс и конкретный элемент. После сортировки элемента по прежнему индексу может уже не быть, но ссылка на конкретный элемент остаётся действительной. В отличие от std::sort, list::sort не требует random access итераторов.",
+      "example": "#include <cassert>\n#include <list>\n\nint main() {\n  std::list<int> rows{30, 10, 20};\n  int& saved = rows.front();\n  rows.sort();\n  assert(&saved == &rows.back());\n}",
+      "common_mistake": "Ожидать, что сохранённая ссылка обозначает прежнюю порядковую позицию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "catalog_order": 101
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp05.vector_swap_iterator_owner",
+      "title": "Перенос принадлежности при swap",
+      "principle": "Итератор на элемент и итератор конца имеют разные гарантии.",
+      "mechanism": "Обмен содержимым векторов с совместимыми аллокаторами сохраняет ссылки, указатели и итераторы на элементы. После обмена элемент принадлежит другому контейнеру; старый end() не следует считать действительным.",
+      "example": "#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> input{11, 12}, output;\n  int* saved = &input[1];\n  input.swap(output);\n  assert(saved == &output[1]);\n}",
+      "common_mistake": "Использовать сохранённый итератор как позицию в прежнем контейнере.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/container.reqmts"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 187
+    },
+    {
+      "id": "cpp05.deque_push_back_reference",
+      "title": "Ссылки и итераторы deque",
+      "principle": "Действительность ссылки и итератора необходимо проверять отдельно.",
+      "mechanism": "Вставка на любом конце deque инвалидирует все итераторы, но сохраняет ссылки на существующие элементы. Вставка в середину инвалидирует и ссылки, и итераторы.",
+      "example": "#include <cassert>\n#include <deque>\n\nint main() {\n  std::deque<int> work{12};\n  int& saved = work.back();\n  work.push_front(3);\n  assert(&saved == &work.back());\n}",
+      "common_mistake": "Считать, что сохранение адреса элемента гарантирует действительность итератора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/deque.modifiers"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 188
+    },
+    {
+      "id": "cpp05.list_splice_iterator_owner",
+      "title": "Перенос узлов списка",
+      "principle": "splice меняет принадлежность элементов, а не копирует их.",
+      "mechanism": "При допустимом splice ссылки и итераторы на перенесённые элементы остаются действительными. Для переноса между списками нужны равные аллокаторы; итераторы перенесённых узлов теперь относятся к принимающему списку.",
+      "example": "#include <cassert>\n#include <list>\n\nint main() {\n  std::list<int> pending{10, 20}, ready{30};\n  int* address = &pending.front();\n  ready.splice(ready.begin(), pending);\n  assert(pending.empty());\n  assert(address == &ready.front());\n}",
+      "common_mistake": "Удалять перенесённый узел через итератор в исходном списке.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 189
+    },
+    {
+      "id": "cpp05.list_sort_element_identity",
+      "title": "Идентичность элемента при сортировке списка",
+      "principle": "Сортировка списка не инвалидирует ссылки и итераторы.",
+      "mechanism": "list::sort изменяет порядок элементов, сохраняет их идентичность и является устойчивой сортировкой. Ссылки и итераторы на элементы сохраняются.",
+      "example": "#include <cassert>\n#include <list>\n\nint main() {\n  std::list<int> rows{30, 10, 20};\n  int& saved = rows.front();\n  rows.sort();\n  assert(&saved == &rows.back());\n}",
+      "common_mistake": "Ожидать, что сохранённая ссылка обозначает прежнюю порядковую позицию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 190
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 114,
+      "question_family_id": "containers.iterator_invalidation.vector_swap_iterator_owner",
+      "theory_id": "cpp05.vector_swap_iterator_owner.theory"
+    },
+    {
+      "catalog_order": 115,
+      "question_family_id": "containers.iterator_invalidation.deque_push_back_reference",
+      "theory_id": "cpp05.deque_push_back_reference.theory"
+    },
+    {
+      "catalog_order": 116,
+      "question_family_id": "containers.iterator_invalidation.list_splice_iterator_owner",
+      "theory_id": "cpp05.list_splice_iterator_owner.theory"
+    },
+    {
+      "catalog_order": 117,
+      "question_family_id": "containers.iterator_invalidation.list_sort_element_identity",
+      "theory_id": "cpp05.list_sort_element_identity.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 205,
+      "question_id": "vector_swap_iterator_owner",
+      "content_revision": "68809295e049561a4f5b6070f27d1b9c082c2b33849b82dc2a06db0baa979522",
+      "reference_ids": [
+        "cpp05.vector_swap_iterator_owner"
+      ]
+    },
+    {
+      "catalog_order": 206,
+      "question_id": "deque_push_back_reference",
+      "content_revision": "be60cac0d1906065e7a5a2151ddaf21883c4ce823bd6b068e93cabd2d1854f48",
+      "reference_ids": [
+        "cpp05.deque_push_back_reference"
+      ]
+    },
+    {
+      "catalog_order": 207,
+      "question_id": "list_splice_iterator_owner",
+      "content_revision": "7d7a523e9188b44ec9a66898c0147dc2a7ca5cea004d0e972fe57dfe1f4842b4",
+      "reference_ids": [
+        "cpp05.list_splice_iterator_owner"
+      ]
+    },
+    {
+      "catalog_order": 208,
+      "question_id": "list_sort_element_identity",
+      "content_revision": "81fac70870193b608ac2891f5745c3e31979207dd119fa7d7ad50db35664ef7f",
+      "reference_ids": [
+        "cpp05.list_sort_element_identity"
+      ]
+    }
+  ]
+}

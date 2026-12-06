@@ -1,0 +1,43 @@
+{
+  "id": "unordered_insert_reserved_iterator",
+  "public_id": "CR-000330",
+  "topic": "containers",
+  "skill_id": "containers.unordered",
+  "question_family_id": "containers.unordered.unordered_insert_reserved_iterator",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "unordered_map",
+    "reserve",
+    "iterator"
+  ],
+  "text": "Все операции успешно завершились. Что выведет программа?",
+  "code": "#include <iostream>\n#include <unordered_map>\n\nint main() {\n  std::unordered_map<int, int> m{{1, 5}};\n  m.max_load_factor(1.0f);\n  m.reserve(10);\n  auto it = m.find(1);\n  m.emplace(2, 8);\n  it->second += 3;\n  std::cout << m.at(1) << ' ' << m.size();\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "5 2"
+      },
+      {
+        "id": "b",
+        "text": "8 1"
+      },
+      {
+        "id": "c",
+        "text": "Неопределённое поведение"
+      },
+      {
+        "id": "d",
+        "text": "8 2"
+      }
+    ],
+    "correct_option_id": "d"
+  },
+  "explanation": "Вставка гарантированно не инвалидирует итераторы, если новый размер не превышает max_load_factor() * bucket_count(). reserve(10) при коэффициенте 1 обеспечивает минимум десять корзин; итоговый размер 2. Итератор получен после reserve, поэтому сохраняет действительность.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/unord.req.general"
+}

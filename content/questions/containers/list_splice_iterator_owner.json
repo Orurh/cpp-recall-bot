@@ -1,0 +1,43 @@
+{
+  "id": "list_splice_iterator_owner",
+  "public_id": "CR-000325",
+  "topic": "containers",
+  "skill_id": "containers.iterator_invalidation",
+  "question_family_id": "containers.iterator_invalidation.list_splice_iterator_owner",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "list",
+    "splice",
+    "iterator"
+  ],
+  "text": "Все операции успешно завершились. Что выведет программа?",
+  "code": "#include <iostream>\n#include <list>\n\nint main() {\n  std::list<int> a{1, 2}, b{8};\n  auto it = a.begin();\n  b.splice(b.end(), a, it);\n  *it = 6;\n  std::cout << a.front() << ' ' << b.back();\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "1 6"
+      },
+      {
+        "id": "b",
+        "text": "2 1"
+      },
+      {
+        "id": "c",
+        "text": "2 6"
+      },
+      {
+        "id": "d",
+        "text": "Неопределённое поведение"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "splice переносит узел без копирования элемента. Итератор на перенесённый элемент остаётся действительным и теперь относится к b. В a остаётся 2. Аллокаторы обоих списков равны.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/list.ops"
+}

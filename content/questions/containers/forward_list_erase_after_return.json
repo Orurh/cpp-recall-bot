@@ -1,0 +1,43 @@
+{
+  "id": "forward_list_erase_after_return",
+  "public_id": "CR-000327",
+  "topic": "containers",
+  "skill_id": "algorithms.stl",
+  "question_family_id": "algorithms.stl.forward_list_erase_after_return",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "forward_list",
+    "erase_after",
+    "iterator"
+  ],
+  "text": "Все операции успешно завершились. Что выведет программа?",
+  "code": "#include <forward_list>\n#include <iostream>\n\nint main() {\n  std::forward_list<int> xs{4, 7, 9};\n  auto it = xs.erase_after(xs.before_begin());\n  std::cout << xs.front() << ' ' << *it;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "7 7"
+      },
+      {
+        "id": "b",
+        "text": "4 7"
+      },
+      {
+        "id": "c",
+        "text": "7 9"
+      },
+      {
+        "id": "d",
+        "text": "9 9"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "erase_after удаляет элемент, следующий за переданным итератором, и возвращает итератор на следующий за удалённым элемент. before_begin позволяет удалить первый элемент. Здесь возвращается итератор на 7.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/forwardlist.modifiers"
+}

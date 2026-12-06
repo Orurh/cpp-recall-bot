@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-06",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-05 family theory; author self-review",
+  "articles": [
+    {
+      "id": "cpp05.vector_swap_iterator_owner.theory",
+      "title": "Перенос принадлежности при swap",
+      "principle": "Итератор на элемент и итератор конца имеют разные гарантии.",
+      "mechanism": "Обмен содержимым векторов с совместимыми аллокаторами сохраняет ссылки, указатели и итераторы на элементы. После обмена элемент принадлежит другому контейнеру; старый end() не следует считать действительным. При анализе операций с несколькими контейнерами различай идентичность элемента и принадлежность диапазону. Для swap вектора с непропагируемым аллокатором равенство аллокаторов является предусловием. При стандартном аллокаторе оно выполнено. Для последующего обхода запрашивай новый end() у соответствующего владельца.",
+      "example": "#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> input{11, 12}, output;\n  int* saved = &input[1];\n  input.swap(output);\n  assert(saved == &output[1]);\n}",
+      "common_mistake": "Использовать сохранённый итератор как позицию в прежнем контейнере.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/container.reqmts"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "containers.iterator_invalidation"
+    },
+    {
+      "id": "cpp05.deque_push_back_reference.theory",
+      "title": "Ссылки и итераторы deque",
+      "principle": "Действительность ссылки и итератора необходимо проверять отдельно.",
+      "mechanism": "Вставка на любом конце deque инвалидирует все итераторы, но сохраняет ссылки на существующие элементы. Вставка в середину инвалидирует и ссылки, и итераторы. Не выводи гарантии deque из предполагаемого внутреннего устройства. Стандарт задаёт эффекты операций непосредственно. После изменения контейнера получай новый итератор; сохранённая ссылка пригодна только если соответствующий элемент не удалён и операция сохраняет ссылки.",
+      "example": "#include <cassert>\n#include <deque>\n\nint main() {\n  std::deque<int> work{12};\n  int& saved = work.back();\n  work.push_front(3);\n  assert(&saved == &work.back());\n}",
+      "common_mistake": "Считать, что сохранение адреса элемента гарантирует действительность итератора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/deque.modifiers"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "containers.iterator_invalidation"
+    },
+    {
+      "id": "cpp05.list_splice_iterator_owner.theory",
+      "title": "Перенос узлов списка",
+      "principle": "splice меняет принадлежность элементов, а не копирует их.",
+      "mechanism": "При допустимом splice ссылки и итераторы на перенесённые элементы остаются действительными. Для переноса между списками нужны равные аллокаторы; итераторы перенесённых узлов теперь относятся к принимающему списку. У splice есть перегрузки для целого списка, отдельного элемента и диапазона. Для каждой существуют свои ограничения на позицию назначения, особенно при переносе внутри одного списка. Не смешивай перенос узлов с вставкой копий и последующим erase.",
+      "example": "#include <cassert>\n#include <list>\n\nint main() {\n  std::list<int> pending{10, 20}, ready{30};\n  int* address = &pending.front();\n  ready.splice(ready.begin(), pending);\n  assert(pending.empty());\n  assert(address == &ready.front());\n}",
+      "common_mistake": "Удалять перенесённый узел через итератор в исходном списке.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "containers.iterator_invalidation"
+    },
+    {
+      "id": "cpp05.list_sort_element_identity.theory",
+      "title": "Идентичность элемента при сортировке списка",
+      "principle": "Сортировка списка не инвалидирует ссылки и итераторы.",
+      "mechanism": "list::sort изменяет порядок элементов, сохраняет их идентичность и является устойчивой сортировкой. Ссылки и итераторы на элементы сохраняются. При сохранении позиции различай числовой индекс и конкретный элемент. После сортировки элемента по прежнему индексу может уже не быть, но ссылка на конкретный элемент остаётся действительной. В отличие от std::sort, list::sort не требует random access итераторов.",
+      "example": "#include <cassert>\n#include <list>\n\nint main() {\n  std::list<int> rows{30, 10, 20};\n  int& saved = rows.front();\n  rows.sort();\n  assert(&saved == &rows.back());\n}",
+      "common_mistake": "Ожидать, что сохранённая ссылка обозначает прежнюю порядковую позицию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "containers.iterator_invalidation"
+    },
+    {
+      "id": "cpp05.forward_list_erase_after_return.theory",
+      "title": "Удаление после предшественника",
+      "principle": "В односвязном списке операция erase_after принимает предшественника.",
+      "mechanism": "before_begin() обозначает специальную позицию перед первым элементом, которую нельзя разыменовывать. erase_after(pos) удаляет следующий за pos элемент и возвращает итератор за удалённым элементом либо end(). Для erase_after требуется, чтобы следующий за pos итератор был разыменовываемым. При фильтрации односвязного списка удобно сохранять предшественника: после удаления его не надо продвигать; при сохранении элемента продвигай его. Удалённый элемент больше не существует.",
+      "example": "#include <cassert>\n#include <forward_list>\n\nint main() {\n  std::forward_list<int> values{10, 20};\n  auto next = values.erase_after(values.begin());\n  assert(next == values.end());\n  assert(values.front() == 10);\n}",
+      "common_mistake": "Передавать итератор самого удаляемого элемента вместо предшественника.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/forwardlist.modifiers"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "algorithms.stl"
+    },
+    {
+      "id": "cpp05.map_merge_collision_retained.theory",
+      "title": "Конфликты при объединении map",
+      "principle": "merge не перезаписывает существующий эквивалентный ключ.",
+      "mechanism": "map::merge пытается перенести узлы из источника в назначение. Если эквивалентный ключ уже существует в назначении, соответствующий узел остаётся в источнике. Для переноса необходимы совместимые аллокаторы. Эквивалентность ключей определяется компаратором назначения. Для контейнера уникальных ключей это условие запрещает перенос конфликтующего узла, тогда как multimap допускает несколько эквивалентных ключей. merge не является insert_or_assign и не гарантирует опустошение источника.",
+      "example": "#include <cassert>\n#include <map>\n\nint main() {\n  std::map<int, int> active{{5, 100}}, staged{{5, 200}};\n  active.merge(staged);\n  assert(active.at(5) == 100);\n  assert(staged.at(5) == 200);\n}",
+      "common_mistake": "Считать merge операцией обновления всех значений.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "containers.map_lookup"
+    },
+    {
+      "id": "cpp05.multimap_equal_range_count.theory",
+      "title": "Границы диапазона эквивалентных ключей",
+      "principle": "equal_range возвращает полуоткрытый диапазон.",
+      "mechanism": "У упорядоченных ассоциативных контейнеров equal_range(k) возвращает пару lower_bound(k), upper_bound(k). Первый итератор входит в диапазон, второй не входит; при отсутствии ключа диапазон пуст. Эквивалентность ключей определяется отношением сравнения, а не обязательно operator==. Для multimap диапазон может содержать несколько записей. Сначала проверяй границы, затем разыменовывай элементы внутри диапазона. Конечный итератор может совпадать с end().",
+      "example": "#include <cassert>\n#include <map>\n\nint main() {\n  std::multimap<int, int> rows{{1, 10}, {4, 20}};\n  auto [first, last] = rows.equal_range(3);\n  assert(first == last);\n  assert(first == rows.find(4));\n}",
+      "common_mistake": "Включать upper_bound в результаты поиска.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "containers.map_lookup"
+    },
+    {
+      "id": "cpp05.unordered_insert_reserved_iterator.theory",
+      "title": "Условие сохранения итераторов хеш-таблицы",
+      "principle": "Вставка не всегда приводит к инвалидации итераторов.",
+      "mechanism": "Для insert, insert_range и emplace стандарт гарантирует сохранение итераторов, когда (N+n) <= z*B, где N — прежний размер, n — число вставленных элементов, z — max_load_factor(), B — bucket_count(). reserve(n) рассчитывает необходимое число корзин с учётом текущего max_load_factor. Получай сохраняемые итераторы после reserve: сам вызов может инвалидировать их. Если условие сохранения не доказано, не используй старые итераторы. Ссылки на существующие элементы при вставке остаются действительными даже при rehash.",
+      "example": "#include <cassert>\n#include <unordered_map>\n\nint main() {\n  std::unordered_map<int, int> data{{10, 42}};\n  data.max_load_factor(1.0f);\n  data.reserve(4);\n  auto saved = data.find(10);\n  data.insert({20, 7});\n  assert(saved->second == 42);\n}",
+      "common_mistake": "Получать итератор до резервирования корзин или считать любой insert безопасным.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/unord.req.general"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "containers.unordered"
+    },
+    {
+      "id": "cpp05.unique_adjacent_runs.theory",
+      "title": "Сжатие соседних эквивалентных элементов",
+      "principle": "unique обрабатывает последовательные группы, а не весь набор значений.",
+      "mechanism": "std::unique сохраняет первый элемент каждой последовательной группы эквивалентных элементов и возвращает новый логический конец. Сам алгоритм не меняет размер контейнера. Для overload с предикатом требуется отношение эквивалентности. Элементы после логического конца остаются существующими, но имеют неопределённые в смысле unspecified значения. Для физического удаления вызови erase. Для глобального удаления дублей сортировка перед unique меняет порядок; если порядок важен, нужен другой подход.",
+      "example": "#include <algorithm>\n#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> values{4, 4, 8, 8, 8};\n  auto last = std::unique(values.begin(), values.end());\n  assert(values.size() == 5);\n  assert(last - values.begin() == 2);\n}",
+      "common_mistake": "Ожидать глобальной дедупликации без группировки одинаковых элементов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.unique"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "algorithms.stl"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.vector_swap_iterator_owner",
+      "previous_theory_id": null,
+      "theory_id": "cpp05.vector_swap_iterator_owner.theory",
+      "questions": [
+        {
+          "id": "vector_swap_iterator_owner",
+          "content_revision": "68809295e049561a4f5b6070f27d1b9c082c2b33849b82dc2a06db0baa979522"
+        }
+      ],
+      "rationale": "Отдельный контракт контейнера или алгоритма."
+    },
+    {
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.deque_push_back_reference",
+      "previous_theory_id": null,
+      "theory_id": "cpp05.deque_push_back_reference.theory",
+      "questions": [
+        {
+          "id": "deque_push_back_reference",
+          "content_revision": "be60cac0d1906065e7a5a2151ddaf21883c4ce823bd6b068e93cabd2d1854f48"
+        }
+      ],
+      "rationale": "Отдельный контракт контейнера или алгоритма."
+    },
+    {
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.list_splice_iterator_owner",
+      "previous_theory_id": null,
+      "theory_id": "cpp05.list_splice_iterator_owner.theory",
+      "questions": [
+        {
+          "id": "list_splice_iterator_owner",
+          "content_revision": "7d7a523e9188b44ec9a66898c0147dc2a7ca5cea004d0e972fe57dfe1f4842b4"
+        }
+      ],
+      "rationale": "Отдельный контракт контейнера или алгоритма."
+    },
+    {
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.list_sort_element_identity",
+      "previous_theory_id": null,
+      "theory_id": "cpp05.list_sort_element_identity.theory",
+      "questions": [
+        {
+          "id": "list_sort_element_identity",
+          "content_revision": "81fac70870193b608ac2891f5745c3e31979207dd119fa7d7ad50db35664ef7f"
+        }
+      ],
+      "rationale": "Отдельный контракт контейнера или алгоритма."
+    },
+    {
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.forward_list_erase_after_return",
+      "previous_theory_id": null,
+      "theory_id": "cpp05.forward_list_erase_after_return.theory",
+      "questions": [
+        {
+          "id": "forward_list_erase_after_return",
+          "content_revision": "451b07ff11c4906699360b412f655829d7bc9dc0c76d319687003990424b65bc"
+        }
+      ],
+      "rationale": "Отдельный контракт контейнера или алгоритма."
+    },
+    {
+      "skill_id": "containers.map_lookup",
+      "question_family_id": "containers.map_lookup.map_merge_collision_retained",
+      "previous_theory_id": null,
+      "theory_id": "cpp05.map_merge_collision_retained.theory",
+      "questions": [
+        {
+          "id": "map_merge_collision_retained",
+          "content_revision": "9a21f045f8acc310bca673731a9edbc19b2c43729fab221b86b8e872d888df1a"
+        }
+      ],
+      "rationale": "Отдельный контракт контейнера или алгоритма."
+    },
+    {
+      "skill_id": "containers.map_lookup",
+      "question_family_id": "containers.map_lookup.multimap_equal_range_count",
+      "previous_theory_id": null,
+      "theory_id": "cpp05.multimap_equal_range_count.theory",
+      "questions": [
+        {
+          "id": "multimap_equal_range_count",
+          "content_revision": "ec1399c8aa0fefa77868b6c32ce6de9a5994babaa701992aed58972bfdf7012c"
+        }
+      ],
+      "rationale": "Отдельный контракт контейнера или алгоритма."
+    },
+    {
+      "skill_id": "containers.unordered",
+      "question_family_id": "containers.unordered.unordered_insert_reserved_iterator",
+      "previous_theory_id": null,
+      "theory_id": "cpp05.unordered_insert_reserved_iterator.theory",
+      "questions": [
+        {
+          "id": "unordered_insert_reserved_iterator",
+          "content_revision": "57b5d2d7d0e49d890931858c4b22cf83f4a58e97b5a778267449c8d1526bb38a"
+        }
+      ],
+      "rationale": "Отдельный контракт контейнера или алгоритма."
+    },
+    {
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.unique_adjacent_runs",
+      "previous_theory_id": null,
+      "theory_id": "cpp05.unique_adjacent_runs.theory",
+      "questions": [
+        {
+          "id": "unique_adjacent_runs",
+          "content_revision": "59c6aa336b22a9f27e36ca4482ff5f135d27674c512628bb1c740b6e59fdfaa5"
+        }
+      ],
+      "rationale": "Отдельный контракт контейнера или алгоритма."
+    }
+  ]
+}
