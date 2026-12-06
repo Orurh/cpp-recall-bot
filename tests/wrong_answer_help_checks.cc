@@ -89,7 +89,7 @@ void CheckMechanismHelp(const std::vector<Question>& cards, const std::shared_pt
     const auto& feedback = receipt.at("session").as_object().at("feedback").as_object();
     Check(!feedback.at("correct").as_bool() && !feedback.at("completed").as_bool() &&
               feedback.at("theory_available").as_bool() && !feedback.contains("correct_answer") &&
-              !feedback.contains("explanation") && feedback.at("answer_available").as_bool() == (scenario != 3),
+              !feedback.contains("explanation") && feedback.at("answer_available").as_bool(),
           "wrong feedback hid mechanism help or disclosed the answer");
     const auto before = repository.LoadActiveTrainingSession(uid);
     auto saved = boost::json::parse(before->state_json).as_object();
@@ -105,6 +105,7 @@ void CheckMechanismHelp(const std::vector<Question>& cards, const std::shared_pt
     } else if (scenario == 3) {
       // A pre-patch wrong result had false availability and no mechanism metadata.
       saved_feedback["theory_available"] = false;
+      saved_feedback["answer_available"] = false;
       saved_feedback.erase("skill_id");
       saved_feedback.erase("question_family_id");
     } else if (scenario == 4) {
@@ -143,11 +144,19 @@ void CheckMechanismHelp(const std::vector<Question>& cards, const std::shared_pt
       static_cast<void>(restored.StopSession(uid));
       continue;
     }
-    if (scenario == 1 || scenario == 2 || scenario == 3) {
+    if (scenario == 1 || scenario == 2) {
       const auto unchanged = repository.LoadActiveTrainingSession(uid);
       Reject([&] { static_cast<void>(restored.OpenTheory(uid, {{"question_id", card.id}, {"kind", "answer"}})); });
       Check(repository.LoadActiveTrainingSession(uid)->state_version == unchanged->state_version,
             "unsupported answer disclosure wrote assistance");
+    }
+    if (scenario == 3) {
+      Check(current.at("feedback").as_object().at("answer_available").as_bool(),
+            "old false availability hid short-answer help");
+      auto reveal = request;
+      reveal["kind"] = "answer";
+      reveal["expected_attempt"] = 2;
+      Reject([&] { static_cast<void>(restored.OpenTheory(uid, reveal)); });
     }
     const auto opened = restored.OpenTheory(uid, request);
     const std::string expected = scenario == 3                    ? "copy_construction.object_lifecycle"
