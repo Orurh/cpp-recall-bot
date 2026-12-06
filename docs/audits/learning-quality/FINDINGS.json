@@ -327,6 +327,58 @@
       },
       "impact": "Ordinary static short-answer and multiple-choice cards lack both explicit reveal and bound theory; subset also lacks pre-answer reference. Matching excluded pending round review.",
       "remediation_candidate": "Prioritize these cards and safe subject-aware exact-answer disclosure; assess related theory coverage."
+    },
+    {
+      "id": "LQ-009",
+      "status": "confirmed_source_candidate",
+      "priority": "P2",
+      "title": "Repair queue repeats same card without attempt-sensitive instructional escalation",
+      "evidence": [
+        {
+          "path": "src/learning/learning_queue.cc",
+          "lines": [
+            42,
+            80
+          ]
+        },
+        {
+          "path": "src/miniapp/miniapp_service.cc",
+          "lines": [
+            1340,
+            1344
+          ]
+        }
+      ],
+      "impact": "Repeated failure can rotate indefinitely in normal practice up to technical attempt cap; no pedagogical escalation in these paths. Actual frequency unmeasured; alternative navigation not yet audited.",
+      "remediation_candidate": "Voluntary reveal, contextual escalation and independent follow-up; preserve repair history."
+    },
+    {
+      "id": "LQ-010",
+      "status": "confirmed_source_candidate",
+      "priority": "P2",
+      "title": "Matching mismatch lacks immediate explanatory feedback in round model",
+      "affected_static_counts": {
+        "cpp_matching": 8,
+        "without_bound_theory": 6
+      },
+      "evidence": [
+        {
+          "path": "src/quiz/matching_round.cc",
+          "lines": [
+            126,
+            155
+          ]
+        },
+        {
+          "path": "src/miniapp/miniapp_service.cc",
+          "lines": [
+            2838,
+            2851
+          ]
+        }
+      ],
+      "impact": "Mismatch increments mistakes and resets selections, but no explanatory payload in round selection path. Entire completed round with any mistake is incorrect. UI and alternative help still need verification.",
+      "remediation_candidate": "Review staged hints and explanations for matching without awarding clean mastery for guessing."
     }
   ]
 }
