@@ -456,9 +456,13 @@ void CheckWrongAnswerHelp(const char* url) {
     const auto learner = uid - 100 - scenario;
     const std::string subject = scenario == 2 ? "linux" : "cpp";
     const auto found = std::ranges::find_if(all_cards, [&](const Question& card) {
-      return card.subject_id == subject && card.level <= 3 &&
-             (scenario == 1 ? std::holds_alternative<MultipleChoiceTask>(card.task)
-                            : std::holds_alternative<ShortAnswerTask>(card.task));
+      if (card.subject_id != subject || card.level != 1)
+        return false;
+      const auto fillers = std::ranges::count_if(all_cards, [&](const Question& other) {
+        return other.subject_id == subject && other.level == card.level && other.topic != card.topic;
+      });
+      return fillers >= 2 && (scenario == 1 ? std::holds_alternative<MultipleChoiceTask>(card.task)
+                                            : std::holds_alternative<ShortAnswerTask>(card.task));
     });
     Check(found != all_cards.end(), "expanded answer help fixture missing");
     const auto& card = *found;
@@ -469,13 +473,16 @@ void CheckWrongAnswerHelp(const char* url) {
       if (other.subject_id == subject && other.level == card.level && other.topic != card.topic)
         fixtures.push_back(other);
     }
+    Check(fixtures.size() >= 3, "expanded help level needs at least three cards");
     QuestionBank bank(fixtures);
     repository.EnsureUser(learner);
     const auto level = std::to_string(card.level);
     Sql(db.get(), "UPDATE users SET adaptive_level = " + level + ", unlocked_level = " + level +
                       " WHERE user_id = " + std::to_string(learner));
     MiniAppService service(bank, pool, 0, "", true);
-    const auto mode = card.kind == QuestionKind::kTheory ? "theory" : "code";
+    const auto mode = card.kind == QuestionKind::kTheory         ? "theory"
+                      : card.kind == QuestionKind::kApiKnowledge ? "api"
+                                                                 : "code";
     const boost::json::object start{{"subject_id", subject},
                                     {"modes", boost::json::array{mode}},
                                     {"topics", boost::json::array{card.topic}},
