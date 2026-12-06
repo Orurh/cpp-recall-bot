@@ -59,3 +59,6 @@ All 30 Linux cards statically reviewed and saved in reviews/content/LINUX-234-26
 
 ## CR-000090–109 review
 20 additional static answer and bound-material inspections saved in reviews/content/CPP-090-109.json. Total preliminary coverage 242/331, contiguous CR-000090–331. 11 lack theory, 6 lack reference, 6 lack both (inventory-derived). All nine OOP cards 090–098 lack theory. Existing LQ-004/020 cover support gaps; no duplicate finding added. CR-000091/109 snippet context and CR-000101 lifetime precision queued for control review. No fresh normative/compile verification. Next CR-000070–089. No production changes.
+
+## CR-000070–089 review
+20 additional static answer and bound-material inspections saved in reviews/content/CPP-070-089.json. Total preliminary coverage 262/331, contiguous CR-000070–331. All 20 lack theory; 16 lack reference too. Three distinct bound reference articles inspected. Existing LQ-004/020 cover support gaps. CR-000074/075 snippet counterfactual/context and CR-000085 normative diagnostic classification queued for control review. No fresh normative/compile verification. Next CR-000050–069. No production changes.
