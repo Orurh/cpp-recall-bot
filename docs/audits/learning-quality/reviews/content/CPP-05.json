@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "baseline": "be6632f1aa69e2b5a9ee3596e8cb9fa721f2dea7",
+  "scope": "CPP-05 nine cards, nine references, nine theory articles; self-review, not independent; no compile/run in this pass",
+  "cards": [
+    {
+      "public_id": "CR-000323",
+      "answer": "9 7",
+      "source": "container.reqmts §65–66",
+      "technical_answer": "pass_by_source_and_trace",
+      "materials_technical": "no_defect_found_in_review",
+      "trace": "a={9}, b={2,4}; *it=7 gives b={7,4}",
+      "pedagogy": "Differentiate pointer/reference/iterator from past-the-end; theory example repeats reference; show owner change and safe new range.",
+      "level_assessment": "L4 plausible, distractors represent wrong owner.",
+      "pedagogy_status": "revision_candidate",
+      "family_independence": "not established across entire bank"
+    },
+    {
+      "public_id": "CR-000324",
+      "answer": "7 8",
+      "source": "deque.modifiers §1",
+      "technical_answer": "pass_by_source_and_trace",
+      "materials_technical": "no_defect_found_in_review",
+      "trace": "q={3,5,8}; first remains alias; q={7,5,8}",
+      "pedagogy": "Contrast end insertion with middle insertion without using invalid iterators; theory repeats example.",
+      "level_assessment": "L4 plausible; UB distractor useful.",
+      "pedagogy_status": "revision_candidate",
+      "family_independence": "not established across entire bank"
+    },
+    {
+      "public_id": "CR-000325",
+      "answer": "2 6",
+      "source": "list.ops §2,7–10",
+      "technical_answer": "pass_by_source_and_trace",
+      "materials_technical": "no_defect_found_in_review",
+      "trace": "a={2}, b={8,1}; *it=6 gives b={8,6}",
+      "pedagogy": "Distinguish source and target iterator domains; show preconditions for single-element/range splice separately.",
+      "level_assessment": "L4 plausible; compare swap family for transfer independence.",
+      "pedagogy_status": "revision_candidate",
+      "family_independence": "not established across entire bank"
+    },
+    {
+      "public_id": "CR-000326",
+      "answer": "2 9",
+      "source": "list.ops §33–35",
+      "technical_answer": "pass_by_source_and_trace",
+      "materials_technical": "no_defect_found_in_review",
+      "trace": "xs={2,5,8}; it still refers to 8, then 9",
+      "pedagogy": "Trace identity rather than old position; independent theory example with equal-key records and stability.",
+      "level_assessment": "L4 plausible.",
+      "pedagogy_status": "revision_candidate",
+      "family_independence": "not established across entire bank"
+    },
+    {
+      "public_id": "CR-000327",
+      "answer": "7 7",
+      "source": "forward.list.modifiers §25–27",
+      "technical_answer": "pass_by_source_and_trace",
+      "materials_technical": "no_defect_found_in_review",
+      "trace": "before_begin -> 4 -> 7 -> 9; erase 4 returns 7",
+      "pedagogy": "Reference example useful end boundary; theory should demonstrate safe filtering and predecessor invariant.",
+      "level_assessment": "L3 plausible.",
+      "pedagogy_status": "revision_candidate",
+      "family_independence": "not established across entire bank"
+    },
+    {
+      "public_id": "CR-000328",
+      "answer": "4 9 1",
+      "source": "associative.reqmts.general §113–115",
+      "technical_answer": "pass_by_source_and_trace",
+      "materials_technical": "wording_precision_needed",
+      "trace": "dst retains 1:4, receives 2:9; src retains 1:8",
+      "pedagogy": "Replace vague allocator compatibility with equality; show comparator equivalence and multimap distinction independently.",
+      "level_assessment": "L4 plausible; distractors target overwrite and source emptiness.",
+      "pedagogy_status": "revision_candidate",
+      "family_independence": "not established across entire bank"
+    },
+    {
+      "public_id": "CR-000329",
+      "answer": "2 3",
+      "source": "associative.reqmts.general §169–170",
+      "technical_answer": "pass_by_source_and_trace",
+      "materials_technical": "wording_precision_needed",
+      "trace": "range spans two key-2 entries; last points to key 3",
+      "pedagogy": "Principle phrase first iterator belongs to range needs explicit nonempty qualification; reference example already shows empty range; theory should contrast absent key and end().",
+      "level_assessment": "L3 plausible.",
+      "pedagogy_status": "revision_candidate",
+      "family_independence": "not established across entire bank"
+    },
+    {
+      "public_id": "CR-000330",
+      "answer": "8 2",
+      "source": "unord.req.general §231,234,236,239–240",
+      "technical_answer": "pass_by_source_and_trace",
+      "materials_technical": "wording_precision_needed",
+      "trace": "reserve(10) uses actual z; B>=ceil(10/z); insertion to size 2 preserves iterator; value becomes 8",
+      "pedagogy": "Explain using actual positive z and threshold rather than asserting exact setter effect; fixed bucket lower bound 10 assumes actual z=1. Retain distinction references vs iterators.",
+      "level_assessment": "L5 plausible; near-isomorphic reference example may reduce independent assessment.",
+      "pedagogy_status": "revision_candidate",
+      "family_independence": "not established across entire bank"
+    },
+    {
+      "public_id": "CR-000331",
+      "answer": "121",
+      "source": "alg.unique (direct source unavailable in this run)",
+      "technical_answer": "provisional_pass_normative_source_unavailable",
+      "materials_technical": "provisional",
+      "trace": "logical prefix {1,2,1}; erase tail; print 121",
+      "pedagogy": "Clarify valid but unspecified tail for applicable types, distinguish from UB; independent theory example with separated runs or predicate.",
+      "level_assessment": "L3 plausible; reference example has only consecutive duplicates.",
+      "pedagogy_status": "revision_candidate",
+      "family_independence": "not established across entire bank"
+    }
+  ],
+  "limitations": [
+    "N4950 alg.unique direct page inaccessible; unique normative verification remains open.",
+    "No compiler execution or independent review.",
+    "Level judgments provisional; no learner calibration.",
+    "All nine reference/theory pairs repeat example, principle and common mistake; mechanism has added detail; duplication alone is not proof of harm."
+  ]
+}
