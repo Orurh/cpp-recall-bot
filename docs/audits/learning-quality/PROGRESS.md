@@ -32,3 +32,6 @@ Nine cards and their nine reference/theory pairs reviewed and documented in revi
 
 ## CPP-01/02 QA01 review
 33 additional cards and 16 distinct bound reference/theory pairs inspected (7 special-member, 9 concurrency). Saved reviews/content/CPP-02-282-296.json and CPP-01-264-281.json. 61/331 preliminary card reviews total. LQ-017 remains CPP-05 technical precision; LQ-018 generic reflection-only theory across 32 cards/15 shared articles; LQ-019 answer copied from stem CR-000268. No new normative retrieval or compile/run for these 33. No production changes.
+
+## CR-000297–303 review
+Seven more static reviews saved in reviews/content/CPP-01-03-297-303.json. 68/331 preliminary card reviews, covering all CR-000264–331. LQ-018 expanded to 36 inspected cards and 19 shared theory articles (35 short-answer). Control review gate appended to PLAN.md per owner instruction. No production changes. Next Linux CR-000234–263, then older C++ bank.
