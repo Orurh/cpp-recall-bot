@@ -1,6 +1,6 @@
 # Remediation plan — proposal, not implementation authorization
 Baseline: be6632f1aa69e2b5a9ee3596e8cb9fa721f2dea7.
-Dependencies: control review and owner approval. Do not merge this branch or rewrite historical revisions.
+Dependencies: targeted regression verification and owner approval. Independent review permits targeted fixes without repeating full bank audit; see revised execution order below. Do not merge this branch or rewrite historical revisions.
 
 ## R0 — control and regression baselines
 Reconcile 331 IDs/revisions/bindings with CONTROL_INDEX.json; validate original missing metadata against pinned files, record normative sources for uncertain claims and safe compiler results. Reproduce LQ-011/012/022 before changing policy. Run existing CI plus new scenarios. No UB execution used as correctness proof. Exit: every failed/unknown gate has an explicit disposition; no claims of independent review.
@@ -27,3 +27,6 @@ Acceptance: explicit intended maximum per topic and reachable paths; verify loca
 
 ## R6 — validation and rollout
 Use small pilot, test on mobile and actual learning sessions. Report first independent accuracy, error→theory→independent transfer, disclosure frequency, retry loops, delayed independent recall, exits and denominator/sample size. Avoid conflating answer-revealed with correct feedback or theory-opened; review data minimization. Compare to baseline with fixed definitions; no causal claims without controlled comparison. Roll out only after owner review and passing tests; repeat audit.
+
+## Revised execution order after independent review (supersedes numeric order above)
+R0 targeted tests → R2a evidence integrity + RAII LQ-023 → R1 → R3 small pilot → R5 focused progression recovery → R4/R6. Full-bank normative and metadata control remain open but are not prerequisites for targeted fixes. Before R1, freeze regressions for all three reproduced disclosure transitions (42 XP/mastery, 8 XP/recovery, 8 XP/retention). Scope exposure to user, subject, card, revision and generated variant, not family/card ID alone; choose a window separately from bug reproduction. Check atomicity, first exposure before window, due date preservation, restore and idempotence; do not retroactively alter historical results without approval. R2a includes encounter-aware RAII eligibility: ordinary correct feedback must not invalidate a clean prerequisite; verify real MiniAppService flow after required delay. R1 requires canonical multiple-choice set and short-answer equivalents, recompute saved answer_available:false with archived resolver, validate attempt identity, retain safe refusal without revision. Distinguish 17 post-error action gaps from complete dead ends. R5 tests templates L3→L2 recovery and references due/new/manual/UI modes. R3 preserves useful shared examples; test both examples for correctness, not forced inequality. See INDEPENDENT_REVIEW.md for reported evidence and limits.
