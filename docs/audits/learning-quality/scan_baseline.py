@@ -206,6 +206,8 @@ def main():
             tar.extractall(root, filter="data")
         report = scan(root)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    for row in report["cards"]:
+        print("LEARNING_AUDIT_CARD " + json.dumps(row, ensure_ascii=False, separators=(",", ":")))
     print("LEARNING_AUDIT_SUMMARY " + json.dumps(report["summary"], ensure_ascii=False, sort_keys=True))
     print("LEARNING_AUDIT_EXISTING_COUNTS " + json.dumps(report["existing_cpp_answer_quality_audit"]["counts"], sort_keys=True))
     print("LEARNING_AUDIT_SUPPORT " + json.dumps(report["existing_cpp_answer_quality_audit"]["learning_support"]["counts"], sort_keys=True))
