@@ -462,9 +462,24 @@ void CheckWrongAnswerHelp(const char* url) {
     });
     Check(found != all_cards.end(), "expanded answer help fixture missing");
     const auto& card = *found;
-    QuestionBank bank({card});
+    std::vector<Question> fixtures{card};
+    for (const auto& other : all_cards) {
+      if (fixtures.size() == 5)
+        break;
+      if (other.subject_id == subject && other.level == card.level && other.topic != card.topic)
+        fixtures.push_back(other);
+    }
+    QuestionBank bank(fixtures);
+    repository.EnsureUser(learner);
+    const auto level = std::to_string(card.level);
+    Sql(db.get(), "UPDATE users SET adaptive_level = " + level + ", unlocked_level = " + level +
+                      " WHERE user_id = " + std::to_string(learner));
     MiniAppService service(bank, pool, 0, "", true);
-    const boost::json::object start{{"subject_id", subject}, {"recommended", true}};
+    const auto mode = card.kind == QuestionKind::kTheory ? "theory" : "code";
+    const boost::json::object start{{"subject_id", subject},
+                                    {"modes", boost::json::array{mode}},
+                                    {"topics", boost::json::array{card.topic}},
+                                    {"level", card.level}};
     const auto initial = service.StartSession(learner, start);
     Check(Text(initial.at("question").as_object(), "id") == card.id, "expanded help fixture not selected");
     boost::json::value wrong;
