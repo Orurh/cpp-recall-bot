@@ -38,3 +38,6 @@ Seven more static reviews saved in reviews/content/CPP-01-03-297-303.json. 68/33
 
 ## Linux CR-000234–263
 All 30 Linux cards statically reviewed and saved in reviews/content/LINUX-234-263.json. No incorrect expected answer established. No fresh pinned-source retrieval or execution; normative verification remains pending. Missing runtime reference/theory already recorded in LQ-007/008. Total preliminary per-card coverage 98/331 (CR-000234–331). Next earlier C++ cards CR-000001–233. No production changes.
+
+## CR-000210–233 review
+24 static card and bound article reviews saved in reviews/content/CPP-210-233.json with exact inventory revisions. Preliminary persisted coverage 122/331 (CR-000210–331). LQ-020 semantic role gap beyond lexical duplication. Full inventory reconciled in 0886a42 from run 47679941110. No fresh normative/compile verification for this batch. No production changes.
