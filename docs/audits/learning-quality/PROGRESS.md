@@ -35,3 +35,6 @@ Nine cards and their nine reference/theory pairs reviewed and documented in revi
 
 ## CR-000297–303 review
 Seven more static reviews saved in reviews/content/CPP-01-03-297-303.json. 68/331 preliminary card reviews, covering all CR-000264–331. LQ-018 expanded to 36 inspected cards and 19 shared theory articles (35 short-answer). Control review gate appended to PLAN.md per owner instruction. No production changes. Next Linux CR-000234–263, then older C++ bank.
+
+## Linux CR-000234–263
+All 30 Linux cards statically reviewed and saved in reviews/content/LINUX-234-263.json. No incorrect expected answer established. No fresh pinned-source retrieval or execution; normative verification remains pending. Missing runtime reference/theory already recorded in LQ-007/008. Total preliminary per-card coverage 98/331 (CR-000234–331). Next earlier C++ cards CR-000001–233. No production changes.
