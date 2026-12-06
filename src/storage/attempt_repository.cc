@@ -1780,6 +1780,11 @@ WITH observations AS (
     LEFT JOIN question_content_revisions r
       ON r.question_id=c.question_id AND r.content_revision=c.question_content_revision
     WHERE c.user_id=$1 AND s.subject_id='cpp'
+      AND NOT (c.kind='answer_revealed' AND EXISTS (
+          SELECT 1 FROM attempts a WHERE a.user_id=c.user_id AND a.session_id=c.session_id
+            AND a.question_id=c.question_id AND a.content_revision=c.question_content_revision
+            AND a.attempt_number=c.attempt_number AND a.correct AND a.answered_at<=c.offered_at
+      ) AND COALESCE(r.content_snapshot->>'skill_id','') IN ('references.fundamentals','oop.objects'))
     UNION ALL
     SELECT e.occurred_at, e.session_id, e.question_id, e.content_revision,
            r.content_snapshot->>'skill_id', e.event_name, FALSE, FALSE
