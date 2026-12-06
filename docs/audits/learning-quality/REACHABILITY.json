@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "baseline": "be6632f1aa69e2b5a9ee3596e8cb9fa721f2dea7",
+  "source_scan_run": 47674165730,
+  "model": "Optimistic upper bound from initial level 3 under ApplyAdaptiveEvidence: adjacent promotions require >=3 distinct families at exact current level and >=1 application family. Demotion cannot bypass any upward cut. Assume all cards accessible and clean; ignore prerequisites and mode constraints. Static bank only; external/legacy state excluded.",
+  "results": [
+    {
+      "subject": "cpp",
+      "topic": "concurrency",
+      "initial_level": 3,
+      "optimistic_max_level": 7,
+      "blocking_cell": {
+        "application_families": 0,
+        "cards": 0,
+        "families": 0,
+        "level": 7,
+        "subject": "cpp",
+        "topic": "concurrency",
+        "transfer_families": 0
+      },
+      "downward_gaps": []
+    },
+    {
+      "subject": "cpp",
+      "topic": "containers",
+      "initial_level": 3,
+      "optimistic_max_level": 10,
+      "blocking_cell": null,
+      "downward_gaps": []
+    },
+    {
+      "subject": "cpp",
+      "topic": "language_core",
+      "initial_level": 3,
+      "optimistic_max_level": 7,
+      "blocking_cell": {
+        "application_families": 0,
+        "cards": 0,
+        "families": 0,
+        "level": 7,
+        "subject": "cpp",
+        "topic": "language_core",
+        "transfer_families": 0
+      },
+      "downward_gaps": []
+    },
+    {
+      "subject": "cpp",
+      "topic": "lifetime",
+      "initial_level": 3,
+      "optimistic_max_level": 6,
+      "blocking_cell": {
+        "application_families": 2,
+        "cards": 2,
+        "families": 2,
+        "level": 6,
+        "subject": "cpp",
+        "topic": "lifetime",
+        "transfer_families": 2
+      },
+      "downward_gaps": [
+        {
+          "application_families": 1,
+          "cards": 2,
+          "families": 2,
+          "level": 1,
+          "subject": "cpp",
+          "topic": "lifetime",
+          "transfer_families": 0
+        }
+      ]
+    },
+    {
+      "subject": "cpp",
+      "topic": "move_semantics",
+      "initial_level": 3,
+      "optimistic_max_level": 6,
+      "blocking_cell": {
+        "application_families": 2,
+        "cards": 2,
+        "families": 2,
+        "level": 6,
+        "subject": "cpp",
+        "topic": "move_semantics",
+        "transfer_families": 0
+      },
+      "downward_gaps": [
+        {
+          "application_families": 0,
+          "cards": 0,
+          "families": 0,
+          "level": 1,
+          "subject": "cpp",
+          "topic": "move_semantics",
+          "transfer_families": 0
+        },
+        {
+          "application_families": 0,
+          "cards": 1,
+          "families": 1,
+          "level": 2,
+          "subject": "cpp",
+          "topic": "move_semantics",
+          "transfer_families": 0
+        }
+      ]
+    },
+    {
+      "subject": "cpp",
+      "topic": "oop",
+      "initial_level": 3,
+      "optimistic_max_level": 8,
+      "blocking_cell": {
+        "application_families": 0,
+        "cards": 0,
+        "families": 0,
+        "level": 8,
+        "subject": "cpp",
+        "topic": "oop",
+        "transfer_families": 0
+      },
+      "downward_gaps": []
+    },
+    {
+      "subject": "cpp",
+      "topic": "references",
+      "initial_level": 3,
+      "optimistic_max_level": 3,
+      "blocking_cell": {
+        "application_families": 1,
+        "cards": 1,
+        "families": 1,
+        "level": 3,
+        "subject": "cpp",
+        "topic": "references",
+        "transfer_families": 1
+      },
+      "downward_gaps": [
+        {
+          "application_families": 1,
+          "cards": 2,
+          "families": 2,
+          "level": 1,
+          "subject": "cpp",
+          "topic": "references",
+          "transfer_families": 0
+        }
+      ]
+    },
+    {
+      "subject": "cpp",
+      "topic": "special_member_functions",
+      "initial_level": 3,
+      "optimistic_max_level": 5,
+      "blocking_cell": {
+        "application_families": 2,
+        "cards": 3,
+        "families": 2,
+        "level": 5,
+        "subject": "cpp",
+        "topic": "special_member_functions",
+        "transfer_families": 0
+      },
+      "downward_gaps": [
+        {
+          "application_families": 0,
+          "cards": 0,
+          "families": 0,
+          "level": 1,
+          "subject": "cpp",
+          "topic": "special_member_functions",
+          "transfer_families": 0
+        }
+      ]
+    },
+    {
+      "subject": "cpp",
+      "topic": "templates",
+      "initial_level": 3,
+      "optimistic_max_level": 7,
+      "blocking_cell": {
+        "application_families": 0,
+        "cards": 0,
+        "families": 0,
+        "level": 7,
+        "subject": "cpp",
+        "topic": "templates",
+        "transfer_families": 0
+      },
+      "downward_gaps": [
+        {
+          "application_families": 0,
+          "cards": 0,
+          "families": 0,
+          "level": 1,
+          "subject": "cpp",
+          "topic": "templates",
+          "transfer_families": 0
+        },
+        {
+          "application_families": 0,
+          "cards": 0,
+          "families": 0,
+          "level": 2,
+          "subject": "cpp",
+          "topic": "templates",
+          "transfer_families": 0
+        }
+      ]
+    },
+    {
+      "subject": "linux",
+      "topic": "linux.process_io",
+      "initial_level": 3,
+      "optimistic_max_level": 4,
+      "blocking_cell": {
+        "application_families": 0,
+        "cards": 0,
+        "families": 0,
+        "level": 4,
+        "subject": "linux",
+        "topic": "linux.process_io",
+        "transfer_families": 0
+      },
+      "downward_gaps": []
+    }
+  ]
+}
