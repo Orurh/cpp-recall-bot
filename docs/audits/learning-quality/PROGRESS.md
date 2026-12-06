@@ -14,3 +14,6 @@ A05–A07 partial source review recorded in reviews/engine/A05-A07-repair-master
 
 ## A07 cross-session review
 LQ-011/012 source-supported candidates; see reviews/engine/A07-cross-session-retention.md. Confirmed session-local assistance and early review selection, schedule helper versus actual incomplete failure behavior. Retention and cross-session integration scenarios remain unexecuted. No production changes.
+
+## A08 curriculum
+Successful scan 47674165730; CURRICULUM_SCAN.json and reviews/engine/A08-curriculum-coverage.md saved. LQ-013–015 structural findings/candidates. 66 skills, 23 pilots, 13 single-family skills, 7 pilots insufficient at L1–L3; 38/81 C++ L1–L9 topic-level cells insufficient for local promotion. Semantic independence and global/route reachability still pending. No production changes.
