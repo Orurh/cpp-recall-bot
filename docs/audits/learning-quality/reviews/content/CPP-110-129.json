@@ -1,0 +1,365 @@
+{
+  "schema_version": 1,
+  "baseline": "be6632f1aa69e2b5a9ee3596e8cb9fa721f2dea7",
+  "scope": "20 static answer and bound-material inspections",
+  "limitations": [
+    "No fresh normative retrieval or compiler execution.",
+    "Reused previously inspected reference identity, range owner, publication, temporary timeline, concurrent owner and view validity articles.",
+    "CR-000128 external lecture not retrieved; algorithm verdict provisional.",
+    "No UB, intentional leaks or invalid ownership examples executed."
+  ],
+  "cards": [
+    {
+      "public_id": "CR-000110",
+      "question_id": "raii_raw_owner_copy_double_delete",
+      "content_revision": "65d29273bc89b1200bb5c595ea2206bb77275cc138bba4195ae9f52c7ee8f7a7",
+      "path": "content/questions/language_core/raii_raw_owner_copy_double_delete.json",
+      "reference_ids": [
+        "qa20261125.raw_owner_special_members"
+      ],
+      "theory_id": "qa20261125.raii_special_members_principle",
+      "answer": "c",
+      "trace": "Default copying duplicates raw address; unique_ptr member and no user destructor yield noncopyable movable class.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference/theory abstract; worked Rule of Zero example and copy/move traits needed.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000111",
+      "question_id": "raii_reverse_local_destruction_order",
+      "content_revision": "1fc606f43d02b4b10ca11bc04e5bf35f0abd6182e7da9612eb856edf953f1ac4",
+      "path": "content/questions/language_core/raii_reverse_local_destruction_order.json",
+      "reference_ids": [
+        "qa20261125.local_cleanup_trace"
+      ],
+      "theory_id": "qa20261125.raii_dependency_principle",
+      "answer": "a",
+      "trace": "Completed automatic objects destroyed in reverse construction order.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Dependency theory does not explicitly state local reverse destruction rule; add concrete dependency trace.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000112",
+      "question_id": "ranges_find_rvalue_vector_result",
+      "content_revision": "ba00339c2ba358ba766695996df60d095a8a30ebe819832a2cf7d4a45c5e4365",
+      "path": "content/questions/containers/ranges_find_rvalue_vector_result.json",
+      "reference_ids": [
+        "qa20261125.borrowed_result_trace"
+      ],
+      "theory_id": "qa20261125.range_owner_principle",
+      "answer": "c",
+      "trace": "Rvalue vector not borrowed_range; range overload returns dangling.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference checklist relevant; theory lacks actual borrowed_iterator_t mapping; include <ranges> explicitly for portable names in future example.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000113",
+      "question_id": "ranges_sort_list_constraints",
+      "content_revision": "3dd0a49c6089b3a01a5dc204896f175f9c34f6c4e96522891f3183d29dd81fe0",
+      "path": "content/questions/containers/ranges_sort_list_constraints.json",
+      "reference_ids": [
+        "qa20261124.algorithm_constraints"
+      ],
+      "theory_id": null,
+      "answer": "a",
+      "trace": "ranges::sort requires random access; list bidirectional; list::sort appropriate.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference useful; no theory; teach iterator category requirements.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000114",
+      "question_id": "reference_definition",
+      "content_revision": "45eb29f7a6a2d722d8c209c3bb945d9981c854fbc3e5ea9706a5d06de25b77e1",
+      "path": "content/questions/references/reference_definition.json",
+      "reference_ids": [
+        "qa20261125.reference_identity_trace"
+      ],
+      "theory_id": "qa20261125.reference_access_principle",
+      "answer": "a",
+      "trace": "Reference binds object or function, not ownership or copy.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference/theory inspected in 190–209; appropriate introductory simplification, include rvalue references in broader lesson.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000115",
+      "question_id": "reference_member_assignment",
+      "content_revision": "e681ba182f59738868a413d16b98d8bd588f35626d18124d33548d24b8e84176",
+      "path": "content/questions/references/reference_member_assignment.json",
+      "reference_ids": [
+        "qa20261125.reference_identity_trace"
+      ],
+      "theory_id": "qa20261125.reference_access_principle",
+      "answer": "a (222)",
+      "trace": "Assignment through reference modifies referent x rather than rebinding.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Previously inspected reference/theory; distinguish member assignment from implicit class copy assignment.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000116",
+      "question_id": "release_acquire_publishes_data",
+      "content_revision": "e90627222accbabb842caa83b73df7750aa5804e73d902b70c5b5b48153438b9",
+      "path": "content/questions/concurrency/release_acquire_publishes_data.json",
+      "reference_ids": [
+        "qa20261130.publication"
+      ],
+      "theory_id": "qa20261130.publication.theory",
+      "answer": "a",
+      "trace": "data write sequenced-before release; acquire reads true from release; transitive happens-before.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Publication reference/theory reviewed in CR-278 batch; generic suffix insufficient, teach HB graph.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000117",
+      "question_id": "requires_expression_invalid_requirement",
+      "content_revision": "b4561e0c329f59de0a8aa12b6d5833a7f570aa12ca94a7aa9335f997d62f8f7b",
+      "path": "content/questions/templates/requires_expression_invalid_requirement.json",
+      "reference_ids": [],
+      "theory_id": null,
+      "answer": "a",
+      "trace": "Dependent invalid simple requirement makes concept false; static_assert passes.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No reference/theory; show requires inside templated entity vs invalid nondependent requirement and IFNDR.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000118",
+      "question_id": "return_reference_does_not_extend_temporary",
+      "content_revision": "5d390628d629ebb581077b48d4b0b2eb4bb0c4bdd261d6bb19fd1126d3a2c744",
+      "path": "content/questions/lifetime/return_reference_does_not_extend_temporary.json",
+      "reference_ids": [
+        "qa20261125.returned_owner_trace"
+      ],
+      "theory_id": "qa20261125.temporary_timeline_principle",
+      "answer": "d",
+      "trace": "C++23 return-bound temporary destroyed at end of return full-expression.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Generic theory needs exact lifetime-extension exception; version-specific; never execute invalid read.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000119",
+      "question_id": "return_rvalue_reference_to_local",
+      "content_revision": "a2f50e4cefe14f8699bf5217d56bab936f5a680095c56fdbe2491bc9271d761c",
+      "path": "content/questions/lifetime/return_rvalue_reference_to_local.json",
+      "reference_ids": [
+        "qa20261125.returned_owner_trace"
+      ],
+      "theory_id": "qa20261125.temporary_timeline_principle",
+      "answer": "b",
+      "trace": "Returning xvalue reference to local does not transfer object; local destroyed before caller uses result.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Same family as 118 reasonable; distinguish reference return from value return; no UB execution.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000120",
+      "question_id": "shared_future_deferred_side_effect",
+      "content_revision": "ddbe9cb240284e358c70d8c96385b4be052819e718e88baf51c14bea26d77922",
+      "path": "content/questions/concurrency/shared_future_deferred_side_effect.json",
+      "reference_ids": [],
+      "theory_id": null,
+      "answer": "a (771)",
+      "trace": "Deferred callable executed once on first non-timed wait/get; shared_future copies same state; chained shifts sequenced.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No reference/theory; teach shared state and deferred policy.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000121",
+      "question_id": "shared_future_repeated_get",
+      "content_revision": "4f177cb7cfd276ad5bfb4d01435b9fb02d43202d1467515778f6fc9375cba5d9",
+      "path": "content/questions/concurrency/shared_future_repeated_get.json",
+      "reference_ids": [],
+      "theory_id": null,
+      "answer": "a (77)",
+      "trace": "shared_future get returns const int& repeatedly without consuming state.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No reference/theory; compare future::get and shared_future::get.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000122",
+      "question_id": "shared_ptr_alias_keeps_owner_alive",
+      "content_revision": "77884cee0d3591794bcd937e1664ef75720af526018da7fe3aebd57796c711ff",
+      "path": "content/questions/lifetime/shared_ptr_alias_keeps_owner_alive.json",
+      "reference_ids": [
+        "qa20261125.alias_owner_trace"
+      ],
+      "theory_id": "qa20261125.shared_group_principle",
+      "answer": "b",
+      "trace": "Aliasing constructor shares owner group while storing member address; reset of owner leaves User alive.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference and theory abstract; show stored pointer vs managed object and ownership graph.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000123",
+      "question_id": "shared_ptr_copy_use_count",
+      "content_revision": "d3a6e21e4b7c7957c3c1cfd960f06d5ebd4fb535cc14992b66683dbdd8687eef",
+      "path": "content/questions/lifetime/shared_ptr_copy_use_count.json",
+      "reference_ids": [
+        "qa20261125.shared_count_trace"
+      ],
+      "theory_id": "qa20261125.shared_group_principle",
+      "answer": "b (2 1)",
+      "trace": "Copy shares ownership; destruction of second decrements count.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Generic shared-group theory needs count trace; use_count not a synchronization protocol.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000124",
+      "question_id": "shared_ptr_cycle_requires_weak_back_reference",
+      "content_revision": "006412688370449d81df4bad1095f4545a7f9cec0513f6817d1c63ac6707987d",
+      "path": "content/questions/lifetime/shared_ptr_cycle_requires_weak_back_reference.json",
+      "reference_ids": [
+        "qa20261125.ownership_graph_trace"
+      ],
+      "theory_id": "qa20261125.shared_group_principle",
+      "answer": "a",
+      "trace": "Strong child ownership plus weak parent link breaks cycle while preserving contract.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Theory should show strong/weak graph and destruction sequence; avoid executing leaking version.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000125",
+      "question_id": "shared_ptr_duplicate_control_blocks",
+      "content_revision": "f1770c1bd4e107ecda6ae5df5b93ac8e32d514046705045c81243e9d02f61025",
+      "path": "content/questions/lifetime/shared_ptr_duplicate_control_blocks.json",
+      "reference_ids": [
+        "qa20261125.shared_group_trace"
+      ],
+      "theory_id": "qa20261125.shared_group_principle",
+      "answer": "d",
+      "trace": "Copy first shares group; construction from raw pointer creates distinct ownership group.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Preserve double-delete warning; precise constructor preconditions need normative check; never execute invalid ownership example.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000126",
+      "question_id": "shared_ptr_same_instance_data_race",
+      "content_revision": "c461e4bb99267bc7661846a768e933a3fabc1f23adb3698ea874faf58f75df53",
+      "path": "content/questions/lifetime/shared_ptr_same_instance_data_race.json",
+      "reference_ids": [
+        "qa20261125.shared_concurrency_trace"
+      ],
+      "theory_id": "qa20261125.concurrent_owner_principle",
+      "answer": "b",
+      "trace": "Concurrent read/write of same shared_ptr object without HB is data race.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Theory distinguishes lifetime and data synchronization, but needs three-layer example (handle, control block, pointee).",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000127",
+      "question_id": "smart_pointers_matching",
+      "content_revision": "c010d9e6c91c02e507766883ece859b98b7b167f8714df7e6b6b7ac9ea5cf656",
+      "path": "content/questions/lifetime/smart_pointers_matching.json",
+      "reference_ids": [
+        "smart_pointer_roles"
+      ],
+      "theory_id": "qa20261125.shared_group_principle",
+      "answer": "all listed pairs",
+      "trace": "Roles of unique_ptr, shared_ptr, weak_ptr, make_unique match introductory descriptions.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference substantive, theory less specific; distinguish empty handles and aliasing in expanded lesson.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000128",
+      "question_id": "sorting_algorithms_matching",
+      "content_revision": "9e23fc72baafa915c6526bbfccd9e140fe392e9168a18ef4e9c7474033c6257d",
+      "path": "content/questions/language_core/sorting_algorithms_matching.json",
+      "reference_ids": [],
+      "theory_id": null,
+      "answer": "all listed pairs",
+      "trace": "Usual buffered stable merge sort, iterative heapsort, quicksort worst quadratic, insertion sort best linear.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "No reference/theory; algorithm assumptions explicit; pinned external lecture not reopened, source verification pending; C++23 label not normative source.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    },
+    {
+      "public_id": "CR-000129",
+      "question_id": "span_after_vector_reallocation",
+      "content_revision": "09577dfc92198d580aa11b13b3009a002823c4aa10dbf9deffa54e78a71ca818",
+      "path": "content/questions/containers/span_after_vector_reallocation.json",
+      "reference_ids": [
+        "qa20261125.span_address_trace"
+      ],
+      "theory_id": "qa20261125.view_validity_principle",
+      "answer": "a",
+      "trace": "Successful reserve beyond capacity reallocates and invalidates span storage address.",
+      "technical_answer": "provisional_pass_static",
+      "materials_technical": "provisional_no_defect_established",
+      "pedagogy": "Reference and theory previously reviewed; teach owner/address/extent; do not execute invalid read.",
+      "pedagogy_status": "revision_candidate",
+      "level_assessment": "provisional",
+      "family_independence": "not established across bank"
+    }
+  ]
+}
