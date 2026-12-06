@@ -41,3 +41,6 @@ All 30 Linux cards statically reviewed and saved in reviews/content/LINUX-234-26
 
 ## CR-000210–233 review
 24 static card and bound article reviews saved in reviews/content/CPP-210-233.json with exact inventory revisions. Preliminary persisted coverage 122/331 (CR-000210–331). LQ-020 semantic role gap beyond lexical duplication. Full inventory reconciled in 0886a42 from run 47679941110. No fresh normative/compile verification for this batch. No production changes.
+
+## CR-000190–209 review
+20 additional static answer reviews saved in reviews/content/CPP-190-209.json; 19 bound-material inspections complete, CR-000190 invoke_result article unresolved. Total persisted answer reviews 142/331; complete preliminary card/material inspections 141/331. LQ-021 four SOLID skills lack theory; reveal remains available. No fresh normative/compile verification. Next resolve invoke_result and audit CR-000001–189. No production changes.
