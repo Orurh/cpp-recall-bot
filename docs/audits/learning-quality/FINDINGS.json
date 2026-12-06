@@ -128,7 +128,7 @@
       "id": "LQ-003",
       "status": "confirmed_design_asymmetry",
       "priority": "P1",
-      "title": "No answer reveal after short_answer error",
+      "title": "Static short_answer and multiple_choice lack exact answer reveal",
       "evidence": [
         {
           "path": "docs/training_methodology.md",
@@ -143,11 +143,38 @@
             2638,
             2650
           ]
+        },
+        {
+          "path": "src/miniapp/miniapp_service.cc",
+          "lines": [
+            722,
+            735
+          ],
+          "note": "Generated vector_size short_answer with one archived accepted answer is exception."
+        },
+        {
+          "path": "src/miniapp/miniapp_service.cc",
+          "lines": [
+            1340,
+            1344
+          ]
+        },
+        {
+          "path": "tests/answer_help_checks.cc",
+          "lines": [
+            65,
+            70
+          ]
         }
       ],
-      "impact": "Potential dead end when principle is insufficient or unavailable; actual frequency and user impact unmeasured.",
+      "impact": "No exact reveal after error for these ordinary static tasks. Missing theory intersection pending scan. Matching round is separate and not counted.",
       "remediation_candidate": "Assess canonical-answer reveal across task types, voluntary help and repair queue; no forced three guesses.",
-      "acceptance": "Scenario tests for availability, correct archival answer, assistance accounting and no false mastery."
+      "acceptance": "Scenario tests for availability, correct archival answer, assistance accounting and no false mastery.",
+      "affected_static_counts": {
+        "cpp_short_answer": 65,
+        "linux_short_answer": 12,
+        "cpp_multiple_choice": 7
+      }
     },
     {
       "id": "LQ-004",
@@ -225,6 +252,42 @@
         "single_choice": 221
       },
       "impact": "Heuristic flags, not proven leaks or bad distractors."
+    },
+    {
+      "id": "LQ-007",
+      "status": "confirmed_runtime_source",
+      "priority": "P1",
+      "title": "Linux Mini App has no pre-answer reference or principle help",
+      "affected_counts": {
+        "linux_cards": 30,
+        "linux_short_answer_without_any_builtin_help": 12
+      },
+      "evidence": [
+        {
+          "path": "src/miniapp/miniapp_service.cc",
+          "lines": [
+            1108,
+            1116
+          ]
+        },
+        {
+          "path": "src/miniapp/miniapp_service.cc",
+          "lines": [
+            1131,
+            1135
+          ]
+        },
+        {
+          "path": "src/miniapp/miniapp_service.cc",
+          "lines": [
+            2970,
+            2974
+          ]
+        }
+      ],
+      "impact": "12 short-answer cards cannot provide instructional help before or after a wrong answer in ordinary Mini App flow. 18 single-choice cards can disclose their archived answer. Impact on actual retention unmeasured.",
+      "remediation_candidate": "Subject-aware help catalog and safe reveal for canonical Linux literal answers; do not reuse unrelated C++ articles.",
+      "acceptance": "Test all 30 cards for intended help routing, archived answer integrity, assistance tracking, no false XP/mastery; no cross-subject leakage."
     }
   ]
 }
