@@ -71,3 +71,6 @@ All 30 Linux cards statically reviewed and saved in reviews/content/LINUX-234-26
 
 ## CR-000010–029 review
 20 additional static answer and bound-material inspections saved in reviews/content/CPP-010-029.json. Total preliminary coverage 322/331, contiguous CR-000010–331. 16 lack reference, 11 lack theory, 11 lack both. Existing support-gap and procedural-theory findings apply. Positive theory exemplars: CR-000014/017/020/021/022. Normative precision and C++17 source alignment pending control review. No fresh compile verification. Next CR-000001–009. No production changes.
+
+## CR-000001–009 review
+Nine remaining static answer and bound-material inspections saved in reviews/content/CPP-001-009.json. Preliminary coverage 331/331 by batch count, exact reconciliation pending. 7 lack reference, 6 lack theory, 6 lack both. Normative precision checks flagged for control review. No fresh compile verification. No production changes.
