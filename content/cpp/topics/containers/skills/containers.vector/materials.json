@@ -77,7 +77,7 @@
       "content_revision": "23608c1c712cc6738a2ed4b80bcecc7aefd44154ab1efcc8a4e0fcadf898076b",
       "question_id": "vector_access_complexity_matching",
       "reference_ids": [
-        "vector_storage"
+        "audit20261126.index_precondition_trace"
       ]
     },
     {
@@ -85,7 +85,7 @@
       "content_revision": "a20ed7773e7e33e0a73a3764e68690cb29d9df1135f86379bad68c3c725f99d6",
       "question_id": "vector_methods_matching",
       "reference_ids": [
-        "vector_storage"
+        "audit20261126.vector_storage_trace"
       ]
     },
     {

@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-07",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R3 matching: replace three answer-table references with existing strategy references; card revisions unchanged.",
+  "references": [],
+  "cards": [
+    {
+      "question_id": "vector_access_complexity_matching",
+      "public_id": "CR-000151",
+      "content_revision": "23608c1c712cc6738a2ed4b80bcecc7aefd44154ab1efcc8a4e0fcadf898076b",
+      "previous_content_revision": "23608c1c712cc6738a2ed4b80bcecc7aefd44154ab1efcc8a4e0fcadf898076b",
+      "previous_reference_ids": [
+        "vector_storage"
+      ],
+      "reference_ids": [
+        "audit20261126.index_precondition_trace"
+      ],
+      "rationale": "R3 matching: прежняя справка перечисляла готовые соответствия; существующая адресная справка задаёт способ проверки, не воспроизводя таблицу ответов."
+    },
+    {
+      "question_id": "vector_methods_matching",
+      "public_id": "CR-000153",
+      "content_revision": "a20ed7773e7e33e0a73a3764e68690cb29d9df1135f86379bad68c3c725f99d6",
+      "previous_content_revision": "a20ed7773e7e33e0a73a3764e68690cb29d9df1135f86379bad68c3c725f99d6",
+      "previous_reference_ids": [
+        "vector_storage"
+      ],
+      "reference_ids": [
+        "audit20261126.vector_storage_trace"
+      ],
+      "rationale": "R3 matching: прежняя справка перечисляла готовые соответствия; существующая адресная справка задаёт способ проверки, не воспроизводя таблицу ответов."
+    },
+    {
+      "question_id": "smart_pointers_matching",
+      "public_id": "CR-000127",
+      "content_revision": "c010d9e6c91c02e507766883ece859b98b7b167f8714df7e6b6b7ac9ea5cf656",
+      "previous_content_revision": "c010d9e6c91c02e507766883ece859b98b7b167f8714df7e6b6b7ac9ea5cf656",
+      "previous_reference_ids": [
+        "smart_pointer_roles"
+      ],
+      "reference_ids": [
+        "qa20261125.borrow_api_trace"
+      ],
+      "rationale": "R3 matching: прежняя справка перечисляла готовые соответствия; существующая адресная справка задаёт способ проверки, не воспроизводя таблицу ответов."
+    }
+  ]
+}

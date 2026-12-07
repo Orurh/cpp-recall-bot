@@ -828,7 +828,7 @@ int main() {
             'shared_ptr_cycle_requires_weak_back_reference': ['qa20261125.ownership_graph_trace'],
             'shared_ptr_duplicate_control_blocks': ['qa20261125.shared_group_trace'],
             'shared_ptr_same_instance_data_race': ['qa20261125.shared_concurrency_trace'],
-            'smart_pointers_matching': ['smart_pointer_roles'],
+            'smart_pointers_matching': ['qa20261125.borrow_api_trace'],
             'unique_ptr_borrow_across_owner_move': ['qa20261125.unique_owner_transition'],
             'unique_ptr_borrow_without_transfer': ['qa20261125.borrow_api_trace'],
             'unique_ptr_make_get_observe': ['unique_ptr_access'],
