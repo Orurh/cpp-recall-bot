@@ -29,6 +29,31 @@ def theory_records():
 
 
 class ReviewedExamplesTest(unittest.TestCase):
+    def test_r3_oop_virtual_theory_examples(self):
+        records = theory_records()
+        ids = (
+            'r3.pure_virtual_contract.theory',
+            'r3.override_declaration_contract.theory',
+            'r3.covariant_result_contract.theory',
+            'r3.static_selection_dynamic_call.theory',
+            'r3.construction_dispatch_phase.theory',
+            'r3.default_argument_dispatch.theory',
+            'r3.lookup_overload_dispatch.theory',
+            'r3.polymorphic_destruction_contract.theory',
+        )
+        with tempfile.TemporaryDirectory(prefix='cpp-recall-r3-virtual-') as directory:
+            source = Path(directory) / 'example.cc'
+            binary = Path(directory) / 'example'
+            for article_id in ids:
+                with self.subTest(article_id=article_id):
+                    source.write_text(records[article_id]['example'], encoding='utf-8')
+                    compiled = subprocess.run(
+                        [COMPILER, '-std=c++23', '-Wall', '-Wextra', '-pedantic-errors',
+                         str(source), '-o', str(binary)], capture_output=True, text=True, timeout=30)
+                    self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                    executed = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                    self.assertEqual((executed.returncode, executed.stdout), (0, ''), executed.stderr)
+
     def test_r3_oop_foundation_theory_examples(self):
         records = theory_records()
         ids = (

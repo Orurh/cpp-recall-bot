@@ -1,0 +1,358 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R3: fill sixteen virtual-function, dispatch, abstraction and destruction theory gaps without question or reference edits.",
+  "articles": [
+    {
+      "id": "r3.pure_virtual_contract.theory",
+      "title": "Абстрактный класс и чисто виртуальная операция",
+      "principle": "Абстрактность определяется финальными переопределителями виртуальных функций, а не наличием их тел.",
+      "mechanism": "Pure-specifier = 0 обозначает чисто виртуальную функцию. Если хотя бы один final overrider чисто виртуальный, класс абстрактен: самостоятельный объект этого типа создать нельзя, но базовый подобъект внутри конкретного производного объекта возможен. Производный класс должен обеспечить непрерывную цепочку переопределений с нечистыми финальными переопределителями, чтобы стать конкретным. Чисто виртуальная функция может иметь отдельное определение; его существование не снимает pure-specifier. Квалифицированный вызов такого определения не выполняет виртуальную диспетчеризацию. В примере производная реализация явно использует тело базовой функции.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nstruct Measure {\n  virtual int value() const = 0;\n  virtual ~Measure() = default;\n};\nint Measure::value() const { return 2; }\nstruct Adjusted : Measure {\n  int value() const override { return Measure::value() + 3; }\n};\nstatic_assert(std::is_abstract_v<Measure>);\nstatic_assert(!std::is_abstract_v<Adjusted>);\nint main() {\n  Adjusted actual;\n  const Measure& view = actual;\n  assert(view.value() == 5);\n}\n",
+      "common_mistake": "Считать, что определение pure virtual функции делает класс конкретным, или пытаться вызвать виртуальную чистую функцию из конструктора базового класса.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.abstract",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.abstract_classes"
+    },
+    {
+      "id": "r3.override_declaration_contract.theory",
+      "title": "Переопределение, доступ и final",
+      "principle": "Определи, какая виртуальная функция базы переопределяется, до анализа обычного вызова.",
+      "mechanism": "Функция производного класса переопределяет виртуальную функцию базы при соответствии объявлений по правилам языка. Для обычных нестатических методов существенны параметры и cv/ref-квалификаторы; возвращаемый тип должен совпадать либо удовлетворять отдельным правилам ковариантности, спецификация исключений тоже ограничена. Переопределение может существовать без повторения virtual или override. Спецификатор override требует наличия переопределяемой функции; final запрещает дальнейшее переопределение, но не запрещает объявление функции с отличающейся сигнатурой. Доступность имени базовой функции не определяет возможность переопределения. При обычном неквалифицированном виртуальном вызове выбирается final overrider для объекта после статического поиска имени и выбора перегрузки. В примере публичная обёртка базы вызывает закрытую виртуальную операцию; using сохраняет доступность перегрузки в Extended.",
+      "example": "#include <cassert>\n\nclass Stage {\n private:\n  virtual int transform(int n) const { return n; }\n public:\n  int apply(int n) const { return transform(n); }\n  virtual ~Stage() = default;\n};\nstruct DoubleStage : Stage {\n  int transform(int n) const final { return 2 * n; }\n};\nstruct Extended : DoubleStage {\n  using DoubleStage::transform;\n  int transform() const { return 7; }\n};\nint main() {\n  const Extended stage;\n  assert(stage.apply(4) == 8);\n  assert(stage.transform() == 7);\n}\n",
+      "common_mistake": "Считать private препятствием для переопределения, исправлять нарушение final удалением override или игнорировать const при проверке соответствия.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.scope.scope",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.access.virt",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.spec",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.virtual_functions"
+    },
+    {
+      "id": "r3.covariant_result_contract.theory",
+      "title": "Ковариантный возвращаемый тип",
+      "principle": "Допустимость переопределения и тип выражения вызова определяются разными правилами.",
+      "mechanism": "Ковариантность виртуальных функций допускает пару указателей на классы, пару lvalue-ссылок на классы или пару rvalue-ссылок на классы. Класс результата базовой функции должен совпадать с классом результата переопределения либо быть его однозначной доступной базой. Квалификация самих указателей должна совпадать, а класс результата переопределения не должен добавлять cv-квалификаторы относительно базового результата. Если классы отличаются, класс результата переопределения должен быть полным в точке объявления либо совпадать с классом, объявляющим переопределение. При вызове через базовый интерфейс результат final overrider преобразуется к типу результата статически выбранной функции. Обычная возможность преобразовать результат другого типа, например unique_ptr производного класса, не означает ковариантность.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nstruct Record {\n  virtual Record& edit() { return *this; }\n  virtual ~Record() = default;\n};\nstruct Named : Record {\n  int code = 0;\n  Named& edit() override { return *this; }\n};\nint main() {\n  Named item;\n  Record& view = item;\n  static_assert(std::is_same_v<decltype(view.edit()), Record&>);\n  static_assert(std::is_same_v<decltype(item.edit()), Named&>);\n  item.edit().code = 9;\n  assert(&view.edit() == static_cast<Record*>(&item) && item.code == 9);\n}\n",
+      "common_mistake": "Считать любой неявно конвертируемый возвращаемый тип допустимым при override или ожидать производный статический тип результата через базовую ссылку.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/conv.ptr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.virtual_functions"
+    },
+    {
+      "id": "r3.static_selection_dynamic_call.theory",
+      "title": "Статический тип и выбор реализации",
+      "principle": "Поиск имени и разрешение перегрузки происходят до выбора виртуальной реализации.",
+      "mechanism": "Раздели статический тип выражения объекта и фактический тип объекта. Статический контекст определяет набор доступных объявлений и выбранную функцию. Если функция невиртуальная, используется статически выбранная реализация. Если она виртуальная и вызов не подавляет диспетчеризацию явной квалификацией, вызывается её final overrider для соответствующего объекта. Это не повторное разрешение перегрузок среди всех членов производного класса. Во время конструирования и разрушения действует особое правило, рассмотренное отдельно. В примере одна ссылка обозначает базовый подобъект Remote; сравни невиртуальный вызов, виртуальный и явно квалифицированный.",
+      "example": "#include <cassert>\n\nstruct Meter {\n  int fixed() const { return 1; }\n  virtual int current() const { return 2; }\n  virtual ~Meter() = default;\n};\nstruct Remote : Meter {\n  int fixed() const { return 3; }\n  int current() const override { return 4; }\n};\nint main() {\n  Remote remote;\n  const Meter& view = remote;\n  assert(view.fixed() == 1 && remote.fixed() == 3);\n  assert(view.current() == 4 && remote.current() == 4);\n  assert(view.Meter::current() == 2);\n}\n",
+      "common_mistake": "Считать, что ссылка на базу превращает объект в отдельный экземпляр базы или что любой одноимённый метод производного класса автоматически вызывается динамически.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.cdtor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.dynamic_polymorphism"
+    },
+    {
+      "id": "r3.construction_dispatch_phase.theory",
+      "title": "Фаза конструирования и разрушения",
+      "principle": "Доступность производной реализации зависит от фазы жизни объекта.",
+      "mechanism": "Когда виртуальный вызов прямо или косвенно происходит из конструктора или деструктора для конструируемого или разрушаемого объекта, вызывается final overrider класса текущего конструктора или деструктора, а не более производного класса. Базовые подобъекты конструируются до производной части, а разрушаются после неё. Поэтому базовый конструктор не должен рассчитывать на работу с ещё не инициализированными членами производного объекта через виртуальный интерфейс. После полного конструирования обычный виртуальный вызов может выбрать производную реализацию. Виртуальный вызов чисто виртуальной функции для создаваемого или разрушаемого объекта из конструктора либо деструктора абстрактного класса приводит к неопределённому поведению. В примере журнал переживает весь объект и фиксирует три разные фазы.",
+      "example": "#include <array>\n#include <cassert>\n\nstruct Base {\n  std::array<int, 3>& log;\n  explicit Base(std::array<int, 3>& out) : log(out) { log[0] = stage(); }\n  virtual int stage() const { return 1; }\n  virtual ~Base() { log[2] = stage(); }\n};\nstruct Derived : Base {\n  using Base::Base;\n  int stage() const override { return 2; }\n};\nint main() {\n  std::array<int, 3> log{};\n  {\n    Derived value(log);\n    log[1] = value.stage();\n  }\n  assert((log == std::array{1, 2, 1}));\n}\n",
+      "common_mistake": "Ожидать вызова наиболее производной реализации из базового конструктора или деструктора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.cdtor",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.abstract",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.base.init",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.dynamic_polymorphism"
+    },
+    {
+      "id": "r3.default_argument_dispatch.theory",
+      "title": "Аргументы по умолчанию и виртуальный вызов",
+      "principle": "Аргументы по умолчанию определяются декларациями, доступными в контексте вызова, а не финальным переопределителем.",
+      "mechanism": "Если вызов не содержит завершающего аргумента, применимый default argument берётся из деклараций функции в статическом контексте. Виртуальная диспетчеризация после этого выбирает реализацию и передаёт ей вычисленное значение аргумента. Переопределяющая функция не приобретает аргумент по умолчанию автоматически. Поэтому вызовы через базовую ссылку и непосредственно через производный объект могут различаться по допустимости и передаваемым значениям даже при одном final overrider. Аргумент по умолчанию вычисляется при каждом вызове, где он нужен; он не является частью типа функции. В примере производная функция вообще не объявляет аргумент по умолчанию.",
+      "example": "#include <cassert>\n\nstruct Rate {\n  virtual int cost(int units = 3) const { return units; }\n  virtual ~Rate() = default;\n};\nstruct Premium : Rate {\n  int cost(int units) const override { return 2 * units; }\n};\nint main() {\n  Premium premium;\n  const Rate& rate = premium;\n  assert(rate.cost() == 6);\n  assert(rate.cost(5) == 10 && premium.cost(5) == 10);\n}\n",
+      "common_mistake": "Считать, что default argument выбирается динамически вместе с телом виртуальной функции или наследуется от базы.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.default",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.dynamic_polymorphism"
+    },
+    {
+      "id": "r3.lookup_overload_dispatch.theory",
+      "title": "Поиск имени, перегрузка и виртуальная диспетчеризация",
+      "principle": "Для анализа вызова последовательно установи доступные объявления, лучшую допустимую перегрузку и виртуальность выбранной функции.",
+      "mechanism": "При поиске имени в производном классе одноимённое объявление может скрыть базовые перегрузки независимо от их параметров. Using-declaration может ввести базовые объявления в набор поиска. Затем разрешение перегрузок учитывает допустимость аргументов и ранги преобразований; отличается ли функция только возвращаемым типом, для обычной перегрузки недостаточно. Переопределение относится к соответствующей виртуальной декларации базы, а не к произвольной одноимённой функции. Только после выбора виртуальной функции применяется динамический выбор final overrider. В примере вызов через Base& не видит перегрузку производного класса для double, прямой вызов видит её, а using делает доступной базовую невиртуальную перегрузку.",
+      "example": "#include <cassert>\n#include <string_view>\n\nstruct Base {\n  virtual int adjust(int) const { return 1; }\n  int adjust(std::string_view) const { return 2; }\n  virtual ~Base() = default;\n};\nstruct Derived : Base {\n  using Base::adjust;\n  int adjust(int) const override { return 3; }\n  int adjust(double) const { return 4; }\n};\nint main() {\n  const Derived actual;\n  const Base& view = actual;\n  assert(view.adjust(2.0) == 3);\n  assert(actual.adjust(2.0) == 4);\n  assert(actual.adjust(std::string_view{\"ok\"}) == 2);\n}\n",
+      "common_mistake": "Считать, что override и overload исключают друг друга, или выбирать любую подходящую перегрузку производного класса уже после статического разрешения вызова.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.member.lookup",
+        "https://timsong-cpp.github.io/cppwp/n4950/namespace.udecl",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.overload_override"
+    },
+    {
+      "id": "r3.polymorphic_destruction_contract.theory",
+      "title": "Полиморфное разрушение и определение деструктора",
+      "principle": "Контракт удаления через базовый интерфейс должен учитывать фактический тип объекта и последовательность разрушения подобъектов.",
+      "mechanism": "Для обычного скалярного delete через указатель на базовый подобъект объекта, созданного обычным new, при различии статического и динамического типов необходим виртуальный деструктор базы; без него поведение не определено. Особый случай destroying operator delete регулируется отдельно. Виртуальный деструктор обеспечивает начало разрушения наиболее производного объекта. После тела его деструктора разрушаются нестатические члены, невиртуальные прямые базы, затем виртуальные базы наиболее производного объекта в обратном порядке завершения конструирования; освобождение памяти следует после разрушения. Pure-specifier деструктора не отменяет вызова деструктора базового подобъекта: при создании объектов этого класса или производного необходима дефиниция виртуального деструктора. В примере unique_ptr владеет объектом через Base, а журнал, существующий дольше него, показывает последовательность. Виртуальный деструктор не делает допустимым удаление массива производных объектов через Base*.",
+      "example": "#include <array>\n#include <cassert>\n#include <memory>\n\nstruct Trace {\n  std::array<int, 3> steps{};\n  unsigned count = 0;\n  void add(int step) { steps[count++] = step; }\n};\nstruct Resource {\n  Trace& trace;\n  ~Resource() { trace.add(2); }\n};\nstruct Base {\n  Trace& trace;\n  explicit Base(Trace& out) : trace(out) {}\n  virtual ~Base() = 0;\n};\nBase::~Base() { trace.add(3); }\nstruct Derived : Base {\n  Resource member{trace};\n  using Base::Base;\n  ~Derived() override { trace.add(1); }\n};\nint main() {\n  Trace trace;\n  std::unique_ptr<Base> owner = std::make_unique<Derived>(trace);\n  owner.reset();\n  assert(trace.count == 3 && (trace.steps == std::array{1, 2, 3}));\n}\n",
+      "common_mistake": "Считать, что невиртуальное удаление через базу всегда просто пропускает производный деструктор или что чисто виртуальному деструктору не нужно определение.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.delete",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.abstract"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.virtual_destruction"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "oop.abstract_classes",
+      "question_family_id": "oop.abstract_classes.oop_abstract_class_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.pure_virtual_contract.theory",
+      "questions": [
+        {
+          "id": "oop_abstract_class_definition",
+          "content_revision": "aace346ba3dd92ffd4f2e0646c3596808f14bbe5a6188c219b88a1bbe2e6af07"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.abstract_classes",
+      "question_family_id": "oop.abstract_classes.oop_pure_virtual_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.pure_virtual_contract.theory",
+      "questions": [
+        {
+          "id": "oop_pure_virtual_definition",
+          "content_revision": "e6b9fefabccd4a1f50410b7713baa7b2536d6bff5fb232da21d45b3e19c2efb5"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.virtual_functions",
+      "question_family_id": "oop.virtual_functions.oop_final_prevents_override",
+      "previous_theory_id": null,
+      "theory_id": "r3.override_declaration_contract.theory",
+      "questions": [
+        {
+          "id": "oop_final_prevents_override",
+          "content_revision": "7fe98aa093b22f9995e8e6a8202c725d2ea7e45e1e7a63813f43c18198aebb12"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.virtual_functions",
+      "question_family_id": "oop.virtual_functions.oop_override_const_mismatch",
+      "previous_theory_id": null,
+      "theory_id": "r3.override_declaration_contract.theory",
+      "questions": [
+        {
+          "id": "oop_override_const_mismatch",
+          "content_revision": "b2447ae2fe981bd8ca379d9508f007fcf9166d3dd3c8b7434a58414c85c16a94"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.virtual_functions",
+      "question_family_id": "oop.virtual_functions.oop_private_virtual_override",
+      "previous_theory_id": null,
+      "theory_id": "r3.override_declaration_contract.theory",
+      "questions": [
+        {
+          "id": "oop_private_virtual_override",
+          "content_revision": "ee4fd3e7257338ccc9f75f6142d1bc9697acccddfcd3c4a48118b048c51e67f7"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.virtual_functions",
+      "question_family_id": "oop.virtual_functions.oop_virtual_function_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.override_declaration_contract.theory",
+      "questions": [
+        {
+          "id": "oop_virtual_function_definition",
+          "content_revision": "f88321f2966bf258cb200ef4fa76ac881794ceefa4131c29d3f51bc1ee5aa128"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.virtual_functions",
+      "question_family_id": "oop.virtual_functions.oop_covariant_virtual_return",
+      "previous_theory_id": null,
+      "theory_id": "r3.covariant_result_contract.theory",
+      "questions": [
+        {
+          "id": "oop_covariant_virtual_return",
+          "content_revision": "efc8b9ae8759735ae29bf1a34ec52ac22253eda7acb2476e3e7a028c3b2dc209"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.dynamic_polymorphism",
+      "question_family_id": "oop.dynamic_polymorphism.oop_nonvirtual_static_binding",
+      "previous_theory_id": null,
+      "theory_id": "r3.static_selection_dynamic_call.theory",
+      "questions": [
+        {
+          "id": "oop_nonvirtual_static_binding",
+          "content_revision": "fb6f400ead10b59b0372248ca605bcaa10c8089f0640f95c285818d734181f42"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.dynamic_polymorphism",
+      "question_family_id": "oop.dynamic_polymorphism.oop_virtual_dispatch_basic",
+      "previous_theory_id": null,
+      "theory_id": "r3.static_selection_dynamic_call.theory",
+      "questions": [
+        {
+          "id": "oop_virtual_dispatch_basic",
+          "content_revision": "9d72f52f7b6e90093c6e0cc2ab8cfa1f043a3da9701e8989997658db91675248"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.dynamic_polymorphism",
+      "question_family_id": "oop.dynamic_polymorphism.oop_virtual_call_in_constructor",
+      "previous_theory_id": null,
+      "theory_id": "r3.construction_dispatch_phase.theory",
+      "questions": [
+        {
+          "id": "oop_virtual_call_in_constructor",
+          "content_revision": "acaa15f884c96e55bbe95f958e537b9d346c92d6edb6dc015da2a7598b096111"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.dynamic_polymorphism",
+      "question_family_id": "oop.dynamic_polymorphism.oop_virtual_default_argument",
+      "previous_theory_id": null,
+      "theory_id": "r3.default_argument_dispatch.theory",
+      "questions": [
+        {
+          "id": "oop_virtual_default_argument",
+          "content_revision": "040bd48c322372ebd205a786c4b8d735cc9155bd7f58a52cbbf091a658006499"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.overload_override",
+      "question_family_id": "oop.overload_override.oop_overload_then_virtual_dispatch",
+      "previous_theory_id": null,
+      "theory_id": "r3.lookup_overload_dispatch.theory",
+      "questions": [
+        {
+          "id": "oop_overload_then_virtual_dispatch",
+          "content_revision": "8184a542bcbf37b5ee9f81a234360bf000acbfe0e7410c5a7afd819182dda8a1"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.overload_override",
+      "question_family_id": "oop.overload_override.oop_override_vs_overload",
+      "previous_theory_id": null,
+      "theory_id": "r3.lookup_overload_dispatch.theory",
+      "questions": [
+        {
+          "id": "oop_override_vs_overload",
+          "content_revision": "536f3d7298398a0bb649367ae07f8a8b65b6c95dcf64162078e4cafd75ebb765"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.overload_override",
+      "question_family_id": "oop.overload_override.oop_using_restores_base_overload",
+      "previous_theory_id": null,
+      "theory_id": "r3.lookup_overload_dispatch.theory",
+      "questions": [
+        {
+          "id": "oop_using_restores_base_overload",
+          "content_revision": "b62235757cc23708880facd7fbc5f13b57da36207c58df9949ecbb267fa54e74"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.virtual_destruction",
+      "question_family_id": "oop.virtual_destruction.oop_pure_virtual_destructor_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.polymorphic_destruction_contract.theory",
+      "questions": [
+        {
+          "id": "oop_pure_virtual_destructor_definition",
+          "content_revision": "3ffeae0bd085f2698e878b4c4946fa9c746685149c54ebe5c1c8823de19d4c63"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.virtual_destruction",
+      "question_family_id": "oop.virtual_destruction.oop_virtual_destructor_reason",
+      "previous_theory_id": null,
+      "theory_id": "r3.polymorphic_destruction_contract.theory",
+      "questions": [
+        {
+          "id": "oop_virtual_destructor_reason",
+          "content_revision": "376c42a5bb003924372b99b477d753f8abd633695c68cac7b4aaa46a6223d409"
+        }
+      ],
+      "rationale": "CI #1162 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    }
+  ]
+}

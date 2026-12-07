@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.virtual_functions",
+  "theory": [
+    {
+      "catalog_order": 147,
+      "id": "r3.override_declaration_contract.theory",
+      "title": "Переопределение, доступ и final",
+      "principle": "Определи, какая виртуальная функция базы переопределяется, до анализа обычного вызова.",
+      "mechanism": "Функция производного класса переопределяет виртуальную функцию базы при соответствии объявлений по правилам языка. Для обычных нестатических методов существенны параметры и cv/ref-квалификаторы; возвращаемый тип должен совпадать либо удовлетворять отдельным правилам ковариантности, спецификация исключений тоже ограничена. Переопределение может существовать без повторения virtual или override. Спецификатор override требует наличия переопределяемой функции; final запрещает дальнейшее переопределение, но не запрещает объявление функции с отличающейся сигнатурой. Доступность имени базовой функции не определяет возможность переопределения. При обычном неквалифицированном виртуальном вызове выбирается final overrider для объекта после статического поиска имени и выбора перегрузки. В примере публичная обёртка базы вызывает закрытую виртуальную операцию; using сохраняет доступность перегрузки в Extended.",
+      "example": "#include <cassert>\n\nclass Stage {\n private:\n  virtual int transform(int n) const { return n; }\n public:\n  int apply(int n) const { return transform(n); }\n  virtual ~Stage() = default;\n};\nstruct DoubleStage : Stage {\n  int transform(int n) const final { return 2 * n; }\n};\nstruct Extended : DoubleStage {\n  using DoubleStage::transform;\n  int transform() const { return 7; }\n};\nint main() {\n  const Extended stage;\n  assert(stage.apply(4) == 8);\n  assert(stage.transform() == 7);\n}\n",
+      "common_mistake": "Считать private препятствием для переопределения, исправлять нарушение final удалением override или игнорировать const при проверке соответствия.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.scope.scope",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.access.virt",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.spec",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    },
+    {
+      "catalog_order": 148,
+      "id": "r3.covariant_result_contract.theory",
+      "title": "Ковариантный возвращаемый тип",
+      "principle": "Допустимость переопределения и тип выражения вызова определяются разными правилами.",
+      "mechanism": "Ковариантность виртуальных функций допускает пару указателей на классы, пару lvalue-ссылок на классы или пару rvalue-ссылок на классы. Класс результата базовой функции должен совпадать с классом результата переопределения либо быть его однозначной доступной базой. Квалификация самих указателей должна совпадать, а класс результата переопределения не должен добавлять cv-квалификаторы относительно базового результата. Если классы отличаются, класс результата переопределения должен быть полным в точке объявления либо совпадать с классом, объявляющим переопределение. При вызове через базовый интерфейс результат final overrider преобразуется к типу результата статически выбранной функции. Обычная возможность преобразовать результат другого типа, например unique_ptr производного класса, не означает ковариантность.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nstruct Record {\n  virtual Record& edit() { return *this; }\n  virtual ~Record() = default;\n};\nstruct Named : Record {\n  int code = 0;\n  Named& edit() override { return *this; }\n};\nint main() {\n  Named item;\n  Record& view = item;\n  static_assert(std::is_same_v<decltype(view.edit()), Record&>);\n  static_assert(std::is_same_v<decltype(item.edit()), Named&>);\n  item.edit().code = 9;\n  assert(&view.edit() == static_cast<Record*>(&item) && item.code == 9);\n}\n",
+      "common_mistake": "Считать любой неявно конвертируемый возвращаемый тип допустимым при override или ожидать производный статический тип результата через базовую ссылку.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/conv.ptr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 188,
+      "question_family_id": "oop.virtual_functions.oop_final_prevents_override",
+      "theory_id": "r3.override_declaration_contract.theory"
+    },
+    {
+      "catalog_order": 189,
+      "question_family_id": "oop.virtual_functions.oop_override_const_mismatch",
+      "theory_id": "r3.override_declaration_contract.theory"
+    },
+    {
+      "catalog_order": 190,
+      "question_family_id": "oop.virtual_functions.oop_private_virtual_override",
+      "theory_id": "r3.override_declaration_contract.theory"
+    },
+    {
+      "catalog_order": 191,
+      "question_family_id": "oop.virtual_functions.oop_virtual_function_definition",
+      "theory_id": "r3.override_declaration_contract.theory"
+    },
+    {
+      "catalog_order": 192,
+      "question_family_id": "oop.virtual_functions.oop_covariant_virtual_return",
+      "theory_id": "r3.covariant_result_contract.theory"
+    }
+  ],
+  "reference_bindings": []
+}
