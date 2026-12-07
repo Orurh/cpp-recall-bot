@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-07",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R4: separate introductory rules from independent retrieval prompts CR-000203 and CR-000207.",
+  "replaces_card_revisions": {
+    "reference_alias_and_copy": "e3049d669e4308e094a93664dc8a1039936c26539f4e42ef7a1faead7515ba16",
+    "const_reference_observes_changes": "6651e1dc5e88323aa0c6de31bb4b4c0413a5d6edd2e1e1e3a2e3b5e413589953"
+  },
+  "reviews": [
+    {
+      "question_id": "reference_alias_and_copy",
+      "public_id": "CR-000203",
+      "content_revision": "6a95a29dd474dab450af3565e0c7d6bb6c1366c864662648949f3e971963d5ba",
+      "standard": "C++23",
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.alias_and_scalar_copy",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "R4: правило было явно дано в условии и облегчало решение без самостоятельного воспроизведения. Перенос правила из предъявляемого условия в уже доступную справку и существующее объяснение; код, варианты, правильный ответ, уровень и тип свидетельства сохранены. Самопроверка; эффект обучения не измерен.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ass"
+      ]
+    },
+    {
+      "question_id": "const_reference_observes_changes",
+      "public_id": "CR-000207",
+      "content_revision": "54f53412790bd6632c11501219bf8a471e56bb38df998d4cfb82e165e2c0d49c",
+      "standard": "C++23",
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.const_access_not_snapshot",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "R4: правило было явно дано в условии и облегчало решение без самостоятельного воспроизведения. Перенос правила из предъявляемого условия в уже доступную справку и существующее объяснение; код, варианты, правильный ответ, уровень и тип свидетельства сохранены. Самопроверка; эффект обучения не измерен.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.cv#3"
+      ]
+    }
+  ]
+}

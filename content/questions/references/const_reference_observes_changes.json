@@ -15,7 +15,7 @@
     "alias",
     "observation"
   ],
-  "text": "const int& запрещает менять int через эту ссылку, но не делает исходный неконстантный объект неизменяемым. Что выведет программа?",
+  "text": "Что выведет программа?",
   "code": "#include <iostream>\n\nint main() {\n  int limit = 6;\n  const int& shown = limit;\n  limit += 4;\n  std::cout << shown;\n}",
   "task": {
     "type": "single_choice",

@@ -189,7 +189,7 @@
     },
     {
       "catalog_order": 10,
-      "content_revision": "e3049d669e4308e094a93664dc8a1039936c26539f4e42ef7a1faead7515ba16",
+      "content_revision": "6a95a29dd474dab450af3565e0c7d6bb6c1366c864662648949f3e971963d5ba",
       "question_id": "reference_alias_and_copy",
       "reference_ids": [
         "qa20261125.reference_identity_trace"
@@ -197,7 +197,7 @@
     },
     {
       "catalog_order": 11,
-      "content_revision": "6651e1dc5e88323aa0c6de31bb4b4c0413a5d6edd2e1e1e3a2e3b5e413589953",
+      "content_revision": "54f53412790bd6632c11501219bf8a471e56bb38df998d4cfb82e165e2c0d49c",
       "question_id": "const_reference_observes_changes",
       "reference_ids": [
         "qa20261125.reference_const_trace"
