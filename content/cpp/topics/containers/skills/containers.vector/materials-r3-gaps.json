@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "skill_id": "containers.vector",
+  "theory": [
+    {
+      "catalog_order": 115,
+      "id": "r3.vector_storage_lifetime.theory",
+      "title": "Запас памяти и существующие элементы",
+      "principle": "У vector ёмкость выделенного хранилища и число существующих объектов — разные величины.",
+      "mechanism": "size() определяет количество элементов и допустимые индексы. capacity() определяет, сколько элементов можно разместить без перевыделения памяти. При успешном reserve запрос увеличивает ёмкость только при необходимости и не добавляет объекты. При resize меняется именно количество элементов: новые создаются, лишние в конце уничтожаются. clear уничтожает все элементы; освобождение запаса памяти — отдельная операция, shrink_to_fit является необязательным запросом. Перед обращением к элементу проверяй его существование, а не размер зарезервированной области. Точную стратегию роста ёмкости стандарт не задаёт.",
+      "example": "#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> readings;\n  readings.reserve(16);\n  const auto capacity = readings.capacity();\n  assert(readings.empty() && capacity >= 16);\n  readings.resize(3, -1);\n  assert(readings.size() == 3 && readings[2] == -1);\n  assert(readings.capacity() == capacity);\n  readings.resize(1);\n  assert(readings.size() == 1 && readings.front() == -1);\n  assert(readings.capacity() == capacity);\n}\n",
+      "common_mistake": "Считать выделенное хранилище уже построенными элементами и обращаться по индексу за пределами size().",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.capacity",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    },
+    {
+      "catalog_order": 116,
+      "id": "r3.vector_access_and_work.theory",
+      "title": "Цена изменения последовательности и границы доступа",
+      "principle": "Стоимость изменения зависит от количества перемещаемых элементов, а допустимость доступа — от границ живой последовательности.",
+      "mechanism": "При вставке в существующее хранилище vector приходится освободить позицию, сдвинув элементы справа. Чем ближе вставка к началу, тем больше работы. При перевыделении переносится вся последовательность. Добавление в конец имеет амортизированную постоянную сложность, но отдельная операция может быть линейной. Индекс должен быть меньше size(), а не capacity(): operator[] в C++23 не предоставляет гарантии проверки границ. Метод at проверяет индекс и при выходе за границы сообщает std::out_of_range. Сложность и гарантия диагностики — разные свойства операции.",
+      "example": "#include <cassert>\n#include <stdexcept>\n#include <vector>\n\nint main() {\n  std::vector<int> queue{20, 40};\n  queue.reserve(8);\n  queue.insert(queue.begin() + 1, 30);\n  assert(queue.at(1) == 30);\n  bool rejected = false;\n  try { static_cast<void>(queue.at(queue.size())); }\n  catch (const std::out_of_range&) { rejected = true; }\n  assert(rejected);\n  queue.push_back(50);\n  assert(queue.back() == 50);\n}\n",
+      "common_mistake": "Принимать амортизированную сложность за верхнюю границу одной вставки или использовать свободную ёмкость как допустимый диапазон индексов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.overview",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    },
+    {
+      "catalog_order": 117,
+      "id": "r3.vector_logical_physical_range.theory",
+      "title": "Логический диапазон и физический размер контейнера",
+      "principle": "Алгоритм над итераторами может изменить логическую границу результата, не изменив количество объектов в контейнере.",
+      "mechanism": "remove и remove_if уплотняют сохраняемые значения в начало исходного диапазона, не нарушая их относительный порядок. Возвращаемая позиция отделяет полезный префикс от хвоста. Сам алгоритм не вызывает изменение размера vector. Хвост остаётся частью существующей последовательности, но состояние его элементов корректно и не специфицировано. Для физического удаления хвоста нужна операция контейнера erase с актуальными границами. Не используй содержимое хвоста для вывода о результате фильтрации.",
+      "example": "#include <algorithm>\n#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> readings{4, -1, 8, -2, 9};\n  auto tail = std::remove_if(readings.begin(), readings.end(),\n                             [](int value) { return value < 0; });\n  assert(readings.size() == 5);\n  assert((std::vector<int>(readings.begin(), tail) == std::vector<int>{4, 8, 9}));\n  readings.erase(tail, readings.end());\n  assert((readings == std::vector<int>{4, 8, 9}));\n}\n",
+      "common_mistake": "Считать возвращённый логический конец новым end() контейнера или предполагать конкретные значения в отброшенном хвосте.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.remove",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 131,
+      "question_family_id": "containers.vector.vector_reserve_does_not_change_size",
+      "theory_id": "r3.vector_storage_lifetime.theory"
+    },
+    {
+      "catalog_order": 132,
+      "question_family_id": "containers.vector.resize_elements",
+      "theory_id": "r3.vector_storage_lifetime.theory"
+    },
+    {
+      "catalog_order": 133,
+      "question_family_id": "containers.vector.vector_methods_matching",
+      "theory_id": "r3.vector_storage_lifetime.theory"
+    },
+    {
+      "catalog_order": 134,
+      "question_family_id": "containers.vector.vector_access_complexity_matching",
+      "theory_id": "r3.vector_access_and_work.theory"
+    },
+    {
+      "catalog_order": 135,
+      "question_family_id": "containers.vector.erase_remove_vector_size",
+      "theory_id": "r3.vector_logical_physical_range.theory"
+    }
+  ],
+  "reference_bindings": []
+}

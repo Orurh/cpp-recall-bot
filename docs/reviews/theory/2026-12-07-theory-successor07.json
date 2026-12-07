@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-07",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R3: fill nine confirmed vector and iterator contract theory gaps; preserve question and reference revisions.",
+  "articles": [
+    {
+      "id": "r3.vector_storage_lifetime.theory",
+      "title": "Запас памяти и существующие элементы",
+      "principle": "У vector ёмкость выделенного хранилища и число существующих объектов — разные величины.",
+      "mechanism": "size() определяет количество элементов и допустимые индексы. capacity() определяет, сколько элементов можно разместить без перевыделения памяти. При успешном reserve запрос увеличивает ёмкость только при необходимости и не добавляет объекты. При resize меняется именно количество элементов: новые создаются, лишние в конце уничтожаются. clear уничтожает все элементы; освобождение запаса памяти — отдельная операция, shrink_to_fit является необязательным запросом. Перед обращением к элементу проверяй его существование, а не размер зарезервированной области. Точную стратегию роста ёмкости стандарт не задаёт.",
+      "example": "#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> readings;\n  readings.reserve(16);\n  const auto capacity = readings.capacity();\n  assert(readings.empty() && capacity >= 16);\n  readings.resize(3, -1);\n  assert(readings.size() == 3 && readings[2] == -1);\n  assert(readings.capacity() == capacity);\n  readings.resize(1);\n  assert(readings.size() == 1 && readings.front() == -1);\n  assert(readings.capacity() == capacity);\n}\n",
+      "common_mistake": "Считать выделенное хранилище уже построенными элементами и обращаться по индексу за пределами size().",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.capacity",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "containers.vector"
+    },
+    {
+      "id": "r3.vector_access_and_work.theory",
+      "title": "Цена изменения последовательности и границы доступа",
+      "principle": "Стоимость изменения зависит от количества перемещаемых элементов, а допустимость доступа — от границ живой последовательности.",
+      "mechanism": "При вставке в существующее хранилище vector приходится освободить позицию, сдвинув элементы справа. Чем ближе вставка к началу, тем больше работы. При перевыделении переносится вся последовательность. Добавление в конец имеет амортизированную постоянную сложность, но отдельная операция может быть линейной. Индекс должен быть меньше size(), а не capacity(): operator[] в C++23 не предоставляет гарантии проверки границ. Метод at проверяет индекс и при выходе за границы сообщает std::out_of_range. Сложность и гарантия диагностики — разные свойства операции.",
+      "example": "#include <cassert>\n#include <stdexcept>\n#include <vector>\n\nint main() {\n  std::vector<int> queue{20, 40};\n  queue.reserve(8);\n  queue.insert(queue.begin() + 1, 30);\n  assert(queue.at(1) == 30);\n  bool rejected = false;\n  try { static_cast<void>(queue.at(queue.size())); }\n  catch (const std::out_of_range&) { rejected = true; }\n  assert(rejected);\n  queue.push_back(50);\n  assert(queue.back() == 50);\n}\n",
+      "common_mistake": "Принимать амортизированную сложность за верхнюю границу одной вставки или использовать свободную ёмкость как допустимый диапазон индексов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.overview",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "containers.vector"
+    },
+    {
+      "id": "r3.vector_logical_physical_range.theory",
+      "title": "Логический диапазон и физический размер контейнера",
+      "principle": "Алгоритм над итераторами может изменить логическую границу результата, не изменив количество объектов в контейнере.",
+      "mechanism": "remove и remove_if уплотняют сохраняемые значения в начало исходного диапазона, не нарушая их относительный порядок. Возвращаемая позиция отделяет полезный префикс от хвоста. Сам алгоритм не вызывает изменение размера vector. Хвост остаётся частью существующей последовательности, но состояние его элементов корректно и не специфицировано. Для физического удаления хвоста нужна операция контейнера erase с актуальными границами. Не используй содержимое хвоста для вывода о результате фильтрации.",
+      "example": "#include <algorithm>\n#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> readings{4, -1, 8, -2, 9};\n  auto tail = std::remove_if(readings.begin(), readings.end(),\n                             [](int value) { return value < 0; });\n  assert(readings.size() == 5);\n  assert((std::vector<int>(readings.begin(), tail) == std::vector<int>{4, 8, 9}));\n  readings.erase(tail, readings.end());\n  assert((readings == std::vector<int>{4, 8, 9}));\n}\n",
+      "common_mistake": "Считать возвращённый логический конец новым end() контейнера или предполагать конкретные значения в отброшенном хвосте.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.remove",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "containers.vector"
+    },
+    {
+      "id": "r3.vector_iterator_boundaries.theory",
+      "title": "Перевыделение, позиция изменения и граница обхода",
+      "principle": "Для каждого сохранённого итератора проверяй отдельно перевыделение памяти и его положение относительно изменения.",
+      "mechanism": "При перевыделении vector все прежние ссылки, указатели и итераторы на элементы, включая past-the-end, инвалидируются. Если вставка обошлась без перевыделения, сохраняются средства доступа строго до позиции вставки; позиции на ней и после неё, включая старый конец, больше недействительны. Поэтому при добавлении в конец без перевыделения доступ к прежним элементам сохраняется, но границу обхода нужно получить заново. Удаление инвалидирует итераторы и ссылки на удалённой позиции и после неё. Запрос размера не изменяет последовательность. Не пытайся проверять действительность уже инвалидированного итератора сравнением или разыменованием.",
+      "example": "#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> jobs{8, 9};\n  jobs.reserve(6);\n  auto first = jobs.begin();\n  const auto capacity = jobs.capacity();\n  jobs.push_back(10);\n  assert(jobs.capacity() == capacity && *first == 8);\n  // Obtain the current end instead of reusing a past-the-end iterator.\n  auto later = jobs.end();\n  assert(later - first == 3);\n  jobs.reserve(capacity + 1);\n  // The old first and later are invalidated; neither is used again.\n  assert(jobs.front() == 8);\n}\n",
+      "common_mistake": "Полагать, что отсутствие перевыделения гарантирует сохранность каждого итератора, в том числе старого end().",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.capacity",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "containers.iterator_invalidation"
+    },
+    {
+      "id": "r3.vector_erase_continuation.theory",
+      "title": "Продолжение обхода после удаления",
+      "principle": "После структурного изменения дальнейший обход должен использовать позицию из нового состояния контейнера.",
+      "mechanism": "erase у vector сдвигает оставшиеся справа значения и инвалидирует прежние итераторы и ссылки в точке удаления и после неё. При удалении одного элемента возвращается итератор на его прежнего преемника, при удалении диапазона — на элемент, который до удаления находился за диапазоном. Если такого элемента нет, результатом является новый end(). Для циклов это означает: после удаления использовать возвращённую позицию, а при сохранении текущего элемента отдельно продвигаться дальше. Перед чтением проверять новую границу; старый конец и старую позицию не использовать.",
+      "example": "#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> ids{10, 20, 30, 40, 50};\n  auto next = ids.erase(ids.begin() + 1, ids.begin() + 3);\n  assert(next != ids.end() && *next == 40);\n  assert((ids == std::vector<int>{10, 40, 50}));\n  next = ids.erase(next, ids.end());\n  assert(next == ids.end() && ids.size() == 1);\n}\n",
+      "common_mistake": "Увеличивать старый итератор после erase или безусловно продвигать возвращённый итератор, пропуская соседний элемент.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "containers.iterator_invalidation"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "containers.vector",
+      "question_family_id": "containers.vector.vector_reserve_does_not_change_size",
+      "previous_theory_id": null,
+      "theory_id": "r3.vector_storage_lifetime.theory",
+      "questions": [
+        {
+          "id": "vector_reserve_does_not_change_size",
+          "content_revision": "775bc4f0d7be73e0fd677cb73fe00a52b3f3d656ab0a0b8afdb889c10b6e5ba1"
+        },
+        {
+          "id": "vector_reserve_bug_line",
+          "content_revision": "9dca3e43cc99c9970435d174510f3d75ffec5aa4019e61751261f28d23e7af16"
+        }
+      ],
+      "rationale": "CI #1133 reports no effective theory for this family; provide a concrete independent mechanism example while preserving exact reviewed card content and optional pre-answer reference."
+    },
+    {
+      "skill_id": "containers.vector",
+      "question_family_id": "containers.vector.resize_elements",
+      "previous_theory_id": null,
+      "theory_id": "r3.vector_storage_lifetime.theory",
+      "questions": [
+        {
+          "id": "vector_resize_adds_elements",
+          "content_revision": "f744e4011aed6e7ff3f09d3ef5205780826001f64472ae3d5afe323f88eb881a"
+        }
+      ],
+      "rationale": "CI #1133 reports no effective theory for this family; provide a concrete independent mechanism example while preserving exact reviewed card content and optional pre-answer reference."
+    },
+    {
+      "skill_id": "containers.vector",
+      "question_family_id": "containers.vector.vector_methods_matching",
+      "previous_theory_id": null,
+      "theory_id": "r3.vector_storage_lifetime.theory",
+      "questions": [
+        {
+          "id": "vector_methods_matching",
+          "content_revision": "a20ed7773e7e33e0a73a3764e68690cb29d9df1135f86379bad68c3c725f99d6"
+        }
+      ],
+      "rationale": "CI #1133 reports no effective theory for this family; provide a concrete independent mechanism example while preserving exact reviewed card content and optional pre-answer reference."
+    },
+    {
+      "skill_id": "containers.vector",
+      "question_family_id": "containers.vector.vector_access_complexity_matching",
+      "previous_theory_id": null,
+      "theory_id": "r3.vector_access_and_work.theory",
+      "questions": [
+        {
+          "id": "vector_access_complexity_matching",
+          "content_revision": "23608c1c712cc6738a2ed4b80bcecc7aefd44154ab1efcc8a4e0fcadf898076b"
+        }
+      ],
+      "rationale": "CI #1133 reports no effective theory for this family; provide a concrete independent mechanism example while preserving exact reviewed card content and optional pre-answer reference."
+    },
+    {
+      "skill_id": "containers.vector",
+      "question_family_id": "containers.vector.erase_remove_vector_size",
+      "previous_theory_id": null,
+      "theory_id": "r3.vector_logical_physical_range.theory",
+      "questions": [
+        {
+          "id": "erase_remove_vector_size",
+          "content_revision": "3e0330a315904527f41ac177df5375a63f430f01c12006a9809cd8f14c6d32d3"
+        }
+      ],
+      "rationale": "CI #1133 reports no effective theory for this family; provide a concrete independent mechanism example while preserving exact reviewed card content and optional pre-answer reference."
+    },
+    {
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.vector_invalidation_multiple_choice",
+      "previous_theory_id": null,
+      "theory_id": "r3.vector_iterator_boundaries.theory",
+      "questions": [
+        {
+          "id": "vector_invalidation_multiple_choice",
+          "content_revision": "c63ebc79eede7ed587f1f2328ae3889f9ec1969b443fe0a349b53b9e182e45ac"
+        }
+      ],
+      "rationale": "CI #1133 reports no effective theory for this family; provide a concrete independent mechanism example while preserving exact reviewed card content and optional pre-answer reference."
+    },
+    {
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.erase_position",
+      "previous_theory_id": null,
+      "theory_id": "r3.vector_erase_continuation.theory",
+      "questions": [
+        {
+          "id": "vector_erase_return_next",
+          "content_revision": "3f0c826158b3fb9958736b20d9908fce51259a9369f15f7a2c061d6cea3b62de"
+        }
+      ],
+      "rationale": "CI #1133 reports no effective theory for this family; provide a concrete independent mechanism example while preserving exact reviewed card content and optional pre-answer reference."
+    },
+    {
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.erase_iteration",
+      "previous_theory_id": null,
+      "theory_id": "r3.vector_erase_continuation.theory",
+      "questions": [
+        {
+          "id": "vector_erase_filter_loop",
+          "content_revision": "85e46436729bcc5413077f28849ddc5c8929a923244718f9fca7e27953a2765b"
+        }
+      ],
+      "rationale": "CI #1133 reports no effective theory for this family; provide a concrete independent mechanism example while preserving exact reviewed card content and optional pre-answer reference."
+    }
+  ]
+}

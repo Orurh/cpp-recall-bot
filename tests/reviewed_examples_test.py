@@ -29,6 +29,24 @@ def theory_records():
 
 
 class ReviewedExamplesTest(unittest.TestCase):
+    def test_r3_vector_gap_theory_examples(self):
+        records = theory_records()
+        ids = ('r3.vector_storage_lifetime.theory', 'r3.vector_access_and_work.theory',
+               'r3.vector_logical_physical_range.theory', 'r3.vector_iterator_boundaries.theory',
+               'r3.vector_erase_continuation.theory')
+        with tempfile.TemporaryDirectory(prefix='cpp-recall-r3-vector-') as directory:
+            source = Path(directory) / 'example.cc'
+            binary = Path(directory) / 'example'
+            for article_id in ids:
+                with self.subTest(article_id=article_id):
+                    source.write_text(records[article_id]['example'], encoding='utf-8')
+                    compiled = subprocess.run(
+                        [COMPILER, '-std=c++23', '-Wall', '-Wextra', '-pedantic-errors',
+                         str(source), '-o', str(binary)], capture_output=True, text=True, timeout=30)
+                    self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                    executed = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                    self.assertEqual((executed.returncode, executed.stdout), (0, ''), executed.stderr)
+
     def test_r3_unordered_gap_theory_examples(self):
         records = theory_records()
         ids = ('r3.unordered_mapped_member.theory', 'r3.unordered_capacity_units.theory')
