@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-07",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R3: fill eight confirmed concurrency theory gaps without changing existing card or reference revisions.",
+  "articles": [
+    {
+      "id": "r3.async_launch_and_wait.theory",
+      "title": "Политика запуска и готовность результата",
+      "principle": "Способ запуска вычисления и способ ожидания результата — разные контракты.",
+      "mechanism": "Перегрузка async без явной политики разрешает launch::async и launch::deferred; реализация выбирает допустимый вариант. При async вычисление выполняется как в новом потоке, при deferred функция и аргументы сохраняются в общем состоянии. Первый вызов ожидания без ограничения времени запускает ещё отложенное вычисление в ожидающем потоке. wait_for и wait_until не запускают отложенную функцию и возвращают deferred, пока она ещё отложена. После выполнения в состоянии хранится результат или исключение. Проверка готовности не равнозначна извлечению результата; при необходимости конкретной политики указывай её явно.",
+      "example": "#include <cassert>\n#include <chrono>\n#include <future>\n#include <thread>\n\nint main() {\n  const auto caller = std::this_thread::get_id();\n  auto task = std::async(std::launch::deferred, [] {\n    return std::this_thread::get_id();\n  });\n  assert(task.wait_for(std::chrono::milliseconds{0}) == std::future_status::deferred);\n  task.wait();\n  assert(task.wait_for(std::chrono::milliseconds{0}) == std::future_status::ready);\n  assert(task.get() == caller);\n}\n",
+      "common_mistake": "Считать, что async без явной политики обязательно создаёт поток, или ждать выполнения deferred-задачи только через циклический опрос wait_for.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.async",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.unique.future",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.state"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.async"
+    },
+    {
+      "id": "r3.future_result_ownership.theory",
+      "title": "Владение связью с общим состоянием",
+      "principle": "Готовность результата, наличие связи с общим состоянием и число читающих объектов не тождественны.",
+      "mechanism": "future<T> связан с общим состоянием, пока valid() возвращает true. wait() ждёт готовности без извлечения; get() получает результат или выбрасывает сохранённое исключение и освобождает связь. После успешного get повторное извлечение из того же невалидного future нарушает контракт; обязательного исключения no_state стандарт не гарантирует. share() передаёт связь в shared_future, копии которого относятся к одному состоянию, а не запускают новые вычисления. Для объектного T get() у shared_future возвращает const T& и сохраняет связь. Срок жизни возвращённой ссылки ограничен сроком жизни состояния. Совместное чтение результата допустимо, конфликтующие обращения требуют синхронизации.",
+      "example": "#include <cassert>\n#include <future>\n#include <string>\n\nint main() {\n  std::promise<std::string> producer;\n  auto unique = producer.get_future();\n  producer.set_value(\"ready\");\n  assert(unique.get() == \"ready\");\n  assert(!unique.valid());\n\n  int evaluations = 0;\n  auto pending = std::async(std::launch::deferred, [&] {\n    ++evaluations;\n    return std::string(\"report\");\n  });\n  auto first = pending.share();\n  auto second = first;\n  assert(!pending.valid() && first.valid() && second.valid());\n  assert(first.get() == \"report\" && second.get() == \"report\");\n  assert(evaluations == 1 && first.valid() && second.valid());\n}\n",
+      "common_mistake": "Считать valid() проверкой готовности, копирование shared_future повторным запуском задачи или сохранять ссылку на результат после уничтожения общего состояния.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.unique.future",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.shared.future",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.state"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.async"
+    },
+    {
+      "id": "r3.promise_result_or_exception.theory",
+      "title": "Завершение общего состояния значением или исключением",
+      "principle": "Готовность общего состояния означает доступность результата, который может быть как значением, так и исключением.",
+      "mechanism": "promise предоставляет результат, future его получает. set_value записывает значение, set_exception — исключение; обычные версии этих операций делают состояние готовым. Если поставщик отказывается от ещё не готового состояния, контракт требует сохранить future_error с условием broken_promise и сделать состояние готовым, после чего поставщик освобождает свою связь. Поэтому уничтожение незавершённого promise не означает, что связанный future обязан ждать бесконечно. get() извлекает значение либо выбрасывает сохранённое исключение. Наличие ошибочного результата не следует путать с отсутствием связи с состоянием.",
+      "example": "#include <cassert>\n#include <exception>\n#include <future>\n#include <stdexcept>\n\nint main() {\n  std::promise<int> source;\n  auto result = source.get_future();\n  try { throw std::runtime_error(\"invalid input\"); }\n  catch (...) { source.set_exception(std::current_exception()); }\n  bool observed = false;\n  try { static_cast<void>(result.get()); }\n  catch (const std::runtime_error&) { observed = true; }\n  assert(observed && !result.valid());\n\n  std::future<void> abandoned;\n  {\n    std::promise<void> owner;\n    abandoned = owner.get_future();\n  }\n  bool broken = false;\n  try { abandoned.get(); }\n  catch (const std::future_error& error) {\n    broken = error.code() == std::make_error_code(std::future_errc::broken_promise);\n  }\n  assert(broken);\n}\n",
+      "common_mistake": "Считать, что только обычное значение делает состояние готовым, либо смешивать broken_promise и no_state.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.promise",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.state",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.unique.future"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.async"
+    },
+    {
+      "id": "r3.thread_execution_identity.theory",
+      "title": "Поток управления и объект управления потоком",
+      "principle": "Поток выполнения — часть выполнения программы; объект thread представляет поток, но не является самим потоком.",
+      "mechanism": "У потока управления собственная последовательность вызовов функций. Несколько потоков могут работать конкурентно в одной программе; модель не обещает одновременного исполнения на разных ядрах. Объект std::thread может не представлять поток, например после успешного join или перемещения из него. Идентификатор представляемого потока можно получить через get_id, а идентификатор исполняющего текущий код — через this_thread::get_id. Завершение представляемого потока синхронизируется с успешным возвратом из join; поэтому чтение записанного работником значения после join не требует отдельной блокировки, если других конфликтующих обращений нет.",
+      "example": "#include <cassert>\n#include <thread>\n\nint main() {\n  const auto main_id = std::this_thread::get_id();\n  std::thread::id worker_id;\n  std::thread worker([&] { worker_id = std::this_thread::get_id(); });\n  const auto handle_id = worker.get_id();\n  worker.join();\n  assert(worker_id == handle_id && worker_id != main_id);\n  assert(!worker.joinable());\n}\n",
+      "common_mistake": "Отождествлять объект thread с физическим ядром или считать joinable признаком того, что поток ещё не завершился.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.multithread.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.constr",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.execution"
+    },
+    {
+      "id": "r3.synchronization_roles.theory",
+      "title": "Согласование доступа, ожидания и завершения работы",
+      "principle": "Сначала установи инвариант общего состояния, затем выбери примитив для каждой обязанности.",
+      "mechanism": "Мьютекс позволяет согласованно исключить одновременный доступ к защищаемому инварианту. Условная переменная позволяет ждать изменения условия: wait временно освобождает мьютекс и перед возвратом снова захватывает его; проверка предиката необходима из-за ложных пробуждений и уведомлений до начала ожидания. jthread управляет присоединением потока: при уничтожении joinable-объекта запрашивает остановку и затем ждёт завершения; запрос остановки кооперативный, а не принудительный. Атомарные операции защищают отдельное атомарное значение, но не дают автоматически атомарность составного инварианта или синхронизацию соседних объектов. В примере готовность защищает mutex, переменная состояния определяет ожидание, счётчик обновляется атомарно, а область жизни jthread гарантирует присоединение перед итоговой проверкой. Обычная condition_variable сама по себе не реагирует на stop_token; в примере условие явно публикуется до уничтожения worker.",
+      "example": "#include <atomic>\n#include <cassert>\n#include <condition_variable>\n#include <mutex>\n#include <thread>\n\nint main() {\n  std::mutex mutex;\n  std::condition_variable ready_cv;\n  bool ready = false;\n  std::atomic<int> processed{0};\n  {\n    std::jthread worker([&] {\n      std::unique_lock lock(mutex);\n      ready_cv.wait(lock, [&] { return ready; });\n      lock.unlock();\n      processed.fetch_add(1, std::memory_order_relaxed);\n    });\n    {\n      std::lock_guard lock(mutex);\n      ready = true;\n    }\n    ready_cv.notify_one();\n  }\n  assert(processed.load(std::memory_order_relaxed) == 1);\n}\n",
+      "common_mistake": "Ожидать уведомления без предиката, воспринимать запрос остановки как немедленное уничтожение потока или защищать составной инвариант одним произвольным атомарным флагом.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.jthread.cons",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.primitives"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "concurrency.async",
+      "question_family_id": "concurrency.async.async_default_launch_policy",
+      "previous_theory_id": null,
+      "theory_id": "r3.async_launch_and_wait.theory",
+      "questions": [
+        {
+          "id": "async_default_launch_policy",
+          "content_revision": "4fc0fad656759fea0596ebabc13abb20bcda3b5c8c34b563be9015d25cb9bb93"
+        }
+      ],
+      "rationale": "CI #1139 reports missing effective theory for these cards. Add mechanism with an executable example and preserve card and reference revisions."
+    },
+    {
+      "skill_id": "concurrency.async",
+      "question_family_id": "concurrency.async.deferred_future_wait_for_status",
+      "previous_theory_id": null,
+      "theory_id": "r3.async_launch_and_wait.theory",
+      "questions": [
+        {
+          "id": "deferred_future_wait_for_status",
+          "content_revision": "eb9067baff760a85ce1b0f91d7c050a48adda0809501f668f4b3ae709c73fd90"
+        }
+      ],
+      "rationale": "CI #1139 reports missing effective theory for these cards. Add mechanism with an executable example and preserve card and reference revisions."
+    },
+    {
+      "skill_id": "concurrency.async",
+      "question_family_id": "concurrency.async.future_get_consumes_state",
+      "previous_theory_id": null,
+      "theory_id": "r3.future_result_ownership.theory",
+      "questions": [
+        {
+          "id": "future_get_consumes_state",
+          "content_revision": "1d688a150a0468788ffa24a6157f4edf8b08adf68cc9a844bc76aa5a5f2ae19d"
+        }
+      ],
+      "rationale": "CI #1139 reports missing effective theory for these cards. Add mechanism with an executable example and preserve card and reference revisions."
+    },
+    {
+      "skill_id": "concurrency.async",
+      "question_family_id": "concurrency.async.shared_future_repeated_get",
+      "previous_theory_id": null,
+      "theory_id": "r3.future_result_ownership.theory",
+      "questions": [
+        {
+          "id": "shared_future_deferred_side_effect",
+          "content_revision": "ddbe9cb240284e358c70d8c96385b4be052819e718e88baf51c14bea26d77922"
+        },
+        {
+          "id": "shared_future_repeated_get",
+          "content_revision": "4f177cb7cfd276ad5bfb4d01435b9fb02d43202d1467515778f6fc9375cba5d9"
+        }
+      ],
+      "rationale": "CI #1139 reports missing effective theory for these cards. Add mechanism with an executable example and preserve card and reference revisions."
+    },
+    {
+      "skill_id": "concurrency.async",
+      "question_family_id": "concurrency.async.promise_broken_promise",
+      "previous_theory_id": null,
+      "theory_id": "r3.promise_result_or_exception.theory",
+      "questions": [
+        {
+          "id": "promise_broken_promise",
+          "content_revision": "75e2b992c31c47a88eb70705f87346557a857afc284bd69d63838e327b7736f1"
+        }
+      ],
+      "rationale": "CI #1139 reports missing effective theory for these cards. Add mechanism with an executable example and preserve card and reference revisions."
+    },
+    {
+      "skill_id": "concurrency.execution",
+      "question_family_id": "concurrency.execution.thread_of_execution_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.thread_execution_identity.theory",
+      "questions": [
+        {
+          "id": "thread_of_execution_definition",
+          "content_revision": "0170c2d96d645d848163238156a38f2b417b5d7ef273e05d21514ea83f92d114"
+        }
+      ],
+      "rationale": "CI #1139 reports missing effective theory for these cards. Add mechanism with an executable example and preserve card and reference revisions."
+    },
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.concurrency_primitives_matching",
+      "previous_theory_id": null,
+      "theory_id": "r3.synchronization_roles.theory",
+      "questions": [
+        {
+          "id": "concurrency_primitives_matching",
+          "content_revision": "092cbb1dba8a0ae966ad539a91a190c32fcb2d9d158a0a4b3b1e814eee27b2d7"
+        }
+      ],
+      "rationale": "CI #1139 reports missing effective theory for these cards. Add mechanism with an executable example and preserve card and reference revisions."
+    }
+  ]
+}

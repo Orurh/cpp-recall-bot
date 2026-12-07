@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.execution",
+  "theory": [
+    {
+      "catalog_order": 123,
+      "id": "r3.thread_execution_identity.theory",
+      "title": "Поток управления и объект управления потоком",
+      "principle": "Поток выполнения — часть выполнения программы; объект thread представляет поток, но не является самим потоком.",
+      "mechanism": "У потока управления собственная последовательность вызовов функций. Несколько потоков могут работать конкурентно в одной программе; модель не обещает одновременного исполнения на разных ядрах. Объект std::thread может не представлять поток, например после успешного join или перемещения из него. Идентификатор представляемого потока можно получить через get_id, а идентификатор исполняющего текущий код — через this_thread::get_id. Завершение представляемого потока синхронизируется с успешным возвратом из join; поэтому чтение записанного работником значения после join не требует отдельной блокировки, если других конфликтующих обращений нет.",
+      "example": "#include <cassert>\n#include <thread>\n\nint main() {\n  const auto main_id = std::this_thread::get_id();\n  std::thread::id worker_id;\n  std::thread worker([&] { worker_id = std::this_thread::get_id(); });\n  const auto handle_id = worker.get_id();\n  worker.join();\n  assert(worker_id == handle_id && worker_id != main_id);\n  assert(!worker.joinable());\n}\n",
+      "common_mistake": "Отождествлять объект thread с физическим ядром или считать joinable признаком того, что поток ещё не завершился.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.multithread.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.constr",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.thread.member"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 144,
+      "question_family_id": "concurrency.execution.thread_of_execution_definition",
+      "theory_id": "r3.thread_execution_identity.theory"
+    }
+  ],
+  "reference_bindings": []
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.primitives",
+  "theory": [
+    {
+      "catalog_order": 124,
+      "id": "r3.synchronization_roles.theory",
+      "title": "Согласование доступа, ожидания и завершения работы",
+      "principle": "Сначала установи инвариант общего состояния, затем выбери примитив для каждой обязанности.",
+      "mechanism": "Мьютекс позволяет согласованно исключить одновременный доступ к защищаемому инварианту. Условная переменная позволяет ждать изменения условия: wait временно освобождает мьютекс и перед возвратом снова захватывает его; проверка предиката необходима из-за ложных пробуждений и уведомлений до начала ожидания. jthread управляет присоединением потока: при уничтожении joinable-объекта запрашивает остановку и затем ждёт завершения; запрос остановки кооперативный, а не принудительный. Атомарные операции защищают отдельное атомарное значение, но не дают автоматически атомарность составного инварианта или синхронизацию соседних объектов. В примере готовность защищает mutex, переменная состояния определяет ожидание, счётчик обновляется атомарно, а область жизни jthread гарантирует присоединение перед итоговой проверкой. Обычная condition_variable сама по себе не реагирует на stop_token; в примере условие явно публикуется до уничтожения worker.",
+      "example": "#include <atomic>\n#include <cassert>\n#include <condition_variable>\n#include <mutex>\n#include <thread>\n\nint main() {\n  std::mutex mutex;\n  std::condition_variable ready_cv;\n  bool ready = false;\n  std::atomic<int> processed{0};\n  {\n    std::jthread worker([&] {\n      std::unique_lock lock(mutex);\n      ready_cv.wait(lock, [&] { return ready; });\n      lock.unlock();\n      processed.fetch_add(1, std::memory_order_relaxed);\n    });\n    {\n      std::lock_guard lock(mutex);\n      ready = true;\n    }\n    ready_cv.notify_one();\n  }\n  assert(processed.load(std::memory_order_relaxed) == 1);\n}\n",
+      "common_mistake": "Ожидать уведомления без предиката, воспринимать запрос остановки как немедленное уничтожение потока или защищать составной инвариант одним произвольным атомарным флагом.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.jthread.cons",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 145,
+      "question_family_id": "concurrency.primitives.concurrency_primitives_matching",
+      "theory_id": "r3.synchronization_roles.theory"
+    }
+  ],
+  "reference_bindings": []
+}
