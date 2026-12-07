@@ -46,8 +46,7 @@ void Identify(Question& card, const boost::json::object& content) {
   card.content_revision = QuestionContentRevision(card.content_snapshot_json);
 }
 
-void CheckAnswerRevealBudgetStorage(const std::vector<Question>& cards,
-                                    const std::shared_ptr<DatabaseConnectionPool>& pool,
+void CheckAnswerRevealBudgetStorage(const std::vector<Question>& cards, const std::shared_ptr<DatabaseConnectionPool>& pool,
                                     AttemptRepository& repository, PGconn* db, std::int64_t uid) {
   std::vector<Question> fixtures;
   for (const auto& card : cards) {

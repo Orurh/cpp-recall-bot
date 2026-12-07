@@ -244,7 +244,7 @@ FROM local;
 }
 
 std::int64_t UpdateActiveSessionSnapshot(Transaction& transaction, std::int64_t user_id, std::int64_t session_id,
-                                         std::int64_t expected_version, std::string_view content_version,
+                                                   std::int64_t expected_version, std::string_view content_version,
                                          std::string_view state_json) {
   if (user_id == 0 || session_id == 0 || expected_version <= 0) {
     throw std::invalid_argument("active session identity and version must be positive");
@@ -2465,7 +2465,8 @@ namespace {
 AnswerRevealBudget ReadAnswerRevealBudget(Transaction& transaction, const std::string& user_id,
                                           const std::string& session_id, std::string_view question_id,
                                           std::string_view revision) {
-  const auto result = transaction.ExecuteParams(R"sql(
+  const auto result =
+      transaction.ExecuteParams(R"sql(
 SELECT
     (SELECT count(*) FROM help_token_grants g JOIN sessions owner ON owner.id=g.session_id
         WHERE owner.user_id=$1)
@@ -2475,8 +2476,7 @@ SELECT
     EXISTS (SELECT 1 FROM help_answer_reveals WHERE session_id=$2 AND question_id=$3 AND content_revision=$4)
 FROM sessions s WHERE s.id=$2 AND s.user_id=$1;
 )sql",
-                                                {user_id, session_id, std::string(question_id), std::string(revision)},
-                                                true);
+                                {user_id, session_id, std::string(question_id), std::string(revision)}, true);
   if (PQntuples(result.Get()) != 1)
     throw SavedTrainingSessionConflict();
   const auto tokens = ParseInt64(PQgetvalue(result.Get(), 0, 0));
@@ -2487,7 +2487,7 @@ FROM sessions s WHERE s.id=$2 AND s.user_id=$1;
 }  // namespace
 
 AnswerRevealBudget AttemptRepository::LoadAnswerRevealBudget(std::int64_t user_id, std::int64_t session_id,
-                                                              std::string_view question_id, std::string_view revision) {
+                                                             std::string_view question_id, std::string_view revision) {
   auto connection = impl_->Acquire();
   Transaction transaction(connection.Get());
   const auto budget =
@@ -2497,11 +2497,12 @@ AnswerRevealBudget AttemptRepository::LoadAnswerRevealBudget(std::int64_t user_i
 }
 
 std::int64_t AttemptRepository::CommitAnswerReveal(std::int64_t user_id, std::int64_t session_id,
-                                                    std::int64_t expected_version, std::string_view content_version,
-                                                    std::string_view state_json, const AnswerRevealContext& reveal) {
+                                                 std::int64_t expected_version, std::string_view content_version,
+                                                   std::string_view state_json, const AnswerRevealContext& reveal) {
   ValidateSessionSnapshot(content_version, state_json);
-  if (content_version != "cpp-recall-session-v2" || reveal.question_id.empty() || reveal.content_revision.size() != 64 ||
-      reveal.attempt_number < 1 || reveal.attempt_number > 1000)
+  const bool valid_revision = reveal.content_revision.size() == 64;
+  const bool valid_attempt = reveal.attempt_number >= 1 && reveal.attempt_number <= 1000;
+  if (content_version != "cpp-recall-session-v2" || reveal.question_id.empty() || !valid_revision || !valid_attempt)
     throw std::invalid_argument("invalid early answer disclosure context");
   const auto snapshot = boost::json::parse(state_json).as_object();
   const auto& feedback = snapshot.at("last_feedback").as_object();
@@ -2515,13 +2516,17 @@ std::int64_t AttemptRepository::CommitAnswerReveal(std::int64_t user_id, std::in
     throw std::invalid_argument("answer disclosure snapshot lacks matching assistance");
 
   const std::vector<std::string> params{
-      std::to_string(user_id), std::to_string(session_id), std::to_string(expected_version),
-      std::string(reveal.question_id), std::string(reveal.content_revision), std::to_string(reveal.attempt_number),
+      std::to_string(user_id),
+      std::to_string(session_id),
+      std::to_string(expected_version),
+      std::string(reveal.question_id),
+      std::string(reveal.content_revision),
+      std::to_string(reveal.attempt_number),
   };
   auto connection = impl_->Acquire();
   Transaction transaction(connection.Get());
-  const auto owner = transaction.ExecuteParams("SELECT user_id FROM users WHERE user_id=$1 FOR UPDATE;", {params[0]},
-                                               true);
+  const auto owner =
+      transaction.ExecuteParams("SELECT user_id FROM users WHERE user_id=$1 FOR UPDATE;", {params[0]}, true);
   if (PQntuples(owner.Get()) != 1)
     throw SavedTrainingSessionConflict();
   // Check the durable wrong attempt, not the client or a previously loaded cursor.
@@ -2542,8 +2547,8 @@ WHERE a.user_id=$1 AND a.session_id=$2 AND a.state_version=$3 AND a.expires_at>n
   if (PQntuples(current.Get()) != 1)
     throw SavedTrainingSessionConflict();
 
-  const auto budget = ReadAnswerRevealBudget(transaction, params[0], params[1], reveal.question_id,
-                                              reveal.content_revision);
+  const auto budget =
+      ReadAnswerRevealBudget(transaction, params[0], params[1], reveal.question_id, reveal.content_revision);
   if (!budget.already_revealed) {
     if (!budget.free_available && budget.tokens == 0)
       throw std::logic_error("Нет доступных раскрытий ответа.");
