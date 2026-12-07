@@ -332,7 +332,7 @@ class AttemptRepository {
   [[nodiscard]] std::string CompleteActiveTrainingSession(
       std::int64_t user_id, std::int64_t session_id, std::int64_t expected_version, std::int64_t total_attempts,
       const std::function<std::string(const UserProgressSummary&)>& build_receipt,
-      std::string_view subject_id = kCppSubjectId);
+      std::string_view subject_id = kCppSubjectId, bool grant_help_token = false);
   [[nodiscard]] std::optional<std::string> LoadTrainingCompletion(
       std::int64_t user_id, std::int64_t session_id, std::optional<std::int64_t> total_attempts = std::nullopt);
 
