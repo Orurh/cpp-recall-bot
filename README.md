@@ -131,6 +131,7 @@ cp .env.example .env
 | `MINI_APP_URL` | Публичный HTTPS-адрес приложения, например `https://learn.example.com/` |
 | `MINI_APP_PORT` | Локальный порт HTTP, по умолчанию `8080` |
 | `MINI_APP_LINUX_ENABLED` | `1` (по умолчанию) или `0` для отключения: пилот Linux, см. [порядок включения](docs/linux-rollout.md) |
+| `MINI_APP_HELP_ECONOMY_ENABLED` | `0` (по умолчанию) или `1`: серверный бюджет раскрытия ответа. Не включать до согласования [политики запуска](docs/reviews/help-economy-rollout-20261207.md). |
 | `POSTGRES_HOST_PORT` | Локальный порт БД, по умолчанию `5432`; изменить, если занят |
 
 ```bash
