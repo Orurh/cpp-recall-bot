@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.async",
+  "theory": [
+    {
+      "catalog_order": 120,
+      "id": "r3.async_launch_and_wait.theory",
+      "title": "Политика запуска и готовность результата",
+      "principle": "Способ запуска вычисления и способ ожидания результата — разные контракты.",
+      "mechanism": "Перегрузка async без явной политики разрешает launch::async и launch::deferred; реализация выбирает допустимый вариант. При async вычисление выполняется как в новом потоке, при deferred функция и аргументы сохраняются в общем состоянии. Первый вызов ожидания без ограничения времени запускает ещё отложенное вычисление в ожидающем потоке. wait_for и wait_until не запускают отложенную функцию и возвращают deferred, пока она ещё отложена. После выполнения в состоянии хранится результат или исключение. Проверка готовности не равнозначна извлечению результата; при необходимости конкретной политики указывай её явно.",
+      "example": "#include <cassert>\n#include <chrono>\n#include <future>\n#include <thread>\n\nint main() {\n  const auto caller = std::this_thread::get_id();\n  auto task = std::async(std::launch::deferred, [] {\n    return std::this_thread::get_id();\n  });\n  assert(task.wait_for(std::chrono::milliseconds{0}) == std::future_status::deferred);\n  task.wait();\n  assert(task.wait_for(std::chrono::milliseconds{0}) == std::future_status::ready);\n  assert(task.get() == caller);\n}\n",
+      "common_mistake": "Считать, что async без явной политики обязательно создаёт поток, или ждать выполнения deferred-задачи только через циклический опрос wait_for.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.async",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.unique.future",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.state"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    },
+    {
+      "catalog_order": 121,
+      "id": "r3.future_result_ownership.theory",
+      "title": "Владение связью с общим состоянием",
+      "principle": "Готовность результата, наличие связи с общим состоянием и число читающих объектов не тождественны.",
+      "mechanism": "future<T> связан с общим состоянием, пока valid() возвращает true. wait() ждёт готовности без извлечения; get() получает результат или выбрасывает сохранённое исключение и освобождает связь. После успешного get повторное извлечение из того же невалидного future нарушает контракт; обязательного исключения no_state стандарт не гарантирует. share() передаёт связь в shared_future, копии которого относятся к одному состоянию, а не запускают новые вычисления. Для объектного T get() у shared_future возвращает const T& и сохраняет связь. Срок жизни возвращённой ссылки ограничен сроком жизни состояния. Совместное чтение результата допустимо, конфликтующие обращения требуют синхронизации.",
+      "example": "#include <cassert>\n#include <future>\n#include <string>\n\nint main() {\n  std::promise<std::string> producer;\n  auto unique = producer.get_future();\n  producer.set_value(\"ready\");\n  assert(unique.get() == \"ready\");\n  assert(!unique.valid());\n\n  int evaluations = 0;\n  auto pending = std::async(std::launch::deferred, [&] {\n    ++evaluations;\n    return std::string(\"report\");\n  });\n  auto first = pending.share();\n  auto second = first;\n  assert(!pending.valid() && first.valid() && second.valid());\n  assert(first.get() == \"report\" && second.get() == \"report\");\n  assert(evaluations == 1 && first.valid() && second.valid());\n}\n",
+      "common_mistake": "Считать valid() проверкой готовности, копирование shared_future повторным запуском задачи или сохранять ссылку на результат после уничтожения общего состояния.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.unique.future",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.shared.future",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.state"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    },
+    {
+      "catalog_order": 122,
+      "id": "r3.promise_result_or_exception.theory",
+      "title": "Завершение общего состояния значением или исключением",
+      "principle": "Готовность общего состояния означает доступность результата, который может быть как значением, так и исключением.",
+      "mechanism": "promise предоставляет результат, future его получает. set_value записывает значение, set_exception — исключение; обычные версии этих операций делают состояние готовым. Если поставщик отказывается от ещё не готового состояния, контракт требует сохранить future_error с условием broken_promise и сделать состояние готовым, после чего поставщик освобождает свою связь. Поэтому уничтожение незавершённого promise не означает, что связанный future обязан ждать бесконечно. get() извлекает значение либо выбрасывает сохранённое исключение. Наличие ошибочного результата не следует путать с отсутствием связи с состоянием.",
+      "example": "#include <cassert>\n#include <exception>\n#include <future>\n#include <stdexcept>\n\nint main() {\n  std::promise<int> source;\n  auto result = source.get_future();\n  try { throw std::runtime_error(\"invalid input\"); }\n  catch (...) { source.set_exception(std::current_exception()); }\n  bool observed = false;\n  try { static_cast<void>(result.get()); }\n  catch (const std::runtime_error&) { observed = true; }\n  assert(observed && !result.valid());\n\n  std::future<void> abandoned;\n  {\n    std::promise<void> owner;\n    abandoned = owner.get_future();\n  }\n  bool broken = false;\n  try { abandoned.get(); }\n  catch (const std::future_error& error) {\n    broken = error.code() == std::make_error_code(std::future_errc::broken_promise);\n  }\n  assert(broken);\n}\n",
+      "common_mistake": "Считать, что только обычное значение делает состояние готовым, либо смешивать broken_promise и no_state.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.promise",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.state",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.unique.future"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 139,
+      "question_family_id": "concurrency.async.async_default_launch_policy",
+      "theory_id": "r3.async_launch_and_wait.theory"
+    },
+    {
+      "catalog_order": 140,
+      "question_family_id": "concurrency.async.deferred_future_wait_for_status",
+      "theory_id": "r3.async_launch_and_wait.theory"
+    },
+    {
+      "catalog_order": 141,
+      "question_family_id": "concurrency.async.future_get_consumes_state",
+      "theory_id": "r3.future_result_ownership.theory"
+    },
+    {
+      "catalog_order": 142,
+      "question_family_id": "concurrency.async.shared_future_repeated_get",
+      "theory_id": "r3.future_result_ownership.theory"
+    },
+    {
+      "catalog_order": 143,
+      "question_family_id": "concurrency.async.promise_broken_promise",
+      "theory_id": "r3.promise_result_or_exception.theory"
+    }
+  ],
+  "reference_bindings": []
+}
