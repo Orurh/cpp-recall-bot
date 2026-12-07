@@ -266,8 +266,7 @@ void CheckHelpEconomyApi(const std::vector<Question>& cards, const std::shared_p
       MiniAppService restarted(bank, pool, 0, "", false, true);
       Check(restarted.OpenTheory(uid, reveal) == opened, "restart changed an already disclosed answer");
     } else {
-      Check(!budget(feedback_session).at("can_reveal").as_bool() &&
-                budget(feedback_session).at("token_cost").is_null(),
+      Check(!budget(feedback_session).at("can_reveal").as_bool() && budget(feedback_session).at("token_cost").is_null(),
             "zero balance advertised a new disclosure");
       const auto saved = repository.LoadActiveTrainingSession(uid);
       Reject([&] { static_cast<void>(service.OpenTheory(uid, reveal)); });

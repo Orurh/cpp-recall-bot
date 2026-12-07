@@ -16,7 +16,8 @@ class MiniAppService {
   MiniAppService(const QuestionBank& questions, std::string database_url, std::int64_t feedback_admin_id = 0,
                  std::string bot_username = {}, bool linux_enabled = false, bool help_economy_enabled = false);
   MiniAppService(const QuestionBank& questions, std::shared_ptr<DatabaseConnectionPool> connection_pool,
-                 std::int64_t feedback_admin_id = 0, std::string bot_username = {}, bool linux_enabled = false, bool help_economy_enabled = false);
+                 std::int64_t feedback_admin_id = 0, std::string bot_username = {}, bool linux_enabled = false,
+                 bool help_economy_enabled = false);
   ~MiniAppService();
 
   MiniAppService(const MiniAppService&) = delete;
