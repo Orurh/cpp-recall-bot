@@ -2467,13 +2467,22 @@ AnswerRevealBudget ReadAnswerRevealBudget(Transaction& transaction, const std::s
                                           std::string_view revision) {
   const auto result =
       transaction.ExecuteParams(R"sql(
+WITH prior AS (
+    SELECT DISTINCT c.question_id, c.question_content_revision
+    FROM study_contacts c JOIN attempts t ON t.user_id=c.user_id AND t.session_id=c.session_id
+        AND t.question_id=c.question_id AND t.content_revision=c.question_content_revision
+        AND t.attempt_number=c.attempt_number
+    WHERE c.user_id=$1 AND c.session_id=$2 AND c.kind='answer_revealed' AND NOT t.correct
+)
 SELECT
     (SELECT count(*) FROM help_token_grants g JOIN sessions owner ON owner.id=g.session_id
         WHERE owner.user_id=$1)
     - (SELECT count(*) FROM help_answer_reveals r JOIN sessions owner ON owner.id=r.session_id
         WHERE owner.user_id=$1 AND r.token_cost=1),
-    NOT EXISTS (SELECT 1 FROM help_answer_reveals WHERE session_id=$2 AND token_cost=0),
+    NOT EXISTS (SELECT 1 FROM help_answer_reveals WHERE session_id=$2 AND token_cost=0)
+        AND NOT EXISTS (SELECT 1 FROM prior),
     EXISTS (SELECT 1 FROM help_answer_reveals WHERE session_id=$2 AND question_id=$3 AND content_revision=$4)
+        OR EXISTS (SELECT 1 FROM prior WHERE question_id=$3 AND question_content_revision=$4)
 FROM sessions s WHERE s.id=$2 AND s.user_id=$1;
 )sql",
                                 {user_id, session_id, std::string(question_id), std::string(revision)}, true);
