@@ -232,8 +232,8 @@ void CheckR5KnownReviewFallback() {
   check_known_fallback();
   // Even when the topic level is restored, a failed prerequisite only gates new cards.
   summary.topics.back().adaptive_level = 5;
-  summary.skills.push_back({.skill_id = "templates.fold_expressions",
-                            .mastery_status = SkillMasteryStatus::kNeedsRecovery});
+  summary.skills.push_back(
+      {.skill_id = "templates.fold_expressions", .mastery_status = SkillMasteryStatus::kNeedsRecovery});
   check_known_fallback();
   // A demonstrated prerequisite allows new cards again, but the topic ceiling still applies.
   summary.skills.back().mastery_status = SkillMasteryStatus::kDemonstrated;
@@ -243,8 +243,7 @@ void CheckR5KnownReviewFallback() {
   // Once both gates are satisfied, eligible new practice retains its priority.
   summary.topics.back().adaptive_level = 5;
   const auto new_recommendation = RecommendTraining(bank, summary, reviews, {});
-  Check(new_recommendation.question_id == unseen.id,
-        "an early repeat displaced eligible unseen practice");
+  Check(new_recommendation.question_id == unseen.id, "an early repeat displaced eligible unseen practice");
 
   // A known but not-yet-due card must not be presented as due.
   auto due_reviews = reviews;
@@ -267,8 +266,7 @@ void CheckR5KnownReviewFallback() {
   Check(rejected, "early fallback bypassed the unlocked maximum");
 
   // Selecting a fallback is not a review submission.
-  Check(!reviews.at(known.id).due && reviews.at(known.id).stage == 3 &&
-            reviews.at(known.id).seconds_until_due == 86400,
+  Check(!reviews.at(known.id).due && reviews.at(known.id).stage == 3 && reviews.at(known.id).seconds_until_due == 86400,
         "recommendation advanced an untouched review");
 }
 
