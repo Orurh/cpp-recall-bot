@@ -724,13 +724,14 @@ struct MiniAppService::Impl {
   }
 
   Impl(const QuestionBank& question_bank, std::shared_ptr<DatabaseConnectionPool> connection_pool,
-       std::int64_t admin_id, std::string username, bool enable_linux)
+       std::int64_t admin_id, std::string username, bool enable_linux, bool enable_help_economy)
       : questions(question_bank),
         quiz(question_bank),
         attempts(std::move(connection_pool)),
         feedback_admin_id(admin_id),
         bot_username(std::move(username)),
-        linux_enabled(enable_linux) {
+        linux_enabled(enable_linux),
+        help_economy_enabled(enable_help_economy) {
     if (!bot_username.empty() && !IsValidBotUsername(bot_username))
       throw std::invalid_argument("invalid sharing bot username");
     std::vector<const Question*> content;
@@ -746,6 +747,7 @@ struct MiniAppService::Impl {
   const std::int64_t feedback_admin_id;
   const std::string bot_username;
   const bool linux_enabled;
+  const bool help_economy_enabled;
 
   boost::json::object VectorGeneratorAvailability(
       const UserProgressSummary& summary, const std::unordered_map<std::string, QuestionReviewState>& reviews) const {
@@ -1225,6 +1227,22 @@ struct MiniAppService::Impl {
                                                                                    : "feedback_delivered";
     }
     RecordContact(user_id, session, kind);
+    if (help_economy_enabled) {
+      const auto question_id =
+          session.quiz.answered ? *session.last_question_id : quiz.CurrentQuestion(session.quiz).id;
+      const std::string_view current_revision = session.current_content_revision;
+      const auto revision = session.quiz.answered ? AnsweredPresentationRevision(session) : current_revision;
+      const auto budget = attempts.LoadAnswerRevealBudget(user_id, session.storage_session_id, question_id, revision);
+      const bool can_reveal = budget.already_revealed || budget.free_available || budget.tokens > 0;
+      const int cost = budget.already_revealed || budget.free_available ? 0 : 1;
+      result["answer_reveal_budget"] = boost::json::object{
+          {"tokens", budget.tokens},
+          {"free_available", budget.free_available},
+          {"already_revealed", budget.already_revealed},
+          {"can_reveal", can_reveal},
+          {"token_cost", can_reveal ? boost::json::value(cost) : boost::json::value(nullptr)},
+      };
+    }
     return result;
   }
 
@@ -1397,14 +1415,15 @@ struct MiniAppService::Impl {
 };
 
 MiniAppService::MiniAppService(const QuestionBank& questions, std::string database_url, std::int64_t feedback_admin_id,
-                               std::string bot_username, bool linux_enabled)
+                               std::string bot_username, bool linux_enabled, bool help_economy_enabled)
     : MiniAppService(questions, std::make_shared<DatabaseConnectionPool>(std::move(database_url), 1), feedback_admin_id,
-                     std::move(bot_username), linux_enabled) {}
+                     std::move(bot_username), linux_enabled, help_economy_enabled) {}
 
 MiniAppService::MiniAppService(const QuestionBank& questions, std::shared_ptr<DatabaseConnectionPool> connection_pool,
-                               std::int64_t feedback_admin_id, std::string bot_username, bool linux_enabled)
+                               std::int64_t feedback_admin_id, std::string bot_username, bool linux_enabled,
+                               bool help_economy_enabled)
     : impl_(std::make_unique<Impl>(questions, std::move(connection_pool), feedback_admin_id, std::move(bot_username),
-                                   linux_enabled)) {}
+                                   linux_enabled, help_economy_enabled)) {}
 
 MiniAppService::~MiniAppService() = default;
 
@@ -2905,7 +2924,18 @@ boost::json::object MiniAppService::OpenTheory(std::int64_t user_id, const boost
     (*next.last_feedback)["theory_viewed"] = true;
     // No answer submission: commit the disclosure and assistance together before
     // returning content. Repair position, attempts, XP and mastery stay intact.
-    impl_->PersistSession(user_id, next);
+    if (impl_->help_economy_enabled) {
+      const auto revision = CopyString(session.last_feedback->at("content_revision").as_string());
+      const AnswerRevealContext reveal{question_id, revision, session.current_attempt};
+      const auto snapshot = SerializeMiniAppSessionSnapshot(next);
+      auto& repo = impl_->attempts;
+      const auto id = next.storage_session_id;
+      const auto cursor = next.snapshot_version;
+      const auto version = kMiniAppSessionContentVersion;
+      next.snapshot_version = repo.CommitAnswerReveal(user_id, id, cursor, version, snapshot, reveal);
+    } else {
+      impl_->PersistSession(user_id, next);
+    }
     session = std::move(next);
     return {{"session", impl_->OfferSession(user_id, session)}};
   }
@@ -3063,20 +3093,25 @@ boost::json::object MiniAppService::NextQuestion(std::int64_t user_id, const boo
     const auto xp_gained = session.xp_gained;
     const auto learning = SerializeSessionLearning(session);
     const auto& subject = session.quiz.selection.subject_id;
+    const bool grant_help_token = impl_->help_economy_enabled && session.quiz.session_goal > 0 &&
+                                  session.quiz.completed_question_ids.size() == session.quiz.session_goal;
     const auto receipt = impl_->attempts.CompleteActiveTrainingSession(
         user_id, storage_session_id, session.snapshot_version, static_cast<std::int64_t>(session.quiz.total_attempts),
         [&](const UserProgressSummary& summary) {
-          return boost::json::serialize(
-              boost::json::object{{"status", "completed"},
-                                  {"session_id", storage_session_id},
-                                  {"result_version", 1},
-                                  {"shared_challenge_id", session.shared_challenge_id},
-                                  {"xp_gained", xp_gained},
-                                  {"learning", learning},
-                                  {"subject_id", subject},
-                                  {"summary", SummaryJson(summary, impl_->questions, subject)}});
+          boost::json::object result;
+          result["status"] = "completed";
+          result["session_id"] = storage_session_id;
+          result["result_version"] = 1;
+          result["shared_challenge_id"] = session.shared_challenge_id;
+          result["xp_gained"] = xp_gained;
+          result["learning"] = learning;
+          result["subject_id"] = subject;
+          result["summary"] = SummaryJson(summary, impl_->questions, subject);
+          if (impl_->help_economy_enabled)
+            result["help_token_granted"] = grant_help_token;
+          return boost::json::serialize(result);
         },
-        subject);
+        subject, grant_help_token);
     impl_->EraseSession(user_id);
     return boost::json::parse(receipt).as_object();
   }

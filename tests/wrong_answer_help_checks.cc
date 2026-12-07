@@ -222,6 +222,110 @@ void CheckHelpCompletionCredit(const std::vector<Question>& cards, const std::sh
   Check(stopped_budget.tokens == 1, "aborted training earned a credit");
 }
 
+void CheckHelpEconomyApi(const std::vector<Question>& cards, const std::shared_ptr<DatabaseConnectionPool>& pool,
+                         AttemptRepository& repository, std::int64_t uid) {
+  std::vector<Question> fixtures;
+  for (const auto& card : cards) {
+    if (card.topic == "containers" && card.level == 3 && card.kind == QuestionKind::kCodeReading &&
+        std::holds_alternative<SingleChoiceTask>(card.task)) {
+      fixtures.push_back(card);
+      if (fixtures.size() == 3)
+        break;
+    }
+  }
+  Check(fixtures.size() == 3, "missing economy API fixtures");
+  QuestionBank bank(fixtures);
+  MiniAppService service(bank, pool, 0, "", false, true);
+  const boost::json::object start{
+      {"level", 3}, {"topics", boost::json::array{"containers"}}, {"modes", boost::json::array{"code"}}};
+  const auto budget = [](const boost::json::object& session) -> const boost::json::object& {
+    return session.at("answer_reveal_budget").as_object();
+  };
+  auto current = service.StartSession(uid, start);
+  const auto session_id = current.at("session_id").as_int64();
+  Check(budget(current).at("tokens").as_int64() == 0 && budget(current).at("free_available").as_bool(),
+        "economy start lost free opportunity");
+  for (int index = 0; index < 3; ++index) {
+    const auto& card = bank.Get(Text(current.at("question").as_object(), "id"));
+    const auto& task = std::get<SingleChoiceTask>(card.task);
+    const auto wrong =
+        std::ranges::find_if(task.options, [&](const auto& item) { return item.id != task.correct_option_id; });
+    const auto response = service.SubmitAnswer(uid, {{"question_id", card.id}, {"answer", wrong->id}});
+    const auto& feedback_session = response.at("session").as_object();
+    const boost::json::object reveal{{"question_id", card.id}, {"kind", "answer"}};
+    Check(!feedback_session.at("feedback").as_object().contains("correct_answer"),
+          "wrong answer disclosed help before request");
+    if (index == 0) {
+      Check(budget(feedback_session).at("token_cost").as_int64() == 0, "free cost not shown");
+      const auto opened = service.OpenTheory(uid, reveal);
+      const auto& opened_session = opened.at("session").as_object();
+      Check(opened_session.at("feedback").as_object().at("answer_revealed").as_bool() &&
+                !budget(opened_session).at("free_available").as_bool() &&
+                budget(opened_session).at("tokens").as_int64() == 0,
+            "free reveal did not update API state");
+      MiniAppService restarted(bank, pool, 0, "", false, true);
+      Check(restarted.OpenTheory(uid, reveal) == opened, "restart changed an already disclosed answer");
+    } else {
+      Check(!budget(feedback_session).at("can_reveal").as_bool() && budget(feedback_session).at("token_cost").is_null(),
+            "zero balance advertised a new disclosure");
+      const auto saved = repository.LoadActiveTrainingSession(uid);
+      Reject([&] { static_cast<void>(service.OpenTheory(uid, reveal)); });
+      Check(repository.LoadActiveTrainingSession(uid)->state_version == saved->state_version,
+            "denied API request changed assistance");
+    }
+    current = service.NextQuestion(uid);
+  }
+  // No skip: solve the repair queue normally.
+  for (int index = 0; index < 3; ++index) {
+    const auto& card = bank.Get(Text(current.at("question").as_object(), "id"));
+    const auto& task = std::get<SingleChoiceTask>(card.task);
+    const auto response = service.SubmitAnswer(uid, {{"question_id", card.id}, {"answer", task.correct_option_id}});
+    Check(response.at("session").as_object().at("feedback").as_object().at("correct").as_bool(),
+          "budget prevented normal repair");
+    current = service.NextQuestion(uid);
+  }
+  Check(Text(current, "status") == "completed" && current.at("help_token_granted").as_bool(),
+        "normal repaired training did not earn a credit");
+  const auto completed = service.NextQuestion(uid, {{"session_id", session_id}, {"expected_total_attempts", 6}});
+  Check(completed == current, "completion replay changed credit receipt");
+
+  current = service.StartSession(uid, start);
+  Check(budget(current).at("tokens").as_int64() == 1 && budget(current).at("free_available").as_bool(),
+        "earned credit or new free opportunity missing");
+  for (int index = 0; index < 2; ++index) {
+    const auto& card = bank.Get(Text(current.at("question").as_object(), "id"));
+    const auto& task = std::get<SingleChoiceTask>(card.task);
+    const auto wrong =
+        std::ranges::find_if(task.options, [&](const auto& item) { return item.id != task.correct_option_id; });
+    const auto response = service.SubmitAnswer(uid, {{"question_id", card.id}, {"answer", wrong->id}});
+    Check(budget(response.at("session").as_object()).at("token_cost").as_int64() == index,
+          "API cost did not prioritize the free opportunity");
+    const auto opened = service.OpenTheory(uid, {{"question_id", card.id}, {"kind", "answer"}});
+    Check(budget(opened.at("session").as_object()).at("tokens").as_int64() == 1 - index,
+          "API reveal spent the wrong number of tokens");
+    current = service.NextQuestion(uid);
+  }
+  static_cast<void>(service.StopSession(uid));
+
+  // Pre-rollout disclosure remains visible and must never be charged again.
+  const auto legacy_uid = uid - 1;
+  MiniAppService legacy(bank, pool);
+  current = legacy.StartSession(legacy_uid, start);
+  const auto& card = bank.Get(Text(current.at("question").as_object(), "id"));
+  const auto& task = std::get<SingleChoiceTask>(card.task);
+  const auto wrong =
+      std::ranges::find_if(task.options, [&](const auto& item) { return item.id != task.correct_option_id; });
+  static_cast<void>(legacy.SubmitAnswer(legacy_uid, {{"question_id", card.id}, {"answer", wrong->id}}));
+  static_cast<void>(legacy.OpenTheory(legacy_uid, {{"question_id", card.id}, {"kind", "answer"}}));
+  const auto restored = service.OpenTheory(legacy_uid, {{"question_id", card.id}, {"kind", "answer"}});
+  const auto& restored_session = restored.at("session").as_object();
+  Check(budget(restored_session).at("already_revealed").as_bool() &&
+            !budget(restored_session).at("free_available").as_bool() &&
+            budget(restored_session).at("tokens").as_int64() == 0,
+        "legacy answer disclosure was forgotten or charged");
+  static_cast<void>(service.StopSession(legacy_uid));
+}
+
 void CheckMechanismHelp(const std::vector<Question>& cards, const std::shared_ptr<DatabaseConnectionPool>& pool,
                         AttemptRepository& repository, PGconn* db, std::int64_t uid) {
   for (int scenario = 0; scenario < 6; ++scenario, --uid) {
@@ -399,6 +503,7 @@ void CheckWrongAnswerHelp(const char* url) {
   auto uid = -6'000'000'000 - static_cast<std::int64_t>(stamp % 100'000'000);
   CheckRevealBudgetStorage(cards, pool, repository, db.get(), uid - 500);
   CheckHelpCompletionCredit(cards, pool, repository, uid - 510);
+  CheckHelpEconomyApi(cards, pool, repository, uid - 520);
 
   for (int scenario = 0; scenario < 6; ++scenario, --uid) {
     const auto target = std::ranges::find_if(cards, [scenario](const auto& card) {
