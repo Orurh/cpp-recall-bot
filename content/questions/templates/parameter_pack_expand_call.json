@@ -13,7 +13,7 @@
     "variadic_template",
     "pack_expansion"
   ],
-  "text": "В списке аргументов запись values... раскрывает пакет в отдельные аргументы вызова. Что выведет программа?",
+  "text": "Что выведет программа?",
   "code": "#include <iostream>\n\nint difference(int a, int b) {\n  return a - b;\n}\n\ntemplate <typename... Ts>\nint call(Ts... values) {\n  return difference(values...);\n}\n\nint main() {\n  std::cout << call(11, 4);\n}",
   "task": {
     "type": "single_choice",

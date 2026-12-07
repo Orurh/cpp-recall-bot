@@ -1835,6 +1835,20 @@ static_assert(!Drawable<Point>);
                 self.assertEqual(card['evidence_type'], 'application')
                 self.assertFalse(card['transfer'])
 
+    def test_r4_template_prompts_keep_rules_out_of_stems(self):
+        cases = {
+            "templates/parameter_pack_element_count": "Что выведет программа?",
+            "templates/parameter_pack_expand_call": "Что выведет программа?",
+            "templates/fold_and_nonempty_pack": "Что выведет программа без boolalpha?",
+            "templates/fold_subtraction_grouping": "Что выведет программа?",
+        }
+        for path, stem in cases.items():
+            with self.subTest(path=path):
+                card = json.loads((ROOT / 'content/questions' / (path + '.json')).read_text(encoding='utf-8'))
+                self.assertEqual(card['text'], stem)
+                self.assertEqual(card['evidence_type'], 'application')
+                self.assertFalse(card['transfer'])
+
     def test_actual_card_programs(self):
         # Expected results are independently recorded by the source review, not read from the answer key.
         cases = {

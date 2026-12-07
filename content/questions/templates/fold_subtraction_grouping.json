@@ -10,7 +10,7 @@
   "level": 4,
   "standard": "C++23",
   "tags": ["variadic_template", "fold_expression", "fold_direction"],
-  "text": "Для трёх значений левая свёртка (... op values) группируется как (v1 op v2) op v3, правая (values op ...) — как v1 op (v2 op v3). Что выведут эти две функции?",
+  "text": "Что выведет программа?",
   "code": "#include <iostream>\n\ntemplate <typename... Ts>\nint left(Ts... values) {\n  return (... - values);\n}\n\ntemplate <typename... Ts>\nint right(Ts... values) {\n  return (values - ...);\n}\n\nint main() {\n  std::cout << left(20, 6, 2) << ' ' << right(20, 6, 2);\n}",
   "task": {
     "type": "single_choice",
