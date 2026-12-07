@@ -2023,9 +2023,17 @@ static_assert(!Drawable<Point>);
     def test_qa22_destructor_exception_and_include_guard(self):
         root = ROOT / 'content/questions/language_core'
         card = json.loads((root / 'throwing_destructor_during_unwinding.json').read_text(encoding='utf-8'))
+        self.assertEqual(card['task']['correct_option_id'], 'c')
+        self.assertEqual([option['text'] for option in card['task']['options']], [
+            'Да, будет обработано исключение 2',
+            'Да, будет обработано исключение 1',
+            'Нет, будет вызван std::terminate',
+            'Нет, программа не компилируется',
+        ])
         code = card['code'].replace('#include <iostream>', '#include <iostream>\n#include <exception>\n#include <cstdlib>')
         code = code.replace('int main() {', 'int main() {\n  std::set_terminate([] { std::cout << "terminated" << std::flush; std::_Exit(0); });')
         ordinary = code.replace('    throw 1;', '')
+        caught_inside = code.replace('throw 2;', 'try { throw 2; } catch (int) {}')
         nonthrowing = ordinary.replace(' noexcept(false)', '')
         guard = json.loads((root / 'header_guard_purpose.json').read_text(encoding='utf-8'))['code']
         self.assertIn('// declarations', guard)
@@ -2044,7 +2052,8 @@ static_assert(!Drawable<Point>);
             duplicate = subprocess.run([COMPILER, '-std=c++23', '-fsyntax-only', str(source)],
                                        capture_output=True, text=True, timeout=30)
             self.assertNotEqual(duplicate.returncode, 0)
-            for example, expected in ((code, 'terminated'), (ordinary, 'caught'), (nonthrowing, 'terminated')):
+            for example, expected in ((code, 'terminated'), (ordinary, 'caught'),
+                                      (nonthrowing, 'terminated'), (caught_inside, 'caught')):
                 with self.subTest(expected=expected):
                     source.write_text(example, encoding='utf-8')
                     compiled = subprocess.run(
