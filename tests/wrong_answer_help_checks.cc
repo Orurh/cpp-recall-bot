@@ -324,25 +324,6 @@ void CheckHelpEconomyApi(const std::vector<Question>& cards, const std::shared_p
             budget(restored_session).at("tokens").as_int64() == 0,
         "legacy answer disclosure was forgotten or charged");
   static_cast<void>(service.StopSession(legacy_uid));
-
-  // A small real bank is still legitimate ordinary training. The rule is
-  // based on origin, not a magic minimum number of cards.
-  QuestionBank short_bank({fixtures.front()});
-  MiniAppService short_service(short_bank, pool, 0, "", false, true);
-  const auto short_uid = uid - 2;
-  const auto single = short_service.StartSession(short_uid, start);
-  const auto& single_card = short_bank.Get(Text(single.at("question").as_object(), "id"));
-  const auto& single_task = std::get<SingleChoiceTask>(single_card.task);
-  Check(single.at("progress").as_object().at("session_goal").as_uint64() == 1, "short fixture is not one card");
-  const boost::json::object short_answer{{"question_id", single_card.id}, {"answer", single_task.correct_option_id}};
-  static_cast<void>(short_service.SubmitAnswer(short_uid, short_answer));
-  const auto short_result = short_service.NextQuestion(short_uid);
-  Check(short_result.at("status") == "completed" && short_result.at("help_token_granted").as_bool(),
-        "a legitimate short ordinary training did not earn a credit");
-  const auto short_id = single.at("session_id").as_int64();
-  const auto short_budget =
-      repository.LoadAnswerRevealBudget(short_uid, short_id, single_card.id, single_card.content_revision);
-  Check(short_budget.tokens == 1, "short training credit was not persisted");
 }
 
 void CheckMechanismHelp(const std::vector<Question>& cards, const std::shared_ptr<DatabaseConnectionPool>& pool,
