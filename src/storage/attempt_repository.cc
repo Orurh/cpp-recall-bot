@@ -3442,6 +3442,8 @@ SELECT 1 FROM active_training_sessions a JOIN sessions s ON s.id=a.session_id AN
 WHERE a.user_id=$1 AND a.session_id=$2 AND a.state_version=$3 AND s.finished_at IS NULL
   AND a.content_version='cpp-recall-session-v2'
   AND left(s.mode, char_length('miniapp:'))='miniapp:'
+  AND NOT ((a.state_json->'quiz') ? 'generated_vector')
+  AND COALESCE(a.state_json->>'shared_challenge_id','')=''
   AND a.state_json #>> '{quiz,answered}'='true'
   AND a.state_json #>> '{quiz,total_attempts}'=$4
   AND jsonb_array_length(a.state_json #> '{quiz,primary_queue}')=0

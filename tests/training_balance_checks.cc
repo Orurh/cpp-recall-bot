@@ -346,7 +346,7 @@ void CheckTrainingBalance(const char* url) {
       "INSERT INTO question_progress(user_id, question_id, completed_count, correct_count, "
       "review_stage, next_review_at) VALUES (" +
           early_owner + ", '" + early_card.id + "', 1, 1, 3, now() + interval '1 day')");
-  MiniAppService early_service(early_bank, pool);
+  MiniAppService early_service(early_bank, pool, 0, "", false, true);
   const TelegramMiniAppUser early_visitor{
       .id = early_user, .first_name = {}, .last_name = {}, .username = {}, .language_code = {}};
   const auto early_home = early_service.Bootstrap(early_visitor);
@@ -362,7 +362,18 @@ void CheckTrainingBalance(const char* url) {
   Check(early_parsed.quiz.training_plan.questions.front().purpose == TrainingQuestionPurpose::kEarlyReview &&
             !repository.LoadReviewStates(early_user).at(early_card.id).due,
         "a voluntary early review was relabelled as due or changed its schedule");
-  static_cast<void>(early_service.StopSession(early_user));
+  // The valid one-card recommended plan earns the ordinary completion
+  // credit, unlike repeatable generated or shared challenges.
+  const auto& early_task = std::get<SingleChoiceTask>(early_card.task);
+  const boost::json::object early_answer{{"question_id", early_card.id}, {"answer", early_task.correct_option_id}};
+  static_cast<void>(early_service.SubmitAnswer(early_user, early_answer));
+  const auto early_result = early_service.NextQuestion(early_user);
+  Check(Text(early_result, "status") == "completed" && early_result.at("help_token_granted").as_bool(),
+        "a legitimate short ordinary training did not earn a credit");
+  const auto early_id = early_session.at("session_id").as_int64();
+  const auto early_budget =
+      repository.LoadAnswerRevealBudget(early_user, early_id, early_card.id, early_card.content_revision);
+  Check(early_budget.tokens == 1, "short training credit was not persisted");
 
   // Regression: sparse L8-L10 must be available both in the home metadata and
   // through the manual session API. Two cards are still insufficient.

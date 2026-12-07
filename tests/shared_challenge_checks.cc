@@ -251,4 +251,31 @@ void CheckSharedChallenges(const char* url) {
                 .as_object()
                 .at("status") == "unavailable",
         "a removed card made bootstrap fail instead of withdrawing its public link");
+  // Repeated linked tasks are valid practice, but not a credit source.
+  MiniAppService economy(bank, pool, 424242, "cpp_recall_bot", false, true);
+  for (int repeat = 0; repeat < 2; ++repeat) {
+    const auto started = economy.StartSession(uid, {{"challenge_id", "review_212_v1"}});
+    const auto session_id = started.at("session_id").as_int64();
+    const auto& card = bank.Get(Text(started.at("question").as_object(), "id"));
+    const auto& choice = std::get<SingleChoiceTask>(card.task);
+    Check(started.at("answer_reveal_budget").as_object().at("free_available").as_bool(),
+          "linked task lost its free reveal");
+    static_cast<void>(economy.SubmitAnswer(uid, {{"question_id", card.id}, {"answer", choice.correct_option_id}}));
+    const auto solved = repository.LoadActiveTrainingSession(uid);
+    const auto build_receipt = [](const UserProgressSummary&) {
+      return std::string("{}");
+    };
+    Reject([&] {
+      const auto cursor = solved->state_version;
+      [[maybe_unused]] const auto result =
+          repository.CompleteActiveTrainingSession(uid, session_id, cursor, 1, build_receipt, "cpp", true);
+    });
+    const boost::json::object next_request{{"session_id", session_id}, {"expected_total_attempts", 1}};
+    const auto completed_link = economy.NextQuestion(uid, next_request);
+    Check(completed_link.at("status") == "completed" && !completed_link.at("help_token_granted").as_bool(),
+          "linked exercise earned a token or could not finish");
+    Check(economy.NextQuestion(uid, next_request) == completed_link, "linked completion replay changed the receipt");
+    const auto budget = repository.LoadAnswerRevealBudget(uid, session_id, card.id, card.content_revision);
+    Check(budget.tokens == 0, "linked exercise changed the token balance");
+  }
 }
