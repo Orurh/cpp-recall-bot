@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.inheritance",
+  "theory": [
+    {
+      "catalog_order": 160,
+      "id": "r3.virtual_base_identity.theory",
+      "title": "Виртуальная база и идентичность подобъекта",
+      "principle": "В множественном наследовании количество базовых подобъектов зависит от путей наследования и виртуальности базы.",
+      "mechanism": "В наиболее производном объекте для каждого различного класса, встречающегося как виртуальная база, существует один общий подобъект этой виртуальной базы. Невиртуальные вхождения образуют отдельные подобъекты; смешанная иерархия может одновременно содержать виртуальный и невиртуальные подобъекты того же типа. Поэтому одинаковый тип базы не гарантирует одинаковый адрес члена через разные ветви. В ромбе с открытой общей виртуальной базой преобразование к этой базе однозначно; без virtual могут существовать два подобъекта и прямое преобразование к базе становится неоднозначным. Виртуальную базу инициализирует конструктор наиболее производного объекта; инициализаторы виртуальной базы в промежуточных конструкторах при создании такого объекта игнорируются. Это отдельный механизм от виртуальности функций.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nstruct State { explicit State(int n) : count(n) {} int count; };\nstruct Reader : virtual State { Reader() : State(1) {} };\nstruct Writer : virtual State { Writer() : State(2) {} };\nstruct Store : Reader, Writer { Store() : State(9) {} };\nstruct Left : State { Left() : State(1) {} };\nstruct Right : State { Right() : State(2) {} };\nstruct Separate : Left, Right {};\nstatic_assert(std::is_convertible_v<Store*, State*>);\nstatic_assert(!std::is_convertible_v<Separate*, State*>);\nint main() {\n  Store store;\n  assert(store.count == 9);\n  Reader& reader = store;\n  Writer& writer = store;\n  writer.count = 13;\n  assert(&reader.count == &writer.count && reader.count == 13);\n  Separate separate;\n  assert(static_cast<Left&>(separate).count == 1);\n  assert(static_cast<Right&>(separate).count == 2);\n}\n",
+      "common_mistake": "Считать все однотипные базы одним объектом без virtual или ожидать, что промежуточные конструкторы независимо инициализируют общую виртуальную базу.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.mi",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.base.init",
+        "https://timsong-cpp.github.io/cppwp/n4950/conv.ptr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 213,
+      "question_family_id": "oop.inheritance.oop_virtual_diamond_single_base",
+      "theory_id": "r3.virtual_base_identity.theory"
+    }
+  ],
+  "reference_bindings": []
+}

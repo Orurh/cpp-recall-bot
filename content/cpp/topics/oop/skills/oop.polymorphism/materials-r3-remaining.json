@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.polymorphism",
+  "theory": [
+    {
+      "catalog_order": 157,
+      "id": "r3.polymorphic_operation_paths.theory",
+      "title": "Общая операция и разные способы выбора реализации",
+      "principle": "Полиморфизм описывает возможность выразить общую операцию с поведением, зависящим от типа; способ выбора поведения зависит от используемого механизма.",
+      "mechanism": "В C++ механизмов несколько и они могут сочетаться. При анализе примера total сначала выясни, какая специализация шаблона нужна для аргументов. В её теле по правилам разрешения перегрузок выбирается подходящая функция units. В collect статический интерфейс Source задаёт вызываемую виртуальную функцию; её неквалифицированный вызов выбирает реализацию для фактического объекта. Для виртуальной функции не требуется обязательная таблица указателей в конкретном ABI: реализация может девиртуализировать вызов, если сохраняет наблюдаемое поведение. Шаблонные аргументы могут быть не только типами. Одинаковая операция не означает одинаковое расположение объектов в памяти или одинаковый способ хранения. Попробуй мысленно заменить Remote другим конкретным Source и Reading другим типом с допустимой операцией units.",
+      "example": "#include <cassert>\n\nstruct Reading { int value; };\nint units(int x) { return x; }\nint units(Reading x) { return x.value; }\ntemplate<class T> int total(T x, T y) { return units(x) + units(y); }\nstruct Source {\n  virtual int read() const = 0;\n  virtual ~Source() = default;\n};\nstruct Remote : Source { int read() const override { return 8; } };\nint collect(const Source& source) { return source.read(); }\nint main() {\n  assert(total(2, 3) == 5);\n  assert(total(Reading{4}, Reading{6}) == 10);\n  Remote remote;\n  assert(collect(remote) == 8);\n}\n",
+      "common_mistake": "Считать все виды полиморфизма виртуальными вызовами или считать шаблонную специализацию и разрешение перегрузок взаимоисключающими.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.inst",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.arg",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.execution"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 206,
+      "question_family_id": "oop.polymorphism.oop_polymorphism_definition",
+      "theory_id": "r3.polymorphic_operation_paths.theory"
+    },
+    {
+      "catalog_order": 207,
+      "question_family_id": "oop.polymorphism.oop_polymorphism_mechanisms_matching",
+      "theory_id": "r3.polymorphic_operation_paths.theory"
+    },
+    {
+      "catalog_order": 208,
+      "question_family_id": "oop.polymorphism.oop_static_dynamic_polymorphism_distinction",
+      "theory_id": "r3.polymorphic_operation_paths.theory"
+    }
+  ],
+  "reference_bindings": []
+}

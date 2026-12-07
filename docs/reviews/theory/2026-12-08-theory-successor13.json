@@ -1,0 +1,290 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R3: fill twelve remaining OOP theory gaps, preserving exact card and reference revisions.",
+  "articles": [
+    {
+      "id": "r3.static_interface_contract.theory",
+      "title": "Статический интерфейс и ограничения шаблона",
+      "principle": "Обобщённому алгоритму нужен подходящий набор операций над аргументом, а не обязательно общий базовый класс.",
+      "mechanism": "Для каждого вызова шаблона выводятся или задаются аргументы шаблона; при необходимости инстанцируется соответствующая специализация. Если тело использует const T&, операции должны быть допустимы для константного объекта. Ошибка в инстанцируемом теле сама по себе не является SFINAE. Ограничение concept с requires проверяет заявленные требования раньше, при проверке допустимости кандидата. Простое требование проверяет допустимость выражения, не выполняя его; составное требование может дополнительно ограничивать тип результата. Синтаксические требования не доказывают выполнение поведенческого контракта. В примере два несвязанных наследованием типа удовлетворяют одному интерфейсу, а изменяемый-only метод не подходит.",
+      "example": "#include <cassert>\n#include <concepts>\n\nstruct Constant { int read() const { return 7; } };\nstruct Sensor { int read() const { return 11; } };\nstruct Mutable { int read() { return 0; } };\ntemplate<class T>\nconcept Readable = requires(const T& source) {\n  { source.read() } -> std::same_as<int>;\n};\ntemplate<Readable T>\nint twice(const T& source) { return 2 * source.read(); }\nstatic_assert(Readable<Constant> && Readable<Sensor> && !Readable<Mutable>);\nint main() {\n  assert(twice(Constant{}) == 14 && twice(Sensor{}) == 22);\n}\n",
+      "common_mistake": "Считать, что похожее имя метода гарантирует выполнение concept, или требовать наследования для статического интерфейса.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.inst",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.static_polymorphism"
+    },
+    {
+      "id": "r3.crtp_receiver_contract.theory",
+      "title": "CRTP и контракт базового подобъекта",
+      "principle": "В CRTP шаблон базы получает тип производного класса как аргумент, что позволяет выразить вызов через этот тип.",
+      "mechanism": "Разные аргументы шаблона создают разные специализации базы. В типичном CRTP выражение static_cast<const D&>(*this) преобразует ссылку на базовый подобъект в ссылку на содержащий объект D. Для такого преобразования должны выполняться ограничения static_cast, в частности допустимость стандартного обратного преобразования указателя и отсутствие виртуальной базы на соответствующем пути. Если базовый подобъект на самом деле не принадлежит объекту требуемого производного типа, поведение не определено. Это не динамическая проверка типа. Вызов невиртуального метода через полученную ссылку определяется статически. Приватные конструкторы базы и дружба с D помогают ограничить ошибочное создание отдельного объекта базы, но не заменяют проверку времени жизни и правильности иерархии.",
+      "example": "#include <cassert>\n#include <type_traits>\n\ntemplate<class D> class Measurement {\n  friend D;\n  Measurement() = default;\n  Measurement(const Measurement&) = default;\n  Measurement& operator=(const Measurement&) = default;\n protected:\n  ~Measurement() = default;\n public:\n  int doubled() const { return 2 * static_cast<const D&>(*this).read(); }\n};\nstruct Fixed : Measurement<Fixed> {\n  Fixed() = default;\n  int read() const { return 6; }\n};\nstruct Offset : Measurement<Offset> {\n  Offset() = default;\n  int read() const { return 9; }\n};\nstatic_assert(!std::is_default_constructible_v<Measurement<Fixed>>);\nint main() {\n  Fixed fixed;\n  Offset offset;\n  const Measurement<Fixed>& a = fixed;\n  const Measurement<Offset>& b = offset;\n  assert(a.doubled() == 12 && b.doubled() == 18);\n}\n",
+      "common_mistake": "Считать CRTP разновидностью проверяемого dynamic_cast или вызывать производный метод через базу, не являющуюся подобъектом нужного объекта.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.static.cast",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.inst",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.friend",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.derived"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.static_polymorphism"
+    },
+    {
+      "id": "r3.overload_conversion_rank.theory",
+      "title": "Перегрузка и ранги преобразований",
+      "principle": "Перегрузка выбирается по правилам статического контекста, а не по значению аргумента во время выполнения.",
+      "mechanism": "После поиска имени формируется набор кандидатов; проверяются допустимость аргументов и ограничения, затем выбирается лучшая жизнеспособная функция. Для стандартных последовательностей преобразований ранг Exact Match лучше Promotion, а Promotion лучше Conversion; при равных рангах могут действовать дополнительные правила. Если кандидат не лучше остальных по применимым правилам, вызов может быть неоднозначным. Числовой литерал и переменная имеют определённый статический тип. В примере short продвигается в int, тогда как преобразование short в long имеет ранг Conversion. Функции свободные, виртуальной диспетчеризации здесь нет.",
+      "example": "#include <cassert>\n\nconstexpr int classify(int) { return 1; }\nconstexpr int classify(long) { return 2; }\nstatic_assert(classify(4) == 1);\nstatic_assert(classify(4L) == 2);\nint main() {\n  short value = 5;\n  assert(classify(value) == 1);\n}\n",
+      "common_mistake": "Выбирать перегрузку по диапазону фактического значения вместо типа и правил преобразования или считать все числовые преобразования равноценными.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank",
+        "https://timsong-cpp.github.io/cppwp/n4950/conv.prom"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.static_polymorphism"
+    },
+    {
+      "id": "r3.polymorphic_operation_paths.theory",
+      "title": "Общая операция и разные способы выбора реализации",
+      "principle": "Полиморфизм описывает возможность выразить общую операцию с поведением, зависящим от типа; способ выбора поведения зависит от используемого механизма.",
+      "mechanism": "В C++ механизмов несколько и они могут сочетаться. При анализе примера total сначала выясни, какая специализация шаблона нужна для аргументов. В её теле по правилам разрешения перегрузок выбирается подходящая функция units. В collect статический интерфейс Source задаёт вызываемую виртуальную функцию; её неквалифицированный вызов выбирает реализацию для фактического объекта. Для виртуальной функции не требуется обязательная таблица указателей в конкретном ABI: реализация может девиртуализировать вызов, если сохраняет наблюдаемое поведение. Шаблонные аргументы могут быть не только типами. Одинаковая операция не означает одинаковое расположение объектов в памяти или одинаковый способ хранения. Попробуй мысленно заменить Remote другим конкретным Source и Reading другим типом с допустимой операцией units.",
+      "example": "#include <cassert>\n\nstruct Reading { int value; };\nint units(int x) { return x; }\nint units(Reading x) { return x.value; }\ntemplate<class T> int total(T x, T y) { return units(x) + units(y); }\nstruct Source {\n  virtual int read() const = 0;\n  virtual ~Source() = default;\n};\nstruct Remote : Source { int read() const override { return 8; } };\nint collect(const Source& source) { return source.read(); }\nint main() {\n  assert(total(2, 3) == 5);\n  assert(total(Reading{4}, Reading{6}) == 10);\n  Remote remote;\n  assert(collect(remote) == 8);\n}\n",
+      "common_mistake": "Считать все виды полиморфизма виртуальными вызовами или считать шаблонную специализацию и разрешение перегрузок взаимоисключающими.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.inst",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.arg",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.execution"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.polymorphism"
+    },
+    {
+      "id": "r3.checked_downcast.theory",
+      "title": "Проверяемое приведение в иерархии",
+      "principle": "Когда базовый интерфейс не гарантирует нужный производный тип, проверка приведения может быть частью контракта операции.",
+      "mechanism": "При обычном downcast через dynamic_cast от указателя или ссылки на живой полиморфный базовый объект выполняется проверка фактического объекта с учётом правил доступности и однозначности нужных подобъектов. Целевой класс должен быть полным; нельзя снимать const. Если проверяемое приведение к указателю не удалось, результат — null pointer, а для ссылки выбрасывается std::bad_cast. Нулевой исходный указатель при таком преобразовании даёт нулевой результат. Не все формы dynamic_cast требуют полиморфного источника: обычное преобразование к доступной однозначной базе — отдельный случай. Проверяемое приведение не делает висячий указатель безопасным и не создаёт новый объект. В примере результат проверяется до обращения к производному полю.",
+      "example": "#include <cassert>\n#include <typeinfo>\n\nstruct Message { virtual ~Message() = default; };\nstruct Data : Message { int size = 8; };\nstruct Control : Message {};\nint main() {\n  Data data;\n  Control control;\n  Message* first = &data;\n  Message* second = &control;\n  auto* payload = dynamic_cast<Data*>(first);\n  assert(payload && payload->size == 8);\n  assert(dynamic_cast<Data*>(second) == nullptr);\n  bool caught = false;\n  try { (void)dynamic_cast<Data&>(*second); }\n  catch (const std::bad_cast&) { caught = true; }\n  assert(caught);\n}\n",
+      "common_mistake": "Разыменовывать результат без проверки или ожидать одинаковый способ сообщения о неудаче для указателя и ссылки.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.dynamic.cast",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.dynamic_polymorphism"
+    },
+    {
+      "id": "r3.slicing_and_object_identity.theory",
+      "title": "Срезка объектов и выбор способа хранения",
+      "principle": "При передаче или хранении по значению важно определить тип создаваемого объекта, а не только тип исходного аргумента.",
+      "mechanism": "При обычном копировании производного объекта в самостоятельный Base по значению конструктор Base получает базовый подобъект и создаёт новый объект Base. Производные члены не входят в новый объект; исходный объект сохраняет свой тип. Аналогичная срезка возможна при перемещении базовой части. Виртуальная функция нового объекта выбирается по его собственному динамическому типу, а не по типу источника копирования. Ссылка или указатель на базовый подобъект сохраняет связь с исходным производным объектом и не выполняет такое копирование. vector<Base> хранит самостоятельные Base, а vector<unique_ptr<Base>> может владеть разными конкретными типами при корректном полиморфном разрушении. Ссылки не владеют объектом; при хранении указателей учитывай владение и время жизни.",
+      "example": "#include <cassert>\n#include <memory>\n#include <vector>\n\nstruct Record {\n  int key = 3;\n  virtual int score() const { return key; }\n  virtual ~Record() = default;\n};\nstruct Weighted : Record {\n  int weight = 4;\n  int score() const override { return key * weight; }\n};\nint main() {\n  Weighted item;\n  std::vector<Record> copies{item};\n  copies.front().key = 5;\n  const Record& alias = item;\n  assert(copies.front().score() == 5 && alias.score() == 12);\n  std::vector<std::unique_ptr<Record>> owners;\n  owners.push_back(std::make_unique<Weighted>(item));\n  assert(owners.front()->score() == 12);\n}\n",
+      "common_mistake": "Считать, что срезка отключает виртуальность или изменяет исходный Derived, либо путать владение полиморфным объектом с копированием Base.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.overview",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.delete"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.object_slicing"
+    },
+    {
+      "id": "r3.virtual_base_identity.theory",
+      "title": "Виртуальная база и идентичность подобъекта",
+      "principle": "В множественном наследовании количество базовых подобъектов зависит от путей наследования и виртуальности базы.",
+      "mechanism": "В наиболее производном объекте для каждого различного класса, встречающегося как виртуальная база, существует один общий подобъект этой виртуальной базы. Невиртуальные вхождения образуют отдельные подобъекты; смешанная иерархия может одновременно содержать виртуальный и невиртуальные подобъекты того же типа. Поэтому одинаковый тип базы не гарантирует одинаковый адрес члена через разные ветви. В ромбе с открытой общей виртуальной базой преобразование к этой базе однозначно; без virtual могут существовать два подобъекта и прямое преобразование к базе становится неоднозначным. Виртуальную базу инициализирует конструктор наиболее производного объекта; инициализаторы виртуальной базы в промежуточных конструкторах при создании такого объекта игнорируются. Это отдельный механизм от виртуальности функций.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nstruct State { explicit State(int n) : count(n) {} int count; };\nstruct Reader : virtual State { Reader() : State(1) {} };\nstruct Writer : virtual State { Writer() : State(2) {} };\nstruct Store : Reader, Writer { Store() : State(9) {} };\nstruct Left : State { Left() : State(1) {} };\nstruct Right : State { Right() : State(2) {} };\nstruct Separate : Left, Right {};\nstatic_assert(std::is_convertible_v<Store*, State*>);\nstatic_assert(!std::is_convertible_v<Separate*, State*>);\nint main() {\n  Store store;\n  assert(store.count == 9);\n  Reader& reader = store;\n  Writer& writer = store;\n  writer.count = 13;\n  assert(&reader.count == &writer.count && reader.count == 13);\n  Separate separate;\n  assert(static_cast<Left&>(separate).count == 1);\n  assert(static_cast<Right&>(separate).count == 2);\n}\n",
+      "common_mistake": "Считать все однотипные базы одним объектом без virtual или ожидать, что промежуточные конструкторы независимо инициализируют общую виртуальную базу.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.mi",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.base.init",
+        "https://timsong-cpp.github.io/cppwp/n4950/conv.ptr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.inheritance"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "oop.static_polymorphism",
+      "question_family_id": "oop.static_polymorphism.oop_concept_static_interface",
+      "previous_theory_id": null,
+      "theory_id": "r3.static_interface_contract.theory",
+      "questions": [
+        {
+          "id": "oop_concept_static_interface",
+          "content_revision": "e2d55a488abb1ace1703e1700594fe657ba55b706899b4a503d8118d12fa73c6"
+        }
+      ],
+      "rationale": "CI #1166 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.static_polymorphism",
+      "question_family_id": "oop.static_polymorphism.oop_template_static_interface",
+      "previous_theory_id": null,
+      "theory_id": "r3.static_interface_contract.theory",
+      "questions": [
+        {
+          "id": "oop_template_static_interface",
+          "content_revision": "7ff8fea07305b440f8884f7bf395e713322e20ea78068bcd42135ab754dc0a3d"
+        }
+      ],
+      "rationale": "CI #1166 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.static_polymorphism",
+      "question_family_id": "oop.static_polymorphism.oop_crtp_static_dispatch",
+      "previous_theory_id": null,
+      "theory_id": "r3.crtp_receiver_contract.theory",
+      "questions": [
+        {
+          "id": "oop_crtp_static_dispatch",
+          "content_revision": "eb7983808709d22edaf0a75e08548a440d4546b19c15206dd8394b14443ef5a8"
+        }
+      ],
+      "rationale": "CI #1166 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.static_polymorphism",
+      "question_family_id": "oop.static_polymorphism.oop_overload_static_dispatch",
+      "previous_theory_id": null,
+      "theory_id": "r3.overload_conversion_rank.theory",
+      "questions": [
+        {
+          "id": "oop_overload_static_dispatch",
+          "content_revision": "9d6d60dc8a5ff0d9872cc073955a7d67ab826eed0583d01c55a11802145f8e7d"
+        }
+      ],
+      "rationale": "CI #1166 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.polymorphism",
+      "question_family_id": "oop.polymorphism.oop_polymorphism_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.polymorphic_operation_paths.theory",
+      "questions": [
+        {
+          "id": "oop_polymorphism_definition",
+          "content_revision": "89dda9f62eb579b62a077f7614f994519c3cf74a7886a1d2ac01e98f21e5a13a"
+        }
+      ],
+      "rationale": "CI #1166 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.polymorphism",
+      "question_family_id": "oop.polymorphism.oop_polymorphism_mechanisms_matching",
+      "previous_theory_id": null,
+      "theory_id": "r3.polymorphic_operation_paths.theory",
+      "questions": [
+        {
+          "id": "oop_polymorphism_mechanisms_matching",
+          "content_revision": "95a781f25e4dc9920addf71ea79298fe98eff77ace18c7b38cce5f385b36213c"
+        }
+      ],
+      "rationale": "CI #1166 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.polymorphism",
+      "question_family_id": "oop.polymorphism.oop_static_dynamic_polymorphism_distinction",
+      "previous_theory_id": null,
+      "theory_id": "r3.polymorphic_operation_paths.theory",
+      "questions": [
+        {
+          "id": "oop_static_dynamic_polymorphism_distinction",
+          "content_revision": "7c64a4fcaefa05b3a3155118f78d1b6bcb80e0400fe3e0b766901f0f5295a808"
+        }
+      ],
+      "rationale": "CI #1166 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.dynamic_polymorphism",
+      "question_family_id": "oop.dynamic_polymorphism.oop_dynamic_cast_pointer_failure",
+      "previous_theory_id": null,
+      "theory_id": "r3.checked_downcast.theory",
+      "questions": [
+        {
+          "id": "oop_dynamic_cast_pointer_failure",
+          "content_revision": "7851326a6ea7d12c71c9b86cefd85ac2e72552e17ab08e8966cec2cc5bf295a0"
+        }
+      ],
+      "rationale": "CI #1166 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.object_slicing",
+      "question_family_id": "oop.object_slicing.oop_object_slicing_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.slicing_and_object_identity.theory",
+      "questions": [
+        {
+          "id": "oop_object_slicing_definition",
+          "content_revision": "b9fb8988573b17fc802dc68cd02d0bd61ed04c8c5f3c26153ca2cefa2da6cfad"
+        }
+      ],
+      "rationale": "CI #1166 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.object_slicing",
+      "question_family_id": "oop.object_slicing.oop_slicing_value_vs_reference",
+      "previous_theory_id": null,
+      "theory_id": "r3.slicing_and_object_identity.theory",
+      "questions": [
+        {
+          "id": "oop_slicing_value_vs_reference",
+          "content_revision": "8c1cc6cab6523c17885b7226c502f9f9abad095cbc76f2829ac6555631fb716d"
+        }
+      ],
+      "rationale": "CI #1166 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.object_slicing",
+      "question_family_id": "oop.object_slicing.oop_vector_base_slices_derived",
+      "previous_theory_id": null,
+      "theory_id": "r3.slicing_and_object_identity.theory",
+      "questions": [
+        {
+          "id": "oop_vector_base_slices_derived",
+          "content_revision": "27ce4461160829318a114bfeadcd099a85fdf5c8b124dabb06296f1957111a7b"
+        }
+      ],
+      "rationale": "CI #1166 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "oop.inheritance",
+      "question_family_id": "oop.inheritance.oop_virtual_diamond_single_base",
+      "previous_theory_id": null,
+      "theory_id": "r3.virtual_base_identity.theory",
+      "questions": [
+        {
+          "id": "oop_virtual_diamond_single_base",
+          "content_revision": "f067370fc306d3bf1f8eb380d2da7499a9b40ea729ea680083e41e0e2a7f4ec9"
+        }
+      ],
+      "rationale": "CI #1166 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    }
+  ]
+}

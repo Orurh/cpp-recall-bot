@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.static_polymorphism",
+  "theory": [
+    {
+      "catalog_order": 154,
+      "id": "r3.static_interface_contract.theory",
+      "title": "Статический интерфейс и ограничения шаблона",
+      "principle": "Обобщённому алгоритму нужен подходящий набор операций над аргументом, а не обязательно общий базовый класс.",
+      "mechanism": "Для каждого вызова шаблона выводятся или задаются аргументы шаблона; при необходимости инстанцируется соответствующая специализация. Если тело использует const T&, операции должны быть допустимы для константного объекта. Ошибка в инстанцируемом теле сама по себе не является SFINAE. Ограничение concept с requires проверяет заявленные требования раньше, при проверке допустимости кандидата. Простое требование проверяет допустимость выражения, не выполняя его; составное требование может дополнительно ограничивать тип результата. Синтаксические требования не доказывают выполнение поведенческого контракта. В примере два несвязанных наследованием типа удовлетворяют одному интерфейсу, а изменяемый-only метод не подходит.",
+      "example": "#include <cassert>\n#include <concepts>\n\nstruct Constant { int read() const { return 7; } };\nstruct Sensor { int read() const { return 11; } };\nstruct Mutable { int read() { return 0; } };\ntemplate<class T>\nconcept Readable = requires(const T& source) {\n  { source.read() } -> std::same_as<int>;\n};\ntemplate<Readable T>\nint twice(const T& source) { return 2 * source.read(); }\nstatic_assert(Readable<Constant> && Readable<Sensor> && !Readable<Mutable>);\nint main() {\n  assert(twice(Constant{}) == 14 && twice(Sensor{}) == 22);\n}\n",
+      "common_mistake": "Считать, что похожее имя метода гарантирует выполнение concept, или требовать наследования для статического интерфейса.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.inst",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    },
+    {
+      "catalog_order": 155,
+      "id": "r3.crtp_receiver_contract.theory",
+      "title": "CRTP и контракт базового подобъекта",
+      "principle": "В CRTP шаблон базы получает тип производного класса как аргумент, что позволяет выразить вызов через этот тип.",
+      "mechanism": "Разные аргументы шаблона создают разные специализации базы. В типичном CRTP выражение static_cast<const D&>(*this) преобразует ссылку на базовый подобъект в ссылку на содержащий объект D. Для такого преобразования должны выполняться ограничения static_cast, в частности допустимость стандартного обратного преобразования указателя и отсутствие виртуальной базы на соответствующем пути. Если базовый подобъект на самом деле не принадлежит объекту требуемого производного типа, поведение не определено. Это не динамическая проверка типа. Вызов невиртуального метода через полученную ссылку определяется статически. Приватные конструкторы базы и дружба с D помогают ограничить ошибочное создание отдельного объекта базы, но не заменяют проверку времени жизни и правильности иерархии.",
+      "example": "#include <cassert>\n#include <type_traits>\n\ntemplate<class D> class Measurement {\n  friend D;\n  Measurement() = default;\n  Measurement(const Measurement&) = default;\n  Measurement& operator=(const Measurement&) = default;\n protected:\n  ~Measurement() = default;\n public:\n  int doubled() const { return 2 * static_cast<const D&>(*this).read(); }\n};\nstruct Fixed : Measurement<Fixed> {\n  Fixed() = default;\n  int read() const { return 6; }\n};\nstruct Offset : Measurement<Offset> {\n  Offset() = default;\n  int read() const { return 9; }\n};\nstatic_assert(!std::is_default_constructible_v<Measurement<Fixed>>);\nint main() {\n  Fixed fixed;\n  Offset offset;\n  const Measurement<Fixed>& a = fixed;\n  const Measurement<Offset>& b = offset;\n  assert(a.doubled() == 12 && b.doubled() == 18);\n}\n",
+      "common_mistake": "Считать CRTP разновидностью проверяемого dynamic_cast или вызывать производный метод через базу, не являющуюся подобъектом нужного объекта.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.static.cast",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.inst",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.friend",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.derived"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    },
+    {
+      "catalog_order": 156,
+      "id": "r3.overload_conversion_rank.theory",
+      "title": "Перегрузка и ранги преобразований",
+      "principle": "Перегрузка выбирается по правилам статического контекста, а не по значению аргумента во время выполнения.",
+      "mechanism": "После поиска имени формируется набор кандидатов; проверяются допустимость аргументов и ограничения, затем выбирается лучшая жизнеспособная функция. Для стандартных последовательностей преобразований ранг Exact Match лучше Promotion, а Promotion лучше Conversion; при равных рангах могут действовать дополнительные правила. Если кандидат не лучше остальных по применимым правилам, вызов может быть неоднозначным. Числовой литерал и переменная имеют определённый статический тип. В примере short продвигается в int, тогда как преобразование short в long имеет ранг Conversion. Функции свободные, виртуальной диспетчеризации здесь нет.",
+      "example": "#include <cassert>\n\nconstexpr int classify(int) { return 1; }\nconstexpr int classify(long) { return 2; }\nstatic_assert(classify(4) == 1);\nstatic_assert(classify(4L) == 2);\nint main() {\n  short value = 5;\n  assert(classify(value) == 1);\n}\n",
+      "common_mistake": "Выбирать перегрузку по диапазону фактического значения вместо типа и правил преобразования или считать все числовые преобразования равноценными.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank",
+        "https://timsong-cpp.github.io/cppwp/n4950/conv.prom"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 202,
+      "question_family_id": "oop.static_polymorphism.oop_concept_static_interface",
+      "theory_id": "r3.static_interface_contract.theory"
+    },
+    {
+      "catalog_order": 203,
+      "question_family_id": "oop.static_polymorphism.oop_template_static_interface",
+      "theory_id": "r3.static_interface_contract.theory"
+    },
+    {
+      "catalog_order": 204,
+      "question_family_id": "oop.static_polymorphism.oop_crtp_static_dispatch",
+      "theory_id": "r3.crtp_receiver_contract.theory"
+    },
+    {
+      "catalog_order": 205,
+      "question_family_id": "oop.static_polymorphism.oop_overload_static_dispatch",
+      "theory_id": "r3.overload_conversion_rank.theory"
+    }
+  ],
+  "reference_bindings": []
+}
