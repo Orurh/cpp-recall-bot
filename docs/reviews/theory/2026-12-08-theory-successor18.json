@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Re-review unchanged ownership theory for the CR-000268 editorial successor",
+  "articles": [
+    {
+      "id": "qa20261130.ownership.theory",
+      "title": "Владение mutex и RAII",
+      "principle": "Успешное приобретение и освобождение mutex образуют протокол владения.",
+      "mechanism": "Отдельно веди состояние mutex и состояние объекта-обёртки. Учитывай успешность захвата, теги конструктора, область жизни владельца и предусловия освобождения. Связь обёртки с mutex не обязательно означает владение. После ответа сопоставь свой вывод с разбором карточки: назови конкретное правило и объясни, почему альтернативный результат не следует из контракта.",
+      "example": "Нарисуй таблицу: операция, связанный mutex, владелец, возможное освобождение. Заполни её для последовательности операций из условия.",
+      "common_mistake": "Считать, что наличие объекта lock доказывает захват, или вызывать unlock без владения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements.mutex",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.unique",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.scoped"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.primitives"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.try_lock_failure_ownership",
+      "previous_theory_id": "qa20261130.ownership.theory",
+      "previous_questions": [
+        {
+          "id": "concurrency_try_lock_failure_ownership",
+          "content_revision": "1ab5c1a0f060d15283d4d48f064a8cc5aeb1d1adb7603c148aa37d1800a37fe9"
+        }
+      ],
+      "theory_id": "qa20261130.ownership.theory",
+      "questions": [
+        {
+          "id": "concurrency_try_lock_failure_ownership",
+          "content_revision": "b57600eea06f577fea0807e53d94bc22dc4d33eb21a8798dd35d3fd222bdc816"
+        }
+      ],
+      "rationale": "The neutral stem preserves the same recognition task and ownership contract; existing article remains relevant. No new claim of independent review."
+    }
+  ]
+}

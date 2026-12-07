@@ -140,7 +140,7 @@
     {
       "catalog_order": 148,
       "question_id": "concurrency_try_lock_failure_ownership",
-      "content_revision": "1ab5c1a0f060d15283d4d48f064a8cc5aeb1d1adb7603c148aa37d1800a37fe9",
+      "content_revision": "b57600eea06f577fea0807e53d94bc22dc4d33eb21a8798dd35d3fd222bdc816",
       "reference_ids": [
         "qa20261130.ownership"
       ]

@@ -89,15 +89,9 @@ def learning_support(root: Path, questions: list[dict], references: dict, bindin
 def audit(root: Path) -> dict:
     questions, references, bindings = load_bank(root)
     findings: list[dict] = []
-    counts = Counter()
+    counts = Counter({"single_choice": 0, "short_answer": 0})
     for q in questions:
         task = q["task"]
-        if task["type"] != "single_choice":
-            continue
-        counts["single_choice"] += 1
-        options = task["options"]
-        correct = next(o for o in options if o["id"] == task["correct_option_id"])
-        wrong = [o for o in options if o["id"] != correct["id"]]
         name = q["id"]
         def flag(kind: str, detail: str) -> None:
             findings.append({"id": name, "public_id": q.get("public_id", ""),
@@ -105,6 +99,25 @@ def audit(root: Path) -> dict:
                              "evidence": q["evidence_type"],
                              "category": kind, "detail": detail})
             counts[kind] += 1
+
+        if task["type"] == "short_answer":
+            counts["short_answer"] += 1
+            # Exact identifier tokens in compulsory prose only. Do not treat
+            # numeric outputs, substrings, code snippets or references as this cue.
+            stem_words = set(WORD.findall(q["text"]))
+            repeated = sorted({answer.strip() for answer in task["accepted_answers"]
+                               if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{3,}", answer.strip())
+                               and answer.strip() in stem_words})
+            if repeated:
+                flag("short_answer_identifier_in_stem", "accepted identifiers in question text: "
+                     + ", ".join(repeated))
+            continue
+        if task["type"] != "single_choice":
+            continue
+        counts["single_choice"] += 1
+        options = task["options"]
+        correct = next(o for o in options if o["id"] == task["correct_option_id"])
+        wrong = [o for o in options if o["id"] != correct["id"]]
 
         clen = len(correct["text"])
         lengths = [len(o["text"]) for o in options]
@@ -156,11 +169,12 @@ def markdown(report: dict) -> str:
            "баланс сложности, независимость семейств или учебный эффект.",
            "",
            f"Карточек: **{counts['questions']}**; single_choice: **{counts['single_choice']}**;",
+           f"short_answer: **{counts['short_answer']}**;",
            f"предответных статей: **{counts['reference_articles']}**;",
            f"привязок: **{counts['reference_bindings']}**.", "",
            "| Признак | Количество |", "|---|---:|"]
     for kind, count in sorted(counts.items()):
-        if kind not in {"questions", "single_choice", "reference_articles", "reference_bindings"}:
+        if kind not in {"questions", "single_choice", "short_answer", "reference_articles", "reference_bindings"}:
             out.append(f"| `{kind}` | {count} |")
     out += ["", "## На проверку редактору", "",
             "| Карточка | Тема / уровень | Признак | Причина |",
@@ -191,6 +205,8 @@ def markdown(report: dict) -> str:
             "Это может быть полезным обучающим форматом, но снижает чистоту проверки.",
             "- `asymmetric_rationale`: верный вариант выделяется объяснением; проверить в первую очередь.",
             "- `help_high_overlap`: совпадают слова; необходимо прочитать саму статью.",
+            "- `short_answer_identifier_in_stem`: точное совпадение идентификатора с допустимым ответом; "
+            "может быть намеренным, проверять вопрос вручную.",
             "- Наличие справки до ответа не означает утечку: открытие учитывается как помощь.",
             "- Исправление исторической карточки требует нового SHA и повторного ревью.",
             ""]

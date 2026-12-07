@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Retain existing optional ownership reference for the exact CR-000268 successor",
+  "references": [],
+  "cards": [
+    {
+      "question_id": "concurrency_try_lock_failure_ownership",
+      "public_id": "CR-000268",
+      "content_revision": "b57600eea06f577fea0807e53d94bc22dc4d33eb21a8798dd35d3fd222bdc816",
+      "previous_content_revision": "1ab5c1a0f060d15283d4d48f064a8cc5aeb1d1adb7603c148aa37d1800a37fe9",
+      "previous_reference_ids": [
+        "qa20261130.ownership"
+      ],
+      "reference_ids": [
+        "qa20261130.ownership"
+      ],
+      "rationale": "Прежняя добровольная справка описывает протокол владения без имени требуемого метода."
+    }
+  ]
+}
