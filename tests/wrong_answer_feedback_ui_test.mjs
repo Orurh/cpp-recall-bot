@@ -116,8 +116,43 @@ assert.equal(byId('open-theory').hidden, true);
 assert.equal(byId('reveal-answer').hidden, false, 'no skill theory must not block card explanation');
 assert.equal(byId('reveal-answer').textContent, 'Показать ответ и объяснение');
 assert.match(byId('answer-help-note').textContent || html, /XP/);
-assert.match(html, /id="reveal-answer"[^>]*aria-describedby="answer-help-note"/);
+const revealMarkup = html.match(/<button\b[^>]*\bid="reveal-answer"[^>]*>/)?.[0];
+assert(revealMarkup, 'reveal button missing');
+const descriptions = revealMarkup.match(/\baria-describedby="([^"]+)"/)?.[1].split(/\s+/);
+assert(descriptions?.includes('answer-help-note'), 'reveal action lacks its assistance consequence');
+assert(descriptions?.includes('feedback-reveal-budget'), 'reveal action lacks its budget description');
+for (const id of descriptions) assert(nodes.has(id), `unresolved description: ${id}`);
 assert.match(html, /id="explanation"[^>]*tabindex="-1"/);
+
+// The server owns eligibility and balance. A blocked direct event must
+// not emit an opening request, and the next render must clear the disabled state.
+const beforeBudget = requests.length;
+for (const budget of [
+  {tokens: 0, free_available: false, already_revealed: false, can_reveal: false, token_cost: null},
+  {tokens: 1, free_available: false, already_revealed: false, can_reveal: true, token_cost: 1},
+  {tokens: 1, free_available: true, already_revealed: false, can_reveal: true, token_cost: 0},
+]) {
+  const feedback = {...wrong, theory_available: true};
+  render(feedback);
+  ui.state.session.answer_reveal_budget = budget;
+  ui.renderFeedback(feedback);
+  assert.equal(byId('feedback-reveal-budget').hidden, false);
+  assert.match(byId('feedback-reveal-budget').textContent, new RegExp('Жетоны: ' + budget.tokens));
+  assert.equal(byId('reveal-answer').disabled, !budget.can_reveal);
+  assert.equal(byId('open-theory').disabled, false);
+  assert.equal(byId('next-question').disabled, false);
+  if (!budget.can_reveal) {
+    await ui.revealAnswer();
+    assert.match(byId('answer-help-note').textContent, /Нет доступных раскрытий/);
+  } else {
+    assert.match(byId('reveal-answer').textContent, budget.token_cost === 0 ? /бесплатно/ : /1 жетон/);
+  }
+  assert.equal(requests.length, beforeBudget, 'render or denied opening emitted a request');
+}
+render(wrong);
+assert.equal(byId('feedback-reveal-budget').hidden, true);
+assert.equal(byId('reveal-answer').disabled, false);
+assert.equal(byId('reveal-answer').textContent, 'Показать ответ и объяснение');
 
 // Failed delivery must leave a retryable action and must not invent disclosed content.
 reply = () => { throw new Error('lost response'); };
