@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "skill_id": "containers.iterator_invalidation",
+  "theory": [
+    {
+      "catalog_order": 118,
+      "id": "r3.vector_iterator_boundaries.theory",
+      "title": "Перевыделение, позиция изменения и граница обхода",
+      "principle": "Для каждого сохранённого итератора проверяй отдельно перевыделение памяти и его положение относительно изменения.",
+      "mechanism": "При перевыделении vector все прежние ссылки, указатели и итераторы на элементы, включая past-the-end, инвалидируются. Если вставка обошлась без перевыделения, сохраняются средства доступа строго до позиции вставки; позиции на ней и после неё, включая старый конец, больше недействительны. Поэтому при добавлении в конец без перевыделения доступ к прежним элементам сохраняется, но границу обхода нужно получить заново. Удаление инвалидирует итераторы и ссылки на удалённой позиции и после неё. Запрос размера не изменяет последовательность. Не пытайся проверять действительность уже инвалидированного итератора сравнением или разыменованием.",
+      "example": "#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> jobs{8, 9};\n  jobs.reserve(6);\n  auto first = jobs.begin();\n  const auto capacity = jobs.capacity();\n  jobs.push_back(10);\n  assert(jobs.capacity() == capacity && *first == 8);\n  // Obtain the current end instead of reusing a past-the-end iterator.\n  auto later = jobs.end();\n  assert(later - first == 3);\n  jobs.reserve(capacity + 1);\n  // The old first and later are invalidated; neither is used again.\n  assert(jobs.front() == 8);\n}\n",
+      "common_mistake": "Полагать, что отсутствие перевыделения гарантирует сохранность каждого итератора, в том числе старого end().",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.capacity",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    },
+    {
+      "catalog_order": 119,
+      "id": "r3.vector_erase_continuation.theory",
+      "title": "Продолжение обхода после удаления",
+      "principle": "После структурного изменения дальнейший обход должен использовать позицию из нового состояния контейнера.",
+      "mechanism": "erase у vector сдвигает оставшиеся справа значения и инвалидирует прежние итераторы и ссылки в точке удаления и после неё. При удалении одного элемента возвращается итератор на его прежнего преемника, при удалении диапазона — на элемент, который до удаления находился за диапазоном. Если такого элемента нет, результатом является новый end(). Для циклов это означает: после удаления использовать возвращённую позицию, а при сохранении текущего элемента отдельно продвигаться дальше. Перед чтением проверять новую границу; старый конец и старую позицию не использовать.",
+      "example": "#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> ids{10, 20, 30, 40, 50};\n  auto next = ids.erase(ids.begin() + 1, ids.begin() + 3);\n  assert(next != ids.end() && *next == 40);\n  assert((ids == std::vector<int>{10, 40, 50}));\n  next = ids.erase(next, ids.end());\n  assert(next == ids.end() && ids.size() == 1);\n}\n",
+      "common_mistake": "Увеличивать старый итератор после erase или безусловно продвигать возвращённый итератор, пропуская соседний элемент.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 136,
+      "question_family_id": "containers.iterator_invalidation.vector_invalidation_multiple_choice",
+      "theory_id": "r3.vector_iterator_boundaries.theory"
+    },
+    {
+      "catalog_order": 137,
+      "question_family_id": "containers.iterator_invalidation.erase_position",
+      "theory_id": "r3.vector_erase_continuation.theory"
+    },
+    {
+      "catalog_order": 138,
+      "question_family_id": "containers.iterator_invalidation.erase_iteration",
+      "theory_id": "r3.vector_erase_continuation.theory"
+    }
+  ],
+  "reference_bindings": []
+}
