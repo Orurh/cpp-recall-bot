@@ -1798,6 +1798,17 @@ static_assert(!Drawable<Point>);
                     result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
                     self.assertEqual((result.returncode, result.stdout), (0, expected))
 
+    def test_r4_independent_reference_prompts(self):
+        for question_id in ('reference_alias_and_copy', 'const_reference_observes_changes'):
+            with self.subTest(question_id=question_id):
+                card = json.loads((ROOT / 'content/questions/references' /
+                                   (question_id + '.json')).read_text(encoding='utf-8'))
+                # Preserve the question as an independent code-reading task.
+                # Instruction and rule remain in separately opened help and feedback.
+                self.assertEqual(card['text'], 'Что выведет программа?')
+                self.assertEqual(card['evidence_type'], 'application')
+                self.assertFalse(card['transfer'])
+
     def test_actual_card_programs(self):
         # Expected results are independently recorded by the source review, not read from the answer key.
         cases = {

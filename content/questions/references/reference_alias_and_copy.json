@@ -15,7 +15,7 @@
     "copy",
     "alias"
   ],
-  "text": "int& связывает имя с существующим int; обычный int создаёт отдельный объект. Что выведет программа?",
+  "text": "Что выведет программа?",
   "code": "#include <iostream>\n\nint main() {\n  int score = 5;\n  int saved = score;\n  int& live = score;\n  live += 3;\n  std::cout << score << ' ' << saved;\n}",
   "task": {
     "type": "single_choice",
