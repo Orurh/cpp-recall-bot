@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "skill_id": "templates.instantiation",
+  "theory": [
+    {
+      "catalog_order": 133,
+      "id": "r3.dependent_name_disambiguation.theory",
+      "title": "Разбор зависимых имён",
+      "principle": "При разборе шаблона компилятору может требоваться указание синтаксической роли зависимого имени до подстановки.",
+      "mechanism": "В контекстах, где зависимое квалифицированное имя ещё не установлено как тип и не предполагается типом по правилам грамматики, typename сообщает, что нужно разобрать имя как тип. После . или -> и в соответствующем квалифицированном имени template может требоваться для интерпретации следующих угловых скобок как аргументов шаблона. Эти ключевые слова не создают тип или функцию: после подстановки обычный поиск и проверка допустимости остаются необходимыми. В C++23 существуют контексты, где typename не нужен, и случаи, где имя уже установлено как шаблон.",
+      "example": "#include <cassert>\n\nstruct Reader {\n  using count_type = unsigned;\n  template<class U> U read() const { return U{6}; }\n};\ntemplate<class R> auto count(const R& reader) {\n  typename R::count_type n = reader.template read<typename R::count_type>();\n  return n;\n}\nint main() { assert(count(Reader{}) == 6u); }\n",
+      "common_mistake": "Механически добавлять typename перед вызовом функции или считать disambiguator гарантией существования члена.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.names",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.res.general"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    },
+    {
+      "catalog_order": 134,
+      "id": "r3.specialization_vs_overload.theory",
+      "title": "Специализация и перегрузка шаблона",
+      "principle": "Семейство типов можно описать частичной специализацией класса, но семейство функций с другой формой параметров — перегрузкой.",
+      "mechanism": "Частичные специализации разрешены для шаблонов классов и переменных. Для шаблона функции допустима явная полная специализация, но частичная специализация функции не является допустимым механизмом. Отдельная перегрузка с параметром T* участвует в разрешении перегрузок наряду с общей T; для подходящего указателя при одинаковом качестве преобразований частичное упорядочение предпочитает более специализированную форму. Если нужно отделить выбор реализации от интерфейса, можно делегировать функции шаблону класса. Не путай выбор шаблона при overload resolution с выбором частичной специализации класса.",
+      "example": "#include <type_traits>\n\ntemplate<class T> struct Shape { static constexpr int rank = 0; };\ntemplate<class T> struct Shape<T*> { static constexpr int rank = 1; };\ntemplate<class T> constexpr int category(T) { return 0; }\ntemplate<class T> constexpr int category(T*) { return 1; }\nstatic_assert(Shape<double*>::rank == 1);\nstatic_assert(category(static_cast<double*>(nullptr)) == 1);\nstatic_assert(category(2.5) == 0);\nint main() {}\n",
+      "common_mistake": "Пытаться частично специализировать функцию по произвольному T* вместо объявления перегрузки.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.spec.partial",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.func.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.expl.spec"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    },
+    {
+      "catalog_order": 135,
+      "id": "r3.instantiation_demand.theory",
+      "title": "Когда требуется определение специализации",
+      "principle": "Упоминание специализации не всегда требует инстанцирования её определения.",
+      "mechanism": "Неявное инстанцирование класса требуется, когда контекст нуждается в полном типе или полнота влияет на семантику. Само объявление указателя обычно не требует полноты, а создание объекта требует. При инстанцировании класса объявления обычных неудалённых функций-членов инстанцируются, но их определения, как правило, только когда они нужны. Зависимое тело неиспользованного метода может быть недопустимым для конкретного T; это не означает, что любое некорректное определение можно скрыть до вызова. Независимые ошибки и случаи, для которых не существует допустимой специализации, регулируются отдельно.",
+      "example": "#include <cassert>\n\ntemplate<class T> struct Checked { using result = typename T::type; };\ntemplate<class T> struct Worker {\n  int run() const { return 5; }\n  void extra() { T::extra(); }\n};\nstruct Extension { using type = int; static void extra() {} };\nint main() {\n  Checked<int>* pointer = nullptr;\n  assert(pointer == nullptr);\n  Checked<Extension> object;\n  (void)object;\n  Worker<int> basic;\n  assert(basic.run() == 5);\n  Worker<Extension>{}.extra();\n}\n",
+      "common_mistake": "Считать, что создание объекта специализации немедленно инстанцирует все тела методов или что указатель всегда требует полного типа.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.inst",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.res.general"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 161,
+      "question_family_id": "templates.instantiation.dependent_member_template_keyword",
+      "theory_id": "r3.dependent_name_disambiguation.theory"
+    },
+    {
+      "catalog_order": 162,
+      "question_family_id": "templates.instantiation.dependent_type_requires_typename",
+      "theory_id": "r3.dependent_name_disambiguation.theory"
+    },
+    {
+      "catalog_order": 163,
+      "question_family_id": "templates.instantiation.function_template_partial_specialization",
+      "theory_id": "r3.specialization_vs_overload.theory"
+    },
+    {
+      "catalog_order": 164,
+      "question_family_id": "templates.instantiation.implicit_instantiation_incomplete_type",
+      "theory_id": "r3.instantiation_demand.theory"
+    },
+    {
+      "catalog_order": 165,
+      "question_family_id": "templates.instantiation.unused_member_not_instantiated",
+      "theory_id": "r3.instantiation_demand.theory"
+    }
+  ],
+  "reference_bindings": []
+}

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "skill_id": "templates.constexpr",
+  "theory": [
+    {
+      "catalog_order": 136,
+      "id": "r3.constexpr_discarded_statement.theory",
+      "title": "Отбрасываемая ветка и корректность шаблона",
+      "principle": "Неинстанцирование ветки if constexpr не отменяет требования к корректности самого определения шаблона.",
+      "mechanism": "Если при инстанцировании условие constexpr if перестаёт зависеть от аргументов, отбрасываемая ветка не инстанцируется. Зависимое выражение в ней может быть корректным для иных аргументов, даже если оно не подходит выбранной специализации. Синтаксис и независимые конструкции по-прежнему подчиняются правилам языка. Согласно C++23, отсутствие допустимой специализации шаблонной сущности или подконструкции constexpr if, с учётом специальных исключений (в частности, для static_assert), может приводить к ill-formed, no diagnostic required. Не используй успех компиляции конкретным компилятором как доказательство корректности IFNDR-программы. Это категория некорректности программы, не runtime UB.",
+      "example": "#include <cassert>\n#include <type_traits>\n#include <vector>\n\ntemplate<class T> auto count(const T& value) {\n  if constexpr (std::is_arithmetic_v<T>) {\n    return 1u;\n  } else {\n    return value.size();\n  }\n}\nint main() {\n  assert(count(2.0) == 1u);\n  assert(count(std::vector<int>{4, 5, 6}) == 3u);\n}\n",
+      "common_mistake": "Считать discarded statement произвольным непроверяемым текстом или требовать от любого компилятора одинакового поведения для IFNDR.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.if",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.res.general"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 166,
+      "question_family_id": "templates.constexpr.if_constexpr_non_dependent_invalid_branch",
+      "theory_id": "r3.constexpr_discarded_statement.theory"
+    }
+  ],
+  "reference_bindings": []
+}

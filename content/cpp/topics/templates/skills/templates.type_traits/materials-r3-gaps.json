@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "skill_id": "templates.type_traits",
+  "theory": [
+    {
+      "catalog_order": 137,
+      "id": "r3.cvref_type_layers.theory",
+      "title": "Уровни квалификации и преобразование типа",
+      "principle": "Ссылка и cv-квалификация относятся к конкретному уровню типа.",
+      "mechanism": "remove_cvref_t<T> эквивалентен remove_cv_t<remove_reference_t<T>>. Сначала убирается ссылка, затем верхнеуровневые const и volatile полученного типа. Квалификаторы объекта, на который указывает указатель, сохраняются: преобразование не рекурсивно. Массив после снятия ссылки остаётся массивом, в отличие от ряда преобразований decay. Это вычисление типа при компиляции, не изменение объекта, не копирование и не продление времени жизни.",
+      "example": "#include <type_traits>\n\nusing Pointer = volatile double* const;\nstatic_assert(std::is_same_v<std::remove_cvref_t<Pointer&&>, volatile double*>);\nstatic_assert(std::is_same_v<std::remove_cvref_t<const long&>, long>);\nstatic_assert(std::is_same_v<std::remove_cvref_t<int(&)[3]>, int[3]>);\nint main() {}\n",
+      "common_mistake": "Снимать const у pointee вместе с const указателя или считать remove_cvref_t эквивалентом decay_t.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.trans.other",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.trans.cv",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.trans.ref"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    },
+    {
+      "catalog_order": 138,
+      "id": "r3.projected_result_type.theory",
+      "title": "Тип результата вызова и тип хранимого значения",
+      "principle": "Сначала вычисли точный тип результата операции, затем отдельно реши, какие свойства типа нужны для хранения.",
+      "mechanism": "invoke_result_t<F, Args...> моделирует результат допустимого INVOKE для указанных типов в невычисляемом контексте. Важны cv-квалификация и категория вызываемого объекта и аргументов: они влияют на выбор перегрузки и тип результата. При соблюдении требований к полноте типов и допустимости инстанцирования, если выражение вызова некорректно в непосредственном контексте, вложенного type нет. Для проекции тип результата может быть ссылочным; если требуется самостоятельный тип значения, отдельно снимают ссылку и верхнеуровневые cv-квалификаторы. Такое преобразование не гарантирует владение данными: значение-указатель всё ещё указывает на внешний объект. В примере отдельно названы результат и тип для хранения; деклараций operator() достаточно, поскольку вызов не выполняется.",
+      "example": "#include <type_traits>\n\nstruct Reading { double value; };\nstruct Project {\n  double& operator()(Reading&) const;\n  const double& operator()(const Reading&) const;\n};\nusing Result = std::invoke_result_t<const Project&, const Reading&>;\nusing Stored = std::remove_cvref_t<Result>;\nstatic_assert(std::is_same_v<Result, const double&>);\nstatic_assert(std::is_same_v<Stored, double>);\nstatic_assert(std::is_same_v<std::invoke_result_t<decltype(&Reading::value), Reading&>, double&>);\nint main() {}\n",
+      "common_mistake": "Игнорировать точные типы аргументов, принимать ссылку за копию или считать снятие ссылки гарантией владения pointee.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.trans.other",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.require"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 167,
+      "question_family_id": "templates.type_traits.remove_cvref",
+      "theory_id": "r3.cvref_type_layers.theory"
+    },
+    {
+      "catalog_order": 168,
+      "question_family_id": "templates.type_traits.invoke_result_const_member_type",
+      "theory_id": "r3.projected_result_type.theory"
+    },
+    {
+      "catalog_order": 169,
+      "question_family_id": "templates.type_traits.projected_key_alias",
+      "theory_id": "r3.projected_result_type.theory"
+    }
+  ],
+  "reference_bindings": []
+}

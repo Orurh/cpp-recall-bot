@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "skill_id": "library.callables",
+  "theory": [
+    {
+      "catalog_order": 139,
+      "id": "r3.invoke_member_contract.theory",
+      "title": "Указатель на член и объект вызова",
+      "principle": "Унифицированный вызов не стирает тип результата, категорию объекта или ограничения его константности.",
+      "mechanism": "std::invoke применяет правила INVOKE к функции, функциональному объекту или указателю на член. Для указателя на нестатический член первым аргументом после вызываемого объекта передаётся объект, ссылка, reference_wrapper или подходящий разыменовываемый объект. Для поля получается выражение доступа к члену, а не обязательная копия; категория и cv-квалификация результата следуют правилам соответствующего доступа. Для метода оставшиеся аргументы передаются в функцию-член. Возможность вызова проверяется с учётом константности и ref-квалификаторов метода. Возвращённая ссылка не продлевает автоматически жизнь владельца поля.",
+      "example": "#include <cassert>\n#include <functional>\n#include <type_traits>\n\nstruct Gauge {\n  double value;\n  double scaled(double factor) const { return value * factor; }\n};\nint main() {\n  Gauge gauge{2.0};\n  auto& alias = std::invoke(&Gauge::value, &gauge);\n  alias = 3.0;\n  const Gauge& view = gauge;\n  static_assert(std::is_same_v<decltype(std::invoke(&Gauge::value, view)), const double&>);\n  assert(std::invoke(&Gauge::scaled, std::cref(view), 2.0) == 6.0);\n}\n",
+      "common_mistake": "Считать указатель на поле свободной функцией или ожидать копирования результата при любом std::invoke.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/func.invoke",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.require",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.mptr.oper"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 170,
+      "question_family_id": "library.callables.invoke_member_data_write",
+      "theory_id": "r3.invoke_member_contract.theory"
+    },
+    {
+      "catalog_order": 171,
+      "question_family_id": "library.callables.invoke_const_member_function",
+      "theory_id": "r3.invoke_member_contract.theory"
+    }
+  ],
+  "reference_bindings": []
+}

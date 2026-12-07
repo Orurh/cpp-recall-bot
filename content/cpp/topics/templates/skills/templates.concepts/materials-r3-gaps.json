@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "skill_id": "templates.concepts",
+  "theory": [
+    {
+      "catalog_order": 131,
+      "id": "r3.constraint_viability.theory",
+      "title": "Проверка требований и выбор перегрузки",
+      "principle": "Разделяй допустимость кандидата и выбор лучшего среди допустимых кандидатов.",
+      "mechanism": "Requires-выражение проверяет корректность требований без вычисления их операндов. При подстановке шаблонных аргументов недопустимое требование даёт false. Это не универсальный способ подавления ошибок: вне объявления шаблонной сущности некорректное требование делает программу некорректной; если подстановка всегда приводит к неудаче, возможен IFNDR. Ограничения участвуют в проверке допустимости и упорядочении шаблонов. При одинаковой форме параметров подходящая более ограниченная перегрузка может быть предпочтительнее общей. Для произвольных перегрузок сначала учитывай вывод аргументов, преобразования, частичное упорядочение и правила subsumption; число условий само по себе ничего не гарантирует.",
+      "example": "#include <cassert>\n#include <vector>\n\ntemplate<class T>\nconcept HasClear = requires(T& x) { x.clear(); };\ntemplate<class T> int reset(T&) { return 0; }\ntemplate<HasClear T> int reset(T& x) { x.clear(); return 1; }\nint main() {\n  std::vector<int> data{7};\n  int number = 4;\n  static_assert(HasClear<decltype(data)> && !HasClear<int>);\n  assert(reset(data) == 1 && data.empty());\n  assert(reset(number) == 0 && number == 4);\n}\n",
+      "common_mistake": "Считать, что requires вычисляет выражение или что любой concept автоматически делает перегрузку лучшей.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.func.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.order"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 157,
+      "question_family_id": "templates.concepts.constrained_overload_selection",
+      "theory_id": "r3.constraint_viability.theory"
+    },
+    {
+      "catalog_order": 158,
+      "question_family_id": "templates.concepts.requires_expression_invalid_requirement",
+      "theory_id": "r3.constraint_viability.theory"
+    }
+  ],
+  "reference_bindings": []
+}
