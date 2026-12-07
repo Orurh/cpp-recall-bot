@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.inheritance",
+  "theory": [
+    {
+      "catalog_order": 145,
+      "id": "r3.base_subobject_access.theory",
+      "title": "Базовый подобъект и доступность преобразования",
+      "principle": "Наличие базового класса и право клиента использовать базовый интерфейс — разные свойства.",
+      "mechanism": "Производный объект содержит базовые подобъекты согласно объявленной иерархии. Неявное преобразование указателя производного класса к указателю базы требует доступной и однозначной базы; аналогично при связывании ссылки с базовым подобъектом. При public-наследовании однозначная открытая база доступна внешнему клиенту; private-наследование ограничивает доступ внешнего кода, но не устраняет сам базовый подобъект. Члены и друзья производного класса имеют соответствующие права доступа. Связывание ссылки с базовым подобъектом не копирует его: изменение через ссылку изменяет этот подобъект. is_base_of проверяет наличие отношения наследования независимо от доступности, а is_convertible для указателей дополнительно учитывает допустимость преобразования в своём контексте. Виртуальный деструктор не делает недоступную базу доступной.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nstruct State { int mode = 0; };\nstruct PublicDevice : State {};\nclass InternalDevice : private State {\n public:\n  void set(int value) { mode = value; }\n  int get() const { return mode; }\n};\nstatic_assert(std::is_convertible_v<PublicDevice*, State*>);\nstatic_assert(std::is_base_of_v<State, InternalDevice>);\nstatic_assert(!std::is_convertible_v<InternalDevice*, State*>);\nvoid activate(State& state) { state.mode = 2; }\nint main() {\n  PublicDevice device;\n  activate(device);\n  assert(device.mode == 2);\n  InternalDevice hidden;\n  hidden.set(3);\n  assert(hidden.get() == 3);\n}\n",
+      "common_mistake": "Считать private-базу отсутствующей или путать преобразование ссылки на базовый подобъект с копированием объекта.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.derived",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.access.base",
+        "https://timsong-cpp.github.io/cppwp/n4950/conv.ptr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.rel"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 183,
+      "question_family_id": "oop.inheritance.oop_inheritance_definition",
+      "theory_id": "r3.base_subobject_access.theory"
+    },
+    {
+      "catalog_order": 184,
+      "question_family_id": "oop.inheritance.oop_private_inheritance_conversion",
+      "theory_id": "r3.base_subobject_access.theory"
+    },
+    {
+      "catalog_order": 185,
+      "question_family_id": "oop.inheritance.oop_public_inheritance_upcast",
+      "theory_id": "r3.base_subobject_access.theory"
+    }
+  ],
+  "reference_bindings": []
+}

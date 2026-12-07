@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.encapsulation",
+  "theory": [
+    {
+      "catalog_order": 141,
+      "id": "r3.controlled_state_transition.theory",
+      "title": "Интерфейс и сохранение инварианта",
+      "principle": "Инвариант — условие, которое должно сохраняться в допустимых состояниях объекта.",
+      "mechanism": "Инкапсуляция ограничивает способы изменения представления объекта. Сначала определи допустимое состояние, затем проверь, сохраняют ли конструкторы и операции это условие. Для потенциально недопустимой операции удобно проверить аргумент до изменения состояния. private ограничивает обращение к члену по имени, но не запрещает использование выданного доступа через указатель или ссылку. Возвращая изменяемый алиас, интерфейс может разрешить запись в обход проверок. Даже rvalue-ссылка на поле не устраняет риск: её можно связать с именованной ссылкой. Для простого значения чтение по значению отделяет снимок от представления; изменение выполняется через проверяемую операцию. Для сложных возвращаемых типов отдельно учитывай их возможные алиасы.",
+      "example": "#include <cassert>\n\nclass Stock {\n public:\n  bool take(int amount) {\n    if (amount < 0 || amount > count_) return false;\n    count_ -= amount;\n    return true;\n  }\n  int count() const { return count_; }\n private:\n  int count_ = 10;\n};\nint main() {\n  Stock stock;\n  assert(stock.take(3));\n  assert(!stock.take(8) && !stock.take(-1));\n  int snapshot = stock.count();\n  snapshot = -5;\n  assert(snapshot == -5 && stock.count() == 7);\n}\n",
+      "common_mistake": "Считать, что private автоматически гарантирует инвариант независимо от поведения открытого интерфейса.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.access.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ass"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    },
+    {
+      "catalog_order": 142,
+      "id": "r3.friend_access_scope.theory",
+      "title": "Дружба и область предоставленного доступа",
+      "principle": "Право доступа предоставляется конкретной сущности, а не всему коду вокруг неё.",
+      "mechanism": "Объявление friend разрешает выбранной функции или классу обращаться к закрытым и защищённым членам класса. Дружественная свободная функция не становится нестатическим методом и не получает this. Доступность остальных клиентов не меняется. Дружба не транзитивна и не наследуется; объявление конкретной дружественной функции не предоставляет автоматически доступ другим перегрузкам. Такое средство полезно для операции, которая логически относится к классу, но не обязана быть методом; оно не отменяет ответственности за соблюдение инварианта.",
+      "example": "#include <cassert>\n\nclass Token {\n public:\n  explicit Token(int value) : value_(value) {}\n private:\n  int value_;\n  friend bool equal(const Token&, const Token&);\n};\nbool equal(const Token& a, const Token& b) {\n  return a.value_ == b.value_;\n}\nint main() {\n  assert(equal(Token{3}, Token{3}));\n  assert(!equal(Token{3}, Token{4}));\n}\n",
+      "common_mistake": "Считать, что friend делает поле public или даёт доступ всем функциям с таким же именем.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.friend",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.access.general"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 176,
+      "question_family_id": "oop.encapsulation.oop_encapsulation_definition",
+      "theory_id": "r3.controlled_state_transition.theory"
+    },
+    {
+      "catalog_order": 177,
+      "question_family_id": "oop.encapsulation.oop_encapsulation_preserves_invariant",
+      "theory_id": "r3.controlled_state_transition.theory"
+    },
+    {
+      "catalog_order": 178,
+      "question_family_id": "oop.encapsulation.oop_mutable_reference_breaks_invariant",
+      "theory_id": "r3.controlled_state_transition.theory"
+    },
+    {
+      "catalog_order": 179,
+      "question_family_id": "oop.encapsulation.oop_friend_grants_specific_access",
+      "theory_id": "r3.friend_access_scope.theory"
+    }
+  ],
+  "reference_bindings": []
+}

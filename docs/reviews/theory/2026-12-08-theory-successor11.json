@@ -1,0 +1,296 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R3: fill fourteen OOP foundation theory gaps with exact family selections and no question or reference edits.",
+  "articles": [
+    {
+      "id": "r3.object_state_identity.theory",
+      "title": "Состояние экземпляра и состояние класса",
+      "principle": "Класс задаёт тип, а каждый созданный экземпляр обладает собственной идентичностью.",
+      "mechanism": "У обычных нестатических членов-объектов каждого экземпляра есть соответствующие подобъекты. Изменение такого поля одного экземпляра не меняет поле другого само по себе; указатели и ссылки, однако, могут связывать экземпляры с общими данными. Статический член данных не является подобъектом экземпляра: обычный static-член общий для объектов класса, thread_local — отдельный для каждого потока. inline static позволяет определять член в классе. В нестатическом методе с неявным объектным параметром this указывает на объект вызова; cv-квалификация метода учитывается в типе указателя. Статические методы и методы с явным объектным параметром C++23 не имеют this. Понятие object в стандарте шире понятия экземпляра класса в ООП.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nstruct Sensor {\n  int reading = 0;\n  inline static int offset = 1;\n  int adjusted() const {\n    static_assert(std::is_same_v<decltype(this), const Sensor*>);\n    return this->reading + Sensor::offset;\n  }\n};\nint main() {\n  Sensor first{3}, second{8};\n  first.reading = 5;\n  assert(second.reading == 8);\n  Sensor::offset = 2;\n  assert(first.adjusted() == 7 && second.adjusted() == 10);\n}\n",
+      "common_mistake": "Считать любое поле общим для класса, а static-член — отдельным для каждого экземпляра.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.object",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.static.data",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.this"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.objects"
+    },
+    {
+      "id": "r3.controlled_state_transition.theory",
+      "title": "Интерфейс и сохранение инварианта",
+      "principle": "Инвариант — условие, которое должно сохраняться в допустимых состояниях объекта.",
+      "mechanism": "Инкапсуляция ограничивает способы изменения представления объекта. Сначала определи допустимое состояние, затем проверь, сохраняют ли конструкторы и операции это условие. Для потенциально недопустимой операции удобно проверить аргумент до изменения состояния. private ограничивает обращение к члену по имени, но не запрещает использование выданного доступа через указатель или ссылку. Возвращая изменяемый алиас, интерфейс может разрешить запись в обход проверок. Даже rvalue-ссылка на поле не устраняет риск: её можно связать с именованной ссылкой. Для простого значения чтение по значению отделяет снимок от представления; изменение выполняется через проверяемую операцию. Для сложных возвращаемых типов отдельно учитывай их возможные алиасы.",
+      "example": "#include <cassert>\n\nclass Stock {\n public:\n  bool take(int amount) {\n    if (amount < 0 || amount > count_) return false;\n    count_ -= amount;\n    return true;\n  }\n  int count() const { return count_; }\n private:\n  int count_ = 10;\n};\nint main() {\n  Stock stock;\n  assert(stock.take(3));\n  assert(!stock.take(8) && !stock.take(-1));\n  int snapshot = stock.count();\n  snapshot = -5;\n  assert(snapshot == -5 && stock.count() == 7);\n}\n",
+      "common_mistake": "Считать, что private автоматически гарантирует инвариант независимо от поведения открытого интерфейса.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.access.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ass"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.encapsulation"
+    },
+    {
+      "id": "r3.friend_access_scope.theory",
+      "title": "Дружба и область предоставленного доступа",
+      "principle": "Право доступа предоставляется конкретной сущности, а не всему коду вокруг неё.",
+      "mechanism": "Объявление friend разрешает выбранной функции или классу обращаться к закрытым и защищённым членам класса. Дружественная свободная функция не становится нестатическим методом и не получает this. Доступность остальных клиентов не меняется. Дружба не транзитивна и не наследуется; объявление конкретной дружественной функции не предоставляет автоматически доступ другим перегрузкам. Такое средство полезно для операции, которая логически относится к классу, но не обязана быть методом; оно не отменяет ответственности за соблюдение инварианта.",
+      "example": "#include <cassert>\n\nclass Token {\n public:\n  explicit Token(int value) : value_(value) {}\n private:\n  int value_;\n  friend bool equal(const Token&, const Token&);\n};\nbool equal(const Token& a, const Token& b) {\n  return a.value_ == b.value_;\n}\nint main() {\n  assert(equal(Token{3}, Token{3}));\n  assert(!equal(Token{3}, Token{4}));\n}\n",
+      "common_mistake": "Считать, что friend делает поле public или даёт доступ всем функциям с таким же именем.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.friend",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.access.general"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.encapsulation"
+    },
+    {
+      "id": "r3.interface_behavior_contract.theory",
+      "title": "Контракт интерфейса и смена реализации",
+      "principle": "Абстракция определяет существенные операции и ожидаемое поведение, а не конкретное представление данных.",
+      "mechanism": "Клиенту нужен контракт: допустимые аргументы, результаты, побочные эффекты и ограничения времени жизни. Реализация может отличаться, если эти ожидания соблюдаются. В C++ одним способом отделить клиентский код от конкретного типа является обращение через ссылку на абстрактный базовый класс. Это языковой механизм, а абстракция как принцип проектирования не требует виртуальных функций. Замена реализации не разрешает произвольно менять смысл операций. Ссылка сама по себе не владеет объектом; конкретный объект должен существовать при обращении. В примере обе реализации возвращают одинаковый результат для выбранных данных разными способами. Это проверка конкретного поведения, не доказательство эквивалентности любых реализаций.",
+      "example": "#include <array>\n#include <cassert>\n#include <numeric>\n\nstruct Source {\n  virtual int read() const = 0;\n  virtual ~Source() = default;\n};\nstruct Fixed : Source {\n  int read() const override { return 12; }\n};\nstruct Samples : Source {\n  std::array<int, 3> values{3, 4, 5};\n  int read() const override {\n    return std::accumulate(values.begin(), values.end(), 0);\n  }\n};\nint doubled(const Source& source) { return 2 * source.read(); }\nint main() {\n  Fixed fixed;\n  Samples samples;\n  assert(doubled(fixed) == 24 && doubled(samples) == 24);\n}\n",
+      "common_mistake": "Путать неизменность сигнатуры с соблюдением поведенческого контракта или считать ссылку владеющим объектом.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.abstract",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.abstraction"
+    },
+    {
+      "id": "r3.composition_relationship.theory",
+      "title": "Отношение владения компонентом и отношение подтипа",
+      "principle": "Выбор отношения определяется требуемым интерфейсом и поведением, а не только возможностью повторно использовать код.",
+      "mechanism": "При композиции класс использует другой объект, например хранит его как нестатический член. Такой член-объект является подобъектом содержащего объекта. Его операции могут оставаться деталями реализации, доступными через делегирование. При открытом наследовании доступная однозначная база позволяет преобразовать указатель или ссылку производного типа к базе. Это техническая возможность использовать базовый интерфейс, а поведенческая подставляемость остаётся требованием проектирования. Private-наследование не следует автоматически трактовать как публичное отношение is-a. Если клиенту не нужно рассматривать объект как экземпляр типа компонента, композиция часто лучше выражает намерение. При хранении указателей и ссылок правила владения определяются отдельно.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nstruct Motor { int speed = 0; };\nclass Fan {\n public:\n  void start() { motor_.speed = 2; }\n  int speed() const { return motor_.speed; }\n private:\n  Motor motor_;\n};\nstatic_assert(!std::is_base_of_v<Motor, Fan>);\nint main() {\n  Fan fan;\n  fan.start();\n  assert(fan.speed() == 2);\n}\n",
+      "common_mistake": "Использовать открытое наследование только для доступа к реализации, не проверяя необходимость базового интерфейса у клиента.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.object",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.derived",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.access.base",
+        "https://timsong-cpp.github.io/cppwp/n4950/conv.ptr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.composition"
+    },
+    {
+      "id": "r3.base_subobject_access.theory",
+      "title": "Базовый подобъект и доступность преобразования",
+      "principle": "Наличие базового класса и право клиента использовать базовый интерфейс — разные свойства.",
+      "mechanism": "Производный объект содержит базовые подобъекты согласно объявленной иерархии. Неявное преобразование указателя производного класса к указателю базы требует доступной и однозначной базы; аналогично при связывании ссылки с базовым подобъектом. При public-наследовании однозначная открытая база доступна внешнему клиенту; private-наследование ограничивает доступ внешнего кода, но не устраняет сам базовый подобъект. Члены и друзья производного класса имеют соответствующие права доступа. Связывание ссылки с базовым подобъектом не копирует его: изменение через ссылку изменяет этот подобъект. is_base_of проверяет наличие отношения наследования независимо от доступности, а is_convertible для указателей дополнительно учитывает допустимость преобразования в своём контексте. Виртуальный деструктор не делает недоступную базу доступной.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nstruct State { int mode = 0; };\nstruct PublicDevice : State {};\nclass InternalDevice : private State {\n public:\n  void set(int value) { mode = value; }\n  int get() const { return mode; }\n};\nstatic_assert(std::is_convertible_v<PublicDevice*, State*>);\nstatic_assert(std::is_base_of_v<State, InternalDevice>);\nstatic_assert(!std::is_convertible_v<InternalDevice*, State*>);\nvoid activate(State& state) { state.mode = 2; }\nint main() {\n  PublicDevice device;\n  activate(device);\n  assert(device.mode == 2);\n  InternalDevice hidden;\n  hidden.set(3);\n  assert(hidden.get() == 3);\n}\n",
+      "common_mistake": "Считать private-базу отсутствующей или путать преобразование ссылки на базовый подобъект с копированием объекта.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.derived",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.access.base",
+        "https://timsong-cpp.github.io/cppwp/n4950/conv.ptr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.rel"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.inheritance"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "oop.objects",
+      "question_family_id": "oop.objects.oop_object_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.object_state_identity.theory",
+      "questions": [
+        {
+          "id": "oop_object_definition",
+          "content_revision": "f27b0cd55d6679c575c8d959f078302211909c6a7920930b70be8ac58c68cd54"
+        }
+      ],
+      "rationale": "CI #1158 reports missing effective theory. Add mechanism and separate executable example without changing the existing card or reference revision."
+    },
+    {
+      "skill_id": "oop.objects",
+      "question_family_id": "oop.objects.oop_objects_independent_state",
+      "previous_theory_id": null,
+      "theory_id": "r3.object_state_identity.theory",
+      "questions": [
+        {
+          "id": "oop_objects_independent_state",
+          "content_revision": "5952491cf803ffb25dff3206100805cb49249ad72eb6ff3736509a2e8642a9a1"
+        }
+      ],
+      "rationale": "CI #1158 reports missing effective theory. Add mechanism and separate executable example without changing the existing card or reference revision."
+    },
+    {
+      "skill_id": "oop.objects",
+      "question_family_id": "oop.objects.oop_static_member_shared_state",
+      "previous_theory_id": null,
+      "theory_id": "r3.object_state_identity.theory",
+      "questions": [
+        {
+          "id": "oop_static_member_shared_state",
+          "content_revision": "3b4f94b7762b7e1a1a0a36bedae5c5f8c4aabf816556cfb6c924306e468126e6"
+        }
+      ],
+      "rationale": "CI #1158 reports missing effective theory. Add mechanism and separate executable example without changing the existing card or reference revision."
+    },
+    {
+      "skill_id": "oop.objects",
+      "question_family_id": "oop.objects.oop_this_current_object",
+      "previous_theory_id": null,
+      "theory_id": "r3.object_state_identity.theory",
+      "questions": [
+        {
+          "id": "oop_this_current_object",
+          "content_revision": "737ef5617d8d5d27c5e633caeefc2684e0accb5f6ae4e1e04d187e1705ce7121"
+        }
+      ],
+      "rationale": "CI #1158 reports missing effective theory. Add mechanism and separate executable example without changing the existing card or reference revision."
+    },
+    {
+      "skill_id": "oop.encapsulation",
+      "question_family_id": "oop.encapsulation.oop_encapsulation_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.controlled_state_transition.theory",
+      "questions": [
+        {
+          "id": "oop_encapsulation_definition",
+          "content_revision": "ed84d0b6e7a29b6d6c69879ec86d021b18441d421261fc9cf9dcf3dd9f78ccaf"
+        }
+      ],
+      "rationale": "CI #1158 reports missing effective theory. Add mechanism and separate executable example without changing the existing card or reference revision."
+    },
+    {
+      "skill_id": "oop.encapsulation",
+      "question_family_id": "oop.encapsulation.oop_encapsulation_preserves_invariant",
+      "previous_theory_id": null,
+      "theory_id": "r3.controlled_state_transition.theory",
+      "questions": [
+        {
+          "id": "oop_encapsulation_preserves_invariant",
+          "content_revision": "eda9a92577e3456d3c58609c47f1ac451bfdb1d929b1a22fb9ee59523dbf4cbe"
+        }
+      ],
+      "rationale": "CI #1158 reports missing effective theory. Add mechanism and separate executable example without changing the existing card or reference revision."
+    },
+    {
+      "skill_id": "oop.encapsulation",
+      "question_family_id": "oop.encapsulation.oop_mutable_reference_breaks_invariant",
+      "previous_theory_id": null,
+      "theory_id": "r3.controlled_state_transition.theory",
+      "questions": [
+        {
+          "id": "oop_mutable_reference_breaks_invariant",
+          "content_revision": "80dc37e75f4542c54e7fee9502605941a639af78b2e8955ae65ef92ddc529945"
+        }
+      ],
+      "rationale": "CI #1158 reports missing effective theory. Add mechanism and separate executable example without changing the existing card or reference revision."
+    },
+    {
+      "skill_id": "oop.encapsulation",
+      "question_family_id": "oop.encapsulation.oop_friend_grants_specific_access",
+      "previous_theory_id": null,
+      "theory_id": "r3.friend_access_scope.theory",
+      "questions": [
+        {
+          "id": "oop_friend_grants_specific_access",
+          "content_revision": "f6fb1e90fa4ecc1d01bd22cc91ab725ae08708c2e1bca1d9973f4f6731c548ce"
+        }
+      ],
+      "rationale": "CI #1158 reports missing effective theory. Add mechanism and separate executable example without changing the existing card or reference revision."
+    },
+    {
+      "skill_id": "oop.abstraction",
+      "question_family_id": "oop.abstraction.oop_abstraction_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.interface_behavior_contract.theory",
+      "questions": [
+        {
+          "id": "oop_abstraction_definition",
+          "content_revision": "b801e8e36c289fa5ffb2f03291f6039320c0c63a9463b2e84e217bd699cafb5e"
+        }
+      ],
+      "rationale": "CI #1158 reports missing effective theory. Add mechanism and separate executable example without changing the existing card or reference revision."
+    },
+    {
+      "skill_id": "oop.abstraction",
+      "question_family_id": "oop.abstraction.oop_abstraction_replace_implementation",
+      "previous_theory_id": null,
+      "theory_id": "r3.interface_behavior_contract.theory",
+      "questions": [
+        {
+          "id": "oop_abstraction_replace_implementation",
+          "content_revision": "6f8351df5fb99a574988b831d162092b10d23e8f0ecbc8670d0ac77b06e7856e"
+        }
+      ],
+      "rationale": "CI #1158 reports missing effective theory. Add mechanism and separate executable example without changing the existing card or reference revision."
+    },
+    {
+      "skill_id": "oop.composition",
+      "question_family_id": "oop.composition.oop_composition_vs_inheritance",
+      "previous_theory_id": null,
+      "theory_id": "r3.composition_relationship.theory",
+      "questions": [
+        {
+          "id": "oop_composition_vs_inheritance",
+          "content_revision": "d30091f5b140fb85e587042263ee353d37ad662fbbb361912662e4bb1c58e07c"
+        }
+      ],
+      "rationale": "CI #1158 reports missing effective theory. Add mechanism and separate executable example without changing the existing card or reference revision."
+    },
+    {
+      "skill_id": "oop.inheritance",
+      "question_family_id": "oop.inheritance.oop_inheritance_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.base_subobject_access.theory",
+      "questions": [
+        {
+          "id": "oop_inheritance_definition",
+          "content_revision": "9e55106a7e179c4561a5090056a167e646bc6499f64765edc16caf570bdef427"
+        }
+      ],
+      "rationale": "CI #1158 reports missing effective theory. Add mechanism and separate executable example without changing the existing card or reference revision."
+    },
+    {
+      "skill_id": "oop.inheritance",
+      "question_family_id": "oop.inheritance.oop_private_inheritance_conversion",
+      "previous_theory_id": null,
+      "theory_id": "r3.base_subobject_access.theory",
+      "questions": [
+        {
+          "id": "oop_private_inheritance_conversion",
+          "content_revision": "6fe165128a2b2eb6205e3027d22edd9ce29a59feae948567b4f8d33930818efa"
+        }
+      ],
+      "rationale": "CI #1158 reports missing effective theory. Add mechanism and separate executable example without changing the existing card or reference revision."
+    },
+    {
+      "skill_id": "oop.inheritance",
+      "question_family_id": "oop.inheritance.oop_public_inheritance_upcast",
+      "previous_theory_id": null,
+      "theory_id": "r3.base_subobject_access.theory",
+      "questions": [
+        {
+          "id": "oop_public_inheritance_upcast",
+          "content_revision": "304a4630447b0740e81a173c990b1e9006922ae62966164897b403efbfa960e3"
+        }
+      ],
+      "rationale": "CI #1158 reports missing effective theory. Add mechanism and separate executable example without changing the existing card or reference revision."
+    }
+  ]
+}

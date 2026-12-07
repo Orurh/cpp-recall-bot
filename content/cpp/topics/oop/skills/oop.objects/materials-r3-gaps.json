@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.objects",
+  "theory": [
+    {
+      "catalog_order": 140,
+      "id": "r3.object_state_identity.theory",
+      "title": "Состояние экземпляра и состояние класса",
+      "principle": "Класс задаёт тип, а каждый созданный экземпляр обладает собственной идентичностью.",
+      "mechanism": "У обычных нестатических членов-объектов каждого экземпляра есть соответствующие подобъекты. Изменение такого поля одного экземпляра не меняет поле другого само по себе; указатели и ссылки, однако, могут связывать экземпляры с общими данными. Статический член данных не является подобъектом экземпляра: обычный static-член общий для объектов класса, thread_local — отдельный для каждого потока. inline static позволяет определять член в классе. В нестатическом методе с неявным объектным параметром this указывает на объект вызова; cv-квалификация метода учитывается в типе указателя. Статические методы и методы с явным объектным параметром C++23 не имеют this. Понятие object в стандарте шире понятия экземпляра класса в ООП.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nstruct Sensor {\n  int reading = 0;\n  inline static int offset = 1;\n  int adjusted() const {\n    static_assert(std::is_same_v<decltype(this), const Sensor*>);\n    return this->reading + Sensor::offset;\n  }\n};\nint main() {\n  Sensor first{3}, second{8};\n  first.reading = 5;\n  assert(second.reading == 8);\n  Sensor::offset = 2;\n  assert(first.adjusted() == 7 && second.adjusted() == 10);\n}\n",
+      "common_mistake": "Считать любое поле общим для класса, а static-член — отдельным для каждого экземпляра.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.object",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.static.data",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.this"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 172,
+      "question_family_id": "oop.objects.oop_object_definition",
+      "theory_id": "r3.object_state_identity.theory"
+    },
+    {
+      "catalog_order": 173,
+      "question_family_id": "oop.objects.oop_objects_independent_state",
+      "theory_id": "r3.object_state_identity.theory"
+    },
+    {
+      "catalog_order": 174,
+      "question_family_id": "oop.objects.oop_static_member_shared_state",
+      "theory_id": "r3.object_state_identity.theory"
+    },
+    {
+      "catalog_order": 175,
+      "question_family_id": "oop.objects.oop_this_current_object",
+      "theory_id": "r3.object_state_identity.theory"
+    }
+  ],
+  "reference_bindings": []
+}
