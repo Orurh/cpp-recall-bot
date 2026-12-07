@@ -2440,7 +2440,18 @@
     node.replaceChildren(...fragments);
   }
 
+  function renderRevealBudget(id) {
+    const budget = state.session?.answer_reveal_budget;
+    const label = byId(id);
+    label.hidden = !budget;
+    label.textContent = budget
+      ? `Жетоны: ${budget.tokens} · Бесплатное раскрытие: ${budget.free_available ? 'доступно' : 'использовано'}`
+      : '';
+    return budget;
+  }
+
   function renderQuestion(question, progress, scrollTop = 0) {
+    renderRevealBudget('question-reveal-budget');
     ++shareOperation;
     setShareActionDisabled(byId('share-question'), false);
     byId('share-question').hidden = !question.shareable;
@@ -2643,8 +2654,17 @@
     source.href = sourceUrl || '#';
     const answerButton = byId('reveal-answer');
     answerButton.hidden = correct || !feedback.answer_available || Boolean(feedback.answer_revealed);
-    answerButton.textContent = feedback.explanation_available ? 'Показать ответ и объяснение' : 'Показать правильный ответ';
-    byId('answer-help-note').hidden = answerButton.hidden;
+    const budget = renderRevealBudget('feedback-reveal-budget');
+    const blocked = Boolean(budget && !budget.can_reveal);
+    setShareActionDisabled(answerButton, blocked);
+    const action = feedback.explanation_available ? 'Показать ответ и объяснение' : 'Показать правильный ответ';
+    answerButton.textContent = budget && !blocked
+      ? `${action} — ${budget.token_cost === 0 ? 'бесплатно' : '1 жетон'}` : action;
+    const helpNote = byId('answer-help-note');
+    helpNote.hidden = answerButton.hidden;
+    helpNote.textContent = blocked
+      ? 'Нет доступных раскрытий. Можно бесплатно разобрать принцип, если он доступен, и продолжить исправление.'
+      : 'Это раскроет правильный ответ. Карточка останется в очереди исправления; после помощи за её завершение не будет XP и подтверждения навыка.';
     const theoryButton = byId('open-theory');
     theoryButton.hidden = correct || !feedback.theory_available;
     theoryButton.textContent = feedback.theory_viewed ? 'Открыть разбор ещё раз' : 'Разобрать принцип';
@@ -2708,7 +2728,9 @@
   }
 
   async function revealAnswer() {
-    if (state.busy || !state.session?.feedback?.answer_available) return;
+    if (state.busy || state.session?.phase !== 'feedback' || !state.session.feedback?.answer_available ||
+        state.session.feedback.correct || state.session.feedback.answer_revealed ||
+        state.session.answer_reveal_budget?.can_reveal === false) return;
     const previous = state.session;
     try {
       const response = await api('session/theory', {
@@ -3314,6 +3336,9 @@
       ? `Карточек завершено: ${learning.completed}. Самостоятельно с первого ответа: ${learning.first_try_correct}; исправлено после ошибки: ${learning.corrected_after_error}; со справкой с первого ответа: ${learning.assisted_first_try || 0}; разборов открыто: ${learning.theory_opened}; справок открыто: ${learning.reference_opened || 0}. `
       : '';
     byId('completed-copy').textContent = `${learningCopy}Всего подтверждено навыков: ${confirmed}; закреплено: ${summary.skill_mastery.retained}${xpCopy}.`;
+    const credit = byId('completed-help-credit');
+    credit.hidden = receipt?.help_token_granted !== true;
+    credit.textContent = credit.hidden ? '' : '+1 жетон для раскрытия ответа';
     byId('completed-error').textContent = '';
     haptic('success');
     show('completed');
