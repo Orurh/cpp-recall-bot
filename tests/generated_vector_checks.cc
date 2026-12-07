@@ -162,4 +162,37 @@ void CheckGeneratedVector(const char* url) {
             third_feedback.at("xp_gained").as_int64() == 0 && third_mastery.at("clean_families").as_int64() == 1 &&
             third_mastery.at("application_families").as_int64() == 1 && third_mastery.at("current") == "applying",
         "a new unassisted variant manufactured a reward/independent mastery evidence");
+  // Complete the saved generated exercise with the economy enabled, then
+  // repeat another variant. Neither may mint a credit, even after restart.
+  MiniAppService economy(bank, pool, 0, "", false, true);
+  auto current = economy.CurrentSession(uid);
+  for (int repeat = 0; repeat < 2; ++repeat) {
+    const auto session_id = current.at("session_id").as_int64();
+    const auto stored = repository.LoadActiveTrainingSession(uid);
+    Check(stored.has_value(), "generated credit test lost its snapshot");
+    const auto restored = ParseMiniAppSessionSnapshot(stored->state_json, session_id, stored->state_version, bank);
+    const auto& variant = restored.quiz.generated_vector->question;
+    const auto initial = repository.LoadAnswerRevealBudget(uid, session_id, variant.id, variant.content_revision);
+    Check(initial.tokens == 0 && initial.free_available, "generated session lost its free reveal");
+    if (repeat != 0) {
+      const auto accepted = std::get<ShortAnswerTask>(variant.task).accepted_answers.front();
+      static_cast<void>(submit(economy, current.at("session_id"), accepted));
+    }
+    const auto solved = repository.LoadActiveTrainingSession(uid);
+    Reject([&] {
+      static_cast<void>(repository.CompleteActiveTrainingSession(
+          uid, session_id, solved->state_version, 1,
+          [](const UserProgressSummary&) {
+            return std::string("{}");
+          },
+          "cpp", true));
+    });
+    const auto result = economy.NextQuestion(uid, {{"session_id", session_id}, {"expected_total_attempts", 1}});
+    Check(result.at("status") == "completed" && !result.at("help_token_granted").as_bool(),
+          "generated exercise earned a token or could not finish");
+    const auto budget = repository.LoadAnswerRevealBudget(uid, session_id, variant.id, variant.content_revision);
+    Check(budget.tokens == 0, "generated completion changed the token balance");
+    if (repeat == 0)
+      current = economy.StartSession(uid, {{"exercise_generator", kVectorSizeGenerator}});
+  }
 }

@@ -36,3 +36,10 @@ unchanged. An exam must not be routed through this reveal endpoint.
 No production activation, no historical credits, no claim of educational
 effect or complete prevention of farming. The rollout gate stays closed
 until the owner approves the eligibility policy and full CI passes.
+
+## Successor
+
+Owner accepted exclusion of repeatable generated and shared challenges.
+See [credit eligibility](help-economy-eligibility-20261207.md) for the actual
+implementation and remaining policy limitations. Deployment still requires
+explicit operational authorization and successful full CI.
