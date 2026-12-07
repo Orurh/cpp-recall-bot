@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "skill_id": "containers.unordered",
+  "theory": [
+    {
+      "catalog_order": 113,
+      "id": "r3.unordered_mapped_member.theory",
+      "title": "Элемент хеш-таблицы и адрес его подобъекта",
+      "principle": "Итератор, объект элемента и указатель на его поле имеют разные контракты.",
+      "mechanism": "Элемент unordered_map<Key, T> имеет тип pair<const Key, T>. Поле first содержит ключ, second — хранимое значение. При поиске через константную ссылку на контейнер find возвращает const_iterator; доступ к обычному полю хранимого объекта через него не позволяет изменять это поле. До разыменования проверь, что поиск не вернул end(). Адрес поля не передаёт владение. Rehash инвалидирует итераторы, но сохраняет указатели и ссылки на существующие элементы; поэтому адрес живого подобъекта сохраняется. Удаление элемента завершает жизнь его полей: после него сохранённый адрес нельзя использовать для доступа к прежнему объекту.",
+      "example": "#include <cassert>\n#include <type_traits>\n#include <unordered_map>\n\nstruct Reading { int samples; };\n\nint main() {\n  std::unordered_map<int, Reading> records{{7, {4}}};\n  const auto& view = records;\n  auto pos = view.find(7);\n  assert(pos != view.end());\n  static_assert(std::is_same_v<decltype(&pos->second.samples), const int*>);\n  const int* saved = &pos->second.samples;\n  records.rehash(records.bucket_count() + 1);\n  assert(*saved == 4);\n  // pos is invalidated; saved is valid until the element is destroyed.\n  records.erase(7);\n}\n",
+      "common_mistake": "Смешивать указатель на поле с итератором либо использовать сохранённый адрес после удаления записи.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/unord.map.overview",
+        "https://timsong-cpp.github.io/cppwp/n4950/unord.req.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    },
+    {
+      "catalog_order": 114,
+      "id": "r3.unordered_capacity_units.theory",
+      "title": "Ёмкость хеш-таблицы: элементы и корзины",
+      "principle": "Число записей, число корзин и предельная нагрузка — разные величины.",
+      "mechanism": "load_factor() характеризует среднее число элементов на корзину. reserve(n) запрашивает ёмкость под n элементов: это rehash(ceil(n / max_load_factor())). rehash(n) требует как минимум n корзин и достаточное число корзин для текущего размера и максимальной нагрузки. Точное число корзин выбирает реализация. Установка max_load_factor(z) использует z как подсказку; для вычислений бери фактическое значение, возвращённое max_load_factor(). Обе операции могут изменить структуру обхода, но не добавляют записи. Получай новые итераторы после изменения числа корзин.",
+      "example": "#include <cassert>\n#include <cmath>\n#include <unordered_map>\n\nint main() {\n  std::unordered_map<int, int> counts;\n  counts.max_load_factor(0.5f);\n  const auto needed = std::ceil(12 / counts.max_load_factor());\n  counts.reserve(12);\n  assert(counts.empty());\n  assert(counts.bucket_count() >= needed);\n  counts.emplace(1, 7);\n  counts.rehash(32);\n  assert(counts.bucket_count() >= 32);\n  assert(counts.size() == 1 && counts.at(1) == 7);\n}\n",
+      "common_mistake": "Ожидать, что reserve создаст n записей, или считать аргумент rehash точным итоговым количеством корзин.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/unord.req.general"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 129,
+      "question_family_id": "containers.unordered.unordered_map_iterator_member_address_completion",
+      "theory_id": "r3.unordered_mapped_member.theory"
+    },
+    {
+      "catalog_order": 130,
+      "question_family_id": "containers.unordered.unordered_map_reserve_vs_rehash",
+      "theory_id": "r3.unordered_capacity_units.theory"
+    }
+  ],
+  "reference_bindings": []
+}
