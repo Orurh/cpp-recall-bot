@@ -29,6 +29,23 @@ def theory_records():
 
 
 class ReviewedExamplesTest(unittest.TestCase):
+    def test_r3_raii_theory_examples(self):
+        records = theory_records()
+        ids = ('r3.raii_lifetime.theory', 'r3.raii_dependency.theory',
+               'r3.raii_ownership.theory')
+        with tempfile.TemporaryDirectory(prefix='cpp-recall-r3-raii-') as directory:
+            source = Path(directory) / 'example.cc'
+            binary = Path(directory) / 'example'
+            for article_id in ids:
+                with self.subTest(article_id=article_id):
+                    source.write_text(records[article_id]['example'], encoding='utf-8')
+                    compiled = subprocess.run(
+                        [COMPILER, '-std=c++23', '-Wall', '-Wextra', '-pedantic-errors',
+                         str(source), '-o', str(binary)], capture_output=True, text=True, timeout=30)
+                    self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                    executed = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                    self.assertEqual((executed.returncode, executed.stdout), (0, ''), executed.stderr)
+
     def test_cpp06_atomic_progress_example(self):
         example = theory_records()['cpp06.atomic_progress_contract.theory']['example']
         with tempfile.TemporaryDirectory(prefix='cpp-recall-atomic-progress-') as directory:
@@ -890,7 +907,22 @@ int main() {
             'raii.fundamentals.partial_construction': 'qa20261125.raii_dependency_principle',
             'raii.fundamentals.ownership_copy': 'qa20261125.raii_special_members_principle',
         }
-        self.assertEqual({key: family[key] for key in expected_theory}, expected_theory)
+        # The old ledger remains pinned; the successor is checked independently.
+        successor = json.loads((ROOT / 'docs/reviews/theory/2026-12-07-theory-successor05.json').read_text())
+        self.assertEqual(len(successor['families']), len(expected_theory))
+        self.assertEqual({b['question_family_id']: b['previous_theory_id']
+                          for b in successor['families']}, expected_theory)
+        current_expected = {
+            'raii.fundamentals.concept': 'r3.raii_lifetime.theory',
+            'raii.fundamentals.exception_cleanup': 'r3.raii_lifetime.theory',
+            'raii.fundamentals.reverse_destruction': 'r3.raii_dependency.theory',
+            'raii.fundamentals.move_assignment': 'r3.raii_ownership.theory',
+            'raii.fundamentals.partial_construction': 'r3.raii_dependency.theory',
+            'raii.fundamentals.ownership_copy': 'r3.raii_ownership.theory',
+        }
+        self.assertEqual({b['question_family_id']: b['theory_id']
+                          for b in successor['families']}, current_expected)
+        self.assertEqual({key: family[key] for key in current_expected}, current_expected)
         self.assertEqual({b['question_family_id']: b['theory_id'] for b in ledger['bindings']},
                          expected_theory)
 
