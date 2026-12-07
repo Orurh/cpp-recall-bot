@@ -179,10 +179,13 @@ void CheckGeneratedVector(const char* url) {
       static_cast<void>(submit(economy, current.at("session_id"), accepted));
     }
     const auto solved = repository.LoadActiveTrainingSession(uid);
+    const auto build_receipt = [](const UserProgressSummary&) {
+      return std::string("{}");
+    };
     Reject([&] {
-      static_cast<void>(repository.CompleteActiveTrainingSession(
-          uid, session_id, solved->state_version, 1, [](const UserProgressSummary&) { return std::string("{}"); }, "cpp",
-          true));
+      const auto cursor = solved->state_version;
+      [[maybe_unused]] const auto result =
+          repository.CompleteActiveTrainingSession(uid, session_id, cursor, 1, build_receipt, "cpp", true);
     });
     const auto result = economy.NextQuestion(uid, {{"session_id", session_id}, {"expected_total_attempts", 1}});
     Check(result.at("status") == "completed" && !result.at("help_token_granted").as_bool(),

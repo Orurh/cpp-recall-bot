@@ -262,10 +262,13 @@ void CheckSharedChallenges(const char* url) {
           "linked task lost its free reveal");
     static_cast<void>(economy.SubmitAnswer(uid, {{"question_id", card.id}, {"answer", choice.correct_option_id}}));
     const auto solved = repository.LoadActiveTrainingSession(uid);
+    const auto build_receipt = [](const UserProgressSummary&) {
+      return std::string("{}");
+    };
     Reject([&] {
-      static_cast<void>(repository.CompleteActiveTrainingSession(
-          uid, session_id, solved->state_version, 1, [](const UserProgressSummary&) { return std::string("{}"); }, "cpp",
-          true));
+      const auto cursor = solved->state_version;
+      [[maybe_unused]] const auto result =
+          repository.CompleteActiveTrainingSession(uid, session_id, cursor, 1, build_receipt, "cpp", true);
     });
     const boost::json::object next_request{{"session_id", session_id}, {"expected_total_attempts", 1}};
     const auto completed_link = economy.NextQuestion(uid, next_request);
