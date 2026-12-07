@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-07",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP06 CAS retry contract for two existing families; no card revision changes.",
+  "articles": [
+    {
+      "id": "cpp06.cas_retry_contract.theory",
+      "title": "Compare-and-exchange: условное обновление и повтор",
+      "principle": "CAS условно записывает новое значение; при отказе expected обновляется наблюдаемым значением.",
+      "mechanism": "При успехе compare_exchange атомарно заменяет значение на desired и возвращает true, оставляя expected без изменения. При отказе запись desired не происходит, а expected получает значение, прочитанное операцией. Weak допускает ложный отказ даже при совпадении представлений значений; strong не допускает такого отказа. Если desired зависит от expected, после неудачи заново проверь условие обновления и пересчитай desired. В примере число свободных мест не должно стать отрицательным: каждая успешная операция уменьшает его только при положительном наблюдаемом значении. Relaxed здесь достаточно для самого счётчика; публикация других данных потребовала бы отдельного контракта синхронизации. Цикл не обещает успеха за ограниченное число попыток.",
+      "example": "#include <atomic>\n#include <cassert>\n\nbool reserve_slot(std::atomic<int>& free_slots) {\n  int expected = free_slots.load(std::memory_order_relaxed);\n  while (expected > 0) {\n    const int desired = expected - 1;\n    if (free_slots.compare_exchange_weak(expected, desired,\n                                         std::memory_order_relaxed)) {\n      return true;\n    }\n  }\n  return false;\n}\n\nint main() {\n  std::atomic<int> free_slots{2};\n  assert(reserve_slot(free_slots));\n  assert(reserve_slot(free_slots));\n  assert(!reserve_slot(free_slots));\n  assert(free_slots.load(std::memory_order_relaxed) == 0);\n}",
+      "common_mistake": "Вычислить desired один раз до цикла или сбрасывать expected после каждого отказа, не учитывая новое наблюдаемое значение.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "concurrency.atomics"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.compare_exchange_updates_expected",
+      "previous_theory_id": null,
+      "theory_id": "cpp06.cas_retry_contract.theory",
+      "questions": [
+        {
+          "id": "compare_exchange_updates_expected",
+          "content_revision": "801dcb26dc251416e83521475c272c780877dd91bf9419b8b45d3021439a05dd"
+        }
+      ],
+      "rationale": "Существующая карточка сохранена; общий разбор добавляет инвариант условного обновления, повторную проверку условия и пересчёт desired после отказа."
+    },
+    {
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.compare_exchange_weak_loop",
+      "previous_theory_id": null,
+      "theory_id": "cpp06.cas_retry_contract.theory",
+      "questions": [
+        {
+          "id": "compare_exchange_weak_loop",
+          "content_revision": "2c3820924fd97adff16ee3d43be3da810b93bb1f51e7578e4b06aa1ff4d5a866"
+        }
+      ],
+      "rationale": "Существующая карточка сохранена; общий разбор добавляет инвариант условного обновления, повторную проверку условия и пересчёт desired после отказа."
+    }
+  ]
+}
