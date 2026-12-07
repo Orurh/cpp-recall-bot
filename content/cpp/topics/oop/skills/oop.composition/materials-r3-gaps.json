@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.composition",
+  "theory": [
+    {
+      "catalog_order": 144,
+      "id": "r3.composition_relationship.theory",
+      "title": "Отношение владения компонентом и отношение подтипа",
+      "principle": "Выбор отношения определяется требуемым интерфейсом и поведением, а не только возможностью повторно использовать код.",
+      "mechanism": "При композиции класс использует другой объект, например хранит его как нестатический член. Такой член-объект является подобъектом содержащего объекта. Его операции могут оставаться деталями реализации, доступными через делегирование. При открытом наследовании доступная однозначная база позволяет преобразовать указатель или ссылку производного типа к базе. Это техническая возможность использовать базовый интерфейс, а поведенческая подставляемость остаётся требованием проектирования. Private-наследование не следует автоматически трактовать как публичное отношение is-a. Если клиенту не нужно рассматривать объект как экземпляр типа компонента, композиция часто лучше выражает намерение. При хранении указателей и ссылок правила владения определяются отдельно.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nstruct Motor { int speed = 0; };\nclass Fan {\n public:\n  void start() { motor_.speed = 2; }\n  int speed() const { return motor_.speed; }\n private:\n  Motor motor_;\n};\nstatic_assert(!std::is_base_of_v<Motor, Fan>);\nint main() {\n  Fan fan;\n  fan.start();\n  assert(fan.speed() == 2);\n}\n",
+      "common_mistake": "Использовать открытое наследование только для доступа к реализации, не проверяя необходимость базового интерфейса у клиента.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.object",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.derived",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.access.base",
+        "https://timsong-cpp.github.io/cppwp/n4950/conv.ptr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 182,
+      "question_family_id": "oop.composition.oop_composition_vs_inheritance",
+      "theory_id": "r3.composition_relationship.theory"
+    }
+  ],
+  "reference_bindings": []
+}

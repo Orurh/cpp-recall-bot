@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.abstraction",
+  "theory": [
+    {
+      "catalog_order": 143,
+      "id": "r3.interface_behavior_contract.theory",
+      "title": "Контракт интерфейса и смена реализации",
+      "principle": "Абстракция определяет существенные операции и ожидаемое поведение, а не конкретное представление данных.",
+      "mechanism": "Клиенту нужен контракт: допустимые аргументы, результаты, побочные эффекты и ограничения времени жизни. Реализация может отличаться, если эти ожидания соблюдаются. В C++ одним способом отделить клиентский код от конкретного типа является обращение через ссылку на абстрактный базовый класс. Это языковой механизм, а абстракция как принцип проектирования не требует виртуальных функций. Замена реализации не разрешает произвольно менять смысл операций. Ссылка сама по себе не владеет объектом; конкретный объект должен существовать при обращении. В примере обе реализации возвращают одинаковый результат для выбранных данных разными способами. Это проверка конкретного поведения, не доказательство эквивалентности любых реализаций.",
+      "example": "#include <array>\n#include <cassert>\n#include <numeric>\n\nstruct Source {\n  virtual int read() const = 0;\n  virtual ~Source() = default;\n};\nstruct Fixed : Source {\n  int read() const override { return 12; }\n};\nstruct Samples : Source {\n  std::array<int, 3> values{3, 4, 5};\n  int read() const override {\n    return std::accumulate(values.begin(), values.end(), 0);\n  }\n};\nint doubled(const Source& source) { return 2 * source.read(); }\nint main() {\n  Fixed fixed;\n  Samples samples;\n  assert(doubled(fixed) == 24 && doubled(samples) == 24);\n}\n",
+      "common_mistake": "Путать неизменность сигнатуры с соблюдением поведенческого контракта или считать ссылку владеющим объектом.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.abstract",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 180,
+      "question_family_id": "oop.abstraction.oop_abstraction_definition",
+      "theory_id": "r3.interface_behavior_contract.theory"
+    },
+    {
+      "catalog_order": 181,
+      "question_family_id": "oop.abstraction.oop_abstraction_replace_implementation",
+      "theory_id": "r3.interface_behavior_contract.theory"
+    }
+  ],
+  "reference_bindings": []
+}
