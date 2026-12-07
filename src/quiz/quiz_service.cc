@@ -122,7 +122,9 @@ std::optional<std::vector<std::string_view>> TokenizeCpp(std::string_view value)
     }
 
     if (value.substr(position).starts_with("//")) {
-      const auto end = value.find('\n', position + 2);
+      // Translation phase 1 maps LF, CRLF and standalone CR to newlines.
+      // Let the whitespace loop consume any remaining LF in a CRLF pair.
+      const auto end = value.find_first_of("\r\n", position + 2);
       position = end == std::string_view::npos ? value.size() : end + 1;
       at_logical_line_start = end != std::string_view::npos;
       continue;
