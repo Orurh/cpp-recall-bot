@@ -46,8 +46,10 @@ void Identify(Question& card, const boost::json::object& content) {
   card.content_revision = QuestionContentRevision(card.content_snapshot_json);
 }
 
-void CheckAnswerRevealBudgetStorage(const std::vector<Question>& cards, const std::shared_ptr<DatabaseConnectionPool>& pool,
-                                    AttemptRepository& repository, PGconn* db, std::int64_t uid) {
+void CheckRevealBudgetStorage(const std::vector<Question>& cards, const std::shared_ptr<DatabaseConnectionPool>& pool,
+                              AttemptRepository& repository,
+                              PGconn* db,
+                              std::int64_t uid) {
   std::vector<Question> fixtures;
   for (const auto& card : cards) {
     if (card.topic == "containers" && card.level == 3 && card.kind == QuestionKind::kCodeReading &&
@@ -322,7 +324,7 @@ void CheckWrongAnswerHelp(const char* url) {
   Check(db && PQstatus(db.get()) == CONNECTION_OK, "answer-help disposable database is unavailable");
   const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
   auto uid = -6'000'000'000 - static_cast<std::int64_t>(stamp % 100'000'000);
-  CheckAnswerRevealBudgetStorage(cards, pool, repository, db.get(), uid - 500);
+  CheckRevealBudgetStorage(cards, pool, repository, db.get(), uid - 500);
 
   for (int scenario = 0; scenario < 6; ++scenario, --uid) {
     const auto target = std::ranges::find_if(cards, [scenario](const auto& card) {

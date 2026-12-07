@@ -244,7 +244,7 @@ FROM local;
 }
 
 std::int64_t UpdateActiveSessionSnapshot(Transaction& transaction, std::int64_t user_id, std::int64_t session_id,
-                                                   std::int64_t expected_version, std::string_view content_version,
+                                         std::int64_t expected_version, std::string_view content_version,
                                          std::string_view state_json) {
   if (user_id == 0 || session_id == 0 || expected_version <= 0) {
     throw std::invalid_argument("active session identity and version must be positive");
@@ -2497,8 +2497,10 @@ AnswerRevealBudget AttemptRepository::LoadAnswerRevealBudget(std::int64_t user_i
 }
 
 std::int64_t AttemptRepository::CommitAnswerReveal(std::int64_t user_id, std::int64_t session_id,
-                                                 std::int64_t expected_version, std::string_view content_version,
-                                                   std::string_view state_json, const AnswerRevealContext& reveal) {
+                                                   std::int64_t expected_version,
+                                                   std::string_view content_version,
+                                                   std::string_view state_json,
+                                                   const AnswerRevealContext& reveal) {
   ValidateSessionSnapshot(content_version, state_json);
   const bool valid_revision = reveal.content_revision.size() == 64;
   const bool valid_attempt = reveal.attempt_number >= 1 && reveal.attempt_number <= 1000;
@@ -2515,14 +2517,13 @@ std::int64_t AttemptRepository::CommitAnswerReveal(std::int64_t user_id, std::in
       std::ranges::none_of(marked, [&](const auto& id) { return id.as_string() == reveal.question_id; }))
     throw std::invalid_argument("answer disclosure snapshot lacks matching assistance");
 
-  const std::vector<std::string> params{
-      std::to_string(user_id),
-      std::to_string(session_id),
-      std::to_string(expected_version),
-      std::string(reveal.question_id),
-      std::string(reveal.content_revision),
-      std::to_string(reveal.attempt_number),
-  };
+  const auto user = std::to_string(user_id);
+  const auto session = std::to_string(session_id);
+  const auto version = std::to_string(expected_version);
+  const std::string question(reveal.question_id);
+  const std::string revision(reveal.content_revision);
+  const auto attempt = std::to_string(reveal.attempt_number);
+  const std::vector<std::string> params{user, session, version, question, revision, attempt};
   auto connection = impl_->Acquire();
   Transaction transaction(connection.Get());
   const auto owner =

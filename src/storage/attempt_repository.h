@@ -303,11 +303,12 @@ class AttemptRepository {
   // Dormant until the completion award and Mini App contract are integrated.
   [[nodiscard]]
   AnswerRevealBudget LoadAnswerRevealBudget(std::int64_t user_id, std::int64_t session_id, std::string_view question_id,
-                                           std::string_view revision);
+                                            std::string_view revision);
   [[nodiscard]]
   std::int64_t CommitAnswerReveal(std::int64_t user_id, std::int64_t session_id, std::int64_t expected_version,
-                                 std::string_view content_version, std::string_view state_json,
-                                 const AnswerRevealContext& reveal);
+                                  std::string_view content_version,
+                                  std::string_view state_json,
+                                  const AnswerRevealContext& reveal);
 
   // Recent explicit wrong-answer disclosure, scoped to the exact archived revision.
   [[nodiscard]] bool HasRecentAnswerReveal(std::int64_t user_id, std::string_view subject_id,
