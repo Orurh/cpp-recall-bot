@@ -3095,8 +3095,8 @@ boost::json::object MiniAppService::NextQuestion(std::int64_t user_id, const boo
     const auto& subject = session.quiz.selection.subject_id;
     // Repeatable special one-card tasks are practice, not a token source.
     const bool ordinary_credit = !session.quiz.generated_vector && session.shared_challenge_id.empty();
-    const bool solved_goal = session.quiz.session_goal > 0 &&
-                             session.quiz.completed_question_ids.size() == session.quiz.session_goal;
+    const bool solved_goal =
+        session.quiz.session_goal > 0 && session.quiz.completed_question_ids.size() == session.quiz.session_goal;
     const bool grant_help_token = impl_->help_economy_enabled && ordinary_credit && solved_goal;
     const auto receipt = impl_->attempts.CompleteActiveTrainingSession(
         user_id, storage_session_id, session.snapshot_version, static_cast<std::int64_t>(session.quiz.total_attempts),
