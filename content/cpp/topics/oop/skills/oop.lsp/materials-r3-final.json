@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.lsp",
+  "theory": [
+    {
+      "catalog_order": 175,
+      "id": "r3.behavioral_substitution_contract.theory",
+      "title": "LSP: поведенческая подставляемость",
+      "principle": "Клиент базового контракта должен сохранять обоснованные ожидания при подстановке допустимого подтипа.",
+      "mechanism": "Для анализа назови предусловия операции, гарантируемый результат, изменения состояния и инварианты. Подтип должен сохранять обещания базового контракта: не требовать от допустимого клиента дополнительных условий и не ослаблять гарантии, на которые тот вправе рассчитывать. Совпадение сигнатур и корректный override сами по себе проверяют лишь языковую допустимость. Реализация может использовать другой алгоритм, если контракт соблюдается. Поведенческие ограничения могут относиться и к последовательности вызовов, а не только к одному результату. В примере add обещает накопление для неотрицательных аргументов с представимым итогом; обе реализации имеют одинаковый интерфейс, но проверка двух последовательных операций обнаруживает нарушение в LastOnly. Это контрпример для указанного контракта, не универсальная проверка LSP.",
+      "example": "#include <cassert>\n\n// Contract: add a nonnegative amount and preserve the previous total.\nstruct Counter {\n  virtual void add(int amount) = 0;\n  virtual int total() const = 0;\n  virtual ~Counter() = default;\n};\nstruct Sum : Counter {\n  int n = 0;\n  void add(int amount) override { n += amount; }\n  int total() const override { return n; }\n};\nstruct LastOnly : Counter {\n  int n = 0;\n  void add(int amount) override { n = amount; }\n  int total() const override { return n; }\n};\nbool preserves_contract(Counter& counter) {\n  const int before = counter.total();\n  counter.add(2);\n  if (counter.total() != before + 2) return false;\n  counter.add(3);\n  return counter.total() == before + 5;\n}\nint main() {\n  Sum valid;\n  LastOnly invalid;\n  assert(preserves_contract(valid));\n  assert(!preserves_contract(invalid));\n}\n",
+      "common_mistake": "Принимать совпадение сигнатуры за доказательство подставляемости или требовать от подтипа точно того же алгоритма.",
+      "sources": [
+        "https://www.cs.cmu.edu/Groups/venari/subtype-toplas.html"
+      ],
+      "source_kind": "design_principle",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 233,
+      "question_family_id": "oop.lsp.behavioral_contract",
+      "theory_id": "r3.behavioral_substitution_contract.theory"
+    }
+  ],
+  "reference_bindings": []
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.isp",
+  "theory": [
+    {
+      "catalog_order": 176,
+      "id": "r3.client_role_interface.theory",
+      "title": "ISP: контракт по роли клиента",
+      "principle": "Клиенту нужен интерфейс, соответствующий его операциям, а не все возможности реализации.",
+      "mechanism": "Определи, какие операции использует каждая роль клиента и от каких типов и объявлений ей необходимо зависеть. Если наборы потребностей различны, выдели согласованные контракты по ролям. Тогда клиент не обязан зависеть от изменений ненужных ему операций, а реализация, у которой этих операций нет, не вынуждена предоставлять фиктивные методы. Один объект может реализовывать несколько интерфейсов, не обязательно разделяя состояние на несколько объектов. Это не требование одного метода на интерфейс и не механизм авторизации. В примере отображение температуры работает с контрактом чтения и допускает как калибруемый датчик, так и симулятор. Настройка использует отдельный контракт, доступный там, где он действительно нужен. Оценивать конкретные расходы на перекомпиляцию следует по реальной структуре заголовков и сборки.",
+      "example": "#include <cassert>\n\nstruct Temperature {\n  virtual int read() const = 0;\n  virtual ~Temperature() = default;\n};\nstruct Calibration {\n  virtual void set_offset(int offset) = 0;\n  virtual ~Calibration() = default;\n};\nstruct Sensor : Temperature, Calibration {\n  int offset = 0;\n  int read() const override { return 20 + offset; }\n  void set_offset(int value) override { offset = value; }\n};\nstruct Simulator : Temperature {\n  int read() const override { return 12; }\n};\nint display(const Temperature& source) { return source.read(); }\nint main() {\n  Sensor sensor;\n  Calibration& setup = sensor;\n  setup.set_offset(2);\n  Simulator simulator;\n  assert(display(sensor) == 22 && display(simulator) == 12);\n}\n",
+      "common_mistake": "Считать пустые реализации ненужных клиенту методов разделением интерфейсов или механически дробить интерфейсы независимо от потребностей.",
+      "sources": [
+        "https://blog.cleancoder.com/uncle-bob/2020/10/18/Solid-Relevance.html"
+      ],
+      "source_kind": "design_principle",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 234,
+      "question_family_id": "oop.isp.client_specific_interface",
+      "theory_id": "r3.client_role_interface.theory"
+    }
+  ],
+  "reference_bindings": []
+}

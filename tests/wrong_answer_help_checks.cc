@@ -509,13 +509,24 @@ void CheckWrongAnswerHelp(const char* url) {
     const auto target = std::ranges::find_if(cards, [scenario](const auto& card) {
       if (!std::holds_alternative<SingleChoiceTask>(card.task))
         return false;
-      return scenario == 1 ? card.kind == QuestionKind::kCodeReading &&
-                                 FindTheoryForQuestion(card.skill_id, card.question_family_id) == nullptr &&
-                                 ReferencesForQuestion(card).empty()
-                           : card.kind == QuestionKind::kTheory && FindTheoryForSkill(card.skill_id) != nullptr;
+      if (scenario == 1)
+        return card.id == "find_missing_end_guard" && card.kind == QuestionKind::kCodeReading;
+      return card.kind == QuestionKind::kTheory && FindTheoryForSkill(card.skill_id) != nullptr;
     });
     Check(target != cards.end(), "missing real wrong-answer fixture");
     auto card = *target;
+    // The complete public catalog must not retain an uncovered card for this test.
+    // Pin a separate synthetic revision of the real code-reading card in an unbound family.
+    if (scenario == 1) {
+      auto content = boost::json::parse(card.content_snapshot_json).as_object();
+      card.question_family_id = "algorithms.stl.test_unbound_wrong_answer_help";
+      content["question_family_id"] = card.question_family_id;
+      Identify(card, content);
+      Check(card.content_revision != target->content_revision, "unbound fixture must use a separate revision");
+      Check(FindTheoryForQuestion(card.skill_id, card.question_family_id) == nullptr,
+            "synthetic unbound family unexpectedly has theory");
+      Check(ReferencesForQuestion(card).empty(), "synthetic unbound revision unexpectedly has references");
+    }
     // Synthetic legacy gaps exercise fallbacks; the public bank is never edited.
     if (scenario == 2 || scenario == 3) {
       auto content = boost::json::parse(card.content_snapshot_json).as_object();

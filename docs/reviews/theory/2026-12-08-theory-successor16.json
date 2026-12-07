@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "Primary design sources",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R3: fill final four SOLID theory gaps; design guidance, not C++ language rules.",
+  "articles": [
+    {
+      "id": "r3.selected_extension_boundary.theory",
+      "title": "OCP: выбранная точка расширения",
+      "principle": "Стабильный компонент можно сделать расширяемым по конкретной ожидаемой оси изменения.",
+      "mechanism": "Сначала назови устойчивую часть задачи и то, что действительно меняется. Затем определи небольшой контракт изменяемой части, достаточный стабильному компоненту. Новое поведение подключается реализацией контракта, а выбор конкретной реализации переносится к месту сборки приложения. Это локальная проектная цель, а не обещание, что никакой существующий код больше никогда не потребуется изменить: требования могут меняться в другом направлении. Не создавай точки расширения на всякий случай без ожидаемой вариативности. В примере расчёт размера пакета фиксирует размер служебного заголовка; стратегия кодирования определяет размер полезной нагрузки. Для малых допустимых размеров новые стратегии можно подставить без изменения packet_size. Проверка примера демонстрирует именно выбранную границу, а не доказывает архитектурное свойство произвольной системы.",
+      "example": "#include <cassert>\n\nstruct Compression {\n  virtual int encoded_size(int bytes) const = 0;\n  virtual ~Compression() = default;\n};\nstruct Identity : Compression {\n  int encoded_size(int bytes) const override { return bytes; }\n};\nstruct FixedHeader : Compression {\n  int encoded_size(int bytes) const override { return bytes + 2; }\n};\nint packet_size(int bytes, const Compression& encoder) {\n  return 4 + encoder.encoded_size(bytes);\n}\nint main() {\n  Identity plain;\n  FixedHeader extended;\n  assert(packet_size(10, plain) == 14);\n  assert(packet_size(10, extended) == 16);\n}\n",
+      "common_mistake": "Понимать OCP как запрет исправлять код или строить механизм расширения для каждой функции без конкретного направления изменений.",
+      "sources": [
+        "https://blog.cleancoder.com/uncle-bob/2014/05/12/TheOpenClosedPrinciple.html"
+      ],
+      "source_kind": "design_principle",
+      "primary": false,
+      "skill_id": "oop.ocp"
+    },
+    {
+      "id": "r3.behavioral_substitution_contract.theory",
+      "title": "LSP: поведенческая подставляемость",
+      "principle": "Клиент базового контракта должен сохранять обоснованные ожидания при подстановке допустимого подтипа.",
+      "mechanism": "Для анализа назови предусловия операции, гарантируемый результат, изменения состояния и инварианты. Подтип должен сохранять обещания базового контракта: не требовать от допустимого клиента дополнительных условий и не ослаблять гарантии, на которые тот вправе рассчитывать. Совпадение сигнатур и корректный override сами по себе проверяют лишь языковую допустимость. Реализация может использовать другой алгоритм, если контракт соблюдается. Поведенческие ограничения могут относиться и к последовательности вызовов, а не только к одному результату. В примере add обещает накопление для неотрицательных аргументов с представимым итогом; обе реализации имеют одинаковый интерфейс, но проверка двух последовательных операций обнаруживает нарушение в LastOnly. Это контрпример для указанного контракта, не универсальная проверка LSP.",
+      "example": "#include <cassert>\n\n// Contract: add a nonnegative amount and preserve the previous total.\nstruct Counter {\n  virtual void add(int amount) = 0;\n  virtual int total() const = 0;\n  virtual ~Counter() = default;\n};\nstruct Sum : Counter {\n  int n = 0;\n  void add(int amount) override { n += amount; }\n  int total() const override { return n; }\n};\nstruct LastOnly : Counter {\n  int n = 0;\n  void add(int amount) override { n = amount; }\n  int total() const override { return n; }\n};\nbool preserves_contract(Counter& counter) {\n  const int before = counter.total();\n  counter.add(2);\n  if (counter.total() != before + 2) return false;\n  counter.add(3);\n  return counter.total() == before + 5;\n}\nint main() {\n  Sum valid;\n  LastOnly invalid;\n  assert(preserves_contract(valid));\n  assert(!preserves_contract(invalid));\n}\n",
+      "common_mistake": "Принимать совпадение сигнатуры за доказательство подставляемости или требовать от подтипа точно того же алгоритма.",
+      "sources": [
+        "https://www.cs.cmu.edu/Groups/venari/subtype-toplas.html"
+      ],
+      "source_kind": "design_principle",
+      "primary": false,
+      "skill_id": "oop.lsp"
+    },
+    {
+      "id": "r3.client_role_interface.theory",
+      "title": "ISP: контракт по роли клиента",
+      "principle": "Клиенту нужен интерфейс, соответствующий его операциям, а не все возможности реализации.",
+      "mechanism": "Определи, какие операции использует каждая роль клиента и от каких типов и объявлений ей необходимо зависеть. Если наборы потребностей различны, выдели согласованные контракты по ролям. Тогда клиент не обязан зависеть от изменений ненужных ему операций, а реализация, у которой этих операций нет, не вынуждена предоставлять фиктивные методы. Один объект может реализовывать несколько интерфейсов, не обязательно разделяя состояние на несколько объектов. Это не требование одного метода на интерфейс и не механизм авторизации. В примере отображение температуры работает с контрактом чтения и допускает как калибруемый датчик, так и симулятор. Настройка использует отдельный контракт, доступный там, где он действительно нужен. Оценивать конкретные расходы на перекомпиляцию следует по реальной структуре заголовков и сборки.",
+      "example": "#include <cassert>\n\nstruct Temperature {\n  virtual int read() const = 0;\n  virtual ~Temperature() = default;\n};\nstruct Calibration {\n  virtual void set_offset(int offset) = 0;\n  virtual ~Calibration() = default;\n};\nstruct Sensor : Temperature, Calibration {\n  int offset = 0;\n  int read() const override { return 20 + offset; }\n  void set_offset(int value) override { offset = value; }\n};\nstruct Simulator : Temperature {\n  int read() const override { return 12; }\n};\nint display(const Temperature& source) { return source.read(); }\nint main() {\n  Sensor sensor;\n  Calibration& setup = sensor;\n  setup.set_offset(2);\n  Simulator simulator;\n  assert(display(sensor) == 22 && display(simulator) == 12);\n}\n",
+      "common_mistake": "Считать пустые реализации ненужных клиенту методов разделением интерфейсов или механически дробить интерфейсы независимо от потребностей.",
+      "sources": [
+        "https://blog.cleancoder.com/uncle-bob/2020/10/18/Solid-Relevance.html"
+      ],
+      "source_kind": "design_principle",
+      "primary": false,
+      "skill_id": "oop.isp"
+    },
+    {
+      "id": "r3.dependency_direction_contract.theory",
+      "title": "DIP: направление зависимости исходного кода",
+      "principle": "Отделяй способ получения сотрудничающего объекта от направления архитектурной зависимости.",
+      "mechanism": "Внедрение зависимости определяет, кто предоставляет объект. Оно само по себе не устраняет зависимость высокоуровневой политики от конкретного класса. При инверсии зависимостей существенный контракт выражает потребности политики, а деталь адаптируется к этому контракту. Например, диагностика может знать только операцию записи сообщения; реализация, работающая с памятью, файлом или транспортом, знает контракт и реализует его. Место сборки связывает политику с реализацией. В терминах исходного кода высокоуровневый модуль не должен включать заголовок конкретного адаптера для этой операции. Предварительное объявление конкретного класса уменьшает некоторые физические зависимости, но не заменяет контракт. Виртуальный интерфейс — лишь один механизм; подходящие шаблонные или функциональные контракты также возможны. Пример демонстрирует заменяемого сотрудника без контейнера DI; разделение файлов и проверка графа include остаются отдельными задачами.",
+      "example": "#include <cassert>\n#include <string>\n#include <string_view>\n\n// Client-side contract: accept a diagnostic message.\nstruct ReportSink {\n  virtual void write(std::string_view message) = 0;\n  virtual ~ReportSink() = default;\n};\nvoid check_limit(int value, ReportSink& sink) {\n  if (value > 10) sink.write(\"limit exceeded\");\n}\nstruct MemorySink : ReportSink {\n  std::string last;\n  void write(std::string_view message) override { last = message; }\n};\nint main() {\n  MemorySink sink;\n  check_limit(3, sink);\n  assert(sink.last.empty());\n  check_limit(12, sink);\n  assert(sink.last == \"limit exceeded\");\n}\n",
+      "common_mistake": "Приравнивать передачу конкретного объекта через конструктор к инверсии зависимости или требовать для DIP специального фреймворка.",
+      "sources": [
+        "https://blog.cleancoder.com/uncle-bob/2020/10/18/Solid-Relevance.html"
+      ],
+      "source_kind": "design_principle",
+      "primary": false,
+      "skill_id": "oop.dip"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "oop.ocp",
+      "question_family_id": "oop.ocp.planned_extension_axis",
+      "previous_theory_id": null,
+      "theory_id": "r3.selected_extension_boundary.theory",
+      "questions": [
+        {
+          "id": "ocp_extend_selected_variation",
+          "content_revision": "88dc905efd1bab73fa2ed52f3b24da3ed47d03c9e8019addbf6821259de0c05a"
+        }
+      ],
+      "rationale": "CI #1176 reports missing effective theory. Add separately reviewed mechanism and executable example without changing question or reference revisions."
+    },
+    {
+      "skill_id": "oop.lsp",
+      "question_family_id": "oop.lsp.behavioral_contract",
+      "previous_theory_id": null,
+      "theory_id": "r3.behavioral_substitution_contract.theory",
+      "questions": [
+        {
+          "id": "lsp_override_does_not_prove_contract",
+          "content_revision": "c94df6c5ba0562616bc97cbcc22bb60527ce62418e532ba1f25cb1ad1eff3f05"
+        }
+      ],
+      "rationale": "CI #1176 reports missing effective theory. Add separately reviewed mechanism and executable example without changing question or reference revisions."
+    },
+    {
+      "skill_id": "oop.isp",
+      "question_family_id": "oop.isp.client_specific_interface",
+      "previous_theory_id": null,
+      "theory_id": "r3.client_role_interface.theory",
+      "questions": [
+        {
+          "id": "isp_read_client_narrow_contract",
+          "content_revision": "89d5b44d5675052e9a56ffc2bc9709152e12f6fae0203fed9460f9befc70f733"
+        }
+      ],
+      "rationale": "CI #1176 reports missing effective theory. Add separately reviewed mechanism and executable example without changing question or reference revisions."
+    },
+    {
+      "skill_id": "oop.dip",
+      "question_family_id": "oop.dip.injection_vs_dependency_direction",
+      "previous_theory_id": null,
+      "theory_id": "r3.dependency_direction_contract.theory",
+      "questions": [
+        {
+          "id": "dip_injection_is_not_abstraction",
+          "content_revision": "08b4b9047863ce6d647982f417273b38337ee70bdb00d7bfa6879f7e5add6b7d"
+        }
+      ],
+      "rationale": "CI #1176 reports missing effective theory. Add separately reviewed mechanism and executable example without changing question or reference revisions."
+    }
+  ]
+}

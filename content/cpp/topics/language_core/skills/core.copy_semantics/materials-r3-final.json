@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.copy_semantics",
+  "theory": [
+    {
+      "catalog_order": 171,
+      "id": "r3.copy_value_contract.theory",
+      "title": "Копирование и семантика значения",
+      "principle": "Копирование типа с семантикой значения обычно должно воспроизводить его логическое значение, не потребляя состояние источника.",
+      "mechanism": "Копирующий конструктор создаёт новый объект, копирующее присваивание изменяет существующий. Язык определяет допустимые объявления этих операций; семантический контракт пользовательского типа требует отдельного проектирования. Неявно определённая копия обычного класса копирует его базы и нестатические члены согласно правилам соответствующих операций, а не произвольно дублирует всю достижимую память. Например, копирование vector<int> даёт отдельное хранилище элементов, а копирование shared_ptr сохраняет совместное владение тем же объектом. Копирование указателя не означает копирование объекта, на который он указывает. Перемещающая операция может передавать ресурс и изменять состояние источника. Для пользовательской реализации одного имени или формы сигнатуры недостаточно, чтобы доказать сохранение значения источника. Определи, какая именно сущность является значением типа и какой контракт независимости ожидается.",
+      "example": "#include <cassert>\n#include <memory>\n#include <vector>\n\nint main() {\n  const std::vector<int> original{3, 7};\n  auto copied = original;\n  copied.front() = 9;\n  assert(original.front() == 3 && copied.front() == 9);\n  copied = original;\n  assert(copied == original);\n  auto shared = std::make_shared<int>(4);\n  auto another = shared;\n  assert(shared == another && shared.use_count() == 2);\n  *another = 6;\n  assert(*shared == 6);\n}\n",
+      "common_mistake": "Считать, что копирование обязано быть побитовым или глубоким, либо что любой копирующий конструктор автоматически реализует семантику значения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/util.smartptr.shared.const"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 229,
+      "question_family_id": "core.copy_semantics.copy_semantics_definition",
+      "theory_id": "r3.copy_value_contract.theory"
+    }
+  ],
+  "reference_bindings": []
+}

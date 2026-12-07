@@ -537,6 +537,9 @@ class CompiledCatalogTest(unittest.TestCase):
         selections = {item['id']: item for item in actual['selections']}
         self.assertEqual(len(selections), len(actual['selections']), 'duplicate compiled selection')
         self.assertEqual(set(selections), set(questions), 'missing or unknown compiled selection')
+        missing_theory = sorted(qid for qid, selection in selections.items()
+                                if selection['theory'] is None)
+        self.assertEqual(missing_theory, [], 'C++ cards without effective theory')
         reference_manifest = ROOT / 'tests/fixtures/reference_review_history.json'
         self.assertEqual(len(generator.read_json(reference_manifest)['reviews']), 29)
         reference_history = replay_reference_history(ROOT / 'docs/reviews/references', reference_manifest)
