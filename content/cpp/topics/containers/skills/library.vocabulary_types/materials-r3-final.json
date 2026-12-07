@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "skill_id": "library.vocabulary_types",
+  "theory": [
+    {
+      "catalog_order": 173,
+      "id": "r3.eager_fallback_contract.theory",
+      "title": "Вычисление аргумента и выбор запасного значения",
+      "principle": "Различай момент вычисления аргумента вызова и выбор результата внутри функции.",
+      "mechanism": "В обычном вызове функции вычисление переданного выражения происходит до входа в тело функции. optional<T>::value_or возвращает значение содержащегося объекта, если оно имеется, или результат преобразования запасного аргумента к T при отсутствии значения. Выражение, которое создаёт передаваемый запасной аргумент, уже вычислено к моменту выбора; побочные эффекты могут произойти, даже если запасное значение не понадобится. Это не означает, что преобразование этого аргумента к T обязательно выполняется при заполненном optional. Для ленивого вычисления можно использовать условный оператор или отдельную ветку: только выбранная ветвь вычисляется. В C++23 optional::or_else принимает вызываемый объект и применяется при отсутствии значения, но возвращает optional и имеет свой контракт, отличный от value_or. В примере счётчик показывает реальное выполнение вычисления в заполненном и пустом состояниях.",
+      "example": "#include <cassert>\n#include <optional>\n\nint main() {\n  int calls = 0;\n  auto compute = [&] { ++calls; return 20; };\n  std::optional<int> cached = 6;\n  assert(cached.value_or(compute()) == 6 && calls == 1);\n  int result = cached ? *cached : compute();\n  assert(result == 6 && calls == 1);\n  cached.reset();\n  result = cached ? *cached : compute();\n  assert(result == 20 && calls == 2);\n}\n",
+      "common_mistake": "Считать, что value_or вычисляет переданное выражение только при отсутствии значения, или путать отложенный вызов с уже вычисленным аргументом.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.cond"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 231,
+      "question_family_id": "library.vocabulary_types.optional_value_or_eager_argument",
+      "theory_id": "r3.eager_fallback_contract.theory"
+    }
+  ],
+  "reference_bindings": []
+}

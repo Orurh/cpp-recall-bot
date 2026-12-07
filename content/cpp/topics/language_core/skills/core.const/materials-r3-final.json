@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.const",
+  "theory": [
+    {
+      "catalog_order": 170,
+      "id": "r3.const_access_contract.theory",
+      "title": "Константный доступ и константный объект",
+      "principle": "Различай cv-квалификацию исходного объекта и квалификацию пути доступа к нему.",
+      "mechanism": "Через константную ссылку или указатель на const обычное изменение объекта запрещено, даже если исходный объект неконстантный. Неконстантный объект можно изменить через другой допустимый путь доступа. const_cast позволяет снять квалификацию пути доступа, но не делает неконстантным исходный действительно const-объект: попытка изменить такой объект во время его жизни приводит к неопределённому поведению. Нестатическое поле, объявленное mutable, может изменяться и у const-объекта; оно не является const-подобъектом только потому, что содержащий объект const. Квалификация const сама по себе не означает вычисление на этапе компиляции, атомарность или статическую продолжительность хранения. В примере изменение через const_cast допустимо именно потому, что исходный int не const.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nstruct Reading {\n  int value = 5;\n  mutable unsigned observations = 0;\n  int read() const { ++observations; return value; }\n};\nint main() {\n  int data = 3;\n  const int& view = data;\n  data = 8;\n  assert(view == 8);\n  const_cast<int&>(view) = 9; // Original object is not const.\n  assert(data == 9);\n  const Reading reading;\n  static_assert(std::is_same_v<decltype((reading.value)), const int&>);\n  assert(reading.read() == 5 && reading.observations == 1);\n}\n",
+      "common_mistake": "Считать const_cast разрешением изменять любой const-объект или считать const-доступ гарантией отсутствия изменений через другие алиасы.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.cv",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.type.qualifier",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.stc",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const.cast"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 228,
+      "question_family_id": "core.const.const_definition",
+      "theory_id": "r3.const_access_contract.theory"
+    }
+  ],
+  "reference_bindings": []
+}

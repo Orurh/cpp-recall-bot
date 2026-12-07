@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "skill_id": "functions.default_arguments",
+  "theory": [
+    {
+      "catalog_order": 172,
+      "id": "r3.default_expression_static_state.theory",
+      "title": "Вычисление аргумента по умолчанию и состояние lambda",
+      "principle": "Аргумент по умолчанию — выражение, используемое при каждом соответствующем вызове, а не значение, заранее сохранённое при декларации.",
+      "mechanism": "Если вызывающий код пропускает аргумент, применяется доступное объявление аргумента по умолчанию; выражение вычисляется при таком вызове. При явном аргументе соответствующее выражение по умолчанию не вычисляется. Lambda-выражение создаёт объект замыкания уникального типа для данного выражения. Повторное вычисление одного lambda-выражения не создаёт новый тип замыкания. Локальная static-переменная в обычной функции operator() этого типа принадлежит функции, а не отдельному экземпляру замыкания, и сохраняет состояние между вызовами. Для обобщённой lambda следует отдельно учитывать специализации шаблонного operator(). Не путай static-локальную переменную с захваченным по значению изменяемым членом замыкания. Пример проверяет вызов с явным аргументом между двумя вызовами по умолчанию, затем копирование замыкания с локальным static.",
+      "example": "#include <cassert>\n\nint next(int value = [] { static int sequence = 10; return ++sequence; }()) {\n  return value;\n}\nint main() {\n  assert(next() == 11);\n  assert(next(70) == 70);\n  assert(next() == 12);\n  auto counter = [] { static int calls = 0; return ++calls; };\n  auto copy = counter;\n  assert(counter() == 1 && copy() == 2);\n}\n",
+      "common_mistake": "Считать, что аргумент по умолчанию вычисляется один раз при объявлении функции или что локальный static создаётся заново для каждой копии замыкания.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.default",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.stc.static",
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.dcl"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 230,
+      "question_family_id": "functions.default_arguments.default_argument_lambda_static",
+      "theory_id": "r3.default_expression_static_state.theory"
+    }
+  ],
+  "reference_bindings": []
+}

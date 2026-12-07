@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.dip",
+  "theory": [
+    {
+      "catalog_order": 177,
+      "id": "r3.dependency_direction_contract.theory",
+      "title": "DIP: направление зависимости исходного кода",
+      "principle": "Отделяй способ получения сотрудничающего объекта от направления архитектурной зависимости.",
+      "mechanism": "Внедрение зависимости определяет, кто предоставляет объект. Оно само по себе не устраняет зависимость высокоуровневой политики от конкретного класса. При инверсии зависимостей существенный контракт выражает потребности политики, а деталь адаптируется к этому контракту. Например, диагностика может знать только операцию записи сообщения; реализация, работающая с памятью, файлом или транспортом, знает контракт и реализует его. Место сборки связывает политику с реализацией. В терминах исходного кода высокоуровневый модуль не должен включать заголовок конкретного адаптера для этой операции. Предварительное объявление конкретного класса уменьшает некоторые физические зависимости, но не заменяет контракт. Виртуальный интерфейс — лишь один механизм; подходящие шаблонные или функциональные контракты также возможны. Пример демонстрирует заменяемого сотрудника без контейнера DI; разделение файлов и проверка графа include остаются отдельными задачами.",
+      "example": "#include <cassert>\n#include <string>\n#include <string_view>\n\n// Client-side contract: accept a diagnostic message.\nstruct ReportSink {\n  virtual void write(std::string_view message) = 0;\n  virtual ~ReportSink() = default;\n};\nvoid check_limit(int value, ReportSink& sink) {\n  if (value > 10) sink.write(\"limit exceeded\");\n}\nstruct MemorySink : ReportSink {\n  std::string last;\n  void write(std::string_view message) override { last = message; }\n};\nint main() {\n  MemorySink sink;\n  check_limit(3, sink);\n  assert(sink.last.empty());\n  check_limit(12, sink);\n  assert(sink.last == \"limit exceeded\");\n}\n",
+      "common_mistake": "Приравнивать передачу конкретного объекта через конструктор к инверсии зависимости или требовать для DIP специального фреймворка.",
+      "sources": [
+        "https://blog.cleancoder.com/uncle-bob/2020/10/18/Solid-Relevance.html"
+      ],
+      "source_kind": "design_principle",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 235,
+      "question_family_id": "oop.dip.injection_vs_dependency_direction",
+      "theory_id": "r3.dependency_direction_contract.theory"
+    }
+  ],
+  "reference_bindings": []
+}

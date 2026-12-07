@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R3: fill final four language and vocabulary type theory gaps.",
+  "articles": [
+    {
+      "id": "r3.const_access_contract.theory",
+      "title": "Константный доступ и константный объект",
+      "principle": "Различай cv-квалификацию исходного объекта и квалификацию пути доступа к нему.",
+      "mechanism": "Через константную ссылку или указатель на const обычное изменение объекта запрещено, даже если исходный объект неконстантный. Неконстантный объект можно изменить через другой допустимый путь доступа. const_cast позволяет снять квалификацию пути доступа, но не делает неконстантным исходный действительно const-объект: попытка изменить такой объект во время его жизни приводит к неопределённому поведению. Нестатическое поле, объявленное mutable, может изменяться и у const-объекта; оно не является const-подобъектом только потому, что содержащий объект const. Квалификация const сама по себе не означает вычисление на этапе компиляции, атомарность или статическую продолжительность хранения. В примере изменение через const_cast допустимо именно потому, что исходный int не const.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nstruct Reading {\n  int value = 5;\n  mutable unsigned observations = 0;\n  int read() const { ++observations; return value; }\n};\nint main() {\n  int data = 3;\n  const int& view = data;\n  data = 8;\n  assert(view == 8);\n  const_cast<int&>(view) = 9; // Original object is not const.\n  assert(data == 9);\n  const Reading reading;\n  static_assert(std::is_same_v<decltype((reading.value)), const int&>);\n  assert(reading.read() == 5 && reading.observations == 1);\n}\n",
+      "common_mistake": "Считать const_cast разрешением изменять любой const-объект или считать const-доступ гарантией отсутствия изменений через другие алиасы.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.cv",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.type.qualifier",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.stc",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const.cast"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.const"
+    },
+    {
+      "id": "r3.copy_value_contract.theory",
+      "title": "Копирование и семантика значения",
+      "principle": "Копирование типа с семантикой значения обычно должно воспроизводить его логическое значение, не потребляя состояние источника.",
+      "mechanism": "Копирующий конструктор создаёт новый объект, копирующее присваивание изменяет существующий. Язык определяет допустимые объявления этих операций; семантический контракт пользовательского типа требует отдельного проектирования. Неявно определённая копия обычного класса копирует его базы и нестатические члены согласно правилам соответствующих операций, а не произвольно дублирует всю достижимую память. Например, копирование vector<int> даёт отдельное хранилище элементов, а копирование shared_ptr сохраняет совместное владение тем же объектом. Копирование указателя не означает копирование объекта, на который он указывает. Перемещающая операция может передавать ресурс и изменять состояние источника. Для пользовательской реализации одного имени или формы сигнатуры недостаточно, чтобы доказать сохранение значения источника. Определи, какая именно сущность является значением типа и какой контракт независимости ожидается.",
+      "example": "#include <cassert>\n#include <memory>\n#include <vector>\n\nint main() {\n  const std::vector<int> original{3, 7};\n  auto copied = original;\n  copied.front() = 9;\n  assert(original.front() == 3 && copied.front() == 9);\n  copied = original;\n  assert(copied == original);\n  auto shared = std::make_shared<int>(4);\n  auto another = shared;\n  assert(shared == another && shared.use_count() == 2);\n  *another = 6;\n  assert(*shared == 6);\n}\n",
+      "common_mistake": "Считать, что копирование обязано быть побитовым или глубоким, либо что любой копирующий конструктор автоматически реализует семантику значения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.assign",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/util.smartptr.shared.const"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.copy_semantics"
+    },
+    {
+      "id": "r3.default_expression_static_state.theory",
+      "title": "Вычисление аргумента по умолчанию и состояние lambda",
+      "principle": "Аргумент по умолчанию — выражение, используемое при каждом соответствующем вызове, а не значение, заранее сохранённое при декларации.",
+      "mechanism": "Если вызывающий код пропускает аргумент, применяется доступное объявление аргумента по умолчанию; выражение вычисляется при таком вызове. При явном аргументе соответствующее выражение по умолчанию не вычисляется. Lambda-выражение создаёт объект замыкания уникального типа для данного выражения. Повторное вычисление одного lambda-выражения не создаёт новый тип замыкания. Локальная static-переменная в обычной функции operator() этого типа принадлежит функции, а не отдельному экземпляру замыкания, и сохраняет состояние между вызовами. Для обобщённой lambda следует отдельно учитывать специализации шаблонного operator(). Не путай static-локальную переменную с захваченным по значению изменяемым членом замыкания. Пример проверяет вызов с явным аргументом между двумя вызовами по умолчанию, затем копирование замыкания с локальным static.",
+      "example": "#include <cassert>\n\nint next(int value = [] { static int sequence = 10; return ++sequence; }()) {\n  return value;\n}\nint main() {\n  assert(next() == 11);\n  assert(next(70) == 70);\n  assert(next() == 12);\n  auto counter = [] { static int calls = 0; return ++calls; };\n  auto copy = counter;\n  assert(counter() == 1 && copy() == 2);\n}\n",
+      "common_mistake": "Считать, что аргумент по умолчанию вычисляется один раз при объявлении функции или что локальный static создаётся заново для каждой копии замыкания.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.default",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.stc.static",
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.dcl"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "functions.default_arguments"
+    },
+    {
+      "id": "r3.eager_fallback_contract.theory",
+      "title": "Вычисление аргумента и выбор запасного значения",
+      "principle": "Различай момент вычисления аргумента вызова и выбор результата внутри функции.",
+      "mechanism": "В обычном вызове функции вычисление переданного выражения происходит до входа в тело функции. optional<T>::value_or возвращает значение содержащегося объекта, если оно имеется, или результат преобразования запасного аргумента к T при отсутствии значения. Выражение, которое создаёт передаваемый запасной аргумент, уже вычислено к моменту выбора; побочные эффекты могут произойти, даже если запасное значение не понадобится. Это не означает, что преобразование этого аргумента к T обязательно выполняется при заполненном optional. Для ленивого вычисления можно использовать условный оператор или отдельную ветку: только выбранная ветвь вычисляется. В C++23 optional::or_else принимает вызываемый объект и применяется при отсутствии значения, но возвращает optional и имеет свой контракт, отличный от value_or. В примере счётчик показывает реальное выполнение вычисления в заполненном и пустом состояниях.",
+      "example": "#include <cassert>\n#include <optional>\n\nint main() {\n  int calls = 0;\n  auto compute = [&] { ++calls; return 20; };\n  std::optional<int> cached = 6;\n  assert(cached.value_or(compute()) == 6 && calls == 1);\n  int result = cached ? *cached : compute();\n  assert(result == 6 && calls == 1);\n  cached.reset();\n  result = cached ? *cached : compute();\n  assert(result == 20 && calls == 2);\n}\n",
+      "common_mistake": "Считать, что value_or вычисляет переданное выражение только при отсутствии значения, или путать отложенный вызов с уже вычисленным аргументом.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.cond"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.vocabulary_types"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "core.const",
+      "question_family_id": "core.const.const_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.const_access_contract.theory",
+      "questions": [
+        {
+          "id": "const_definition",
+          "content_revision": "e960bf5542f5504dae41ade76b41914b116c101512074c7ae72db04ba0fd08f8"
+        }
+      ],
+      "rationale": "CI #1176 reports missing effective theory. Add separately reviewed mechanism and executable example without changing question or reference revisions."
+    },
+    {
+      "skill_id": "core.copy_semantics",
+      "question_family_id": "core.copy_semantics.copy_semantics_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.copy_value_contract.theory",
+      "questions": [
+        {
+          "id": "copy_semantics_definition",
+          "content_revision": "a3ecb0c7d11a54d1f507a0a0a2a3673e904033d8aadfe3a2a26111f2994fa830"
+        }
+      ],
+      "rationale": "CI #1176 reports missing effective theory. Add separately reviewed mechanism and executable example without changing question or reference revisions."
+    },
+    {
+      "skill_id": "functions.default_arguments",
+      "question_family_id": "functions.default_arguments.default_argument_lambda_static",
+      "previous_theory_id": null,
+      "theory_id": "r3.default_expression_static_state.theory",
+      "questions": [
+        {
+          "id": "default_argument_lambda_static",
+          "content_revision": "5e0fb25e9390c4418f19cf1b01607c36a32a0805a42aaba2f3b985565265df48"
+        }
+      ],
+      "rationale": "CI #1176 reports missing effective theory. Add separately reviewed mechanism and executable example without changing question or reference revisions."
+    },
+    {
+      "skill_id": "library.vocabulary_types",
+      "question_family_id": "library.vocabulary_types.optional_value_or_eager_argument",
+      "previous_theory_id": null,
+      "theory_id": "r3.eager_fallback_contract.theory",
+      "questions": [
+        {
+          "id": "optional_value_or_eager_argument",
+          "content_revision": "1ecad3ead84cba0ba0e6ae744ae5f984cf3d2e016e04663d26c04a9f0b54f2e1"
+        }
+      ],
+      "rationale": "CI #1176 reports missing effective theory. Add separately reviewed mechanism and executable example without changing question or reference revisions."
+    }
+  ]
+}
