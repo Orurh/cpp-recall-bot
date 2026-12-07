@@ -10,6 +10,37 @@ spec.loader.exec_module(maintenance)
 
 
 class MonitoringTest(unittest.TestCase):
+    def test_disk_alert_uses_strict_512_mib_free_threshold(self):
+        mib = 1024**2
+        message = 'Критически мало места: свободно 511 МиБ, порог 512 МиБ'
+        for free, expected in ((1004 * mib, []), (512 * mib, []), (512 * mib - 1, [message])):
+            with self.subTest(free=free), tempfile.TemporaryDirectory() as root:
+                args = MagicMock()
+                args.state_dir = Path(root) / 'state'
+                args.backup_dir = Path(root) / 'backups'
+                monitor = maintenance.Monitor(args)
+                metrics = {'uptime_seconds': 0, 'telegram_last_success': 0,
+                           'started_at': 1, 'http_requests': 10, 'http_server_errors': 0,
+                           'pool_available': 1}
+                with patch.object(monitor, 'container', return_value={'State': {'Running': True}}), \
+                        patch.object(monitor, 'local_request', side_effect=[
+                            {'alive': True}, {'ready': True}, {'technical': metrics}] * 3), \
+                        patch.object(monitor, 'backup_issues', return_value=[]), \
+                        patch.object(monitor, 'credentials', return_value={}), \
+                        patch.object(monitor, 'publish') as publish, \
+                        patch.object(monitor, 'send') as send, \
+                        patch.object(maintenance.shutil, 'disk_usage',
+                                     return_value=MagicMock(total=100 * 1024 * mib, free=free)) as usage:
+                    for _ in range(3):
+                        monitor.check()
+                        publish.assert_called_with(expected)
+                    self.assertEqual(usage.call_count, 3)
+                    usage.assert_called_with(args.backup_dir.parent)
+                    if expected:
+                        send.assert_called_once_with('C++ Recall: \n' + message)
+                    else:
+                        send.assert_not_called()
+
     def test_tls_connect_host_is_separate_from_verified_certificate_name(self):
         for host in ('127.0.0.1', 'miniapp.example.invalid'):
             with self.subTest(host=host):

@@ -196,8 +196,8 @@ class Monitor:
         except Failure as error:
             issues.append(str(error))
         usage = shutil.disk_usage(self.args.backup_dir.parent)
-        if usage.free < max(1073741824, usage.total * 0.10):
-            issues.append('Мало свободного места: менее 10% или 1 ГиБ')
+        if usage.free < 512 * 1024**2:
+            issues.append(f'Критически мало места: свободно {usage.free // 1024**2} МиБ, порог 512 МиБ')
         issues.extend(self.backup_issues())
         try:
             hostname = urllib.parse.urlsplit(self.credentials().get('MINI_APP_URL', '')).hostname
