@@ -224,7 +224,8 @@ void CheckWrongAnswerHelp(const char* url) {
     const auto target = std::ranges::find_if(cards, [scenario](const auto& card) {
       if (!std::holds_alternative<SingleChoiceTask>(card.task))
         return false;
-      return scenario == 1 ? card.kind == QuestionKind::kCodeReading && FindTheoryForSkill(card.skill_id) == nullptr &&
+      return scenario == 1 ? card.kind == QuestionKind::kCodeReading &&
+                                 FindTheoryForQuestion(card.skill_id, card.question_family_id) == nullptr &&
                                  ReferencesForQuestion(card).empty()
                            : card.kind == QuestionKind::kTheory && FindTheoryForSkill(card.skill_id) != nullptr;
     });
