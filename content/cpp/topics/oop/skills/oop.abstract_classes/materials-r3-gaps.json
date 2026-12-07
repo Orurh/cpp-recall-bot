@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.abstract_classes",
+  "theory": [
+    {
+      "catalog_order": 146,
+      "id": "r3.pure_virtual_contract.theory",
+      "title": "Абстрактный класс и чисто виртуальная операция",
+      "principle": "Абстрактность определяется финальными переопределителями виртуальных функций, а не наличием их тел.",
+      "mechanism": "Pure-specifier = 0 обозначает чисто виртуальную функцию. Если хотя бы один final overrider чисто виртуальный, класс абстрактен: самостоятельный объект этого типа создать нельзя, но базовый подобъект внутри конкретного производного объекта возможен. Производный класс должен обеспечить непрерывную цепочку переопределений с нечистыми финальными переопределителями, чтобы стать конкретным. Чисто виртуальная функция может иметь отдельное определение; его существование не снимает pure-specifier. Квалифицированный вызов такого определения не выполняет виртуальную диспетчеризацию. В примере производная реализация явно использует тело базовой функции.",
+      "example": "#include <cassert>\n#include <type_traits>\n\nstruct Measure {\n  virtual int value() const = 0;\n  virtual ~Measure() = default;\n};\nint Measure::value() const { return 2; }\nstruct Adjusted : Measure {\n  int value() const override { return Measure::value() + 3; }\n};\nstatic_assert(std::is_abstract_v<Measure>);\nstatic_assert(!std::is_abstract_v<Adjusted>);\nint main() {\n  Adjusted actual;\n  const Measure& view = actual;\n  assert(view.value() == 5);\n}\n",
+      "common_mistake": "Считать, что определение pure virtual функции делает класс конкретным, или пытаться вызвать виртуальную чистую функцию из конструктора базового класса.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.abstract",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 186,
+      "question_family_id": "oop.abstract_classes.oop_abstract_class_definition",
+      "theory_id": "r3.pure_virtual_contract.theory"
+    },
+    {
+      "catalog_order": 187,
+      "question_family_id": "oop.abstract_classes.oop_pure_virtual_definition",
+      "theory_id": "r3.pure_virtual_contract.theory"
+    }
+  ],
+  "reference_bindings": []
+}

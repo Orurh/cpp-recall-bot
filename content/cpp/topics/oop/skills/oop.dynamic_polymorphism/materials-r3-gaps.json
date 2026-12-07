@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.dynamic_polymorphism",
+  "theory": [
+    {
+      "catalog_order": 149,
+      "id": "r3.static_selection_dynamic_call.theory",
+      "title": "Статический тип и выбор реализации",
+      "principle": "Поиск имени и разрешение перегрузки происходят до выбора виртуальной реализации.",
+      "mechanism": "Раздели статический тип выражения объекта и фактический тип объекта. Статический контекст определяет набор доступных объявлений и выбранную функцию. Если функция невиртуальная, используется статически выбранная реализация. Если она виртуальная и вызов не подавляет диспетчеризацию явной квалификацией, вызывается её final overrider для соответствующего объекта. Это не повторное разрешение перегрузок среди всех членов производного класса. Во время конструирования и разрушения действует особое правило, рассмотренное отдельно. В примере одна ссылка обозначает базовый подобъект Remote; сравни невиртуальный вызов, виртуальный и явно квалифицированный.",
+      "example": "#include <cassert>\n\nstruct Meter {\n  int fixed() const { return 1; }\n  virtual int current() const { return 2; }\n  virtual ~Meter() = default;\n};\nstruct Remote : Meter {\n  int fixed() const { return 3; }\n  int current() const override { return 4; }\n};\nint main() {\n  Remote remote;\n  const Meter& view = remote;\n  assert(view.fixed() == 1 && remote.fixed() == 3);\n  assert(view.current() == 4 && remote.current() == 4);\n  assert(view.Meter::current() == 2);\n}\n",
+      "common_mistake": "Считать, что ссылка на базу превращает объект в отдельный экземпляр базы или что любой одноимённый метод производного класса автоматически вызывается динамически.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.cdtor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    },
+    {
+      "catalog_order": 150,
+      "id": "r3.construction_dispatch_phase.theory",
+      "title": "Фаза конструирования и разрушения",
+      "principle": "Доступность производной реализации зависит от фазы жизни объекта.",
+      "mechanism": "Когда виртуальный вызов прямо или косвенно происходит из конструктора или деструктора для конструируемого или разрушаемого объекта, вызывается final overrider класса текущего конструктора или деструктора, а не более производного класса. Базовые подобъекты конструируются до производной части, а разрушаются после неё. Поэтому базовый конструктор не должен рассчитывать на работу с ещё не инициализированными членами производного объекта через виртуальный интерфейс. После полного конструирования обычный виртуальный вызов может выбрать производную реализацию. Виртуальный вызов чисто виртуальной функции для создаваемого или разрушаемого объекта из конструктора либо деструктора абстрактного класса приводит к неопределённому поведению. В примере журнал переживает весь объект и фиксирует три разные фазы.",
+      "example": "#include <array>\n#include <cassert>\n\nstruct Base {\n  std::array<int, 3>& log;\n  explicit Base(std::array<int, 3>& out) : log(out) { log[0] = stage(); }\n  virtual int stage() const { return 1; }\n  virtual ~Base() { log[2] = stage(); }\n};\nstruct Derived : Base {\n  using Base::Base;\n  int stage() const override { return 2; }\n};\nint main() {\n  std::array<int, 3> log{};\n  {\n    Derived value(log);\n    log[1] = value.stage();\n  }\n  assert((log == std::array{1, 2, 1}));\n}\n",
+      "common_mistake": "Ожидать вызова наиболее производной реализации из базового конструктора или деструктора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.cdtor",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.abstract",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.base.init",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    },
+    {
+      "catalog_order": 151,
+      "id": "r3.default_argument_dispatch.theory",
+      "title": "Аргументы по умолчанию и виртуальный вызов",
+      "principle": "Аргументы по умолчанию определяются декларациями, доступными в контексте вызова, а не финальным переопределителем.",
+      "mechanism": "Если вызов не содержит завершающего аргумента, применимый default argument берётся из деклараций функции в статическом контексте. Виртуальная диспетчеризация после этого выбирает реализацию и передаёт ей вычисленное значение аргумента. Переопределяющая функция не приобретает аргумент по умолчанию автоматически. Поэтому вызовы через базовую ссылку и непосредственно через производный объект могут различаться по допустимости и передаваемым значениям даже при одном final overrider. Аргумент по умолчанию вычисляется при каждом вызове, где он нужен; он не является частью типа функции. В примере производная функция вообще не объявляет аргумент по умолчанию.",
+      "example": "#include <cassert>\n\nstruct Rate {\n  virtual int cost(int units = 3) const { return units; }\n  virtual ~Rate() = default;\n};\nstruct Premium : Rate {\n  int cost(int units) const override { return 2 * units; }\n};\nint main() {\n  Premium premium;\n  const Rate& rate = premium;\n  assert(rate.cost() == 6);\n  assert(rate.cost(5) == 10 && premium.cost(5) == 10);\n}\n",
+      "common_mistake": "Считать, что default argument выбирается динамически вместе с телом виртуальной функции или наследуется от базы.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.default",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 193,
+      "question_family_id": "oop.dynamic_polymorphism.oop_nonvirtual_static_binding",
+      "theory_id": "r3.static_selection_dynamic_call.theory"
+    },
+    {
+      "catalog_order": 194,
+      "question_family_id": "oop.dynamic_polymorphism.oop_virtual_dispatch_basic",
+      "theory_id": "r3.static_selection_dynamic_call.theory"
+    },
+    {
+      "catalog_order": 195,
+      "question_family_id": "oop.dynamic_polymorphism.oop_virtual_call_in_constructor",
+      "theory_id": "r3.construction_dispatch_phase.theory"
+    },
+    {
+      "catalog_order": 196,
+      "question_family_id": "oop.dynamic_polymorphism.oop_virtual_default_argument",
+      "theory_id": "r3.default_argument_dispatch.theory"
+    }
+  ],
+  "reference_bindings": []
+}

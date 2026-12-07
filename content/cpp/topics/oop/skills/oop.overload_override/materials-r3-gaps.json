@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.overload_override",
+  "theory": [
+    {
+      "catalog_order": 152,
+      "id": "r3.lookup_overload_dispatch.theory",
+      "title": "Поиск имени, перегрузка и виртуальная диспетчеризация",
+      "principle": "Для анализа вызова последовательно установи доступные объявления, лучшую допустимую перегрузку и виртуальность выбранной функции.",
+      "mechanism": "При поиске имени в производном классе одноимённое объявление может скрыть базовые перегрузки независимо от их параметров. Using-declaration может ввести базовые объявления в набор поиска. Затем разрешение перегрузок учитывает допустимость аргументов и ранги преобразований; отличается ли функция только возвращаемым типом, для обычной перегрузки недостаточно. Переопределение относится к соответствующей виртуальной декларации базы, а не к произвольной одноимённой функции. Только после выбора виртуальной функции применяется динамический выбор final overrider. В примере вызов через Base& не видит перегрузку производного класса для double, прямой вызов видит её, а using делает доступной базовую невиртуальную перегрузку.",
+      "example": "#include <cassert>\n#include <string_view>\n\nstruct Base {\n  virtual int adjust(int) const { return 1; }\n  int adjust(std::string_view) const { return 2; }\n  virtual ~Base() = default;\n};\nstruct Derived : Base {\n  using Base::adjust;\n  int adjust(int) const override { return 3; }\n  int adjust(double) const { return 4; }\n};\nint main() {\n  const Derived actual;\n  const Base& view = actual;\n  assert(view.adjust(2.0) == 3);\n  assert(actual.adjust(2.0) == 4);\n  assert(actual.adjust(std::string_view{\"ok\"}) == 2);\n}\n",
+      "common_mistake": "Считать, что override и overload исключают друг друга, или выбирать любую подходящую перегрузку производного класса уже после статического разрешения вызова.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.member.lookup",
+        "https://timsong-cpp.github.io/cppwp/n4950/namespace.udecl",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 197,
+      "question_family_id": "oop.overload_override.oop_overload_then_virtual_dispatch",
+      "theory_id": "r3.lookup_overload_dispatch.theory"
+    },
+    {
+      "catalog_order": 198,
+      "question_family_id": "oop.overload_override.oop_override_vs_overload",
+      "theory_id": "r3.lookup_overload_dispatch.theory"
+    },
+    {
+      "catalog_order": 199,
+      "question_family_id": "oop.overload_override.oop_using_restores_base_overload",
+      "theory_id": "r3.lookup_overload_dispatch.theory"
+    }
+  ],
+  "reference_bindings": []
+}

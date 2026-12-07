@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.virtual_destruction",
+  "theory": [
+    {
+      "catalog_order": 153,
+      "id": "r3.polymorphic_destruction_contract.theory",
+      "title": "Полиморфное разрушение и определение деструктора",
+      "principle": "Контракт удаления через базовый интерфейс должен учитывать фактический тип объекта и последовательность разрушения подобъектов.",
+      "mechanism": "Для обычного скалярного delete через указатель на базовый подобъект объекта, созданного обычным new, при различии статического и динамического типов необходим виртуальный деструктор базы; без него поведение не определено. Особый случай destroying operator delete регулируется отдельно. Виртуальный деструктор обеспечивает начало разрушения наиболее производного объекта. После тела его деструктора разрушаются нестатические члены, невиртуальные прямые базы, затем виртуальные базы наиболее производного объекта в обратном порядке завершения конструирования; освобождение памяти следует после разрушения. Pure-specifier деструктора не отменяет вызова деструктора базового подобъекта: при создании объектов этого класса или производного необходима дефиниция виртуального деструктора. В примере unique_ptr владеет объектом через Base, а журнал, существующий дольше него, показывает последовательность. Виртуальный деструктор не делает допустимым удаление массива производных объектов через Base*.",
+      "example": "#include <array>\n#include <cassert>\n#include <memory>\n\nstruct Trace {\n  std::array<int, 3> steps{};\n  unsigned count = 0;\n  void add(int step) { steps[count++] = step; }\n};\nstruct Resource {\n  Trace& trace;\n  ~Resource() { trace.add(2); }\n};\nstruct Base {\n  Trace& trace;\n  explicit Base(Trace& out) : trace(out) {}\n  virtual ~Base() = 0;\n};\nBase::~Base() { trace.add(3); }\nstruct Derived : Base {\n  Resource member{trace};\n  using Base::Base;\n  ~Derived() override { trace.add(1); }\n};\nint main() {\n  Trace trace;\n  std::unique_ptr<Base> owner = std::make_unique<Derived>(trace);\n  owner.reset();\n  assert(trace.count == 3 && (trace.steps == std::array{1, 2, 3}));\n}\n",
+      "common_mistake": "Считать, что невиртуальное удаление через базу всегда просто пропускает производный деструктор или что чисто виртуальному деструктору не нужно определение.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.delete",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.abstract"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 200,
+      "question_family_id": "oop.virtual_destruction.oop_pure_virtual_destructor_definition",
+      "theory_id": "r3.polymorphic_destruction_contract.theory"
+    },
+    {
+      "catalog_order": 201,
+      "question_family_id": "oop.virtual_destruction.oop_virtual_destructor_reason",
+      "theory_id": "r3.polymorphic_destruction_contract.theory"
+    }
+  ],
+  "reference_bindings": []
+}
