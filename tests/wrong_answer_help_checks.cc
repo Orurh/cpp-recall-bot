@@ -147,6 +147,79 @@ void CheckRevealBudgetStorage(const std::vector<Question>& cards, const std::sha
   static_cast<void>(service.StopSession(uid));
 }
 
+void CheckHelpCompletionCredit(const std::vector<Question>& cards, const std::shared_ptr<DatabaseConnectionPool>& pool,
+                               AttemptRepository& repository, std::int64_t uid) {
+  std::vector<Question> fixtures;
+  for (const auto& card : cards) {
+    if (card.topic == "containers" && card.level == 3 && card.kind == QuestionKind::kCodeReading &&
+        std::holds_alternative<SingleChoiceTask>(card.task)) {
+      fixtures.push_back(card);
+      if (fixtures.size() == 3)
+        break;
+    }
+  }
+  Check(fixtures.size() == 3, "missing actual completion fixtures");
+  QuestionBank bank(fixtures);
+  MiniAppService service(bank, pool);
+  const boost::json::object start{
+      {"level", 3}, {"topics", boost::json::array{"containers"}}, {"modes", boost::json::array{"code"}}};
+  auto current = service.StartSession(uid, start);
+  const auto session_id = current.at("session_id").as_int64();
+  const auto balance = [&] {
+    return repository.LoadAnswerRevealBudget(uid, session_id, fixtures.front().id, fixtures.front().content_revision)
+        .tokens;
+  };
+  const auto build_receipt = [](const UserProgressSummary&) { return std::string("{}"); };
+  const auto complete = [&](AttemptRepository& writer, std::int64_t version, std::int64_t attempts) {
+    return writer.CompleteActiveTrainingSession(uid, session_id, version, attempts, build_receipt, "cpp", true);
+  };
+  Check(balance() == 0, "new learner received an invented credit");
+  const auto initial = repository.LoadActiveTrainingSession(uid);
+  Reject([&] { static_cast<void>(complete(repository, initial->state_version, 1)); });
+  Check(balance() == 0 && repository.LoadActiveTrainingSession(uid)->state_version == initial->state_version,
+        "empty training received a credit or changed the snapshot");
+  for (int answered = 0; answered < 3; ++answered) {
+    const auto& card = bank.Get(Text(current.at("question").as_object(), "id"));
+    const auto& task = std::get<SingleChoiceTask>(card.task);
+    static_cast<void>(service.SubmitAnswer(uid, {{"question_id", card.id}, {"answer", task.correct_option_id}}));
+    if (answered == 0) {
+      const auto partial = repository.LoadActiveTrainingSession(uid);
+      Reject([&] { static_cast<void>(complete(repository, partial->state_version, 1)); });
+      Check(balance() == 0 && repository.LoadActiveTrainingSession(uid)->state_version == partial->state_version,
+            "partial training received a credit or changed the snapshot");
+    }
+    if (answered < 2)
+      current = service.NextQuestion(uid);
+  }
+  const auto solved = repository.LoadActiveTrainingSession(uid);
+  bool rolled_back = false;
+  try {
+    static_cast<void>(repository.CompleteActiveTrainingSession(
+        uid, session_id, solved->state_version, 3,
+        [](const UserProgressSummary&) -> std::string { throw std::runtime_error("injected receipt failure"); }, "cpp",
+        true));
+  } catch (const std::runtime_error&) {
+    rolled_back = true;
+  }
+  const auto after_failure = repository.LoadActiveTrainingSession(uid);
+  Check(rolled_back && balance() == 0 && after_failure && after_failure->state_version == solved->state_version,
+        "failed completion committed a credit or lost the active training");
+  AttemptRepository second(pool);
+  auto a = std::async(std::launch::async, [&] { return complete(repository, solved->state_version, 3); });
+  auto b = std::async(std::launch::async, [&] { return complete(second, solved->state_version, 3); });
+  Check(a.get() == "{}" && b.get() == "{}" && balance() == 1 && !repository.LoadActiveTrainingSession(uid),
+        "concurrent completion lost or duplicated the credit");
+  Check(complete(repository, solved->state_version, 3) == "{}" && balance() == 1,
+        "completion replay duplicated the credit");
+  MiniAppService restarted(bank, pool);
+  const auto stopped = restarted.StartSession(uid, start);
+  static_cast<void>(restarted.StopSession(uid));
+  const auto stopped_id = stopped.at("session_id").as_int64();
+  const auto& card = fixtures.front();
+  const auto stopped_budget = repository.LoadAnswerRevealBudget(uid, stopped_id, card.id, card.content_revision);
+  Check(stopped_budget.tokens == 1, "aborted training earned a credit");
+}
+
 void CheckMechanismHelp(const std::vector<Question>& cards, const std::shared_ptr<DatabaseConnectionPool>& pool,
                         AttemptRepository& repository, PGconn* db, std::int64_t uid) {
   for (int scenario = 0; scenario < 6; ++scenario, --uid) {
@@ -323,6 +396,7 @@ void CheckWrongAnswerHelp(const char* url) {
   const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
   auto uid = -6'000'000'000 - static_cast<std::int64_t>(stamp % 100'000'000);
   CheckRevealBudgetStorage(cards, pool, repository, db.get(), uid - 500);
+  CheckHelpCompletionCredit(cards, pool, repository, uid - 510);
 
   for (int scenario = 0; scenario < 6; ++scenario, --uid) {
     const auto target = std::ranges::find_if(cards, [scenario](const auto& card) {

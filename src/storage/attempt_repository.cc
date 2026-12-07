@@ -3398,7 +3398,8 @@ WHERE r.user_id = $1 AND r.session_id = $2 AND s.finish_reason = 'completed'
 
 std::string AttemptRepository::CompleteActiveTrainingSession(
     std::int64_t user_id, std::int64_t session_id, std::int64_t expected_version, std::int64_t total_attempts,
-    const std::function<std::string(const UserProgressSummary&)>& build_receipt, std::string_view subject_id) {
+    const std::function<std::string(const UserProgressSummary&)>& build_receipt, std::string_view subject_id,
+    bool grant_help_token) {
   ValidateCardSubject(subject_id);
   if (user_id == 0 || session_id <= 0 || expected_version <= 0 || total_attempts <= 0 || !build_receipt)
     throw std::invalid_argument("completion identity, cursor and builder are required");
@@ -3424,6 +3425,34 @@ std::string AttemptRepository::CompleteActiveTrainingSession(
     transaction.Commit();
     return receipt;
   }
+  if (grant_help_token) {
+    // No client-provided award request. Only the server completion path may
+    // opt in, and even then require the actual persisted, solved training.
+    const auto qualified = transaction.ExecuteParams(R"sql(
+SELECT 1 FROM active_training_sessions a JOIN sessions s ON s.id=a.session_id AND s.user_id=a.user_id
+WHERE a.user_id=$1 AND a.session_id=$2 AND a.state_version=$3 AND s.finished_at IS NULL
+  AND a.content_version='cpp-recall-session-v2'
+  AND left(s.mode, char_length('miniapp:'))='miniapp:'
+  AND a.state_json #>> '{quiz,answered}'='true'
+  AND a.state_json #>> '{quiz,total_attempts}'=$4
+  AND jsonb_array_length(a.state_json #> '{quiz,primary_queue}')=0
+  AND jsonb_array_length(a.state_json #> '{quiz,repair_queue}')=0
+  AND (a.state_json #>> '{quiz,session_goal}')::INTEGER>0
+  AND jsonb_array_length(a.state_json #> '{quiz,completed_question_ids}')
+      =(a.state_json #>> '{quiz,session_goal}')::INTEGER
+  AND NOT EXISTS (
+      SELECT 1 FROM jsonb_array_elements_text(a.state_json #> '{quiz,completed_question_ids}') AS card(id)
+      WHERE NOT EXISTS (SELECT 1 FROM attempts t WHERE t.user_id=a.user_id AND t.session_id=a.session_id
+          AND t.question_id=card.id AND t.correct)
+  )
+  AND (SELECT count(DISTINCT t.question_id) FROM attempts t
+      WHERE t.user_id=a.user_id AND t.session_id=a.session_id AND t.correct)
+      =jsonb_array_length(a.state_json #> '{quiz,completed_question_ids}');
+)sql",
+                                                     identity, true);
+    if (PQntuples(qualified.Get()) != 1)
+      throw std::logic_error("help token requires a solved training");
+  }
   const auto finished = transaction.ExecuteParams(R"sql(
 UPDATE sessions s SET finished_at = now(), finish_reason = 'completed'
 FROM active_training_sessions a
@@ -3443,6 +3472,10 @@ INSERT INTO training_completion_receipts(user_id, session_id, total_attempts, re
 VALUES ($1, $2, $3, $4);
 )sql",
                                               {identity[0], identity[1], identity[3], receipt}, false));
+  if (grant_help_token) {
+    static_cast<void>(transaction.ExecuteParams("INSERT INTO help_token_grants(session_id) VALUES ($1);", {identity[1]},
+                                                false));
+  }
   static_cast<void>(
       transaction.ExecuteParams("DELETE FROM active_training_sessions WHERE user_id = $1 AND session_id = $2;",
                                 {identity[0], identity[1]}, false));
