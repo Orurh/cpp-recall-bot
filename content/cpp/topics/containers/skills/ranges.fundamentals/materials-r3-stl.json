@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "skill_id": "ranges.fundamentals",
+  "theory": [
+    {
+      "catalog_order": 164,
+      "id": "r3.sort_iterator_requirements.theory",
+      "title": "Ограничения сортировки диапазона",
+      "principle": "Выбирай алгоритм по контракту итератора и допустимым операциям над элементами, а не только по наличию begin и end.",
+      "mechanism": "std::ranges::sort требует random_access_range для диапазонной перегрузки, а также sortable для итератора, компаратора и проекции. Произвольный доступ не означает непрерывное размещение: deque удовлетворяет требованию random access, но не contiguous range. std::list предоставляет двунаправленные итераторы, поэтому этот алгоритм к нему неприменим. У списка есть собственная sort, которая сохраняет порядок эквивалентных элементов и не инвалидирует ссылки и итераторы. Стандарт не предписывает конкретную внутреннюю реализацию этой сортировки. В примере итератор списка сохраняется до операции и используется после неё; он по-прежнему обозначает тот же элемент, хотя его позиция могла измениться.",
+      "example": "#include <algorithm>\n#include <cassert>\n#include <deque>\n#include <list>\n#include <ranges>\n\nstatic_assert(std::ranges::random_access_range<std::deque<int>>);\nstatic_assert(!std::ranges::contiguous_range<std::deque<int>>);\nstatic_assert(!std::ranges::random_access_range<std::list<int>>);\nint main() {\n  std::deque<int> queue{8, 2, 5};\n  std::ranges::sort(queue);\n  assert(queue.front() == 2);\n  std::list<int> nodes{8, 2, 5};\n  auto saved = nodes.begin();\n  nodes.sort();\n  assert(nodes.front() == 2 && *saved == 8);\n}\n",
+      "common_mistake": "Путать произвольный доступ с contiguous range или считать, что любой диапазон можно передать в ranges::sort.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.sort",
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops",
+        "https://timsong-cpp.github.io/cppwp/n4950/deque.overview",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.refinements"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 220,
+      "question_family_id": "ranges.fundamentals.ranges_sort_list_constraints",
+      "theory_id": "r3.sort_iterator_requirements.theory"
+    }
+  ],
+  "reference_bindings": []
+}

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "skill_id": "containers.map_lookup",
+  "theory": [
+    {
+      "catalog_order": 163,
+      "id": "r3.transparent_lookup_contract.theory",
+      "title": "Неоднородный поиск и прозрачный компаратор",
+      "principle": "Тип хранимого ключа и тип аргумента поиска могут различаться.",
+      "mechanism": "Упорядоченные ассоциативные контейнеры сравнивают ключи по заданному порядку. Для неоднородных перегрузок поиска в std::map компаратор должен объявлять доступный тип is_transparent; сравнения с аргументом поиска должны быть допустимы и согласованы с порядком хранимых ключей. Это позволяет искать по другому типу без обязательного конструирования Key. Стандартный std::less<> имеет такой маркер, но одной его прозрачности недостаточно для произвольной пары несравнимых типов. В частности, можно хранить владеющие std::string и искать по std::string_view с совместимым сравнением. В примере Key не имеет неявного преобразования из int, но Order определяет обе смешанные формы сравнения. Тип элементов контейнера и владение ключами не меняются; find не вставляет отсутствующий ключ. Проверяй end() перед использованием результата.",
+      "example": "#include <cassert>\n#include <map>\n\nstruct Key { int value; };\nstruct Order {\n  using is_transparent = void;\n  bool operator()(Key a, Key b) const { return a.value < b.value; }\n  bool operator()(Key a, int b) const { return a.value < b; }\n  bool operator()(int a, Key b) const { return a < b.value; }\n};\nint main() {\n  std::map<Key, char, Order> index{{Key{4}, 'x'}};\n  auto it = index.find(4);\n  assert(it != index.end() && it->second == 'x');\n  assert(index.find(5) == index.end() && index.size() == 1);\n}\n",
+      "common_mistake": "Считать, что transparent меняет тип ключа или гарантирует допустимость сравнения произвольных типов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/comparisons",
+        "https://timsong-cpp.github.io/cppwp/n4950/map.overview"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 219,
+      "question_family_id": "containers.map_lookup.map_transparent_lookup",
+      "theory_id": "r3.transparent_lookup_contract.theory"
+    }
+  ],
+  "reference_bindings": []
+}

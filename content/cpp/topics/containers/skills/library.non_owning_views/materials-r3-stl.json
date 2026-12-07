@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "skill_id": "library.non_owning_views",
+  "theory": [
+    {
+      "catalog_order": 167,
+      "id": "r3.span_alias_and_element_const.theory",
+      "title": "Представление, алиасинг и константность элементов",
+      "principle": "span описывает диапазон существующих элементов, но не владеет ими.",
+      "mechanism": "Копирование span копирует представление, а не элементы. Пока исходный диапазон действителен, изменения через другие допустимые пути доступа видны через представление. const у самого объекта span ограничивает изменение представления; доступ operator[] const возвращает reference, определённый как element_type&. Поэтому const span<T> с неконстантным T может давать изменяемую ссылку, а span<const T> — ссылку для чтения. Последний не обещает неизменности памяти через другие алиасы. Прежнее представление может стать недействительным после разрушения владельца или перевыделения памяти. Оно не продлевает время жизни и не отслеживает изменение размера исходного контейнера. В C++23 обращение по индексу требует индекс меньше size().",
+      "example": "#include <cassert>\n#include <span>\n#include <type_traits>\n\nint main() {\n  int data[]{2, 4, 6};\n  const std::span<int> writer{data};\n  std::span<const int> reader{data};\n  static_assert(std::is_same_v<decltype(writer[0]), int&>);\n  static_assert(std::is_same_v<decltype(reader[0]), const int&>);\n  writer[1] = 9;\n  assert(reader[1] == 9);\n  data[2] = 11;\n  assert(reader[2] == 11);\n}\n",
+      "common_mistake": "Принимать span за копию массива, const span<T> за span<const T> или использовать представление после инвалидации исходного диапазона.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/span.overview",
+        "https://timsong-cpp.github.io/cppwp/n4950/span.elem",
+        "https://timsong-cpp.github.io/cppwp/n4950/span.cons",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 224,
+      "question_family_id": "library.non_owning_views.span_observes_owner_changes",
+      "theory_id": "r3.span_alias_and_element_const.theory"
+    },
+    {
+      "catalog_order": 225,
+      "question_family_id": "library.non_owning_views.const_span_mutable_elements",
+      "theory_id": "r3.span_alias_and_element_const.theory"
+    }
+  ],
+  "reference_bindings": []
+}
