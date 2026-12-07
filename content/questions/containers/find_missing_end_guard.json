@@ -10,7 +10,7 @@
   "level": 2,
   "standard": "C++23",
   "tags": ["find", "iterator_range"],
-  "text": "std::find возвращает итератор на первое совпадение или переданный конец диапазона, если совпадения нет. Что выведет программа?",
+  "text": "Что выведет программа?",
   "code": "#include <algorithm>\n#include <iostream>\n#include <vector>\n\nint main() {\n  std::vector<int> values{4, 7, 9};\n  auto it = std::find(values.begin(), values.end(), 8);\n  if (it != values.end()) {\n    std::cout << *it;\n  } else {\n    std::cout << \"нет\";\n  }\n}",
   "task": {
     "type": "single_choice",

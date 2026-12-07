@@ -1809,6 +1809,19 @@ static_assert(!Drawable<Point>);
                 self.assertEqual(card['evidence_type'], 'application')
                 self.assertFalse(card['transfer'])
 
+    def test_r4_container_prompts_keep_rules_out_of_stems(self):
+        cases = {
+            "containers/vector/vector_resize_adds_elements": "Все операции успешно завершились. Что выведет программа?",
+            "containers/find_missing_end_guard": "Что выведет программа?",
+            "containers/vector_erase_return_next": "Что выведет программа?",
+        }
+        for path, stem in cases.items():
+            with self.subTest(path=path):
+                card = json.loads((ROOT / 'content/questions' / (path + '.json')).read_text(encoding='utf-8'))
+                self.assertEqual(card['text'], stem)
+                self.assertEqual(card['evidence_type'], 'application')
+                self.assertFalse(card['transfer'])
+
     def test_actual_card_programs(self):
         # Expected results are independently recorded by the source review, not read from the answer key.
         cases = {

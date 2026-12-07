@@ -164,7 +164,7 @@
     },
     {
       "catalog_order": 84,
-      "content_revision": "9d82ab2fc17a354883c34deb2220791fdb1d0f867e22775ec437302c9bcbf167",
+      "content_revision": "39ad608cd416f016d7419c3e9645096b6d8aada6a1d1d22850cf9d3e5d58f49b",
       "question_id": "find_missing_end_guard",
       "reference_ids": [
         "iterator_range"

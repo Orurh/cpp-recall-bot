@@ -98,7 +98,7 @@
     },
     {
       "catalog_order": 83,
-      "content_revision": "d1067fe8796703837fcf141806d052a762e31817cb1505b776170f1337f34455",
+      "content_revision": "f744e4011aed6e7ff3f09d3ef5205780826001f64472ae3d5afe323f88eb881a",
       "question_id": "vector_resize_adds_elements",
       "reference_ids": [
         "vector_storage"
