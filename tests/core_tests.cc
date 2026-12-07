@@ -541,8 +541,18 @@ void TestAnswerChecking() {
     Require(CheckAnswer(implementation, hidden) == AnswerResult::kIncorrect,
             "continued line comment must not expose hidden answer tokens");
   }
-  Require(CheckAnswer(implementation, "// ordinary comment\nreturn 1;") == AnswerResult::kCorrect,
-          "ordinary line comments must still be supported");
+  for (const auto& newline : {std::string("\n"), std::string("\r\n"), std::string("\r")}) {
+    Require(CheckAnswer(implementation, "// ordinary comment" + newline + "return 1;") == AnswerResult::kCorrect,
+            "ordinary line comments must end at every supported newline");
+    Require(CheckAnswer(implementation, "return 1; // comment" + newline) == AnswerResult::kCorrect,
+            "a trailing line comment must remain valid");
+    Require(CheckAnswer(implementation, "return 1; // comment" + newline + "return 2;") == AnswerResult::kIncorrect,
+            "a line comment must not hide a different statement on the next line");
+    for (const auto* directive : {"#define VALUE 2", "%:define VALUE 2"}) {
+      Require(CheckAnswer(implementation, "return 1; // comment" + newline + directive) == AnswerResult::kIncorrect,
+              "a line comment must not hide a preprocessing directive on the next line");
+    }
+  }
 
   implementation.task = ShortAnswerTask{.accepted_answers = {"return \"a b\";", "value + +offset"}};
   Require(CheckAnswer(implementation, "return \"ab\";") == AnswerResult::kIncorrect,
