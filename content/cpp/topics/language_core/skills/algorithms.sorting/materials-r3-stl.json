@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "skill_id": "algorithms.sorting",
+  "theory": [
+    {
+      "catalog_order": 165,
+      "id": "r3.sort_algorithm_tradeoffs.theory",
+      "title": "Сортировка: контракт библиотеки и свойства реализации",
+      "principle": "При сравнении сортировок различай худший и средний случаи, дополнительную память и стабильность.",
+      "mechanism": "Для классических алгоритмов рассмотрим обычные реализации на массиве. Слияние делит массив на половины и объединяет отсортированные части; при выборе левого элемента в случае эквивалентности сохраняет исходный относительный порядок, а буферное слияние требует линейной дополнительной памяти. На каждом из логарифмического числа уровней обрабатывается O(n) элементов. Итеративная сортировка кучей строит кучу и последовательно извлекает максимум; каждое восстановление кучи занимает O(log n), поэтому худшая оценка O(n log n) при O(1) вспомогательной памяти. Quicksort разбивает относительно опорного элемента: сбалансированные разбиения дают O(n log n), систематически крайне несбалансированные — O(n²); случайный выбор опорного даёт ожидаемую O(n log n) для обычной реализации на различных ключах. Сортировка вставками поддерживает отсортированный префикс: на уже упорядоченном входе достаточно линейного прохода, на обратном порядке число сдвигов может быть квадратичным. Эти свойства классических алгоритмов описаны в лекции P. Ganapathi, Algorithms (Sorting), с. 3, указанной в источнике карточки, а не являются требованиями N4950 к реализации std::sort. Стандарт отдельно задаёт сложность сравнений и проекций std::sort, стабильность std::stable_sort и контракты операций над кучей. Пример проверяет библиотечные контракты, но не измеряет асимптотику и не устанавливает конкретный алгоритм реализации.",
+      "example": "#include <algorithm>\n#include <array>\n#include <cassert>\n\nstruct Job { int priority; char id; };\nint main() {\n  std::array<Job, 4> jobs{{{3, 'a'}, {1, 'b'}, {3, 'c'}, {1, 'd'}}};\n  auto earlier = [](Job a, Job b) { return a.priority < b.priority; };\n  std::stable_sort(jobs.begin(), jobs.end(), earlier);\n  assert(jobs[0].id == 'b' && jobs[1].id == 'd');\n  assert(jobs[2].id == 'a' && jobs[3].id == 'c');\n  std::array numbers{4, 1, 6, 2};\n  std::make_heap(numbers.begin(), numbers.end());\n  assert(numbers.front() == 6);\n  std::sort_heap(numbers.begin(), numbers.end());\n  assert(std::ranges::is_sorted(numbers));\n}\n",
+      "common_mistake": "Приписывать стандартному std::sort худший случай классического quicksort или оценивать стабильность только по числу сравнений.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.sort",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.heap.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/algorithm.stable"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 221,
+      "question_family_id": "algorithms.sorting.sorting_algorithms_matching",
+      "theory_id": "r3.sort_algorithm_tradeoffs.theory"
+    }
+  ],
+  "reference_bindings": []
+}

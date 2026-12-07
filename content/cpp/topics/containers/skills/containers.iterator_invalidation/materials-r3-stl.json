@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "skill_id": "containers.iterator_invalidation",
+  "theory": [
+    {
+      "catalog_order": 161,
+      "id": "r3.flat_storage_reference_safety.theory",
+      "title": "Ссылки на элементы и изменение плоского контейнера",
+      "principle": "Ссылка, полученная до структурного изменения контейнера, не обязательно остаётся пригодной после этого изменения.",
+      "mechanism": "По умолчанию std::flat_map хранит ключи и соответствующие значения в отдельных vector. При вставке отсутствующего ключа operator[] возвращает ссылку на соответствующее значение, но сама вставка может сдвинуть элементы или перевыделить хранилище. Для vector перевыделение инвалидирует все ссылки на элементы, а вставка без перевыделения — ссылки на элементы в позиции вставки и после неё. Поэтому несколько аргументов вызова, каждый из которых может вставлять ключи, опасно связывать со ссылочными параметрами: порядок вычисления аргументов не указан, хотя в C++23 их вычисления не перемешиваются. std::min для двух значений принимает const T& и возвращает ссылку; она не продлевает жизнь элементов контейнера. Сначала заверши вставки, затем получай доступ к существующим значениям, либо сохрани независимые копии. Пример использует vector как модель хранилища значений, не исполняет UB и не требует наличия заголовка flat_map. При иных типах хранилищ проверяй их контракты.",
+      "example": "#include <algorithm>\n#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> values{8};\n  int snapshot = values.front();\n  values.insert(values.begin(), 3);\n  assert(std::min(snapshot, values.front()) == 3);\n  assert(std::min(values[0], values[1]) == 3);\n}\n",
+      "common_mistake": "Считать, что const-ссылка параметра функции защищает элементы от инвалидации или что изменение порядка вычисления решает проблему владения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/flat.map",
+        "https://timsong-cpp.github.io/cppwp/n4950/flat.map.access",
+        "https://timsong-cpp.github.io/cppwp/n4950/flat.map.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.min.max"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 214,
+      "question_family_id": "containers.iterator_invalidation.flat_map_min_dangling_reference",
+      "theory_id": "r3.flat_storage_reference_safety.theory"
+    }
+  ],
+  "reference_bindings": []
+}

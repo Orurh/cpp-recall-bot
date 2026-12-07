@@ -29,6 +29,32 @@ def theory_records():
 
 
 class ReviewedExamplesTest(unittest.TestCase):
+    def test_r3_stl_theory_examples(self):
+        records = theory_records()
+        ids = (
+            'r3.flat_storage_reference_safety.theory',
+            'r3.binary_search_partition_boundary.theory',
+            'r3.transparent_lookup_contract.theory',
+            'r3.sort_iterator_requirements.theory',
+            'r3.sort_algorithm_tradeoffs.theory',
+            'r3.algorithm_pipeline_contract.theory',
+            'r3.span_alias_and_element_const.theory',
+            'r3.order_equivalence_contract.theory',
+            'r3.ranges_projection_order.theory',
+        )
+        with tempfile.TemporaryDirectory(prefix='cpp-recall-r3-stl-') as directory:
+            source = Path(directory) / 'example.cc'
+            binary = Path(directory) / 'example'
+            for article_id in ids:
+                with self.subTest(article_id=article_id):
+                    source.write_text(records[article_id]['example'], encoding='utf-8')
+                    compiled = subprocess.run(
+                        [COMPILER, '-std=c++23', '-Wall', '-Wextra', '-Werror', '-pedantic-errors',
+                         str(source), '-o', str(binary)], capture_output=True, text=True, timeout=30)
+                    self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                    executed = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                    self.assertEqual((executed.returncode, executed.stdout), (0, ''), executed.stderr)
+
     def test_r3_oop_remaining_theory_examples(self):
         records = theory_records()
         ids = (

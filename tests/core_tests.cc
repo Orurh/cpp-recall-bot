@@ -83,13 +83,16 @@ void TestTheoryHelpSelection() {
     Require(map_contract == nullptr || map_contract == theory, "basic map families use different contract help");
     map_contract = theory;
   }
-  Require(
-      FindTheoryForSkill("containers.map_lookup") == nullptr &&
-          FindTheoryForQuestion("containers.map_lookup", "") == nullptr &&
-          FindTheoryForQuestion("containers.map_lookup", "unreviewed-map-family") == nullptr &&
-          FindTheoryForQuestion("containers.map_lookup", "containers.map_lookup.map_transparent_lookup") == nullptr &&
-          FindTheoryForQuestion("unknown-skill", "containers.map_lookup.nonmutating_search") == nullptr,
-      "map contract help leaked beyond its five reviewed families");
+  Require(FindTheoryForSkill("containers.map_lookup") == nullptr &&
+              FindTheoryForQuestion("containers.map_lookup", "") == nullptr &&
+              FindTheoryForQuestion("containers.map_lookup", "unreviewed-map-family") == nullptr &&
+              FindTheoryForQuestion("unknown-skill", "containers.map_lookup.nonmutating_search") == nullptr,
+          "map contract help leaked to unrelated families");
+  const auto* transparent =
+      FindTheoryForQuestion("containers.map_lookup", "containers.map_lookup.map_transparent_lookup");
+  Require(transparent && transparent->id == "r3.transparent_lookup_contract.theory" && !transparent->primary,
+          "transparent lookup family lost its targeted help");
+  Require(transparent != map_contract, "transparent lookup inherited basic map help");
   const auto* node = FindTheoryForQuestion("containers.map_lookup", "containers.map_lookup.map_node_handle_change_key");
   Require(node && node != map_contract && node->id == "qa20261125.node_ownership_principle" && !node->primary,
           "reviewed node ownership family lost its separate targeted help");

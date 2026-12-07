@@ -1,0 +1,349 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R3: fill fourteen remaining STL and sorting theory gaps, preserving exact card and reference revisions. The classical sorting estimates are supported by the existing CR-000128 academic source; N4950 source links refer to the distinct standard-library contracts.",
+  "articles": [
+    {
+      "id": "r3.flat_storage_reference_safety.theory",
+      "title": "Ссылки на элементы и изменение плоского контейнера",
+      "principle": "Ссылка, полученная до структурного изменения контейнера, не обязательно остаётся пригодной после этого изменения.",
+      "mechanism": "По умолчанию std::flat_map хранит ключи и соответствующие значения в отдельных vector. При вставке отсутствующего ключа operator[] возвращает ссылку на соответствующее значение, но сама вставка может сдвинуть элементы или перевыделить хранилище. Для vector перевыделение инвалидирует все ссылки на элементы, а вставка без перевыделения — ссылки на элементы в позиции вставки и после неё. Поэтому несколько аргументов вызова, каждый из которых может вставлять ключи, опасно связывать со ссылочными параметрами: порядок вычисления аргументов не указан, хотя в C++23 их вычисления не перемешиваются. std::min для двух значений принимает const T& и возвращает ссылку; она не продлевает жизнь элементов контейнера. Сначала заверши вставки, затем получай доступ к существующим значениям, либо сохрани независимые копии. Пример использует vector как модель хранилища значений, не исполняет UB и не требует наличия заголовка flat_map. При иных типах хранилищ проверяй их контракты.",
+      "example": "#include <algorithm>\n#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> values{8};\n  int snapshot = values.front();\n  values.insert(values.begin(), 3);\n  assert(std::min(snapshot, values.front()) == 3);\n  assert(std::min(values[0], values[1]) == 3);\n}\n",
+      "common_mistake": "Считать, что const-ссылка параметра функции защищает элементы от инвалидации или что изменение порядка вычисления решает проблему владения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/flat.map",
+        "https://timsong-cpp.github.io/cppwp/n4950/flat.map.access",
+        "https://timsong-cpp.github.io/cppwp/n4950/flat.map.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.min.max"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "containers.iterator_invalidation"
+    },
+    {
+      "id": "r3.binary_search_partition_boundary.theory",
+      "title": "Бинарный поиск как поиск границы",
+      "principle": "Сначала проверь предикат, по которому диапазон разбит, затем ищи границу между двумя частями.",
+      "mechanism": "Для std::lower_bound требуется, чтобы для данного ключа все элементы, удовлетворяющие comp(element, key), предшествовали остальным. Полная сортировка с согласованным компаратором достаточна, но для отдельного вызова не обязательна. Алгоритм возвращает позицию первой ложной проверки либо last, если истинны все проверки. При обычном порядке это первая позиция не меньше ключа, а при greater — первая позиция не больше него. Если порядок согласован и нужен поиск эквивалентного ключа, после проверки результата на last отдельно проверь равенство (если оно выражает нужную семантику) либо эквивалентность по компаратору. На лишь разбитом относительно одного ключа диапазоне даже наличие эквивалентного элемента не обязано означать, что первый кандидат эквивалентен: полная сортировка даёт более сильную гарантию. Достаточно forward-итераторов; число сравнений логарифмическое, но перемещения для итераторов без произвольного доступа могут быть линейными.",
+      "example": "#include <algorithm>\n#include <array>\n#include <cassert>\n#include <functional>\n\nint main() {\n  std::array grouped{2, 1, 8, 6};\n  assert(std::lower_bound(grouped.begin(), grouped.end(), 5) == grouped.begin() + 2);\n  std::array sorted{1, 4, 4, 9};\n  assert(std::lower_bound(sorted.begin(), sorted.end(), 4) == sorted.begin() + 1);\n  auto it = std::lower_bound(sorted.begin(), sorted.end(), 5);\n  assert(it != sorted.end() && *it == 9);\n  assert(std::lower_bound(sorted.begin(), sorted.end(), 10) == sorted.end());\n  std::array descending{12, 8, 8, 2};\n  assert(std::lower_bound(descending.begin(), descending.end(), 9,\n                          std::greater<>{}) == descending.begin() + 1);\n}\n",
+      "common_mistake": "Считать найденную границу доказательством наличия ключа, разыменовывать last или забывать о направлении сравнения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.binary.search",
+        "https://timsong-cpp.github.io/cppwp/n4950/lower.bound",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.sorting.general"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "algorithms.stl"
+    },
+    {
+      "id": "r3.transparent_lookup_contract.theory",
+      "title": "Неоднородный поиск и прозрачный компаратор",
+      "principle": "Тип хранимого ключа и тип аргумента поиска могут различаться.",
+      "mechanism": "Упорядоченные ассоциативные контейнеры сравнивают ключи по заданному порядку. Для неоднородных перегрузок поиска в std::map компаратор должен объявлять доступный тип is_transparent; сравнения с аргументом поиска должны быть допустимы и согласованы с порядком хранимых ключей. Это позволяет искать по другому типу без обязательного конструирования Key. Стандартный std::less<> имеет такой маркер, но одной его прозрачности недостаточно для произвольной пары несравнимых типов. В частности, можно хранить владеющие std::string и искать по std::string_view с совместимым сравнением. В примере Key не имеет неявного преобразования из int, но Order определяет обе смешанные формы сравнения. Тип элементов контейнера и владение ключами не меняются; find не вставляет отсутствующий ключ. Проверяй end() перед использованием результата.",
+      "example": "#include <cassert>\n#include <map>\n\nstruct Key { int value; };\nstruct Order {\n  using is_transparent = void;\n  bool operator()(Key a, Key b) const { return a.value < b.value; }\n  bool operator()(Key a, int b) const { return a.value < b; }\n  bool operator()(int a, Key b) const { return a < b.value; }\n};\nint main() {\n  std::map<Key, char, Order> index{{Key{4}, 'x'}};\n  auto it = index.find(4);\n  assert(it != index.end() && it->second == 'x');\n  assert(index.find(5) == index.end() && index.size() == 1);\n}\n",
+      "common_mistake": "Считать, что transparent меняет тип ключа или гарантирует допустимость сравнения произвольных типов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/comparisons",
+        "https://timsong-cpp.github.io/cppwp/n4950/map.overview"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "containers.map_lookup"
+    },
+    {
+      "id": "r3.sort_iterator_requirements.theory",
+      "title": "Ограничения сортировки диапазона",
+      "principle": "Выбирай алгоритм по контракту итератора и допустимым операциям над элементами, а не только по наличию begin и end.",
+      "mechanism": "std::ranges::sort требует random_access_range для диапазонной перегрузки, а также sortable для итератора, компаратора и проекции. Произвольный доступ не означает непрерывное размещение: deque удовлетворяет требованию random access, но не contiguous range. std::list предоставляет двунаправленные итераторы, поэтому этот алгоритм к нему неприменим. У списка есть собственная sort, которая сохраняет порядок эквивалентных элементов и не инвалидирует ссылки и итераторы. Стандарт не предписывает конкретную внутреннюю реализацию этой сортировки. В примере итератор списка сохраняется до операции и используется после неё; он по-прежнему обозначает тот же элемент, хотя его позиция могла измениться.",
+      "example": "#include <algorithm>\n#include <cassert>\n#include <deque>\n#include <list>\n#include <ranges>\n\nstatic_assert(std::ranges::random_access_range<std::deque<int>>);\nstatic_assert(!std::ranges::contiguous_range<std::deque<int>>);\nstatic_assert(!std::ranges::random_access_range<std::list<int>>);\nint main() {\n  std::deque<int> queue{8, 2, 5};\n  std::ranges::sort(queue);\n  assert(queue.front() == 2);\n  std::list<int> nodes{8, 2, 5};\n  auto saved = nodes.begin();\n  nodes.sort();\n  assert(nodes.front() == 2 && *saved == 8);\n}\n",
+      "common_mistake": "Путать произвольный доступ с contiguous range или считать, что любой диапазон можно передать в ranges::sort.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.sort",
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops",
+        "https://timsong-cpp.github.io/cppwp/n4950/deque.overview",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.refinements"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "ranges.fundamentals"
+    },
+    {
+      "id": "r3.sort_algorithm_tradeoffs.theory",
+      "title": "Сортировка: контракт библиотеки и свойства реализации",
+      "principle": "При сравнении сортировок различай худший и средний случаи, дополнительную память и стабильность.",
+      "mechanism": "Для классических алгоритмов рассмотрим обычные реализации на массиве. Слияние делит массив на половины и объединяет отсортированные части; при выборе левого элемента в случае эквивалентности сохраняет исходный относительный порядок, а буферное слияние требует линейной дополнительной памяти. На каждом из логарифмического числа уровней обрабатывается O(n) элементов. Итеративная сортировка кучей строит кучу и последовательно извлекает максимум; каждое восстановление кучи занимает O(log n), поэтому худшая оценка O(n log n) при O(1) вспомогательной памяти. Quicksort разбивает относительно опорного элемента: сбалансированные разбиения дают O(n log n), систематически крайне несбалансированные — O(n²); случайный выбор опорного даёт ожидаемую O(n log n) для обычной реализации на различных ключах. Сортировка вставками поддерживает отсортированный префикс: на уже упорядоченном входе достаточно линейного прохода, на обратном порядке число сдвигов может быть квадратичным. Эти свойства классических алгоритмов описаны в лекции P. Ganapathi, Algorithms (Sorting), с. 3, указанной в источнике карточки, а не являются требованиями N4950 к реализации std::sort. Стандарт отдельно задаёт сложность сравнений и проекций std::sort, стабильность std::stable_sort и контракты операций над кучей. Пример проверяет библиотечные контракты, но не измеряет асимптотику и не устанавливает конкретный алгоритм реализации.",
+      "example": "#include <algorithm>\n#include <array>\n#include <cassert>\n\nstruct Job { int priority; char id; };\nint main() {\n  std::array<Job, 4> jobs{{{3, 'a'}, {1, 'b'}, {3, 'c'}, {1, 'd'}}};\n  auto earlier = [](Job a, Job b) { return a.priority < b.priority; };\n  std::stable_sort(jobs.begin(), jobs.end(), earlier);\n  assert(jobs[0].id == 'b' && jobs[1].id == 'd');\n  assert(jobs[2].id == 'a' && jobs[3].id == 'c');\n  std::array numbers{4, 1, 6, 2};\n  std::make_heap(numbers.begin(), numbers.end());\n  assert(numbers.front() == 6);\n  std::sort_heap(numbers.begin(), numbers.end());\n  assert(std::ranges::is_sorted(numbers));\n}\n",
+      "common_mistake": "Приписывать стандартному std::sort худший случай классического quicksort или оценивать стабильность только по числу сравнений.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.sort",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.heap.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/algorithm.stable"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "algorithms.sorting"
+    },
+    {
+      "id": "r3.algorithm_pipeline_contract.theory",
+      "title": "Контракт диапазона на каждом этапе обработки",
+      "principle": "Перед каждым алгоритмом определи его предусловия, способ изменения диапазона и смысл возвращаемого результата.",
+      "mechanism": "Рассмотрим обработку показаний: отбрасываем недопустимые значения, проверяем наличие нужного, затем готовим диапазон к поиску границы. Алгоритм remove_if перемещает сохраняемые элементы в начало и возвращает новый логический конец; физический размер vector не меняется до erase. Не используй прежние итераторы после операций, которые могли их инвалидировать. find просматривает диапазон, возвращая первый подходящий по равенству элемент или последний итератор диапазона, который не разыменовывается. Для такого поиска порядок элементов не важен. Если нужен поиск границы по порядку, сначала организуй подходящее разбиение, например сортировкой. Граница может указывать на значение, отличное от ключа. В примере каждый следующий этап получает актуальный диапазон. Для разных контейнеров отдельно проверяй требования к итераторам и инвалидацию.",
+      "example": "#include <algorithm>\n#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> readings{8, -1, 3, 5};\n  auto stop = std::remove_if(readings.begin(), readings.end(),\n                             [](int x) { return x < 0; });\n  assert(readings.size() == 4);\n  readings.erase(stop, readings.end());\n  auto found = std::find(readings.begin(), readings.end(), 3);\n  assert(found != readings.end() && *found == 3);\n  assert(std::find(readings.begin(), readings.end(), 7) == readings.end());\n  std::ranges::sort(readings);\n  auto boundary = std::lower_bound(readings.begin(), readings.end(), 4);\n  assert(boundary != readings.end() && *boundary == 5);\n}\n",
+      "common_mistake": "Считать, что каждый алгоритм меняет размер контейнера, или читать результат поиска без проверки конца диапазона.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.find",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.remove",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.sort",
+        "https://timsong-cpp.github.io/cppwp/n4950/lower.bound"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "algorithms.stl"
+    },
+    {
+      "id": "r3.span_alias_and_element_const.theory",
+      "title": "Представление, алиасинг и константность элементов",
+      "principle": "span описывает диапазон существующих элементов, но не владеет ими.",
+      "mechanism": "Копирование span копирует представление, а не элементы. Пока исходный диапазон действителен, изменения через другие допустимые пути доступа видны через представление. const у самого объекта span ограничивает изменение представления; доступ operator[] const возвращает reference, определённый как element_type&. Поэтому const span<T> с неконстантным T может давать изменяемую ссылку, а span<const T> — ссылку для чтения. Последний не обещает неизменности памяти через другие алиасы. Прежнее представление может стать недействительным после разрушения владельца или перевыделения памяти. Оно не продлевает время жизни и не отслеживает изменение размера исходного контейнера. В C++23 обращение по индексу требует индекс меньше size().",
+      "example": "#include <cassert>\n#include <span>\n#include <type_traits>\n\nint main() {\n  int data[]{2, 4, 6};\n  const std::span<int> writer{data};\n  std::span<const int> reader{data};\n  static_assert(std::is_same_v<decltype(writer[0]), int&>);\n  static_assert(std::is_same_v<decltype(reader[0]), const int&>);\n  writer[1] = 9;\n  assert(reader[1] == 9);\n  data[2] = 11;\n  assert(reader[2] == 11);\n}\n",
+      "common_mistake": "Принимать span за копию массива, const span<T> за span<const T> или использовать представление после инвалидации исходного диапазона.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/span.overview",
+        "https://timsong-cpp.github.io/cppwp/n4950/span.elem",
+        "https://timsong-cpp.github.io/cppwp/n4950/span.cons",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.non_owning_views"
+    },
+    {
+      "id": "r3.order_equivalence_contract.theory",
+      "title": "Эквивалентность по порядку и равенство значений",
+      "principle": "При строгом слабом порядке ключи могут считаться эквивалентными, хотя сами объекты различаются.",
+      "mechanism": "Компаратор comp(a,b) отвечает, предшествует ли a объекту b в порядке. Строгий слабый порядок требует иррефлексивности, транзитивности отношения comp и транзитивности индуцированной эквивалентности: equiv(a,b) = !comp(a,b) && !comp(b,a). Эта эквивалентность не требует вызова operator==. Например, порядок по одному полю игнорирует остальные. У set и map с уникальными ключами в каждой такой группе может храниться не более одного ключа; для стабильной сортировки эквивалентность определяет группы, внутри которых сохраняется относительный порядок. Если различие по второму полю должно влиять на порядок, добавь согласованный tie-breaker. Не используй <= в качестве обычного компаратора сортировки: он нарушает иррефлексивность.",
+      "example": "#include <cassert>\n#include <set>\n\nstruct Job { int priority; int serial; };\nstruct ByPriority {\n  bool operator()(const Job& a, const Job& b) const {\n    return a.priority < b.priority;\n  }\n};\nint main() {\n  std::set<Job, ByPriority> jobs;\n  auto first = jobs.insert(Job{5, 1});\n  auto second = jobs.insert(Job{5, 2});\n  assert(first.second && !second.second);\n  assert(jobs.size() == 1 && second.first->serial == 1);\n}\n",
+      "common_mistake": "Считать эквивалентность по компаратору равенством всех полей или использовать нестрогий порядок.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.sorting.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/concept.strictweakorder"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "algorithms.stl"
+    },
+    {
+      "id": "r3.ranges_projection_order.theory",
+      "title": "Проекция и порядок элементов",
+      "principle": "Проекция определяет, что сравнивается, а компаратор определяет, в каком порядке.",
+      "mechanism": "Ranges-алгоритмы могут принимать функцию проекции, применяемую к элементу перед сравнением. По правилам INVOKE указатель на нестатическое поле подходит как проекция: из записи получается доступ к её полю. При сортировке сравниваются результаты проекций с помощью comp; переставляются при этом целые элементы исходного диапазона, не только ключи. Для ranges::sort требования к итераторам и sortable сохраняются, а порядок должен быть строгим слабым. Сортировка сама по себе не обязана быть стабильной; при необходимости стабильности выбирай соответствующий алгоритм. В примере проекция level задаёт числовой ключ, greater меняет направление, а time остаётся связан со своей записью.",
+      "example": "#include <algorithm>\n#include <array>\n#include <cassert>\n#include <functional>\n\nstruct Sample { int time; int level; };\nint main() {\n  std::array<Sample, 3> samples{{{7, 10}, {2, 30}, {5, 20}}};\n  std::ranges::sort(samples, std::ranges::greater{}, &Sample::level);\n  assert(samples[0].time == 2 && samples[1].time == 5);\n  assert(samples[2].time == 7);\n  assert(std::ranges::is_sorted(samples, std::ranges::greater{}, &Sample::level));\n}\n",
+      "common_mistake": "Путать проекцию с компаратором или ожидать перестановки только выбранного поля.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.sort",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.sorting.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.require",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.req.sortable"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "algorithms.stl"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.flat_map_min_dangling_reference",
+      "previous_theory_id": null,
+      "theory_id": "r3.flat_storage_reference_safety.theory",
+      "questions": [
+        {
+          "id": "flat_map_min_dangling_reference",
+          "content_revision": "7ebf00353e7927db5edf9f4a84ad7576e711e39f6d2dc1a8f3797b53f4689cd0"
+        }
+      ],
+      "rationale": "CI #1170 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.lower_bound_partition_precondition",
+      "previous_theory_id": null,
+      "theory_id": "r3.binary_search_partition_boundary.theory",
+      "questions": [
+        {
+          "id": "lower_bound_partition_precondition",
+          "content_revision": "08127876b1c915a6693d344ca260cb5a39f113d8e9d7642230b6f67ecb72b72f"
+        }
+      ],
+      "rationale": "CI #1170 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.lower_bound_first_equal_position",
+      "previous_theory_id": null,
+      "theory_id": "r3.binary_search_partition_boundary.theory",
+      "questions": [
+        {
+          "id": "lower_bound_first_equal_position",
+          "content_revision": "1ac4e4883dceccec8e0b5a7d94247d28db4693bdee9f68fef98a23da0dd1a010"
+        }
+      ],
+      "rationale": "CI #1170 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.lower_bound_descending_boundary",
+      "previous_theory_id": null,
+      "theory_id": "r3.binary_search_partition_boundary.theory",
+      "questions": [
+        {
+          "id": "lower_bound_descending_boundary",
+          "content_revision": "1d844ffca6dd9f9ca73c3cec730ba8472f7e0d63be9a9f448f6b886aebb217ed"
+        }
+      ],
+      "rationale": "CI #1170 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.lower_bound_candidate_not_match",
+      "previous_theory_id": null,
+      "theory_id": "r3.binary_search_partition_boundary.theory",
+      "questions": [
+        {
+          "id": "lower_bound_candidate_not_match",
+          "content_revision": "3ddbef9422d8b33852d1f66f9c528bf4237e182799cd73fc52bfb1840d3e1cb9"
+        }
+      ],
+      "rationale": "CI #1170 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "containers.map_lookup",
+      "question_family_id": "containers.map_lookup.map_transparent_lookup",
+      "previous_theory_id": null,
+      "theory_id": "r3.transparent_lookup_contract.theory",
+      "questions": [
+        {
+          "id": "map_transparent_lookup",
+          "content_revision": "8ab37ed6a394a62a3f72a072ce92efdc3db26c745a2c5604e782e4b2bc5bf440"
+        }
+      ],
+      "rationale": "CI #1170 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "ranges.fundamentals",
+      "question_family_id": "ranges.fundamentals.ranges_sort_list_constraints",
+      "previous_theory_id": null,
+      "theory_id": "r3.sort_iterator_requirements.theory",
+      "questions": [
+        {
+          "id": "ranges_sort_list_constraints",
+          "content_revision": "3dd0a49c6089b3a01a5dc204896f175f9c34f6c4e96522891f3183d29dd81fe0"
+        }
+      ],
+      "rationale": "CI #1170 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "algorithms.sorting",
+      "question_family_id": "algorithms.sorting.sorting_algorithms_matching",
+      "previous_theory_id": null,
+      "theory_id": "r3.sort_algorithm_tradeoffs.theory",
+      "questions": [
+        {
+          "id": "sorting_algorithms_matching",
+          "content_revision": "9e23fc72baafa915c6526bbfccd9e140fe392e9168a18ef4e9c7474033c6257d"
+        }
+      ],
+      "rationale": "CI #1170 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.stl_algorithms_matching",
+      "previous_theory_id": null,
+      "theory_id": "r3.algorithm_pipeline_contract.theory",
+      "questions": [
+        {
+          "id": "stl_algorithms_matching",
+          "content_revision": "66ce18286a7adc2b91c28d19f39aca41c58e454c3d0aedaa0021f78bcea8807c"
+        }
+      ],
+      "rationale": "CI #1170 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.find_missing_guard",
+      "previous_theory_id": null,
+      "theory_id": "r3.algorithm_pipeline_contract.theory",
+      "questions": [
+        {
+          "id": "find_missing_end_guard",
+          "content_revision": "39ad608cd416f016d7419c3e9645096b6d8aada6a1d1d22850cf9d3e5d58f49b"
+        }
+      ],
+      "rationale": "CI #1170 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "library.non_owning_views",
+      "question_family_id": "library.non_owning_views.span_observes_owner_changes",
+      "previous_theory_id": null,
+      "theory_id": "r3.span_alias_and_element_const.theory",
+      "questions": [
+        {
+          "id": "span_observes_owner_changes",
+          "content_revision": "c5b464eed67ae2fa647c4d90453bc1b9cb023bc40f34661588e2edb319fa3ae5"
+        }
+      ],
+      "rationale": "CI #1170 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "library.non_owning_views",
+      "question_family_id": "library.non_owning_views.const_span_mutable_elements",
+      "previous_theory_id": null,
+      "theory_id": "r3.span_alias_and_element_const.theory",
+      "questions": [
+        {
+          "id": "const_span_mutable_elements",
+          "content_revision": "173233365a5482ed3aece5135804e53cc0aee502aaca1324258bc30fd58b1d23"
+        }
+      ],
+      "rationale": "CI #1170 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.comparator_equivalence_not_equality",
+      "previous_theory_id": null,
+      "theory_id": "r3.order_equivalence_contract.theory",
+      "questions": [
+        {
+          "id": "comparator_equivalence_not_equality",
+          "content_revision": "12edec0f7db60cdc8a55504726b00f6f05ea86dd9ef3dce2188a61e0aaa06219"
+        }
+      ],
+      "rationale": "CI #1170 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    },
+    {
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.ranges_sort_member_projection",
+      "previous_theory_id": null,
+      "theory_id": "r3.ranges_projection_order.theory",
+      "questions": [
+        {
+          "id": "ranges_sort_member_projection",
+          "content_revision": "0e6f222ba8e9aaa4782968cb6e87a36898e5aef89bc29ec42789b005569ce47c"
+        }
+      ],
+      "rationale": "CI #1170 reports missing effective theory. Add mechanism and distinct executable example; preserve card and reference revisions."
+    }
+  ]
+}

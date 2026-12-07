@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "skill_id": "algorithms.stl",
+  "theory": [
+    {
+      "catalog_order": 162,
+      "id": "r3.binary_search_partition_boundary.theory",
+      "title": "Бинарный поиск как поиск границы",
+      "principle": "Сначала проверь предикат, по которому диапазон разбит, затем ищи границу между двумя частями.",
+      "mechanism": "Для std::lower_bound требуется, чтобы для данного ключа все элементы, удовлетворяющие comp(element, key), предшествовали остальным. Полная сортировка с согласованным компаратором достаточна, но для отдельного вызова не обязательна. Алгоритм возвращает позицию первой ложной проверки либо last, если истинны все проверки. При обычном порядке это первая позиция не меньше ключа, а при greater — первая позиция не больше него. Если порядок согласован и нужен поиск эквивалентного ключа, после проверки результата на last отдельно проверь равенство (если оно выражает нужную семантику) либо эквивалентность по компаратору. На лишь разбитом относительно одного ключа диапазоне даже наличие эквивалентного элемента не обязано означать, что первый кандидат эквивалентен: полная сортировка даёт более сильную гарантию. Достаточно forward-итераторов; число сравнений логарифмическое, но перемещения для итераторов без произвольного доступа могут быть линейными.",
+      "example": "#include <algorithm>\n#include <array>\n#include <cassert>\n#include <functional>\n\nint main() {\n  std::array grouped{2, 1, 8, 6};\n  assert(std::lower_bound(grouped.begin(), grouped.end(), 5) == grouped.begin() + 2);\n  std::array sorted{1, 4, 4, 9};\n  assert(std::lower_bound(sorted.begin(), sorted.end(), 4) == sorted.begin() + 1);\n  auto it = std::lower_bound(sorted.begin(), sorted.end(), 5);\n  assert(it != sorted.end() && *it == 9);\n  assert(std::lower_bound(sorted.begin(), sorted.end(), 10) == sorted.end());\n  std::array descending{12, 8, 8, 2};\n  assert(std::lower_bound(descending.begin(), descending.end(), 9,\n                          std::greater<>{}) == descending.begin() + 1);\n}\n",
+      "common_mistake": "Считать найденную границу доказательством наличия ключа, разыменовывать last или забывать о направлении сравнения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.binary.search",
+        "https://timsong-cpp.github.io/cppwp/n4950/lower.bound",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.sorting.general"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    },
+    {
+      "catalog_order": 166,
+      "id": "r3.algorithm_pipeline_contract.theory",
+      "title": "Контракт диапазона на каждом этапе обработки",
+      "principle": "Перед каждым алгоритмом определи его предусловия, способ изменения диапазона и смысл возвращаемого результата.",
+      "mechanism": "Рассмотрим обработку показаний: отбрасываем недопустимые значения, проверяем наличие нужного, затем готовим диапазон к поиску границы. Алгоритм remove_if перемещает сохраняемые элементы в начало и возвращает новый логический конец; физический размер vector не меняется до erase. Не используй прежние итераторы после операций, которые могли их инвалидировать. find просматривает диапазон, возвращая первый подходящий по равенству элемент или последний итератор диапазона, который не разыменовывается. Для такого поиска порядок элементов не важен. Если нужен поиск границы по порядку, сначала организуй подходящее разбиение, например сортировкой. Граница может указывать на значение, отличное от ключа. В примере каждый следующий этап получает актуальный диапазон. Для разных контейнеров отдельно проверяй требования к итераторам и инвалидацию.",
+      "example": "#include <algorithm>\n#include <cassert>\n#include <vector>\n\nint main() {\n  std::vector<int> readings{8, -1, 3, 5};\n  auto stop = std::remove_if(readings.begin(), readings.end(),\n                             [](int x) { return x < 0; });\n  assert(readings.size() == 4);\n  readings.erase(stop, readings.end());\n  auto found = std::find(readings.begin(), readings.end(), 3);\n  assert(found != readings.end() && *found == 3);\n  assert(std::find(readings.begin(), readings.end(), 7) == readings.end());\n  std::ranges::sort(readings);\n  auto boundary = std::lower_bound(readings.begin(), readings.end(), 4);\n  assert(boundary != readings.end() && *boundary == 5);\n}\n",
+      "common_mistake": "Считать, что каждый алгоритм меняет размер контейнера, или читать результат поиска без проверки конца диапазона.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.find",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.remove",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.sort",
+        "https://timsong-cpp.github.io/cppwp/n4950/lower.bound"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    },
+    {
+      "catalog_order": 168,
+      "id": "r3.order_equivalence_contract.theory",
+      "title": "Эквивалентность по порядку и равенство значений",
+      "principle": "При строгом слабом порядке ключи могут считаться эквивалентными, хотя сами объекты различаются.",
+      "mechanism": "Компаратор comp(a,b) отвечает, предшествует ли a объекту b в порядке. Строгий слабый порядок требует иррефлексивности, транзитивности отношения comp и транзитивности индуцированной эквивалентности: equiv(a,b) = !comp(a,b) && !comp(b,a). Эта эквивалентность не требует вызова operator==. Например, порядок по одному полю игнорирует остальные. У set и map с уникальными ключами в каждой такой группе может храниться не более одного ключа; для стабильной сортировки эквивалентность определяет группы, внутри которых сохраняется относительный порядок. Если различие по второму полю должно влиять на порядок, добавь согласованный tie-breaker. Не используй <= в качестве обычного компаратора сортировки: он нарушает иррефлексивность.",
+      "example": "#include <cassert>\n#include <set>\n\nstruct Job { int priority; int serial; };\nstruct ByPriority {\n  bool operator()(const Job& a, const Job& b) const {\n    return a.priority < b.priority;\n  }\n};\nint main() {\n  std::set<Job, ByPriority> jobs;\n  auto first = jobs.insert(Job{5, 1});\n  auto second = jobs.insert(Job{5, 2});\n  assert(first.second && !second.second);\n  assert(jobs.size() == 1 && second.first->serial == 1);\n}\n",
+      "common_mistake": "Считать эквивалентность по компаратору равенством всех полей или использовать нестрогий порядок.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.sorting.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/concept.strictweakorder"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    },
+    {
+      "catalog_order": 169,
+      "id": "r3.ranges_projection_order.theory",
+      "title": "Проекция и порядок элементов",
+      "principle": "Проекция определяет, что сравнивается, а компаратор определяет, в каком порядке.",
+      "mechanism": "Ranges-алгоритмы могут принимать функцию проекции, применяемую к элементу перед сравнением. По правилам INVOKE указатель на нестатическое поле подходит как проекция: из записи получается доступ к её полю. При сортировке сравниваются результаты проекций с помощью comp; переставляются при этом целые элементы исходного диапазона, не только ключи. Для ranges::sort требования к итераторам и sortable сохраняются, а порядок должен быть строгим слабым. Сортировка сама по себе не обязана быть стабильной; при необходимости стабильности выбирай соответствующий алгоритм. В примере проекция level задаёт числовой ключ, greater меняет направление, а time остаётся связан со своей записью.",
+      "example": "#include <algorithm>\n#include <array>\n#include <cassert>\n#include <functional>\n\nstruct Sample { int time; int level; };\nint main() {\n  std::array<Sample, 3> samples{{{7, 10}, {2, 30}, {5, 20}}};\n  std::ranges::sort(samples, std::ranges::greater{}, &Sample::level);\n  assert(samples[0].time == 2 && samples[1].time == 5);\n  assert(samples[2].time == 7);\n  assert(std::ranges::is_sorted(samples, std::ranges::greater{}, &Sample::level));\n}\n",
+      "common_mistake": "Путать проекцию с компаратором или ожидать перестановки только выбранного поля.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.sort",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.sorting.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.require",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.req.sortable"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 215,
+      "question_family_id": "algorithms.stl.lower_bound_partition_precondition",
+      "theory_id": "r3.binary_search_partition_boundary.theory"
+    },
+    {
+      "catalog_order": 216,
+      "question_family_id": "algorithms.stl.lower_bound_first_equal_position",
+      "theory_id": "r3.binary_search_partition_boundary.theory"
+    },
+    {
+      "catalog_order": 217,
+      "question_family_id": "algorithms.stl.lower_bound_descending_boundary",
+      "theory_id": "r3.binary_search_partition_boundary.theory"
+    },
+    {
+      "catalog_order": 218,
+      "question_family_id": "algorithms.stl.lower_bound_candidate_not_match",
+      "theory_id": "r3.binary_search_partition_boundary.theory"
+    },
+    {
+      "catalog_order": 222,
+      "question_family_id": "algorithms.stl.stl_algorithms_matching",
+      "theory_id": "r3.algorithm_pipeline_contract.theory"
+    },
+    {
+      "catalog_order": 223,
+      "question_family_id": "algorithms.stl.find_missing_guard",
+      "theory_id": "r3.algorithm_pipeline_contract.theory"
+    },
+    {
+      "catalog_order": 226,
+      "question_family_id": "algorithms.stl.comparator_equivalence_not_equality",
+      "theory_id": "r3.order_equivalence_contract.theory"
+    },
+    {
+      "catalog_order": 227,
+      "question_family_id": "algorithms.stl.ranges_sort_member_projection",
+      "theory_id": "r3.ranges_projection_order.theory"
+    }
+  ],
+  "reference_bindings": []
+}
