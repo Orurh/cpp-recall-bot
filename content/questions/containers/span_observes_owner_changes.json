@@ -12,7 +12,7 @@
   "tags": [
     "span"
   ],
-  "text": "std::span<const int> даёт доступ только для чтения через представление. Что выведет программа?",
+  "text": "Что выведет программа?",
   "code": "#include <iostream>\n#include <span>\nint main() {\n  int values[]{5, 11};\n  std::span<const int> view = values;\n  values[1] = 18;\n  std::cout << view[1];\n}",
   "task": {
     "type": "single_choice",

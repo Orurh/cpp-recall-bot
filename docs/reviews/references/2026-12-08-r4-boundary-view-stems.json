@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Preserve optional references on exact successor revisions",
+  "references": [],
+  "cards": [
+    {
+      "question_id": "lower_bound_first_equal_position",
+      "public_id": "CR-000162",
+      "content_revision": "1cc148b75233dd49aaf136eb3c604bf66ff2ebbc19edad1d3c4341cd22742295",
+      "previous_content_revision": "1ac4e4883dceccec8e0b5a7d94247d28db4693bdee9f68fef98a23da0dd1a010",
+      "previous_reference_ids": [
+        "qa20261125.boundary_trace"
+      ],
+      "reference_ids": [
+        "qa20261125.boundary_trace"
+      ],
+      "rationale": "Существующая добровольная справка сохраняет метод анализа для неизменённого кода."
+    },
+    {
+      "question_id": "span_observes_owner_changes",
+      "public_id": "CR-000165",
+      "content_revision": "9fa76e21082ce8a3149527ae9ee50e406565ad57a20a38ee31b53a8e71d4262f",
+      "previous_content_revision": "c5b464eed67ae2fa647c4d90453bc1b9cb023bc40f34661588e2edb319fa3ae5",
+      "previous_reference_ids": [
+        "qa20261125.span_alias_trace"
+      ],
+      "reference_ids": [
+        "qa20261125.span_alias_trace"
+      ],
+      "rationale": "Существующая добровольная справка сохраняет метод анализа для неизменённого кода."
+    }
+  ]
+}

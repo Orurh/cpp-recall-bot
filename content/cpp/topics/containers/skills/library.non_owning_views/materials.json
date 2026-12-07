@@ -87,7 +87,7 @@
     },
     {
       "catalog_order": 74,
-      "content_revision": "c5b464eed67ae2fa647c4d90453bc1b9cb023bc40f34661588e2edb319fa3ae5",
+      "content_revision": "9fa76e21082ce8a3149527ae9ee50e406565ad57a20a38ee31b53a8e71d4262f",
       "question_id": "span_observes_owner_changes",
       "reference_ids": [
         "qa20261125.span_alias_trace"

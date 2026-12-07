@@ -2069,6 +2069,8 @@ static_assert(!Drawable<Point>);
         cases = {
             "containers/vector/vector_resize_adds_elements": "Все операции успешно завершились. Что выведет программа?",
             "containers/find_missing_end_guard": "Что выведет программа?",
+            "containers/lower_bound_first_equal_position": "Какой индекс выведет программа?",
+            "containers/span_observes_owner_changes": "Что выведет программа?",
             "containers/vector_erase_return_next": "Что выведет программа?",
         }
         for path, stem in cases.items():
