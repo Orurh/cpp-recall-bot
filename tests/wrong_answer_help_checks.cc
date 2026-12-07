@@ -1,5 +1,6 @@
 #include "learning/reference_catalog.h"
 #include "learning/theory_catalog.h"
+#include "miniapp/answer_help.h"
 #include "miniapp/miniapp_service.h"
 #include "miniapp/session_snapshot.h"
 #include "quiz/question_identity.h"
@@ -12,6 +13,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <future>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -42,6 +44,108 @@ void Sql(PGconn* db, const std::string& sql) {
 void Identify(Question& card, const boost::json::object& content) {
   card.content_snapshot_json = CanonicalQuestionJson(content);
   card.content_revision = QuestionContentRevision(card.content_snapshot_json);
+}
+
+void CheckAnswerRevealBudgetStorage(const std::vector<Question>& cards,
+                                    const std::shared_ptr<DatabaseConnectionPool>& pool,
+                                    AttemptRepository& repository, PGconn* db, std::int64_t uid) {
+  std::vector<Question> fixtures;
+  for (const auto& card : cards) {
+    if (card.topic == "containers" && card.level == 3 && card.kind == QuestionKind::kCodeReading &&
+        std::holds_alternative<SingleChoiceTask>(card.task)) {
+      fixtures.push_back(card);
+      if (fixtures.size() == 3)
+        break;
+    }
+  }
+  Check(fixtures.size() == 3, "missing three actual code-reading cards for reveal budget");
+  QuestionBank bank(fixtures);
+  MiniAppService service(bank, pool);
+  repository.EnsureUser(uid);
+  const auto session = service.StartSession(
+      uid, {{"level", 3}, {"topics", boost::json::array{"containers"}}, {"modes", boost::json::array{"code"}}});
+  const auto session_id = session.at("session_id").as_int64();
+  auto budget =
+      repository.LoadAnswerRevealBudget(uid, session_id, fixtures.front().id, fixtures.front().content_revision);
+  Check(budget.tokens == 0 && budget.free_available && !budget.already_revealed, "initial reveal budget is not empty");
+  Reject([&] {
+    static_cast<void>(
+        repository.LoadAnswerRevealBudget(uid - 1, session_id, fixtures.front().id, fixtures.front().content_revision));
+  });
+
+  // Synthetic credit receipt isolates spending from the not-yet-wired completion award.
+  const auto credit_session = repository.StartSession(uid, "integration-help-credit");
+  repository.FinishSession(credit_session, "completed");
+  Sql(db, "INSERT INTO training_completion_receipts(session_id,user_id,total_attempts,receipt_json) VALUES (" +
+              std::to_string(credit_session) + "," + std::to_string(uid) + ",1,'{}')");
+  Sql(db, "INSERT INTO help_token_grants(session_id) VALUES (" + std::to_string(credit_session) + ")");
+
+  auto current = session;
+  for (int index = 0; index < 3; ++index) {
+    const auto& card = bank.Get(Text(current.at("question").as_object(), "id"));
+    const auto& task = std::get<SingleChoiceTask>(card.task);
+    const auto wrong =
+        std::ranges::find_if(task.options, [&](const auto& item) { return item.id != task.correct_option_id; });
+    const auto receipt = service.SubmitAnswer(uid, {{"question_id", card.id}, {"answer", wrong->id}});
+    Check(!receipt.at("session").as_object().at("feedback").as_object().at("correct").as_bool(),
+          "budget fixture needs a wrong attempt");
+    const auto saved = repository.LoadActiveTrainingSession(uid);
+    Check(saved.has_value(), "wrong feedback snapshot missing");
+    auto next = boost::json::parse(saved->state_json).as_object();
+    auto& feedback = next.at("last_feedback").as_object();
+    const auto help =
+        ArchivedAnswerHelp(ParseFeedbackContent(card.content_snapshot_json, card.id, card.content_revision));
+    Check(help.has_value(), "budget fixture has no archived help");
+    for (const auto& field : *help)
+      feedback[field.key()] = field.value();
+    feedback["answer_revealed"] = true;
+    feedback["theory_viewed"] = true;
+    next.at("theory_viewed_question_ids").as_array().emplace_back(card.id);
+    const auto proposed = boost::json::serialize(next);
+    const AnswerRevealContext context{card.id, card.content_revision, 1};
+    const auto commit = [&](AttemptRepository& writer, std::int64_t version) {
+      return writer.CommitAnswerReveal(uid, session_id, version, saved->content_version, proposed, context);
+    };
+    if (index == 2) {
+      Reject([&] { static_cast<void>(commit(repository, saved->state_version)); });
+      Check(repository.LoadActiveTrainingSession(uid)->state_version == saved->state_version,
+            "zero balance committed disclosure or assistance");
+      budget = repository.LoadAnswerRevealBudget(uid, session_id, card.id, card.content_revision);
+      Check(budget.tokens == 0 && !budget.free_available && !budget.already_revealed, "denial changed budget");
+      break;
+    }
+    if (index == 0) {
+      const auto version = commit(repository, saved->state_version);
+      budget = repository.LoadAnswerRevealBudget(uid, session_id, card.id, card.content_revision);
+      Check(budget.tokens == 1 && !budget.free_available && budget.already_revealed,
+            "free reveal did not take priority over tokens");
+      static_cast<void>(commit(repository, version));
+      Check(repository.LoadAnswerRevealBudget(uid, session_id, card.id, card.content_revision).tokens == 1,
+            "repeat disclosure consumed a token");
+    } else {
+      AttemptRepository second(pool);
+      const auto try_commit = [&](AttemptRepository& writer) {
+        try {
+          static_cast<void>(commit(writer, saved->state_version));
+          return true;
+        } catch (const std::logic_error&) {
+          return false;
+        }
+      };
+      auto a = std::async(std::launch::async, [&] { return try_commit(repository); });
+      auto b = std::async(std::launch::async, [&] { return try_commit(second); });
+      Check(a.get() != b.get(), "concurrent reveal did not serialize on the same cursor");
+      budget = repository.LoadAnswerRevealBudget(uid, session_id, card.id, card.content_revision);
+      Check(budget.tokens == 0 && !budget.free_available && budget.already_revealed,
+            "paid reveal did not consume exactly one token");
+    }
+    const auto durable = service.CurrentSession(uid);
+    Check(durable.at("feedback").as_object().at("answer_revealed").as_bool() &&
+              repository.HasRecentAnswerReveal(uid, "cpp", card.id, card.content_revision),
+          "committed reveal lost answer provenance or assistance");
+    current = service.NextQuestion(uid);
+  }
+  static_cast<void>(service.StopSession(uid));
 }
 
 void CheckMechanismHelp(const std::vector<Question>& cards, const std::shared_ptr<DatabaseConnectionPool>& pool,
@@ -219,6 +323,7 @@ void CheckWrongAnswerHelp(const char* url) {
   Check(db && PQstatus(db.get()) == CONNECTION_OK, "answer-help disposable database is unavailable");
   const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
   auto uid = -6'000'000'000 - static_cast<std::int64_t>(stamp % 100'000'000);
+  CheckAnswerRevealBudgetStorage(cards, pool, repository, db.get(), uid - 500);
 
   for (int scenario = 0; scenario < 6; ++scenario, --uid) {
     const auto target = std::ranges::find_if(cards, [scenario](const auto& card) {

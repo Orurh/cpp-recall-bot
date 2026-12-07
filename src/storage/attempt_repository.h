@@ -111,6 +111,18 @@ struct ActiveSessionUpdate {
   std::optional<bool> expected_recent_reveal = std::nullopt;
 };
 
+struct AnswerRevealBudget {
+  std::int64_t tokens = 0;
+  bool free_available = false;
+  bool already_revealed = false;
+};
+
+struct AnswerRevealContext {
+  std::string_view question_id;
+  std::string_view content_revision;
+  std::size_t attempt_number = 1;
+};
+
 struct StudyContactContext {
   std::string_view question_id;
   std::string_view question_content_revision;
@@ -287,6 +299,13 @@ class AttemptRepository {
                                            std::string_view content_version, std::string_view state_json,
                                            std::optional<ReviewFailureContext> review_failure = std::nullopt,
                                            std::optional<ReferenceViewContext> reference_view = std::nullopt);
+
+  // Dormant until the completion award and Mini App contract are integrated.
+  [[nodiscard]] AnswerRevealBudget LoadAnswerRevealBudget(std::int64_t user_id, std::int64_t session_id,
+                                                           std::string_view question_id, std::string_view revision);
+  [[nodiscard]] std::int64_t CommitAnswerReveal(std::int64_t user_id, std::int64_t session_id,
+                                                 std::int64_t expected_version, std::string_view content_version,
+                                                 std::string_view state_json, const AnswerRevealContext& reveal);
 
   // Recent explicit wrong-answer disclosure, scoped to the exact archived revision.
   [[nodiscard]] bool HasRecentAnswerReveal(std::int64_t user_id, std::string_view subject_id,
