@@ -292,7 +292,7 @@
     },
     {
       "catalog_order": 91,
-      "content_revision": "62d0ee4ea950f8c6a21984a4ff18bfe3da5dcb3277beae7b04db16a5885e7ff9",
+      "content_revision": "39af9c717957a6e642f18e2966a4dfd2da9ff9c8ef65908eadcf5b3f36a83e88",
       "question_id": "pointer_reference_share_object",
       "reference_ids": [
         "qa20261125.live_alias_trace"

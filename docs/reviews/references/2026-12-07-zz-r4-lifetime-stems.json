@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-07",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Preserve optional help on exact successor revisions",
+  "references": [],
+  "cards": [
+    {
+      "question_id": "pointer_reference_share_object",
+      "public_id": "CR-000181",
+      "content_revision": "39af9c717957a6e642f18e2966a4dfd2da9ff9c8ef65908eadcf5b3f36a83e88",
+      "previous_content_revision": "62d0ee4ea950f8c6a21984a4ff18bfe3da5dcb3277beae7b04db16a5885e7ff9",
+      "previous_reference_ids": [
+        "qa20261125.live_alias_trace"
+      ],
+      "reference_ids": [
+        "qa20261125.live_alias_trace"
+      ],
+      "rationale": "Прежняя справка остаётся релевантна неизменённому коду."
+    },
+    {
+      "question_id": "unique_ptr_make_get_observe",
+      "public_id": "CR-000182",
+      "content_revision": "3f450977e6a6ec84963be4165dfe337c6965e15a8ccb4106ae290dc7355f1e44",
+      "previous_content_revision": "b905c459a5ce465a0c1165b5b8e625bb794cb55dc8fddb69a4d451a8557ccc9e",
+      "previous_reference_ids": [
+        "unique_ptr_access"
+      ],
+      "reference_ids": [
+        "unique_ptr_access"
+      ],
+      "rationale": "Прежняя справка остаётся релевантна неизменённому коду."
+    },
+    {
+      "question_id": "unique_ptr_reset_destroys_now",
+      "public_id": "CR-000183",
+      "content_revision": "ad62acb7c3e1a9911fd9e10e2f4115f09719029c0a837cee73ab841ec61bec74",
+      "previous_content_revision": "cd044501876f022e80d9d13d014a5799ac1336f315818e0fbd3dfcce329bb6c8",
+      "previous_reference_ids": [
+        "unique_ptr_reset"
+      ],
+      "reference_ids": [
+        "unique_ptr_reset"
+      ],
+      "rationale": "Прежняя справка остаётся релевантна неизменённому коду."
+    }
+  ]
+}

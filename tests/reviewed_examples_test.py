@@ -1822,6 +1822,19 @@ static_assert(!Drawable<Point>);
                 self.assertEqual(card['evidence_type'], 'application')
                 self.assertFalse(card['transfer'])
 
+    def test_r4_lifetime_prompts_keep_rules_out_of_stems(self):
+        cases = {
+            "lifetime/pointer_reference_share_object": "Что выведет программа?",
+            "lifetime/unique_ptr_make_get_observe": "Все операции успешно завершились. Что выведет программа?",
+            "lifetime/unique_ptr_reset_destroys_now": "Все операции успешно завершились. Что выведет программа?",
+        }
+        for path, stem in cases.items():
+            with self.subTest(path=path):
+                card = json.loads((ROOT / 'content/questions' / (path + '.json')).read_text(encoding='utf-8'))
+                self.assertEqual(card['text'], stem)
+                self.assertEqual(card['evidence_type'], 'application')
+                self.assertFalse(card['transfer'])
+
     def test_actual_card_programs(self):
         # Expected results are independently recorded by the source review, not read from the answer key.
         cases = {
