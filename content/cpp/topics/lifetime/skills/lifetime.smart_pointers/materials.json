@@ -373,7 +373,7 @@
       "content_revision": "c010d9e6c91c02e507766883ece859b98b7b167f8714df7e6b6b7ac9ea5cf656",
       "question_id": "smart_pointers_matching",
       "reference_ids": [
-        "smart_pointer_roles"
+        "qa20261125.borrow_api_trace"
       ]
     },
     {
