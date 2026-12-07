@@ -38,6 +38,30 @@ let recoveryResult = {};
 let mixedActive = null;
 const mixedSaved = new Map();
 let linuxAvailable = true;
+let helpStage = 0;
+let helpOpened = false;
+const helpQuestion = { id: 'help.test', public_id: 'CR-000001', content_revision: 'b'.repeat(64),
+  level: 3, topic_title: 'C++', standard: 'C++23', text: 'Тест раскрытия',
+  kind: 'code_reading', task: { type: 'single_choice', options: [{ id: 'a', text: 'Один' }, { id: 'b', text: 'Два' }] } };
+function helpSession(id, phase) {
+  const tokens = helpStage < 2 ? 1 : 0;
+  const free = helpStage === 0 && !helpOpened;
+  const revealed = phase === 'feedback' && helpOpened;
+  const budget = { tokens: helpStage === 1 && helpOpened ? 0 : tokens, free_available: free,
+    already_revealed: revealed, can_reveal: revealed || free || tokens > 0,
+    token_cost: revealed || free ? 0 : tokens > 0 ? 1 : null };
+  return { session_id: 501, subject_id: 'cpp', status: 'active', phase,
+    ...(id === 501 ? { answer_reveal_budget: budget } : {}),
+    progress: { question_number: helpStage + 1, session_goal: 3, completed: 0, attempt: 1,
+      total_attempts: helpStage + (phase === 'feedback' ? 1 : 0) },
+    ...(phase === 'question' ? { question: helpQuestion } : { feedback: {
+      question_id: helpQuestion.id, content_revision: helpQuestion.content_revision, public_id: helpQuestion.public_id,
+      correct: false, answer: 'Два', attempts: 1, answer_available: true, explanation_available: true,
+      theory_available: true, answer_revealed: revealed, theory_viewed: revealed,
+      ...(revealed ? { correct_answer: 'Один', explanation: 'Пример объяснения' } : {}),
+    } }),
+  };
+}
 const simulatedFriends = new Map();
 const simulatedDiscovery = new Map();
 const server = createServer(async (request, response) => {
@@ -48,6 +72,27 @@ const server = createServer(async (request, response) => {
     const body = JSON.parse(Buffer.concat(chunks).toString() || '{}');
     const id = Number(request.headers.authorization?.replace('tma fake-', ''));
     calls.push({ route, id, body });
+    if ([501, 502].includes(id)) {
+      let result;
+      if (route === 'bootstrap') result = { ...fixture(id), session: null, saved_sessions: [] };
+      if (route === 'sessions') { helpStage = 0; helpOpened = false; result = helpSession(id, 'question'); }
+      if (route === 'session/answer') result = { session: helpSession(id, 'feedback') };
+      if (route === 'session/theory' && body.kind === 'answer') {
+        assert(helpStage < 2, 'disabled disclosure emitted a server request');
+        helpOpened = true;
+        result = { session: helpSession(id, 'feedback') };
+      }
+      if (route === 'session/next') {
+        helpStage++;
+        helpOpened = false;
+        result = helpStage === 3 ? { status: 'completed', session_id: 501, subject_id: 'cpp',
+          summary: fixture(id).summary, help_token_granted: true } : helpSession(id, 'question');
+      }
+      if (result) {
+        response.writeHead(200, {'Content-Type':'application/json'});
+        response.end(JSON.stringify(result)); return;
+      }
+    }
     if (route === 'subjects') {
       const linux = id === 401 && body.subject_id === 'linux';
       if (linux && !linuxAvailable) {
@@ -550,6 +595,52 @@ try {
   await evaluate('document.querySelector("[data-session-id=\\\"402\\\"]").click()');
   await until(() => evaluate('!document.getElementById("training").hidden'), 'disabled active Linux resumes');
   assert.deepEqual(errors, [], 'subject browser runtime errors');
+
+  // Synthetic budget contract: no DB or production activation.
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  for (const id of [501, 502]) {
+    await send('Page.navigate', { url: `${origin}?user=${id}` }); await home();
+    await evaluate('document.getElementById("quick-start").click()');
+    await until(() => evaluate('!document.getElementById("training").hidden'), 'help budget question');
+    assert.equal(await evaluate('document.getElementById("question-reveal-budget").hidden'), id === 502);
+    for (let stage = 0; stage < (id === 501 ? 3 : 1); stage++) {
+      await evaluate('document.querySelector("input[name=answer][value=b]").click(); document.getElementById("submit-answer").click()');
+      await until(() => evaluate('!document.getElementById("feedback").hidden'), 'help feedback');
+      assert.equal(await evaluate('document.getElementById("feedback-reveal-budget").hidden'), id === 502);
+      assert.equal(await evaluate('document.getElementById("reveal-answer").hidden'), false);
+      assert.equal(await evaluate('document.getElementById("open-theory").disabled'), false);
+      const label = await evaluate('document.getElementById("reveal-answer").textContent');
+      if (id === 502) {
+        assert.equal(label, 'Показать ответ и объяснение');
+        assert.equal(await evaluate('document.getElementById("reveal-answer").disabled'), false);
+        break;
+      }
+      if (stage < 2) {
+        assert.match(label, stage === 0 ? /бесплатно/ : /1 жетон/);
+        await evaluate('document.getElementById("reveal-answer").click()');
+        await until(() => evaluate('!document.getElementById("explanation").hidden'), 'disclosed answer');
+        assert.equal(await evaluate('document.getElementById("reveal-answer").hidden'), true);
+        assert.match(await evaluate('document.getElementById("feedback-reveal-budget").textContent'),
+          stage === 0 ? /Жетоны: 1.*использовано/ : /Жетоны: 0.*использовано/);
+      } else {
+        const before = calls.length;
+        assert.equal(await evaluate('document.getElementById("reveal-answer").disabled'), true);
+        assert.match(await evaluate('document.getElementById("answer-help-note").textContent'), /Нет доступных раскрытий/);
+        await evaluate('document.getElementById("reveal-answer").click()');
+        assert.equal(calls.slice(before).filter(call => call.route === 'session/theory').length, 0);
+        assert.equal(await evaluate('document.getElementById("next-question").disabled'), false);
+      }
+      assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
+      await evaluate('document.getElementById("next-question").click()');
+      const screen = stage === 2 ? 'completed' : 'training';
+      await until(() => evaluate(`!document.getElementById("${screen}").hidden`), 'help next');
+    }
+    if (id === 501) {
+      assert.equal(await evaluate('document.getElementById("completed-help-credit").textContent'), '+1 жетон для раскрытия ответа');
+      assert.equal(await evaluate('document.getElementById("completed-help-credit").hidden'), false);
+    }
+  }
+  assert.deepEqual(errors, [], 'help budget browser runtime errors');
 
   console.log(`PASS coding UI SIMULATION: draft/reload, identity/revision, assistance, recovery, blocked storage, export fallback, six viewports, reduced motion, no training writes; screenshots: ${artifacts}`);
 } finally {
