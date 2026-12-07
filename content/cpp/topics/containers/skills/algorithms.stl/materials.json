@@ -124,7 +124,7 @@
     },
     {
       "catalog_order": 71,
-      "content_revision": "1ac4e4883dceccec8e0b5a7d94247d28db4693bdee9f68fef98a23da0dd1a010",
+      "content_revision": "1cc148b75233dd49aaf136eb3c604bf66ff2ebbc19edad1d3c4341cd22742295",
       "question_id": "lower_bound_first_equal_position",
       "reference_ids": [
         "qa20261125.boundary_trace"

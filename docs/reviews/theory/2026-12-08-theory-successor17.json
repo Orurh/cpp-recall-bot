@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Re-review unchanged family theory after two R4 editorial successors; preserve exact articles and bindings.",
+  "articles": [
+    {
+      "id": "r3.binary_search_partition_boundary.theory",
+      "title": "Бинарный поиск как поиск границы",
+      "principle": "Сначала проверь предикат, по которому диапазон разбит, затем ищи границу между двумя частями.",
+      "mechanism": "Для std::lower_bound требуется, чтобы для данного ключа все элементы, удовлетворяющие comp(element, key), предшествовали остальным. Полная сортировка с согласованным компаратором достаточна, но для отдельного вызова не обязательна. Алгоритм возвращает позицию первой ложной проверки либо last, если истинны все проверки. При обычном порядке это первая позиция не меньше ключа, а при greater — первая позиция не больше него. Если порядок согласован и нужен поиск эквивалентного ключа, после проверки результата на last отдельно проверь равенство (если оно выражает нужную семантику) либо эквивалентность по компаратору. На лишь разбитом относительно одного ключа диапазоне даже наличие эквивалентного элемента не обязано означать, что первый кандидат эквивалентен: полная сортировка даёт более сильную гарантию. Достаточно forward-итераторов; число сравнений логарифмическое, но перемещения для итераторов без произвольного доступа могут быть линейными.",
+      "example": "#include <algorithm>\n#include <array>\n#include <cassert>\n#include <functional>\n\nint main() {\n  std::array grouped{2, 1, 8, 6};\n  assert(std::lower_bound(grouped.begin(), grouped.end(), 5) == grouped.begin() + 2);\n  std::array sorted{1, 4, 4, 9};\n  assert(std::lower_bound(sorted.begin(), sorted.end(), 4) == sorted.begin() + 1);\n  auto it = std::lower_bound(sorted.begin(), sorted.end(), 5);\n  assert(it != sorted.end() && *it == 9);\n  assert(std::lower_bound(sorted.begin(), sorted.end(), 10) == sorted.end());\n  std::array descending{12, 8, 8, 2};\n  assert(std::lower_bound(descending.begin(), descending.end(), 9,\n                          std::greater<>{}) == descending.begin() + 1);\n}\n",
+      "common_mistake": "Считать найденную границу доказательством наличия ключа, разыменовывать last или забывать о направлении сравнения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.binary.search",
+        "https://timsong-cpp.github.io/cppwp/n4950/lower.bound",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.sorting.general"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "algorithms.stl"
+    },
+    {
+      "id": "r3.span_alias_and_element_const.theory",
+      "title": "Представление, алиасинг и константность элементов",
+      "principle": "span описывает диапазон существующих элементов, но не владеет ими.",
+      "mechanism": "Копирование span копирует представление, а не элементы. Пока исходный диапазон действителен, изменения через другие допустимые пути доступа видны через представление. const у самого объекта span ограничивает изменение представления; доступ operator[] const возвращает reference, определённый как element_type&. Поэтому const span<T> с неконстантным T может давать изменяемую ссылку, а span<const T> — ссылку для чтения. Последний не обещает неизменности памяти через другие алиасы. Прежнее представление может стать недействительным после разрушения владельца или перевыделения памяти. Оно не продлевает время жизни и не отслеживает изменение размера исходного контейнера. В C++23 обращение по индексу требует индекс меньше size().",
+      "example": "#include <cassert>\n#include <span>\n#include <type_traits>\n\nint main() {\n  int data[]{2, 4, 6};\n  const std::span<int> writer{data};\n  std::span<const int> reader{data};\n  static_assert(std::is_same_v<decltype(writer[0]), int&>);\n  static_assert(std::is_same_v<decltype(reader[0]), const int&>);\n  writer[1] = 9;\n  assert(reader[1] == 9);\n  data[2] = 11;\n  assert(reader[2] == 11);\n}\n",
+      "common_mistake": "Принимать span за копию массива, const span<T> за span<const T> или использовать представление после инвалидации исходного диапазона.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/span.overview",
+        "https://timsong-cpp.github.io/cppwp/n4950/span.elem",
+        "https://timsong-cpp.github.io/cppwp/n4950/span.cons",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.non_owning_views"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.lower_bound_first_equal_position",
+      "previous_theory_id": "r3.binary_search_partition_boundary.theory",
+      "previous_questions": [
+        {
+          "id": "lower_bound_first_equal_position",
+          "content_revision": "1ac4e4883dceccec8e0b5a7d94247d28db4693bdee9f68fef98a23da0dd1a010"
+        }
+      ],
+      "theory_id": "r3.binary_search_partition_boundary.theory",
+      "questions": [
+        {
+          "id": "lower_bound_first_equal_position",
+          "content_revision": "1cc148b75233dd49aaf136eb3c604bf66ff2ebbc19edad1d3c4341cd22742295"
+        }
+      ],
+      "rationale": "Neutral stem removes compulsory scaffolding. Unchanged mechanism and example remain suitable for the exact new revision; no binding or article edit."
+    },
+    {
+      "skill_id": "library.non_owning_views",
+      "question_family_id": "library.non_owning_views.span_observes_owner_changes",
+      "previous_theory_id": "r3.span_alias_and_element_const.theory",
+      "previous_questions": [
+        {
+          "id": "span_observes_owner_changes",
+          "content_revision": "c5b464eed67ae2fa647c4d90453bc1b9cb023bc40f34661588e2edb319fa3ae5"
+        }
+      ],
+      "theory_id": "r3.span_alias_and_element_const.theory",
+      "questions": [
+        {
+          "id": "span_observes_owner_changes",
+          "content_revision": "9fa76e21082ce8a3149527ae9ee50e406565ad57a20a38ee31b53a8e71d4262f"
+        }
+      ],
+      "rationale": "Neutral stem removes compulsory scaffolding. Unchanged mechanism and example remain suitable for the exact new revision; no binding or article edit."
+    }
+  ]
+}

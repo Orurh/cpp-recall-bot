@@ -12,7 +12,7 @@
   "tags": [
     "lower_bound"
   ],
-  "text": "В отсортированном диапазоне std::lower_bound ищет границу перед значениями, которые не меньше ключа. Какой индекс выведет программа?",
+  "text": "Какой индекс выведет программа?",
   "code": "#include <algorithm>\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> values{4, 9, 9, 15};\n  auto it = std::lower_bound(values.begin(), values.end(), 9);\n  std::cout << (it - values.begin());\n}",
   "task": {
     "type": "single_choice",
