@@ -2462,6 +2462,115 @@ ON CONFLICT (session_id, question_id, question_content_revision, reference_id, r
 }
 
 namespace {
+AnswerRevealBudget ReadAnswerRevealBudget(Transaction& transaction, const std::string& user_id,
+                                          const std::string& session_id, std::string_view question_id,
+                                          std::string_view revision) {
+  const auto result =
+      transaction.ExecuteParams(R"sql(
+SELECT
+    (SELECT count(*) FROM help_token_grants g JOIN sessions owner ON owner.id=g.session_id
+        WHERE owner.user_id=$1)
+    - (SELECT count(*) FROM help_answer_reveals r JOIN sessions owner ON owner.id=r.session_id
+        WHERE owner.user_id=$1 AND r.token_cost=1),
+    NOT EXISTS (SELECT 1 FROM help_answer_reveals WHERE session_id=$2 AND token_cost=0),
+    EXISTS (SELECT 1 FROM help_answer_reveals WHERE session_id=$2 AND question_id=$3 AND content_revision=$4)
+FROM sessions s WHERE s.id=$2 AND s.user_id=$1;
+)sql",
+                                {user_id, session_id, std::string(question_id), std::string(revision)}, true);
+  if (PQntuples(result.Get()) != 1)
+    throw SavedTrainingSessionConflict();
+  const auto tokens = ParseInt64(PQgetvalue(result.Get(), 0, 0));
+  if (tokens < 0)
+    throw std::logic_error("negative help token balance");
+  return {tokens, ParseBool(PQgetvalue(result.Get(), 0, 1)), ParseBool(PQgetvalue(result.Get(), 0, 2))};
+}
+}  // namespace
+
+AnswerRevealBudget AttemptRepository::LoadAnswerRevealBudget(std::int64_t user_id, std::int64_t session_id,
+                                                             std::string_view question_id, std::string_view revision) {
+  auto connection = impl_->Acquire();
+  Transaction transaction(connection.Get());
+  const auto budget =
+      ReadAnswerRevealBudget(transaction, std::to_string(user_id), std::to_string(session_id), question_id, revision);
+  transaction.Commit();
+  return budget;
+}
+
+std::int64_t AttemptRepository::CommitAnswerReveal(std::int64_t user_id, std::int64_t session_id,
+                                                   std::int64_t expected_version, std::string_view content_version,
+                                                   std::string_view state_json, const AnswerRevealContext& reveal) {
+  ValidateSessionSnapshot(content_version, state_json);
+  const bool valid_revision = reveal.content_revision.size() == 64;
+  const bool valid_attempt = reveal.attempt_number >= 1 && reveal.attempt_number <= 1000;
+  if (content_version != "cpp-recall-session-v2" || reveal.question_id.empty() || !valid_revision || !valid_attempt)
+    throw std::invalid_argument("invalid early answer disclosure context");
+  const auto snapshot = boost::json::parse(state_json).as_object();
+  const auto& feedback = snapshot.at("last_feedback").as_object();
+  const auto& marked = snapshot.at("theory_viewed_question_ids").as_array();
+  if (!snapshot.at("quiz").as_object().at("answered").as_bool() ||
+      snapshot.at("last_question_id").as_string() != reveal.question_id ||
+      snapshot.at("current_attempt").as_int64() != static_cast<std::int64_t>(reveal.attempt_number) ||
+      feedback.at("content_revision").as_string() != reveal.content_revision || feedback.at("correct").as_bool() ||
+      !feedback.at("answer_revealed").as_bool() || !feedback.at("theory_viewed").as_bool() ||
+      std::ranges::none_of(marked, [&](const auto& id) { return id.as_string() == reveal.question_id; }))
+    throw std::invalid_argument("answer disclosure snapshot lacks matching assistance");
+
+  const auto user = std::to_string(user_id);
+  const auto session = std::to_string(session_id);
+  const auto version = std::to_string(expected_version);
+  const std::string question(reveal.question_id);
+  const std::string revision(reveal.content_revision);
+  const auto attempt = std::to_string(reveal.attempt_number);
+  const std::vector<std::string> params{user, session, version, question, revision, attempt};
+  auto connection = impl_->Acquire();
+  Transaction transaction(connection.Get());
+  const auto owner =
+      transaction.ExecuteParams("SELECT user_id FROM users WHERE user_id=$1 FOR UPDATE;", {params[0]}, true);
+  if (PQntuples(owner.Get()) != 1)
+    throw SavedTrainingSessionConflict();
+  // Check the durable wrong attempt, not the client or a previously loaded cursor.
+  const auto current = transaction.ExecuteParams(R"sql(
+SELECT 1 FROM active_training_sessions a JOIN sessions s ON s.id=a.session_id AND s.user_id=a.user_id
+WHERE a.user_id=$1 AND a.session_id=$2 AND a.state_version=$3 AND a.expires_at>now()
+  AND s.finished_at IS NULL AND a.content_version='cpp-recall-session-v2'
+  AND a.state_json #>> '{quiz,answered}'='true'
+  AND a.state_json #>> '{last_feedback,correct}'='false'
+  AND a.state_json->>'last_question_id'=$4
+  AND a.state_json #>> '{last_feedback,content_revision}'=$5
+  AND a.state_json->>'current_attempt'=$6
+  AND EXISTS (SELECT 1 FROM attempts t WHERE t.user_id=a.user_id AND t.session_id=a.session_id
+      AND t.question_id=$4 AND t.content_revision=$5 AND t.attempt_number=$6::INTEGER AND NOT t.correct)
+  AND EXISTS (SELECT 1 FROM question_content_revisions q WHERE q.question_id=$4 AND q.content_revision=$5);
+)sql",
+                                                 params, true);
+  if (PQntuples(current.Get()) != 1)
+    throw SavedTrainingSessionConflict();
+
+  const auto budget =
+      ReadAnswerRevealBudget(transaction, params[0], params[1], reveal.question_id, reveal.content_revision);
+  if (!budget.already_revealed) {
+    if (!budget.free_available && budget.tokens == 0)
+      throw std::logic_error("Нет доступных раскрытий ответа.");
+    static_cast<void>(transaction.ExecuteParams(R"sql(
+INSERT INTO help_answer_reveals(session_id, question_id, content_revision, token_cost)
+VALUES ($1, $2, $3, $4);
+)sql",
+                                                {params[1], params[3], params[4], budget.free_available ? "0" : "1"},
+                                                false));
+  }
+  const auto next_version =
+      UpdateActiveSessionSnapshot(transaction, user_id, session_id, expected_version, content_version, state_json);
+  // A crash between saving assistance and the response must not lose disclosure provenance.
+  static_cast<void>(transaction.ExecuteParams(R"sql(
+INSERT INTO study_contacts(user_id, session_id, question_id, question_content_revision, attempt_number, kind)
+VALUES ($1, $2, $3, $4, $5, 'answer_revealed');
+)sql",
+                                              {params[0], params[1], params[3], params[4], params[5]}, false));
+  transaction.Commit();
+  return next_version;
+}
+
+namespace {
 // Temporary conservative evidence interval, aligned with the existing minimum
 // retention delay. This is a policy choice, not a measured learning optimum.
 // Ordinary correct-result feedback shares the legacy contact kind; only a
