@@ -80,6 +80,20 @@ jobs:
           python3 scripts/audit_content_quality.py --check
           python3 scripts/validate_content_reviews.py
 
+      - name: Report effective C++ theory coverage
+        run: |
+          set -euo pipefail
+          ./build/content_check --coverage-json content/questions > "$RUNNER_TEMP/cpp-theory-coverage.json"
+          python3 - "$RUNNER_TEMP/cpp-theory-coverage.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as source:
+              cards = json.load(source)["questions"]
+          missing = sorted((card["public_id"], card["id"]) for card in cards if not card["theory_id"])
+          print(f"CPP_THEORY_COVERAGE total={len(cards)} missing={len(missing)}")
+          for public_id, question_id in missing:
+              print(f"CPP_THEORY_MISSING {public_id} {question_id}")
+          PY
+
       - name: Validate pinned Linux sources
         run: |
           set -euo pipefail
