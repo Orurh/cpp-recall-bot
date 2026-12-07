@@ -2497,10 +2497,8 @@ AnswerRevealBudget AttemptRepository::LoadAnswerRevealBudget(std::int64_t user_i
 }
 
 std::int64_t AttemptRepository::CommitAnswerReveal(std::int64_t user_id, std::int64_t session_id,
-                                                   std::int64_t expected_version,
-                                                   std::string_view content_version,
-                                                   std::string_view state_json,
-                                                   const AnswerRevealContext& reveal) {
+                                                   std::int64_t expected_version, std::string_view content_version,
+                                                   std::string_view state_json, const AnswerRevealContext& reveal) {
   ValidateSessionSnapshot(content_version, state_json);
   const bool valid_revision = reveal.content_revision.size() == 64;
   const bool valid_attempt = reveal.attempt_number >= 1 && reveal.attempt_number <= 1000;

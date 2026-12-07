@@ -47,9 +47,7 @@ void Identify(Question& card, const boost::json::object& content) {
 }
 
 void CheckRevealBudgetStorage(const std::vector<Question>& cards, const std::shared_ptr<DatabaseConnectionPool>& pool,
-                              AttemptRepository& repository,
-                              PGconn* db,
-                              std::int64_t uid) {
+                              AttemptRepository& repository, PGconn* db, std::int64_t uid) {
   std::vector<Question> fixtures;
   for (const auto& card : cards) {
     if (card.topic == "containers" && card.level == 3 && card.kind == QuestionKind::kCodeReading &&
