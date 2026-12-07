@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Preserve optional reference for the exact CR-000142 successor",
+  "references": [],
+  "cards": [
+    {
+      "question_id": "throwing_destructor_during_unwinding",
+      "public_id": "CR-000142",
+      "content_revision": "09b4aeb4c2d976617e2225d687c3726e4ef1ccd36e36c4459564d983bd698b46",
+      "previous_content_revision": "1f51e32304c9a394409b96d8c0191284d2e08ec14063c2147a2064c62ca78111",
+      "previous_reference_ids": [
+        "coverage01.exception_cleanup_trace"
+      ],
+      "reference_ids": [
+        "coverage01.exception_cleanup_trace"
+      ],
+      "rationale": "Справка по анализу исключений при очистке сохраняет отдельный пример и не меняет готовый ответ."
+    }
+  ]
+}

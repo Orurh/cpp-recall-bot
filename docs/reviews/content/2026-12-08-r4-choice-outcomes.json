@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R4: comparable execution outcomes for CR-000142",
+  "replaces_card_revisions": {
+    "throwing_destructor_during_unwinding": "1f51e32304c9a394409b96d8c0191284d2e08ec14063c2147a2064c62ca78111"
+  },
+  "reviews": [
+    {
+      "question_id": "throwing_destructor_during_unwinding",
+      "public_id": "CR-000142",
+      "content_revision": "09b4aeb4c2d976617e2225d687c3726e4ef1ccd36e36c4459564d983bd698b46",
+      "standard": "C++23",
+      "skill_id": "raii.fundamentals",
+      "question_family_id": "raii.fundamentals.destructor_exception",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Сокращены варианты до сопоставимых исходов выполнения, без предварительного объяснения правила в ключе. Код, ID вариантов, правильный ID, объяснение, уровень, семейство, evidence_type и transfer сохранены. Проверены сценарии раскрутки, обычного разрушения и исключения, перехваченного внутри деструктора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.terminate"
+      ]
+    }
+  ]
+}
