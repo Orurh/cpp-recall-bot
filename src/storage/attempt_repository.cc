@@ -3473,8 +3473,8 @@ VALUES ($1, $2, $3, $4);
 )sql",
                                               {identity[0], identity[1], identity[3], receipt}, false));
   if (grant_help_token) {
-    static_cast<void>(transaction.ExecuteParams("INSERT INTO help_token_grants(session_id) VALUES ($1);", {identity[1]},
-                                                false));
+    static_cast<void>(
+        transaction.ExecuteParams("INSERT INTO help_token_grants(session_id) VALUES ($1);", {identity[1]}, false));
   }
   static_cast<void>(
       transaction.ExecuteParams("DELETE FROM active_training_sessions WHERE user_id = $1 AND session_id = $2;",

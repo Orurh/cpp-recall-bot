@@ -169,7 +169,9 @@ void CheckHelpCompletionCredit(const std::vector<Question>& cards, const std::sh
     return repository.LoadAnswerRevealBudget(uid, session_id, fixtures.front().id, fixtures.front().content_revision)
         .tokens;
   };
-  const auto build_receipt = [](const UserProgressSummary&) { return std::string("{}"); };
+  const auto build_receipt = [](const UserProgressSummary&) {
+    return std::string("{}");
+  };
   const auto complete = [&](AttemptRepository& writer, std::int64_t version, std::int64_t attempts) {
     return writer.CompleteActiveTrainingSession(uid, session_id, version, attempts, build_receipt, "cpp", true);
   };
