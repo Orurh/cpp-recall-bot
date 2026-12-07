@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "skill_id": "build.translation_units",
+  "theory": [
+    {
+      "catalog_order": 128,
+      "id": "r3.translation_unit_boundaries.theory",
+      "title": "Границы раздельной трансляции",
+      "principle": "Текстовое включение и отдельная трансляция — разные операции.",
+      "mechanism": "Исходный файл вместе с текстом включённых заголовков, за исключением строк, исключённых условными директивами, образует preprocessing translation unit. После препроцессинга получается единица трансляции. Один заголовок может участвовать в нескольких единицах трансляции. Макросы и include guard действуют в контексте обработки конкретной единицы, а не во всей программе. В примере разные настройки макроса создают разные локальные constexpr-объекты с внутренним связыванием; два включения в worker не создают повторного объявления. Если бы условная компиляция меняла определение одной общей inline-сущности между единицами, следовало бы отдельно проверить ODR. Импорт модулей не равнозначен текстовому включению.",
+      "example": "// file: config.hpp\n#ifndef CONFIG_HPP\n#define CONFIG_HPP\n#ifdef TRACE_MODE\nconstexpr int mode = 1;\n#else\nconstexpr int mode = 0;\n#endif\n#endif\n// file: worker.cc\n#define TRACE_MODE\n#include \"config.hpp\"\n#include \"config.hpp\"\nint worker_mode() { return mode; }\n// file: main.cc\n#include \"config.hpp\"\n#include <cassert>\nint worker_mode();\nint main() {\n  assert(mode == 0 && worker_mode() == 1);\n}\n",
+      "common_mistake": "Считать состояние макросов глобальным для всей программы или полагаться на include guard для выполнения ODR между разными единицами.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/lex.separate",
+        "https://timsong-cpp.github.io/cppwp/n4950/lex.phases",
+        "https://timsong-cpp.github.io/cppwp/n4950/cpp.cond",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 152,
+      "question_family_id": "build.translation_units.translation_unit_definition",
+      "theory_id": "r3.translation_unit_boundaries.theory"
+    }
+  ],
+  "reference_bindings": []
+}

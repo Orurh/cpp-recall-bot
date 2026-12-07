@@ -1,0 +1,257 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-07",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R3: fill eleven effective scope/build/linkage/ABI theory gaps without changing existing card or reference revisions.",
+  "articles": [
+    {
+      "id": "r3.scope_and_lifetime.theory",
+      "title": "Поиск имён и время жизни объектов",
+      "principle": "Область видимости относится к объявлениям и поиску имён, а не к сроку существования объекта.",
+      "mechanism": "При поиске неквалифицированного имени учитывай текущую и охватывающие области, положение объявления и скрытие имён. Квалифицированное имя позволяет явно выбрать нужную область. Локальное имя может перестать быть доступным при выходе из блока, хотя обозначаемый им объект со статической продолжительностью хранения продолжает существовать. Сохранённый указатель на такой живой объект остаётся пригодным для доступа. Для объекта с автоматической продолжительностью хранения вывод о времени жизни был бы другим. Связывание имени — ещё одно отдельное свойство.",
+      "example": "#include <cassert>\n\nnamespace metrics { int count = 7; }\n\nint main() {\n  int* saved = nullptr;\n  {\n    static int count = 3;\n    saved = &count;\n    assert(count == 3 && metrics::count == 7);\n  }\n  assert(*saved == 3);\n}\n",
+      "common_mistake": "Считать, что выход имени из области видимости всегда уничтожает объект, либо путать скрытие имени со связыванием.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.scope.scope",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lookup.unqual",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.stc.static",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "core.scope"
+    },
+    {
+      "id": "r3.linkage_entity_identity.theory",
+      "title": "Объявления и идентичность сущности между единицами трансляции",
+      "principle": "Одинаковое написание имён не гарантирует, что они обозначают один объект.",
+      "mechanism": "При внешнем связывании подходящие объявления в разных единицах трансляции могут обозначать одну сущность; при внутреннем связывании такая связь ограничена одной единицей трансляции. В C++23 существуют также модульное связывание и имена без связывания. Объявление переменной с extern без инициализатора не является определением; в обычном случае первого объявления переменной пространства имён оно задаёт внешнее связывание. Предыдущее объявление с внутренним связыванием может сохранить его при последующем extern. Инициализатор меняет ситуацию: extern с инициализатором в области пространства имён является определением. В примере общий total имеет одно определение, а два namespace-scope static local обозначают разные объекты. Наличие внешнего связывания не отменяет требований поиска имён.",
+      "example": "// file: shared.hpp\n#ifndef SHARED_HPP\n#define SHARED_HPP\nextern int total;\nint* shared_address();\nint* private_address();\n#endif\n// file: worker.cc\n#include \"shared.hpp\"\nint total = 8;\nstatic int local = 11;\nint* shared_address() { return &total; }\nint* private_address() { return &local; }\n// file: main.cc\n#include \"shared.hpp\"\n#include <cassert>\nstatic int local = 22;\nint main() {\n  assert(shared_address() == &total);\n  assert(private_address() != &local);\n  assert(*private_address() == 11 && local == 22);\n}\n",
+      "common_mistake": "Создавать обычное определение общей переменной в каждом исходном файле или считать, что namespace-scope static заставляет функцию выполниться один раз.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "build.linkage"
+    },
+    {
+      "id": "r3.odr_inline_identity.theory",
+      "title": "Одно определение и одна сущность",
+      "principle": "ODR ограничивает определения сущности, а не число объектов одного типа.",
+      "mechanism": "В одной единице трансляции нельзя повторно определять один definable item. Для odr-used обычной не-inline функции или переменной требуется определение в программе. Для некоторых сущностей, включая inline-функции и классы, допустимы определения в разных единицах трансляции при выполнении условий ODR: в частности, определения не должны быть присоединены к именованному модулю в рамках этого разрешения, токены должны совпадать, а результаты поиска имён должны быть согласованы с предусмотренными исключениями. Inline-функция с внешним связыванием представляет одну сущность с одним адресом, её локальный static также является одной сущностью. Inline не требует подстановки тела в место вызова. Нарушение ODR не всегда требует диагностики.",
+      "example": "// file: shared.hpp\n#ifndef SHARED_HPP\n#define SHARED_HPP\ninline int& counter() {\n  static int value = 0;\n  return value;\n}\nint* from_worker();\n#endif\n// file: worker.cc\n#include \"shared.hpp\"\nint* from_worker() { return &counter(); }\n// file: main.cc\n#include \"shared.hpp\"\n#include <cassert>\nint main() {\n  int* other = from_worker();\n  assert(other == &counter());\n  ++*other;\n  assert(counter() == 1);\n}\n",
+      "common_mistake": "Считать inline обязательной оптимизацией, полагаться на линкер для обнаружения всех нарушений ODR или считать одинаковый текст достаточным условием.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.inline"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "build.odr"
+    },
+    {
+      "id": "r3.translation_unit_boundaries.theory",
+      "title": "Границы раздельной трансляции",
+      "principle": "Текстовое включение и отдельная трансляция — разные операции.",
+      "mechanism": "Исходный файл вместе с текстом включённых заголовков, за исключением строк, исключённых условными директивами, образует preprocessing translation unit. После препроцессинга получается единица трансляции. Один заголовок может участвовать в нескольких единицах трансляции. Макросы и include guard действуют в контексте обработки конкретной единицы, а не во всей программе. В примере разные настройки макроса создают разные локальные constexpr-объекты с внутренним связыванием; два включения в worker не создают повторного объявления. Если бы условная компиляция меняла определение одной общей inline-сущности между единицами, следовало бы отдельно проверить ODR. Импорт модулей не равнозначен текстовому включению.",
+      "example": "// file: config.hpp\n#ifndef CONFIG_HPP\n#define CONFIG_HPP\n#ifdef TRACE_MODE\nconstexpr int mode = 1;\n#else\nconstexpr int mode = 0;\n#endif\n#endif\n// file: worker.cc\n#define TRACE_MODE\n#include \"config.hpp\"\n#include \"config.hpp\"\nint worker_mode() { return mode; }\n// file: main.cc\n#include \"config.hpp\"\n#include <cassert>\nint worker_mode();\nint main() {\n  assert(mode == 0 && worker_mode() == 1);\n}\n",
+      "common_mistake": "Считать состояние макросов глобальным для всей программы или полагаться на include guard для выполнения ODR между разными единицами.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/lex.separate",
+        "https://timsong-cpp.github.io/cppwp/n4950/lex.phases",
+        "https://timsong-cpp.github.io/cppwp/n4950/cpp.cond",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "build.translation_units"
+    },
+    {
+      "id": "r3.object_symbols_and_resolution.theory",
+      "title": "Внешняя ссылка и её разрешение при компоновке",
+      "principle": "Корректное объявление позволяет проверить выражение, но не заменяет требуемое определение в программе.",
+      "mechanism": "При обычной раздельной сборке компилятор проверяет использование функции по видимому объявлению. Затем объектные файлы и библиотеки участвуют в компоновке. Например, в типичной ELF-сборке Linux таблица символов содержит записи для определённых сущностей и внешних ссылок; компоновщик использует их при разрешении ссылок и перемещениях. Не всякое исходное имя обязано сохраниться в таблице: формат файла и оптимизации относятся к реализации. Скомпилируй показанные .cc отдельно с -c, затем на Linux посмотри nm -C main.o worker.o: в обычной неоптимизированной сборке вызов виден как неопределённый символ в одном файле, а определение — в другом. Стандарт требует определение для odr-used функции, но не предписывает ELF, конкретный вид имени или диагностику линкера для всех нарушений.",
+      "example": "// file: worker.cc\nint measure(int input) { return input * 2; }\n// file: main.cc\n#include <cassert>\nint measure(int);\nint main() {\n  assert(measure(9) == 18);\n}\n",
+      "common_mistake": "Путать исходный идентификатор с гарантированным символом объектного файла или ожидать, что одно объявление достаточно для формирования программы.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr",
+        "https://timsong-cpp.github.io/cppwp/n4950/lex.separate",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.link"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "build.compilation_linking"
+    },
+    {
+      "id": "r3.language_linkage_and_abi.theory",
+      "title": "Языковое связывание и двоичный контракт",
+      "principle": "Совместимость исходных объявлений не гарантирует совместимость отдельно скомпилированных двоичных компонентов.",
+      "mechanism": "ABI конкретной платформы задаёт правила двоичного взаимодействия: представление данных, соглашения о вызовах, символы и другие механизмы реализации. Для различения перегрузок и областей C++ ABI обычно кодирует дополнительную информацию в имени символа. C++23 определяет языковое связывание и поддерживает спецификацию extern \"C\", но не предписывает конкретную схему кодирования имён или соглашения о вызовах. В распространённой ELF-сборке с Itanium C++ ABI на Linux показанная C-linkage функция имеет обычное C-имя, а функции пространства api имеют разные кодированные имена. После компиляции примера с -c команда nm main.o позволяет наблюдать это на такой реализации. extern \"C\" не меняет язык тела функции и само по себе не делает произвольные C++ типы, исключения или классы совместимыми с C или другим ABI.",
+      "example": "#include <cassert>\n\nextern \"C\" int read_sample(int x) { return x + 1; }\nnamespace api {\nint read_sample(int x) { return x + 2; }\nint read_sample(double x) { return static_cast<int>(x) + 3; }\n}\nint main() {\n  assert(read_sample(4) == 5);\n  assert(api::read_sample(4) == 6);\n  assert(api::read_sample(4.0) == 7);\n}\n",
+      "common_mistake": "Приписывать стандарту конкретное имя символа, считать name mangling шифрованием или использовать extern \"C\" как гарантию полной двоичной совместимости.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.link",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link",
+        "https://timsong-cpp.github.io/cppwp/n4950/lex.separate"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard",
+      "skill_id": "build.abi"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "core.scope",
+      "question_family_id": "core.scope.language_core_scope_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.scope_and_lifetime.theory",
+      "questions": [
+        {
+          "id": "language_core_scope_definition",
+          "content_revision": "feb70e230e13b84bf8ab0d58c6263a15ca2af1d8f37644a3e01a11ee27178930"
+        }
+      ],
+      "rationale": "CI #1147 reports missing effective theory. Add mechanism and independently executable example while preserving reviewed card and reference revisions."
+    },
+    {
+      "skill_id": "build.linkage",
+      "question_family_id": "build.linkage.extern_variable_declaration",
+      "previous_theory_id": null,
+      "theory_id": "r3.linkage_entity_identity.theory",
+      "questions": [
+        {
+          "id": "extern_variable_declaration",
+          "content_revision": "b3588e55b2ad851467d3c42996daad3c150afa25cb9a9f645552d19340850964"
+        }
+      ],
+      "rationale": "CI #1147 reports missing effective theory. Add mechanism and independently executable example while preserving reviewed card and reference revisions."
+    },
+    {
+      "skill_id": "build.linkage",
+      "question_family_id": "build.linkage.linkage_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.linkage_entity_identity.theory",
+      "questions": [
+        {
+          "id": "linkage_definition",
+          "content_revision": "7100b7ebe7c384ffc6ea3ebc94f873f8fa9aea1c517daff060cd882bef20d59a"
+        }
+      ],
+      "rationale": "CI #1147 reports missing effective theory. Add mechanism and independently executable example while preserving reviewed card and reference revisions."
+    },
+    {
+      "skill_id": "build.linkage",
+      "question_family_id": "build.linkage.static_internal_linkage",
+      "previous_theory_id": null,
+      "theory_id": "r3.linkage_entity_identity.theory",
+      "questions": [
+        {
+          "id": "static_internal_linkage",
+          "content_revision": "9bc54f7d505b2f237b1be7edbb342b680ebfdfe67c680e85f2fa2d39ff2f06ff"
+        }
+      ],
+      "rationale": "CI #1147 reports missing effective theory. Add mechanism and independently executable example while preserving reviewed card and reference revisions."
+    },
+    {
+      "skill_id": "build.odr",
+      "question_family_id": "build.odr.inline_keyword_meaning",
+      "previous_theory_id": null,
+      "theory_id": "r3.odr_inline_identity.theory",
+      "questions": [
+        {
+          "id": "inline_keyword_meaning",
+          "content_revision": "4235a846e2551cc725e0393f956a8af72713973281aa5e65165be2e8f880e703"
+        }
+      ],
+      "rationale": "CI #1147 reports missing effective theory. Add mechanism and independently executable example while preserving reviewed card and reference revisions."
+    },
+    {
+      "skill_id": "build.odr",
+      "question_family_id": "build.odr.odr_basic_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.odr_inline_identity.theory",
+      "questions": [
+        {
+          "id": "odr_basic_definition",
+          "content_revision": "2708214bc755ca41593ca8243845d17f94d5d698d491202c7eb120abc7e220f0"
+        }
+      ],
+      "rationale": "CI #1147 reports missing effective theory. Add mechanism and independently executable example while preserving reviewed card and reference revisions."
+    },
+    {
+      "skill_id": "build.translation_units",
+      "question_family_id": "build.translation_units.translation_unit_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.translation_unit_boundaries.theory",
+      "questions": [
+        {
+          "id": "translation_unit_definition",
+          "content_revision": "2c3bc432c3649a6184b463e4a5b8d45e01279c74ea30c25905d6447ef27bb2b7"
+        }
+      ],
+      "rationale": "CI #1147 reports missing effective theory. Add mechanism and independently executable example while preserving reviewed card and reference revisions."
+    },
+    {
+      "skill_id": "build.compilation_linking",
+      "question_family_id": "build.compilation_linking.linker_symbol_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.object_symbols_and_resolution.theory",
+      "questions": [
+        {
+          "id": "linker_symbol_definition",
+          "content_revision": "afb1db62663c96206d79619c897c82ca30d88d7767eebf4020bf5550644a6a50"
+        }
+      ],
+      "rationale": "CI #1147 reports missing effective theory. Add mechanism and independently executable example while preserving reviewed card and reference revisions."
+    },
+    {
+      "skill_id": "build.abi",
+      "question_family_id": "build.abi.abi_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.language_linkage_and_abi.theory",
+      "questions": [
+        {
+          "id": "abi_definition",
+          "content_revision": "ffac64c2b12e028a4b03c369f52fe853f1321585281d6cacc650b84c1c22a145"
+        }
+      ],
+      "rationale": "CI #1147 reports missing effective theory. Add mechanism and independently executable example while preserving reviewed card and reference revisions."
+    },
+    {
+      "skill_id": "build.abi",
+      "question_family_id": "build.abi.extern_c_language_linkage",
+      "previous_theory_id": null,
+      "theory_id": "r3.language_linkage_and_abi.theory",
+      "questions": [
+        {
+          "id": "extern_c_language_linkage",
+          "content_revision": "b6d3b66d6930743907d43bf09f4986fc06fa2294f60e692ac9e19b8abc077497"
+        }
+      ],
+      "rationale": "CI #1147 reports missing effective theory. Add mechanism and independently executable example while preserving reviewed card and reference revisions."
+    },
+    {
+      "skill_id": "build.abi",
+      "question_family_id": "build.abi.name_mangling_definition",
+      "previous_theory_id": null,
+      "theory_id": "r3.language_linkage_and_abi.theory",
+      "questions": [
+        {
+          "id": "name_mangling_definition",
+          "content_revision": "b75f3048a4bcdd95b2ee874e29884e3ca9f706f11315ba712533cb39d7602bd0"
+        }
+      ],
+      "rationale": "CI #1147 reports missing effective theory. Add mechanism and independently executable example while preserving reviewed card and reference revisions."
+    }
+  ]
+}
