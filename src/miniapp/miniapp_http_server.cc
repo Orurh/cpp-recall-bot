@@ -292,6 +292,11 @@ std::optional<MiniAppServerConfig> LoadMiniAppServerConfig() {
       throw std::invalid_argument("MINI_APP_LINUX_ENABLED must be 0 or 1");
     config.linux_enabled = *value == "1";
   }
+  if (const auto value = Environment("MINI_APP_HELP_ECONOMY_ENABLED")) {
+    if (*value != "0" && *value != "1")
+      throw std::invalid_argument("MINI_APP_HELP_ECONOMY_ENABLED must be 0 or 1");
+    config.help_economy_enabled = *value == "1";
+  }
   return config;
 }
 
@@ -301,7 +306,8 @@ struct MiniAppHttpServer::Impl {
       : config(std::move(server_config)),
         bot_token(std::move(token)),
         pool(std::move(connection_pool)),
-        service(questions, pool, config.feedback_admin_id, config.bot_username, config.linux_enabled),
+        service(questions, pool, config.feedback_admin_id, config.bot_username, config.linux_enabled,
+                config.help_economy_enabled),
         system_design(pool, config.feedback_admin_id),
         telegram_share(bot_token) {}
 
