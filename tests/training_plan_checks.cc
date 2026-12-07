@@ -201,6 +201,75 @@ void CheckSparsePlans() {
         "the single remaining error was lost or padded with unrelated work");
 }
 
+void CheckR5KnownReviewFallback() {
+  auto known = Card("known-high", "templates", 5);
+  known.skill_id = "templates.variadic";
+  auto unseen = known;
+  unseen.id = "unseen-high";
+  unseen.question_family_id = "family.unseen-high";
+  auto locked = known;
+  locked.id = "locked-review";
+  locked.question_family_id = "family.locked-review";
+  locked.level = 6;
+  auto summary = Summary();
+  summary.topics.push_back({.topic = "templates", .adaptive_level = 3});
+  const std::unordered_map<std::string, QuestionReviewState> reviews{
+      {known.id, {.due = false, .stage = 3, .seconds_until_due = 86400, .correct_count = 2}},
+      {locked.id, {.due = false, .stage = 1, .seconds_until_due = 10, .correct_count = 1}},
+  };
+  const QuestionBank bank({known, unseen, locked});
+  const auto check_known_fallback = [&] {
+    const auto plan = PlanRecommendedTraining(bank, summary, reviews, {});
+    Check(plan.questions.size() == 1 && plan.questions.front().question_id == known.id &&
+              plan.questions.front().purpose == TrainingQuestionPurpose::kEarlyReview,
+          "known review was lost or an unavailable question entered the mixed plan");
+    const auto recommendation = RecommendTraining(bank, summary, reviews, {});
+    Check(recommendation.reason == TrainingRecommendationReason::kGeneralPractice &&
+              recommendation.question_id == known.id && recommendation.level == 5,
+          "single recommendation blocked a valid early-review-only mixed plan");
+  };
+  // Both gates fail for new material: an unassessed prerequisite and L3 ceiling.
+  check_known_fallback();
+  // Even when the topic level is restored, a failed prerequisite only gates new cards.
+  summary.topics.back().adaptive_level = 5;
+  summary.skills.push_back(
+      {.skill_id = "templates.fold_expressions", .mastery_status = SkillMasteryStatus::kNeedsRecovery});
+  check_known_fallback();
+  // A demonstrated prerequisite allows new cards again, but the topic ceiling still applies.
+  summary.skills.back().mastery_status = SkillMasteryStatus::kDemonstrated;
+  summary.topics.back().adaptive_level = 3;
+  check_known_fallback();
+
+  // Once both gates are satisfied, eligible new practice retains its priority.
+  summary.topics.back().adaptive_level = 5;
+  const auto new_recommendation = RecommendTraining(bank, summary, reviews, {});
+  Check(new_recommendation.question_id == unseen.id, "an early repeat displaced eligible unseen practice");
+
+  // A known but not-yet-due card must not be presented as due.
+  auto due_reviews = reviews;
+  due_reviews.at(known.id).due = true;
+  due_reviews.at(known.id).seconds_until_due = -1;
+  const auto due = RecommendTraining(bank, summary, due_reviews, {});
+  Check(due.question_id == known.id && due.reason == TrainingRecommendationReason::kDueReview,
+        "early fallback changed the priority of a due review");
+
+  // The global unlocked maximum is a hard limit even for known cards.
+  const QuestionBank locked_bank({locked});
+  Check(PlanRecommendedTraining(locked_bank, summary, reviews, {}).questions.empty(),
+        "mixed plan bypassed the unlocked maximum");
+  bool rejected = false;
+  try {
+    static_cast<void>(RecommendTraining(locked_bank, summary, reviews, {}));
+  } catch (const NoTrainingQuestion&) {
+    rejected = true;
+  }
+  Check(rejected, "early fallback bypassed the unlocked maximum");
+
+  // Selecting a fallback is not a review submission.
+  Check(!reviews.at(known.id).due && reviews.at(known.id).stage == 3 && reviews.at(known.id).seconds_until_due == 86400,
+        "recommendation advanced an untouched review");
+}
+
 void CheckTemplateLearningPath() {
   auto packs = Card("packs", "templates", 3);
   packs.skill_id = "templates.parameter_packs";
@@ -985,6 +1054,7 @@ void CheckTrainingPlans() {
   CheckDesignAndSfinaePrerequisites();
   CheckMixedPlanAndRestoration();
   CheckSparsePlans();
+  CheckR5KnownReviewFallback();
   CheckTopicFilteredPlan();
   CheckTemplateLearningPath();
   CheckLifetimeReferences();
