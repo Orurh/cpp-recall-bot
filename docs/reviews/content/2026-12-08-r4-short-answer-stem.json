@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R4: remove the literal requested method name from the compulsory CR-000268 prompt",
+  "replaces_card_revisions": {
+    "concurrency_try_lock_failure_ownership": "1ab5c1a0f060d15283d4d48f064a8cc5aeb1d1adb7603c148aa37d1800a37fe9"
+  },
+  "reviews": [
+    {
+      "question_id": "concurrency_try_lock_failure_ownership",
+      "public_id": "CR-000268",
+      "content_revision": "b57600eea06f577fea0807e53d94bc22dc4d33eb21a8798dd35d3fd222bdc816",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.try_lock_failure_ownership",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Имя требуемого метода было указано буквально в условии. Новый текст описывает неудачную неблокирующую попытку без раскрытия имени. Ключ, объяснение, уровень, семейство, evidence_type и transfer сохранены.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements.mutex"
+      ]
+    }
+  ]
+}

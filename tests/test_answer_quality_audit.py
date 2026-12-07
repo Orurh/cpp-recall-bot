@@ -9,7 +9,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.audit_answer_quality import audit  # noqa: E402
+from scripts.audit_answer_quality import audit, markdown  # noqa: E402
 
 
 class AnswerQualityAuditTest(unittest.TestCase):
@@ -68,6 +68,41 @@ class AnswerQualityAuditTest(unittest.TestCase):
         kinds = self.build(["Ошибка компиляции", full, "Перемещение",
                             "Неопределённое поведение"], article=full)
         self.assertIn("help_repeats_answer", kinds)
+
+    def short_answer(self, text, answers, code=None):
+        self.build(["MM", "CM", "CC", "Ошибка компиляции"])
+        path = self.root / "content/questions/demo/sample.json"
+        card = json.loads(path.read_text(encoding="utf-8"))
+        card.update(text=text, code=code,
+                    task={"type": "short_answer", "accepted_answers": answers})
+        path.write_text(json.dumps(card), encoding="utf-8")
+        return audit(self.root)
+
+    def test_short_answer_identifier_in_stem(self):
+        report = self.short_answer("Метод try_lock() вернул false. Назовите метод.",
+                                   ["try_lock", " try_lock ", "lock"])
+        self.assertEqual(report["counts"]["short_answer"], 1)
+        self.assertEqual(report["counts"]["short_answer_identifier_in_stem"], 1)
+        self.assertEqual([f["category"] for f in report["findings"]],
+                         ["short_answer_identifier_in_stem"])
+        self.assertIn("try_lock", report["findings"][0]["detail"])
+        self.assertIn("short_answer_identifier_in_stem", markdown(report))
+
+    def test_short_answer_identifier_boundaries_and_scope(self):
+        report = self.short_answer("try_lock_for(), TRY_LOCK, число 1234 и int.",
+                                   ["try_lock", "lock", "1234", "int", "try_lock()"],
+                                   code="mutex.try_lock();")
+        self.assertEqual(report["findings"], [])
+
+    def test_actual_try_lock_prompt_does_not_name_answer(self):
+        path = ROOT / "content/questions/concurrency/concurrency_try_lock_failure_ownership.json"
+        card = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(card["task"]["accepted_answers"], ["try_lock"])
+        self.assertEqual(card["text"],
+                         "Поток не владеет std::mutex. Предыдущая неблокирующая попытка захвата "
+                         "завершилась неудачно. Какой метод std::mutex нужно вызвать для новой "
+                         "неблокирующей попытки захвата? Введите имя метода без скобок.")
+        self.assertEqual(self.short_answer(card["text"], card["task"]["accepted_answers"])["findings"], [])
 
     def test_learning_support_reports_all_task_types(self):
         self.build(["MM", "CM", "CC", "Ошибка компиляции"])
