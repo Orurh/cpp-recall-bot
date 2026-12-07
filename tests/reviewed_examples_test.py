@@ -907,7 +907,22 @@ int main() {
             'raii.fundamentals.partial_construction': 'qa20261125.raii_dependency_principle',
             'raii.fundamentals.ownership_copy': 'qa20261125.raii_special_members_principle',
         }
-        self.assertEqual({key: family[key] for key in expected_theory}, expected_theory)
+        # The old ledger remains pinned; the successor is checked independently.
+        successor = json.loads((ROOT / 'docs/reviews/theory/2026-12-07-theory-successor05.json').read_text())
+        self.assertEqual(len(successor['families']), len(expected_theory))
+        self.assertEqual({b['question_family_id']: b['previous_theory_id']
+                          for b in successor['families']}, expected_theory)
+        current_expected = {
+            'raii.fundamentals.concept': 'r3.raii_lifetime.theory',
+            'raii.fundamentals.exception_cleanup': 'r3.raii_lifetime.theory',
+            'raii.fundamentals.reverse_destruction': 'r3.raii_dependency.theory',
+            'raii.fundamentals.move_assignment': 'r3.raii_ownership.theory',
+            'raii.fundamentals.partial_construction': 'r3.raii_dependency.theory',
+            'raii.fundamentals.ownership_copy': 'r3.raii_ownership.theory',
+        }
+        self.assertEqual({b['question_family_id']: b['theory_id']
+                          for b in successor['families']}, current_expected)
+        self.assertEqual({key: family[key] for key in current_expected}, current_expected)
         self.assertEqual({b['question_family_id']: b['theory_id'] for b in ledger['bindings']},
                          expected_theory)
 
