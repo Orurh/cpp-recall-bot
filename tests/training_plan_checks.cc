@@ -806,7 +806,9 @@ void CheckImplementationAuditRegressions() {
   };
   check_reference("oop_nonvirtual_static_binding", "qa20261126.call_context_trace");
   check_reference("ranges_sort_list_constraints", "qa20261124.algorithm_constraints");
-  check_reference("smart_pointers_matching", "smart_pointer_roles");
+  check_reference("smart_pointers_matching", "qa20261125.borrow_api_trace");
+  check_reference("vector_methods_matching", "audit20261126.vector_storage_trace");
+  check_reference("vector_access_complexity_matching", "audit20261126.index_precondition_trace");
   const auto stl_help = ReferencesForQuestion(bank.Get("stl_algorithms_matching"));
   Check(stl_help.size() == 1 && stl_help.front()->id == "qa20261125.algorithm_contract_check",
         "STL matching must use only its reviewed contract-reading reference");
