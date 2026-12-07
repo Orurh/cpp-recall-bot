@@ -95,7 +95,7 @@ await new Promise((resolve) => reservation.close(resolve));
 const origin = `http://127.0.0.1:${port}/`;
 const env = { ...process.env, DATABASE_URL: process.env.TEST_DATABASE_URL, TELEGRAM_BOT_TOKEN: token,
   MINI_APP_URL: 'https://localhost/', MINI_APP_LISTEN_ADDRESS: '127.0.0.1', MINI_APP_PORT: String(port),
-  MINI_APP_BOT_USERNAME: 'cpp_recall_bot',
+  MINI_APP_BOT_USERNAME: 'cpp_recall_bot', MINI_APP_HELP_ECONOMY_ENABLED: '0',
   MINI_APP_STATIC_DIR: 'docs/miniapp', MINI_APP_WORKER_COUNT: '2', MINI_APP_FEEDBACK_ADMIN_ID: String(owner),
   HTTPS_PROXY: `http://127.0.0.1:${proxyPort}`, https_proxy: `http://127.0.0.1:${proxyPort}`,
   HTTP_PROXY: `http://127.0.0.1:${proxyPort}`, http_proxy: `http://127.0.0.1:${proxyPort}`,
@@ -171,9 +171,53 @@ try {
     })]);
     assert.notEqual(stopped.code, 0, 'invalid owner configuration started successfully');
   }
-  let app = launch({ MINI_APP_FEEDBACK_ADMIN_ID: '' });
+  const invalidHelp = launch({ MINI_APP_HELP_ECONOMY_ENABLED: 'invalid' });
+  const invalidHelpResult = await Promise.race([invalidHelp.done, pause(3000).then(() => {
+    throw new Error('Invalid help economy configuration did not fail closed');
+  })]);
+  assert.notEqual(invalidHelpResult.code, 0, 'invalid help economy configuration started successfully');
+
+  // The actual HTTP route and process configuration, not just a service constructor.
+  const helpUser = owner + 30000;
+  let app = launch({ MINI_APP_HELP_ECONOMY_ENABLED: '1' });
+  await ready();
+  const helpStartResponse = await api('sessions', helpUser, { modes: ['theory'], topics: ['language_core'], level: 1 });
+  assert.equal(helpStartResponse.status, 200);
+  const helpStart = await helpStartResponse.json();
+  assert.equal(helpStart.answer_reveal_budget.tokens, 0);
+  assert.equal(helpStart.answer_reveal_budget.free_available, true);
+  const helpCard = findQuestion('content/questions', helpStart.question.id);
+  assert.equal(helpCard.task.type, 'single_choice');
+  const helpWrong = helpCard.task.options.find(option => option.id !== helpCard.task.correct_option_id);
+  const helpCursor = { session_id: helpStart.session_id, question_id: helpCard.id,
+    content_revision: helpStart.question.content_revision, expected_attempt: 1 };
+  const helpWrongResponse = await api('session/answer', helpUser, { ...helpCursor, answer: helpWrong.id });
+  assert.equal(helpWrongResponse.status, 200);
+  const helpWrongReceipt = await helpWrongResponse.json();
+  assert.equal(helpWrongReceipt.session.feedback.correct, false);
+  assert.equal(helpWrongReceipt.session.answer_reveal_budget.token_cost, 0);
+  const helpOpenResponse = await api('session/theory', helpUser, { ...helpCursor, kind: 'answer' });
+  assert.equal(helpOpenResponse.status, 200);
+  const helpOpened = await helpOpenResponse.json();
+  assert.equal(helpOpened.session.feedback.answer_revealed, true);
+  assert.equal(helpOpened.session.answer_reveal_budget.free_available, false);
+  assert.equal(sql(`SELECT count(*) FROM help_answer_reveals WHERE session_id=${helpStart.session_id}`), '1');
+  app.child.kill('SIGTERM');
+  await app.done;
+
+  // Disabling does not erase the persisted opening or create a credit.
+  app = launch({ MINI_APP_FEEDBACK_ADMIN_ID: '' });
   await ready();
   assert.deepEqual((await (await api('bootstrap')).json()).directions, [{ id: 'cpp', title: 'C++ Engineering' }]);
+  const helpRestored = await (await api('bootstrap', helpUser)).json();
+  assert.equal(helpRestored.session.session_id, helpStart.session_id);
+  assert.equal(helpRestored.session.feedback.answer_revealed, true);
+  assert(!('answer_reveal_budget' in helpRestored.session), 'disabled economy still enforced by API');
+  const helpReopened = await api('session/theory', helpUser, { ...helpCursor, kind: 'answer' });
+  assert.equal(helpReopened.status, 200);
+  assert.equal(sql(`SELECT count(*) FROM help_answer_reveals WHERE session_id=${helpStart.session_id}`), '1');
+  assert.equal((await api('session/stop', helpUser, { session_id: helpStart.session_id })).status, 200);
+  assert.equal(sql(`SELECT count(*) FROM help_token_grants WHERE session_id=${helpStart.session_id}`), '0');
   for (const action of ['bootstrap', 'module', 'complete-module', 'start', 'current', 'session', 'save', 'hint', 'advance', 'self-review'])
     assert.equal((await api(`system-design/${action}`)).status, 403, `missing owner: ${action}`);
   app.child.kill('SIGTERM');

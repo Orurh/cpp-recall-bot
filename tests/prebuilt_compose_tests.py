@@ -9,7 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def config(*, release=False, missing=None, host=False, linux=None, root=False):
+def config(*, release=False, missing=None, host=False, linux=None, root=False, help_economy=None):
     environment = {
         key: value for key, value in os.environ.items()
         if not key.startswith('COMPOSE_')
@@ -31,6 +31,9 @@ def config(*, release=False, missing=None, host=False, linux=None, root=False):
     environment.pop('MINI_APP_LINUX_ENABLED', None)
     if linux is not None:
         environment['MINI_APP_LINUX_ENABLED'] = linux
+    environment.pop('MINI_APP_HELP_ECONOMY_ENABLED', None)
+    if help_economy is not None:
+        environment['MINI_APP_HELP_ECONOMY_ENABLED'] = help_economy
     if missing:
         environment.pop(missing, None)
     command = ['docker', 'compose', '--env-file', '/dev/null',
@@ -74,6 +77,17 @@ class PrebuiltComposeTests(unittest.TestCase):
                     model = json.loads(result.stdout)
                     self.assertEqual(model['services']['bot']['environment']['MINI_APP_LINUX_ENABLED'],
                                      value or '1')
+
+    def test_help_economy_flag_defaults_off_and_passes_explicit_value(self):
+        for root, host in ((True, False), (False, False), (False, True)):
+            for value in (None, '0', '1'):
+                with self.subTest(root=root, host=host, value=value):
+                    result = config(release=not root, host=host,
+                                    root=root, help_economy=value)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    model = json.loads(result.stdout)
+                    self.assertEqual(model['services']['bot']['environment']['MINI_APP_HELP_ECONOMY_ENABLED'],
+                                     value or '0')
 
     def test_only_loopback_http_is_published(self):
         services = self.model(release=True)['services']
