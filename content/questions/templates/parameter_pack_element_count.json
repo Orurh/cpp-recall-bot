@@ -14,7 +14,7 @@
     "parameter_pack_basics",
     "sizeof_pack"
   ],
-  "text": "Ts — пакет типов, values — пакет параметров функции. Оператор sizeof... считает элементы пакета, а не байты. Что выведет программа?",
+  "text": "Что выведет программа?",
   "code": "#include <iostream>\n\ntemplate <typename... Ts>\nvoid count(Ts... values) {\n  std::cout << sizeof...(Ts) << ':' << sizeof...(values);\n}\n\nint main() {\n  count(4, 2.5, 'x');\n}",
   "task": {
     "type": "single_choice",
@@ -38,6 +38,6 @@
     ],
     "correct_option_id": "c"
   },
-  "explanation": "Пакет типов Ts содержит int, double, char; пакет параметров values содержит три соответствующих параметра. Поэтому обе записи sizeof... дают 3 и вывод равен 3:3. Ts — не один общий тип всех аргументов, поэтому разные типы здесь допустимы. Для count(9, true) оба пакета содержали бы по два элемента.",
+  "explanation": "sizeof... считает число элементов пакета, а не байты. Пакет типов Ts содержит int, double, char; пакет параметров values содержит три соответствующих параметра. Поэтому обе записи sizeof... дают 3 и вывод равен 3:3. Ts — не один общий тип всех аргументов, поэтому разные типы здесь допустимы. Для count(9, true) оба пакета содержали бы по два элемента.",
   "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.sizeof"
 }

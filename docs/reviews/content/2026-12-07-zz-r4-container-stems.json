@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-07",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R4 introductory container application prompts",
+  "replaces_card_revisions": {
+    "vector_resize_adds_elements": "d1067fe8796703837fcf141806d052a762e31817cb1505b776170f1337f34455",
+    "find_missing_end_guard": "9d82ab2fc17a354883c34deb2220791fdb1d0f867e22775ec437302c9bcbf167",
+    "vector_erase_return_next": "67a6104e6707987331be452117e11fbeeb2948fda7360bd28bb1151f886aab98"
+  },
+  "reviews": [
+    {
+      "question_id": "vector_resize_adds_elements",
+      "public_id": "CR-000174",
+      "content_revision": "f744e4011aed6e7ff3f09d3ef5205780826001f64472ae3d5afe323f88eb881a",
+      "standard": "C++23",
+      "skill_id": "containers.vector",
+      "question_family_id": "containers.vector.resize_elements",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "R4: правило больше не предъявляется автоматически перед прикладным вопросом. Существующая добровольная справка и объяснение сохранены; код, ответ, уровень, семейство и evidence_type не изменены.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.capacity"
+      ]
+    },
+    {
+      "question_id": "find_missing_end_guard",
+      "public_id": "CR-000175",
+      "content_revision": "39ad608cd416f016d7419c3e9645096b6d8aada6a1d1d22850cf9d3e5d58f49b",
+      "standard": "C++23",
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.find_missing_guard",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "R4: правило больше не предъявляется автоматически перед прикладным вопросом. Существующая добровольная справка и объяснение сохранены; код, ответ, уровень, семейство и evidence_type не изменены.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.nonmodifying#alg.find"
+      ]
+    },
+    {
+      "question_id": "vector_erase_return_next",
+      "public_id": "CR-000176",
+      "content_revision": "3f0c826158b3fb9958736b20d9908fce51259a9369f15f7a2c061d6cea3b62de",
+      "standard": "C++23",
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.erase_position",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "R4: правило больше не предъявляется автоматически перед прикладным вопросом. Существующая добровольная справка и объяснение сохранены; код, ответ, уровень, семейство и evidence_type не изменены.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ]
+    }
+  ]
+}

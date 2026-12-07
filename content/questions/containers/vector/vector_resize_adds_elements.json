@@ -10,7 +10,7 @@
   "level": 2,
   "standard": "C++23",
   "tags": ["vector", "resize", "size", "capacity"],
-  "text": "reserve запрашивает место без создания элементов. resize(n, value) при увеличении размера добавляет копии value. Что выведет программа?",
+  "text": "Все операции успешно завершились. Что выведет программа?",
   "code": "#include <iostream>\n#include <vector>\n\nint main() {\n  std::vector<int> values{5, 9};\n  values.reserve(8);\n  values.resize(4, 7);\n  std::cout << values.size() << ' ' << values[2];\n}",
   "task": {
     "type": "single_choice",

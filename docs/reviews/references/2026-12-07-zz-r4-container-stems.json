@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-07",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Preserve optional help on exact successor revisions",
+  "references": [],
+  "cards": [
+    {
+      "question_id": "vector_resize_adds_elements",
+      "public_id": "CR-000174",
+      "content_revision": "f744e4011aed6e7ff3f09d3ef5205780826001f64472ae3d5afe323f88eb881a",
+      "previous_content_revision": "d1067fe8796703837fcf141806d052a762e31817cb1505b776170f1337f34455",
+      "previous_reference_ids": [
+        "vector_storage"
+      ],
+      "reference_ids": [
+        "vector_storage"
+      ],
+      "rationale": "Прежняя справка остаётся релевантна неизменённому коду."
+    },
+    {
+      "question_id": "find_missing_end_guard",
+      "public_id": "CR-000175",
+      "content_revision": "39ad608cd416f016d7419c3e9645096b6d8aada6a1d1d22850cf9d3e5d58f49b",
+      "previous_content_revision": "9d82ab2fc17a354883c34deb2220791fdb1d0f867e22775ec437302c9bcbf167",
+      "previous_reference_ids": [
+        "iterator_range"
+      ],
+      "reference_ids": [
+        "iterator_range"
+      ],
+      "rationale": "Прежняя справка остаётся релевантна неизменённому коду."
+    },
+    {
+      "question_id": "vector_erase_return_next",
+      "public_id": "CR-000176",
+      "content_revision": "3f0c826158b3fb9958736b20d9908fce51259a9369f15f7a2c061d6cea3b62de",
+      "previous_content_revision": "67a6104e6707987331be452117e11fbeeb2948fda7360bd28bb1151f886aab98",
+      "previous_reference_ids": [
+        "iterator_range",
+        "vector_iterators"
+      ],
+      "reference_ids": [
+        "iterator_range",
+        "vector_iterators"
+      ],
+      "rationale": "Прежняя справка остаётся релевантна неизменённому коду."
+    }
+  ]
+}

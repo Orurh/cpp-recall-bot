@@ -46,7 +46,7 @@
     },
     {
       "catalog_order": 85,
-      "content_revision": "67a6104e6707987331be452117e11fbeeb2948fda7360bd28bb1151f886aab98",
+      "content_revision": "3f0c826158b3fb9958736b20d9908fce51259a9369f15f7a2c061d6cea3b62de",
       "question_id": "vector_erase_return_next",
       "reference_ids": [
         "iterator_range",

@@ -402,7 +402,7 @@
     },
     {
       "catalog_order": 92,
-      "content_revision": "b905c459a5ce465a0c1165b5b8e625bb794cb55dc8fddb69a4d451a8557ccc9e",
+      "content_revision": "3f450977e6a6ec84963be4165dfe337c6965e15a8ccb4106ae290dc7355f1e44",
       "question_id": "unique_ptr_make_get_observe",
       "reference_ids": [
         "unique_ptr_access"
@@ -410,7 +410,7 @@
     },
     {
       "catalog_order": 93,
-      "content_revision": "cd044501876f022e80d9d13d014a5799ac1336f315818e0fbd3dfcce329bb6c8",
+      "content_revision": "ad62acb7c3e1a9911fd9e10e2f4115f09719029c0a837cee73ab841ec61bec74",
       "question_id": "unique_ptr_reset_destroys_now",
       "reference_ids": [
         "unique_ptr_reset"

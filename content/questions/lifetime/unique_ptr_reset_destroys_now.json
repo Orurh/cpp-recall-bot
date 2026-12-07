@@ -10,7 +10,7 @@
   "level": 2,
   "standard": "C++23",
   "tags": ["unique_ptr", "reset", "destruction"],
-  "text": "reset() без аргумента очищает unique_ptr и вызывает удалитель для прежнего непустого указателя. Здесь обычный удалитель уничтожает Item. Что выведет программа?",
+  "text": "Все операции успешно завершились. Что выведет программа?",
   "code": "#include <iostream>\n#include <memory>\n\nstruct Item {\n  ~Item() { std::cout << 'D'; }\n};\n\nint main() {\n  auto owner = std::make_unique<Item>();\n  std::cout << 'A';\n  owner.reset();\n  std::cout << (owner == nullptr);\n}",
   "task": {
     "type": "single_choice",

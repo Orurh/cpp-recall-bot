@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-07",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Preserve optional help on exact successor revisions",
+  "references": [],
+  "cards": [
+    {
+      "question_id": "parameter_pack_element_count",
+      "public_id": "CR-000169",
+      "content_revision": "ef82a78c208d94fb18f370ef2f4a132f3b03607cccfa99892968c281f2b0a635",
+      "previous_content_revision": "f43aad82b951be877433d73b801d1cd6657c096a729fbdd86ce102ae7ba62d28",
+      "previous_reference_ids": [
+        "parameter_packs"
+      ],
+      "reference_ids": [
+        "parameter_packs"
+      ],
+      "rationale": "Прежняя справка остаётся релевантна неизменённому коду."
+    },
+    {
+      "question_id": "parameter_pack_expand_call",
+      "public_id": "CR-000170",
+      "content_revision": "4ff70f744633bb87029974236f8a772f6d7b2256f6cbbded088e63d0bd716fcd",
+      "previous_content_revision": "093bc85ed80e60e9431542087d6a1d48655907bdd09180b493862ae5d85f07f5",
+      "previous_reference_ids": [
+        "parameter_packs"
+      ],
+      "reference_ids": [
+        "parameter_packs"
+      ],
+      "rationale": "Прежняя справка остаётся релевантна неизменённому коду."
+    },
+    {
+      "question_id": "fold_and_nonempty_pack",
+      "public_id": "CR-000171",
+      "content_revision": "7ce10e4e999706a6884f25fca614620026e7156ae1f41d4acf4a0dc1c1ab4eb9",
+      "previous_content_revision": "74e5b8867a2bfefa3fe7e2dc7af94adfa3df0cef3419ccc38a1a1ba323cfceeb",
+      "previous_reference_ids": [
+        "parameter_packs",
+        "fold_expressions"
+      ],
+      "reference_ids": [
+        "parameter_packs",
+        "fold_expressions"
+      ],
+      "rationale": "Прежняя справка остаётся релевантна неизменённому коду."
+    },
+    {
+      "question_id": "fold_subtraction_grouping",
+      "public_id": "CR-000172",
+      "content_revision": "9e9b84a4cf0b1c376a86855a93e4bf0c61718769af1f4fd411524478beff10fa",
+      "previous_content_revision": "0807712df0b31c7a4868f59189361511fa64b32649f6a453f02ff3ea6b785f00",
+      "previous_reference_ids": [
+        "parameter_packs",
+        "fold_expressions"
+      ],
+      "reference_ids": [
+        "parameter_packs",
+        "fold_expressions"
+      ],
+      "rationale": "Прежняя справка остаётся релевантна неизменённому коду."
+    }
+  ]
+}

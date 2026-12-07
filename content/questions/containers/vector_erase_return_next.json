@@ -10,7 +10,7 @@
   "level": 3,
   "standard": "C++23",
   "tags": ["vector", "iterator_range", "erase"],
-  "text": "vector::erase удаляет элемент и возвращает новый итератор на следующий элемент либо end(), если следующего нет. Что выведет программа?",
+  "text": "Что выведет программа?",
   "code": "#include <iostream>\n#include <vector>\n\nint main() {\n  std::vector<int> values{3, 6, 9, 12};\n  auto it = values.erase(values.begin() + 1);\n  std::cout << *it << ' ' << values.size();\n}",
   "task": {
     "type": "single_choice",
