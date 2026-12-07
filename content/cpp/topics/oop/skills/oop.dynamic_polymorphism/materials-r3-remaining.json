@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.dynamic_polymorphism",
+  "theory": [
+    {
+      "catalog_order": 158,
+      "id": "r3.checked_downcast.theory",
+      "title": "Проверяемое приведение в иерархии",
+      "principle": "Когда базовый интерфейс не гарантирует нужный производный тип, проверка приведения может быть частью контракта операции.",
+      "mechanism": "При обычном downcast через dynamic_cast от указателя или ссылки на живой полиморфный базовый объект выполняется проверка фактического объекта с учётом правил доступности и однозначности нужных подобъектов. Целевой класс должен быть полным; нельзя снимать const. Если проверяемое приведение к указателю не удалось, результат — null pointer, а для ссылки выбрасывается std::bad_cast. Нулевой исходный указатель при таком преобразовании даёт нулевой результат. Не все формы dynamic_cast требуют полиморфного источника: обычное преобразование к доступной однозначной базе — отдельный случай. Проверяемое приведение не делает висячий указатель безопасным и не создаёт новый объект. В примере результат проверяется до обращения к производному полю.",
+      "example": "#include <cassert>\n#include <typeinfo>\n\nstruct Message { virtual ~Message() = default; };\nstruct Data : Message { int size = 8; };\nstruct Control : Message {};\nint main() {\n  Data data;\n  Control control;\n  Message* first = &data;\n  Message* second = &control;\n  auto* payload = dynamic_cast<Data*>(first);\n  assert(payload && payload->size == 8);\n  assert(dynamic_cast<Data*>(second) == nullptr);\n  bool caught = false;\n  try { (void)dynamic_cast<Data&>(*second); }\n  catch (const std::bad_cast&) { caught = true; }\n  assert(caught);\n}\n",
+      "common_mistake": "Разыменовывать результат без проверки или ожидать одинаковый способ сообщения о неудаче для указателя и ссылки.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.dynamic.cast",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.virtual",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 209,
+      "question_family_id": "oop.dynamic_polymorphism.oop_dynamic_cast_pointer_failure",
+      "theory_id": "r3.checked_downcast.theory"
+    }
+  ],
+  "reference_bindings": []
+}

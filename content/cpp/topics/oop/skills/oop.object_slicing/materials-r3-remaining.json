@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.object_slicing",
+  "theory": [
+    {
+      "catalog_order": 159,
+      "id": "r3.slicing_and_object_identity.theory",
+      "title": "Срезка объектов и выбор способа хранения",
+      "principle": "При передаче или хранении по значению важно определить тип создаваемого объекта, а не только тип исходного аргумента.",
+      "mechanism": "При обычном копировании производного объекта в самостоятельный Base по значению конструктор Base получает базовый подобъект и создаёт новый объект Base. Производные члены не входят в новый объект; исходный объект сохраняет свой тип. Аналогичная срезка возможна при перемещении базовой части. Виртуальная функция нового объекта выбирается по его собственному динамическому типу, а не по типу источника копирования. Ссылка или указатель на базовый подобъект сохраняет связь с исходным производным объектом и не выполняет такое копирование. vector<Base> хранит самостоятельные Base, а vector<unique_ptr<Base>> может владеть разными конкретными типами при корректном полиморфном разрушении. Ссылки не владеют объектом; при хранении указателей учитывай владение и время жизни.",
+      "example": "#include <cassert>\n#include <memory>\n#include <vector>\n\nstruct Record {\n  int key = 3;\n  virtual int score() const { return key; }\n  virtual ~Record() = default;\n};\nstruct Weighted : Record {\n  int weight = 4;\n  int score() const override { return key * weight; }\n};\nint main() {\n  Weighted item;\n  std::vector<Record> copies{item};\n  copies.front().key = 5;\n  const Record& alias = item;\n  assert(copies.front().score() == 5 && alias.score() == 12);\n  std::vector<std::unique_ptr<Record>> owners;\n  owners.push_back(std::make_unique<Weighted>(item));\n  assert(owners.front()->score() == 12);\n}\n",
+      "common_mistake": "Считать, что срезка отключает виртуальность или изменяет исходный Derived, либо путать владение полиморфным объектом с копированием Base.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.ref",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.overview",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.delete"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 210,
+      "question_family_id": "oop.object_slicing.oop_object_slicing_definition",
+      "theory_id": "r3.slicing_and_object_identity.theory"
+    },
+    {
+      "catalog_order": 211,
+      "question_family_id": "oop.object_slicing.oop_slicing_value_vs_reference",
+      "theory_id": "r3.slicing_and_object_identity.theory"
+    },
+    {
+      "catalog_order": 212,
+      "question_family_id": "oop.object_slicing.oop_vector_base_slices_derived",
+      "theory_id": "r3.slicing_and_object_identity.theory"
+    }
+  ],
+  "reference_bindings": []
+}
