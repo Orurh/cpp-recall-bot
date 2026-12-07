@@ -29,6 +29,32 @@ def theory_records():
 
 
 class ReviewedExamplesTest(unittest.TestCase):
+    def test_r3_template_gap_theory_examples(self):
+        records = theory_records()
+        ids = (
+            'r3.constraint_viability.theory',
+            'r3.deduced_value_and_reference.theory',
+            'r3.dependent_name_disambiguation.theory',
+            'r3.specialization_vs_overload.theory',
+            'r3.instantiation_demand.theory',
+            'r3.constexpr_discarded_statement.theory',
+            'r3.cvref_type_layers.theory',
+            'r3.projected_result_type.theory',
+            'r3.invoke_member_contract.theory',
+        )
+        with tempfile.TemporaryDirectory(prefix='cpp-recall-r3-template-') as directory:
+            source = Path(directory) / 'example.cc'
+            binary = Path(directory) / 'example'
+            for article_id in ids:
+                with self.subTest(article_id=article_id):
+                    source.write_text(records[article_id]['example'], encoding='utf-8')
+                    compiled = subprocess.run(
+                        [COMPILER, '-std=c++23', '-Wall', '-Wextra', '-pedantic-errors',
+                         str(source), '-o', str(binary)], capture_output=True, text=True, timeout=30)
+                    self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                    executed = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                    self.assertEqual((executed.returncode, executed.stdout), (0, ''), executed.stderr)
+
     def test_r3_build_gap_theory_examples(self):
         records = theory_records()
         cases = {

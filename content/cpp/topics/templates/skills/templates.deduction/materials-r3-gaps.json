@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "skill_id": "templates.deduction",
+  "theory": [
+    {
+      "catalog_order": 132,
+      "id": "r3.deduced_value_and_reference.theory",
+      "title": "Вывод типа значения и сохранение категории выражения",
+      "principle": "Тип сущности, категория выражения и правила вывода возвращаемого типа — разные вещи.",
+      "mechanism": "Для вывода T из аргумента параметра по значению верхнеуровневые cv-квалификаторы игнорируются; вложенные квалификаторы сохраняются. Массивы и функции при таком выводе также подвергаются соответствующим преобразованиям. Обычный auto без ссылочного модификатора использует вывод по аналогии с параметром по значению. decltype(auto) применяет правила decltype к операнду: для непомещённого в скобки имени или доступа к члену действует специальное правило типа сущности, в обычном случае lvalue даёт T&, xvalue — T&&, prvalue — T. Скобки вокруг имени могут перевести его в общий случай. Возврат ссылки требует проверить время жизни исходного объекта; вывод типа сам по себе не продлевает его.",
+      "example": "#include <type_traits>\n#include <utility>\n\nstruct Sample { int n; };\nauto read(Sample& s) { return s.n; }\ndecltype(auto) access(Sample& s) { return (s.n); }\ntemplate<class T> T by_value(T);\nstatic_assert(std::is_same_v<decltype(read(std::declval<Sample&>())), int>);\nstatic_assert(std::is_same_v<decltype(access(std::declval<Sample&>())), int&>);\nstatic_assert(std::is_same_v<decltype(by_value(std::declval<const int&>())), int>);\nstatic_assert(std::is_same_v<decltype(by_value(std::declval<const int* const&>())), const int*>);\nint main() {}\n",
+      "common_mistake": "Считать скобки безразличными для decltype или удалять const объекта, на который указывает указатель, при выводе по значению.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.spec.auto",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 159,
+      "question_family_id": "templates.deduction.decltype_auto_parenthesized_return",
+      "theory_id": "r3.deduced_value_and_reference.theory"
+    },
+    {
+      "catalog_order": 160,
+      "question_family_id": "templates.deduction.template_by_value_drops_top_const",
+      "theory_id": "r3.deduced_value_and_reference.theory"
+    }
+  ],
+  "reference_bindings": []
+}

@@ -1,0 +1,362 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-07",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R3: fill eighteen confirmed theory gaps in templates, type transformations and callable invocation; preserve existing card and reference revisions.",
+  "articles": [
+    {
+      "id": "r3.constraint_viability.theory",
+      "title": "Проверка требований и выбор перегрузки",
+      "principle": "Разделяй допустимость кандидата и выбор лучшего среди допустимых кандидатов.",
+      "mechanism": "Requires-выражение проверяет корректность требований без вычисления их операндов. При подстановке шаблонных аргументов недопустимое требование даёт false. Это не универсальный способ подавления ошибок: вне объявления шаблонной сущности некорректное требование делает программу некорректной; если подстановка всегда приводит к неудаче, возможен IFNDR. Ограничения участвуют в проверке допустимости и упорядочении шаблонов. При одинаковой форме параметров подходящая более ограниченная перегрузка может быть предпочтительнее общей. Для произвольных перегрузок сначала учитывай вывод аргументов, преобразования, частичное упорядочение и правила subsumption; число условий само по себе ничего не гарантирует.",
+      "example": "#include <cassert>\n#include <vector>\n\ntemplate<class T>\nconcept HasClear = requires(T& x) { x.clear(); };\ntemplate<class T> int reset(T&) { return 0; }\ntemplate<HasClear T> int reset(T& x) { x.clear(); return 1; }\nint main() {\n  std::vector<int> data{7};\n  int number = 4;\n  static_assert(HasClear<decltype(data)> && !HasClear<int>);\n  assert(reset(data) == 1 && data.empty());\n  assert(reset(number) == 0 && number == 4);\n}\n",
+      "common_mistake": "Считать, что requires вычисляет выражение или что любой concept автоматически делает перегрузку лучшей.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.func.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.order"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.concepts"
+    },
+    {
+      "id": "r3.deduced_value_and_reference.theory",
+      "title": "Вывод типа значения и сохранение категории выражения",
+      "principle": "Тип сущности, категория выражения и правила вывода возвращаемого типа — разные вещи.",
+      "mechanism": "Для вывода T из аргумента параметра по значению верхнеуровневые cv-квалификаторы игнорируются; вложенные квалификаторы сохраняются. Массивы и функции при таком выводе также подвергаются соответствующим преобразованиям. Обычный auto без ссылочного модификатора использует вывод по аналогии с параметром по значению. decltype(auto) применяет правила decltype к операнду: для непомещённого в скобки имени или доступа к члену действует специальное правило типа сущности, в обычном случае lvalue даёт T&, xvalue — T&&, prvalue — T. Скобки вокруг имени могут перевести его в общий случай. Возврат ссылки требует проверить время жизни исходного объекта; вывод типа сам по себе не продлевает его.",
+      "example": "#include <type_traits>\n#include <utility>\n\nstruct Sample { int n; };\nauto read(Sample& s) { return s.n; }\ndecltype(auto) access(Sample& s) { return (s.n); }\ntemplate<class T> T by_value(T);\nstatic_assert(std::is_same_v<decltype(read(std::declval<Sample&>())), int>);\nstatic_assert(std::is_same_v<decltype(access(std::declval<Sample&>())), int&>);\nstatic_assert(std::is_same_v<decltype(by_value(std::declval<const int&>())), int>);\nstatic_assert(std::is_same_v<decltype(by_value(std::declval<const int* const&>())), const int*>);\nint main() {}\n",
+      "common_mistake": "Считать скобки безразличными для decltype или удалять const объекта, на который указывает указатель, при выводе по значению.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.spec.auto",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.deduction"
+    },
+    {
+      "id": "r3.dependent_name_disambiguation.theory",
+      "title": "Разбор зависимых имён",
+      "principle": "При разборе шаблона компилятору может требоваться указание синтаксической роли зависимого имени до подстановки.",
+      "mechanism": "В контекстах, где зависимое квалифицированное имя ещё не установлено как тип и не предполагается типом по правилам грамматики, typename сообщает, что нужно разобрать имя как тип. После . или -> и в соответствующем квалифицированном имени template может требоваться для интерпретации следующих угловых скобок как аргументов шаблона. Эти ключевые слова не создают тип или функцию: после подстановки обычный поиск и проверка допустимости остаются необходимыми. В C++23 существуют контексты, где typename не нужен, и случаи, где имя уже установлено как шаблон.",
+      "example": "#include <cassert>\n\nstruct Reader {\n  using count_type = unsigned;\n  template<class U> U read() const { return U{6}; }\n};\ntemplate<class R> auto count(const R& reader) {\n  typename R::count_type n = reader.template read<typename R::count_type>();\n  return n;\n}\nint main() { assert(count(Reader{}) == 6u); }\n",
+      "common_mistake": "Механически добавлять typename перед вызовом функции или считать disambiguator гарантией существования члена.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.names",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.res.general"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.instantiation"
+    },
+    {
+      "id": "r3.specialization_vs_overload.theory",
+      "title": "Специализация и перегрузка шаблона",
+      "principle": "Семейство типов можно описать частичной специализацией класса, но семейство функций с другой формой параметров — перегрузкой.",
+      "mechanism": "Частичные специализации разрешены для шаблонов классов и переменных. Для шаблона функции допустима явная полная специализация, но частичная специализация функции не является допустимым механизмом. Отдельная перегрузка с параметром T* участвует в разрешении перегрузок наряду с общей T; для подходящего указателя при одинаковом качестве преобразований частичное упорядочение предпочитает более специализированную форму. Если нужно отделить выбор реализации от интерфейса, можно делегировать функции шаблону класса. Не путай выбор шаблона при overload resolution с выбором частичной специализации класса.",
+      "example": "#include <type_traits>\n\ntemplate<class T> struct Shape { static constexpr int rank = 0; };\ntemplate<class T> struct Shape<T*> { static constexpr int rank = 1; };\ntemplate<class T> constexpr int category(T) { return 0; }\ntemplate<class T> constexpr int category(T*) { return 1; }\nstatic_assert(Shape<double*>::rank == 1);\nstatic_assert(category(static_cast<double*>(nullptr)) == 1);\nstatic_assert(category(2.5) == 0);\nint main() {}\n",
+      "common_mistake": "Пытаться частично специализировать функцию по произвольному T* вместо объявления перегрузки.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.spec.partial",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.func.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.expl.spec"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.instantiation"
+    },
+    {
+      "id": "r3.instantiation_demand.theory",
+      "title": "Когда требуется определение специализации",
+      "principle": "Упоминание специализации не всегда требует инстанцирования её определения.",
+      "mechanism": "Неявное инстанцирование класса требуется, когда контекст нуждается в полном типе или полнота влияет на семантику. Само объявление указателя обычно не требует полноты, а создание объекта требует. При инстанцировании класса объявления обычных неудалённых функций-членов инстанцируются, но их определения, как правило, только когда они нужны. Зависимое тело неиспользованного метода может быть недопустимым для конкретного T; это не означает, что любое некорректное определение можно скрыть до вызова. Независимые ошибки и случаи, для которых не существует допустимой специализации, регулируются отдельно.",
+      "example": "#include <cassert>\n\ntemplate<class T> struct Checked { using result = typename T::type; };\ntemplate<class T> struct Worker {\n  int run() const { return 5; }\n  void extra() { T::extra(); }\n};\nstruct Extension { using type = int; static void extra() {} };\nint main() {\n  Checked<int>* pointer = nullptr;\n  assert(pointer == nullptr);\n  Checked<Extension> object;\n  (void)object;\n  Worker<int> basic;\n  assert(basic.run() == 5);\n  Worker<Extension>{}.extra();\n}\n",
+      "common_mistake": "Считать, что создание объекта специализации немедленно инстанцирует все тела методов или что указатель всегда требует полного типа.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.inst",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.res.general"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.instantiation"
+    },
+    {
+      "id": "r3.constexpr_discarded_statement.theory",
+      "title": "Отбрасываемая ветка и корректность шаблона",
+      "principle": "Неинстанцирование ветки if constexpr не отменяет требования к корректности самого определения шаблона.",
+      "mechanism": "Если при инстанцировании условие constexpr if перестаёт зависеть от аргументов, отбрасываемая ветка не инстанцируется. Зависимое выражение в ней может быть корректным для иных аргументов, даже если оно не подходит выбранной специализации. Синтаксис и независимые конструкции по-прежнему подчиняются правилам языка. Согласно C++23, отсутствие допустимой специализации шаблонной сущности или подконструкции constexpr if, с учётом специальных исключений (в частности, для static_assert), может приводить к ill-formed, no diagnostic required. Не используй успех компиляции конкретным компилятором как доказательство корректности IFNDR-программы. Это категория некорректности программы, не runtime UB.",
+      "example": "#include <cassert>\n#include <type_traits>\n#include <vector>\n\ntemplate<class T> auto count(const T& value) {\n  if constexpr (std::is_arithmetic_v<T>) {\n    return 1u;\n  } else {\n    return value.size();\n  }\n}\nint main() {\n  assert(count(2.0) == 1u);\n  assert(count(std::vector<int>{4, 5, 6}) == 3u);\n}\n",
+      "common_mistake": "Считать discarded statement произвольным непроверяемым текстом или требовать от любого компилятора одинакового поведения для IFNDR.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.if",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.res.general"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.constexpr"
+    },
+    {
+      "id": "r3.cvref_type_layers.theory",
+      "title": "Уровни квалификации и преобразование типа",
+      "principle": "Ссылка и cv-квалификация относятся к конкретному уровню типа.",
+      "mechanism": "remove_cvref_t<T> эквивалентен remove_cv_t<remove_reference_t<T>>. Сначала убирается ссылка, затем верхнеуровневые const и volatile полученного типа. Квалификаторы объекта, на который указывает указатель, сохраняются: преобразование не рекурсивно. Массив после снятия ссылки остаётся массивом, в отличие от ряда преобразований decay. Это вычисление типа при компиляции, не изменение объекта, не копирование и не продление времени жизни.",
+      "example": "#include <type_traits>\n\nusing Pointer = volatile double* const;\nstatic_assert(std::is_same_v<std::remove_cvref_t<Pointer&&>, volatile double*>);\nstatic_assert(std::is_same_v<std::remove_cvref_t<const long&>, long>);\nstatic_assert(std::is_same_v<std::remove_cvref_t<int(&)[3]>, int[3]>);\nint main() {}\n",
+      "common_mistake": "Снимать const у pointee вместе с const указателя или считать remove_cvref_t эквивалентом decay_t.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.trans.other",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.trans.cv",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.trans.ref"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.type_traits"
+    },
+    {
+      "id": "r3.projected_result_type.theory",
+      "title": "Тип результата вызова и тип хранимого значения",
+      "principle": "Сначала вычисли точный тип результата операции, затем отдельно реши, какие свойства типа нужны для хранения.",
+      "mechanism": "invoke_result_t<F, Args...> моделирует результат допустимого INVOKE для указанных типов в невычисляемом контексте. Важны cv-квалификация и категория вызываемого объекта и аргументов: они влияют на выбор перегрузки и тип результата. При соблюдении требований к полноте типов и допустимости инстанцирования, если выражение вызова некорректно в непосредственном контексте, вложенного type нет. Для проекции тип результата может быть ссылочным; если требуется самостоятельный тип значения, отдельно снимают ссылку и верхнеуровневые cv-квалификаторы. Такое преобразование не гарантирует владение данными: значение-указатель всё ещё указывает на внешний объект. В примере отдельно названы результат и тип для хранения; деклараций operator() достаточно, поскольку вызов не выполняется.",
+      "example": "#include <type_traits>\n\nstruct Reading { double value; };\nstruct Project {\n  double& operator()(Reading&) const;\n  const double& operator()(const Reading&) const;\n};\nusing Result = std::invoke_result_t<const Project&, const Reading&>;\nusing Stored = std::remove_cvref_t<Result>;\nstatic_assert(std::is_same_v<Result, const double&>);\nstatic_assert(std::is_same_v<Stored, double>);\nstatic_assert(std::is_same_v<std::invoke_result_t<decltype(&Reading::value), Reading&>, double&>);\nint main() {}\n",
+      "common_mistake": "Игнорировать точные типы аргументов, принимать ссылку за копию или считать снятие ссылки гарантией владения pointee.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.trans.other",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.require"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.type_traits"
+    },
+    {
+      "id": "r3.invoke_member_contract.theory",
+      "title": "Указатель на член и объект вызова",
+      "principle": "Унифицированный вызов не стирает тип результата, категорию объекта или ограничения его константности.",
+      "mechanism": "std::invoke применяет правила INVOKE к функции, функциональному объекту или указателю на член. Для указателя на нестатический член первым аргументом после вызываемого объекта передаётся объект, ссылка, reference_wrapper или подходящий разыменовываемый объект. Для поля получается выражение доступа к члену, а не обязательная копия; категория и cv-квалификация результата следуют правилам соответствующего доступа. Для метода оставшиеся аргументы передаются в функцию-член. Возможность вызова проверяется с учётом константности и ref-квалификаторов метода. Возвращённая ссылка не продлевает автоматически жизнь владельца поля.",
+      "example": "#include <cassert>\n#include <functional>\n#include <type_traits>\n\nstruct Gauge {\n  double value;\n  double scaled(double factor) const { return value * factor; }\n};\nint main() {\n  Gauge gauge{2.0};\n  auto& alias = std::invoke(&Gauge::value, &gauge);\n  alias = 3.0;\n  const Gauge& view = gauge;\n  static_assert(std::is_same_v<decltype(std::invoke(&Gauge::value, view)), const double&>);\n  assert(std::invoke(&Gauge::scaled, std::cref(view), 2.0) == 6.0);\n}\n",
+      "common_mistake": "Считать указатель на поле свободной функцией или ожидать копирования результата при любом std::invoke.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/func.invoke",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.require",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.mptr.oper"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.callables"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "templates.concepts",
+      "question_family_id": "templates.concepts.constrained_overload_selection",
+      "previous_theory_id": null,
+      "theory_id": "r3.constraint_viability.theory",
+      "questions": [
+        {
+          "id": "constrained_overload_selection",
+          "content_revision": "87ac430457de838b74cb39fef07635c1f0185b268b1b4184862f88f85f536a3d"
+        }
+      ],
+      "rationale": "CI #1149 confirms no selected theory. Supply a separate mechanism example, without changing questions or reference revisions."
+    },
+    {
+      "skill_id": "templates.concepts",
+      "question_family_id": "templates.concepts.requires_expression_invalid_requirement",
+      "previous_theory_id": null,
+      "theory_id": "r3.constraint_viability.theory",
+      "questions": [
+        {
+          "id": "requires_expression_invalid_requirement",
+          "content_revision": "b4561e0c329f59de0a8aa12b6d5833a7f570aa12ca94a7aa9335f997d62f8f7b"
+        }
+      ],
+      "rationale": "CI #1149 confirms no selected theory. Supply a separate mechanism example, without changing questions or reference revisions."
+    },
+    {
+      "skill_id": "templates.deduction",
+      "question_family_id": "templates.deduction.decltype_auto_parenthesized_return",
+      "previous_theory_id": null,
+      "theory_id": "r3.deduced_value_and_reference.theory",
+      "questions": [
+        {
+          "id": "decltype_auto_parenthesized_return",
+          "content_revision": "2abf07569b335530e61e7124eb8b4453bd20a8f86c9a60c50afbd7c8574d16e1"
+        }
+      ],
+      "rationale": "CI #1149 confirms no selected theory. Supply a separate mechanism example, without changing questions or reference revisions."
+    },
+    {
+      "skill_id": "templates.deduction",
+      "question_family_id": "templates.deduction.template_by_value_drops_top_const",
+      "previous_theory_id": null,
+      "theory_id": "r3.deduced_value_and_reference.theory",
+      "questions": [
+        {
+          "id": "template_by_value_drops_top_const",
+          "content_revision": "428ba3dac581257a8fb740a9c1c3164ec7c2ceb8fea0f85ad559beabfdbb2d35"
+        }
+      ],
+      "rationale": "CI #1149 confirms no selected theory. Supply a separate mechanism example, without changing questions or reference revisions."
+    },
+    {
+      "skill_id": "templates.instantiation",
+      "question_family_id": "templates.instantiation.dependent_member_template_keyword",
+      "previous_theory_id": null,
+      "theory_id": "r3.dependent_name_disambiguation.theory",
+      "questions": [
+        {
+          "id": "dependent_member_template_keyword",
+          "content_revision": "1958fa9b5808a68dbd332e0726abd3215d9d28f407913faaf5f9960ede32ec7d"
+        }
+      ],
+      "rationale": "CI #1149 confirms no selected theory. Supply a separate mechanism example, without changing questions or reference revisions."
+    },
+    {
+      "skill_id": "templates.instantiation",
+      "question_family_id": "templates.instantiation.dependent_type_requires_typename",
+      "previous_theory_id": null,
+      "theory_id": "r3.dependent_name_disambiguation.theory",
+      "questions": [
+        {
+          "id": "dependent_type_requires_typename",
+          "content_revision": "6c71b2f660e5d4638fde8542cef4addf8d15506533170a9c4cd9944a677914ae"
+        }
+      ],
+      "rationale": "CI #1149 confirms no selected theory. Supply a separate mechanism example, without changing questions or reference revisions."
+    },
+    {
+      "skill_id": "templates.instantiation",
+      "question_family_id": "templates.instantiation.function_template_partial_specialization",
+      "previous_theory_id": null,
+      "theory_id": "r3.specialization_vs_overload.theory",
+      "questions": [
+        {
+          "id": "function_template_partial_specialization",
+          "content_revision": "b4701944b71344b27f3934107876c43831a631a77ccd27a7e538001ed930853e"
+        }
+      ],
+      "rationale": "CI #1149 confirms no selected theory. Supply a separate mechanism example, without changing questions or reference revisions."
+    },
+    {
+      "skill_id": "templates.instantiation",
+      "question_family_id": "templates.instantiation.implicit_instantiation_incomplete_type",
+      "previous_theory_id": null,
+      "theory_id": "r3.instantiation_demand.theory",
+      "questions": [
+        {
+          "id": "templates_implicit_instantiation_pointer",
+          "content_revision": "013fd00c20ce22a05c1fd8e8c2d51a6013919d8db907a655a4afef7aa1c4a441"
+        }
+      ],
+      "rationale": "CI #1149 confirms no selected theory. Supply a separate mechanism example, without changing questions or reference revisions."
+    },
+    {
+      "skill_id": "templates.instantiation",
+      "question_family_id": "templates.instantiation.unused_member_not_instantiated",
+      "previous_theory_id": null,
+      "theory_id": "r3.instantiation_demand.theory",
+      "questions": [
+        {
+          "id": "unused_member_not_instantiated",
+          "content_revision": "0a3af5b0d62c014e30e9773b66fd5595e59d3bd43ab827b6f8ed5b6a22456bfe"
+        }
+      ],
+      "rationale": "CI #1149 confirms no selected theory. Supply a separate mechanism example, without changing questions or reference revisions."
+    },
+    {
+      "skill_id": "templates.constexpr",
+      "question_family_id": "templates.constexpr.if_constexpr_non_dependent_invalid_branch",
+      "previous_theory_id": null,
+      "theory_id": "r3.constexpr_discarded_statement.theory",
+      "questions": [
+        {
+          "id": "if_constexpr_non_dependent_invalid_branch",
+          "content_revision": "2a272e30400fef81fb800df8b0df2501fda9dfa13a4b9357e1123a89598efec5"
+        }
+      ],
+      "rationale": "CI #1149 confirms no selected theory. Supply a separate mechanism example, without changing questions or reference revisions."
+    },
+    {
+      "skill_id": "templates.type_traits",
+      "question_family_id": "templates.type_traits.remove_cvref",
+      "previous_theory_id": null,
+      "theory_id": "r3.cvref_type_layers.theory",
+      "questions": [
+        {
+          "id": "remove_cvref_const_reference",
+          "content_revision": "f80df269d6d2e584363ccbcd3a3a36d8f41ed15413dd019d99809747ee36f4c6"
+        },
+        {
+          "id": "remove_cvref_keeps_pointee_const",
+          "content_revision": "dcdea88d186aaee7e7a836ed1df9cbba635e0b11400b2753dd2543383e5b6793"
+        }
+      ],
+      "rationale": "CI #1149 confirms no selected theory. Supply a separate mechanism example, without changing questions or reference revisions."
+    },
+    {
+      "skill_id": "templates.type_traits",
+      "question_family_id": "templates.type_traits.invoke_result_const_member_type",
+      "previous_theory_id": null,
+      "theory_id": "r3.projected_result_type.theory",
+      "questions": [
+        {
+          "id": "invoke_result_const_member_type",
+          "content_revision": "0be4302612d8d0da1441aefb6932746af80937105a3075a286ef392b3ad02079"
+        }
+      ],
+      "rationale": "CI #1149 confirms no selected theory. Supply a separate mechanism example, without changing questions or reference revisions."
+    },
+    {
+      "skill_id": "templates.type_traits",
+      "question_family_id": "templates.type_traits.projected_key_alias",
+      "previous_theory_id": null,
+      "theory_id": "r3.projected_result_type.theory",
+      "questions": [
+        {
+          "id": "projected_name_key_concrete_type",
+          "content_revision": "75775c6bade47b477ec1103089808dd3e87ec320ea54dab5b81d41cb8d7276d4"
+        },
+        {
+          "id": "projected_pointer_key_concrete_type",
+          "content_revision": "3606a0e71ebac597f2c50f864ef327414241abece4472ad1c0edf1286f2fdabe"
+        },
+        {
+          "id": "sorted_snapshot_key_alias_completion",
+          "content_revision": "bdb73fa81aa017a6d832f5f512c4d52cd6f05fec53346e5276ef8fa737f31f9c"
+        }
+      ],
+      "rationale": "CI #1149 confirms no selected theory. Supply a separate mechanism example, without changing questions or reference revisions."
+    },
+    {
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.invoke_member_data_write",
+      "previous_theory_id": null,
+      "theory_id": "r3.invoke_member_contract.theory",
+      "questions": [
+        {
+          "id": "invoke_member_data_write",
+          "content_revision": "5ddb874db35e828253e057956e251242120e0daac74a6c1097740a43adb5980c"
+        }
+      ],
+      "rationale": "CI #1149 confirms no selected theory. Supply a separate mechanism example, without changing questions or reference revisions."
+    },
+    {
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.invoke_const_member_function",
+      "previous_theory_id": null,
+      "theory_id": "r3.invoke_member_contract.theory",
+      "questions": [
+        {
+          "id": "invoke_const_member_function",
+          "content_revision": "51a7f88576c19017252c95f16622ea50e0afeceb4f2bf74b9f4d68c8b9935a01"
+        }
+      ],
+      "rationale": "CI #1149 confirms no selected theory. Supply a separate mechanism example, without changing questions or reference revisions."
+    }
+  ]
+}
