@@ -405,13 +405,21 @@ TrainingRecommendation RecommendTraining(const QuestionBank& questions, const Us
   int best_distance = std::numeric_limits<int>::max();
   for (const auto& id : candidates) {
     const auto& question = questions.Get(id);
-    const auto* definition = FindSkill(question.skill_id, subject_id);
-    if (!IsSafeNewQuestion(question, summary) || definition == nullptr ||
-        !PrerequisitesReady(*definition, states, subject_id)) {
+    const bool unseen = !review_states.contains(question.id);
+    // As in the mixed plan, previously attempted cards can be reviewed
+    // within the unlocked maximum, even after a drop in topic difficulty
+    // or prerequisite mastery. New cards still require both gates.
+    if (question.level > summary.unlocked_level) {
       continue;
     }
+    if (unseen) {
+      const auto* definition = FindSkill(question.skill_id, subject_id);
+      if (!IsSafeNewQuestion(question, summary) || definition == nullptr ||
+          !PrerequisitesReady(*definition, states, subject_id)) {
+        continue;
+      }
+    }
     const int distance = std::abs(question.level - TopicLevel(summary, question.topic));
-    const bool unseen = !review_states.contains(question.id);
     const bool best_unseen = fallback != nullptr && !review_states.contains(fallback->id);
     if (fallback == nullptr || (unseen && !best_unseen) || (unseen == best_unseen && distance < best_distance) ||
         (unseen == best_unseen && distance == best_distance && question.id < fallback->id)) {
