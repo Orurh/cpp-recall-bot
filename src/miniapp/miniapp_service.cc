@@ -2928,9 +2928,11 @@ boost::json::object MiniAppService::OpenTheory(std::int64_t user_id, const boost
       const auto revision = CopyString(session.last_feedback->at("content_revision").as_string());
       const AnswerRevealContext reveal{question_id, revision, session.current_attempt};
       const auto snapshot = SerializeMiniAppSessionSnapshot(next);
-      next.snapshot_version =
-          impl_->attempts.CommitAnswerReveal(user_id, next.storage_session_id, next.snapshot_version,
-                                             kMiniAppSessionContentVersion, snapshot, reveal);
+      auto& repo = impl_->attempts;
+      const auto id = next.storage_session_id;
+      const auto cursor = next.snapshot_version;
+      const auto version = kMiniAppSessionContentVersion;
+      next.snapshot_version = repo.CommitAnswerReveal(user_id, id, cursor, version, snapshot, reveal);
     } else {
       impl_->PersistSession(user_id, next);
     }
@@ -3096,16 +3098,15 @@ boost::json::object MiniAppService::NextQuestion(std::int64_t user_id, const boo
     const auto receipt = impl_->attempts.CompleteActiveTrainingSession(
         user_id, storage_session_id, session.snapshot_version, static_cast<std::int64_t>(session.quiz.total_attempts),
         [&](const UserProgressSummary& summary) {
-          boost::json::object result{
-              {"status", "completed"},
-              {"session_id", storage_session_id},
-              {"result_version", 1},
-              {"shared_challenge_id", session.shared_challenge_id},
-              {"xp_gained", xp_gained},
-              {"learning", learning},
-              {"subject_id", subject},
-              {"summary", SummaryJson(summary, impl_->questions, subject)},
-          };
+          boost::json::object result;
+          result["status"] = "completed";
+          result["session_id"] = storage_session_id;
+          result["result_version"] = 1;
+          result["shared_challenge_id"] = session.shared_challenge_id;
+          result["xp_gained"] = xp_gained;
+          result["learning"] = learning;
+          result["subject_id"] = subject;
+          result["summary"] = SummaryJson(summary, impl_->questions, subject);
           if (impl_->help_economy_enabled)
             result["help_token_granted"] = grant_help_token;
           return boost::json::serialize(result);
