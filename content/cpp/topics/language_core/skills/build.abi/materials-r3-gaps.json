@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "skill_id": "build.abi",
+  "theory": [
+    {
+      "catalog_order": 130,
+      "id": "r3.language_linkage_and_abi.theory",
+      "title": "Языковое связывание и двоичный контракт",
+      "principle": "Совместимость исходных объявлений не гарантирует совместимость отдельно скомпилированных двоичных компонентов.",
+      "mechanism": "ABI конкретной платформы задаёт правила двоичного взаимодействия: представление данных, соглашения о вызовах, символы и другие механизмы реализации. Для различения перегрузок и областей C++ ABI обычно кодирует дополнительную информацию в имени символа. C++23 определяет языковое связывание и поддерживает спецификацию extern \"C\", но не предписывает конкретную схему кодирования имён или соглашения о вызовах. В распространённой ELF-сборке с Itanium C++ ABI на Linux показанная C-linkage функция имеет обычное C-имя, а функции пространства api имеют разные кодированные имена. После компиляции примера с -c команда nm main.o позволяет наблюдать это на такой реализации. extern \"C\" не меняет язык тела функции и само по себе не делает произвольные C++ типы, исключения или классы совместимыми с C или другим ABI.",
+      "example": "#include <cassert>\n\nextern \"C\" int read_sample(int x) { return x + 1; }\nnamespace api {\nint read_sample(int x) { return x + 2; }\nint read_sample(double x) { return static_cast<int>(x) + 3; }\n}\nint main() {\n  assert(read_sample(4) == 5);\n  assert(api::read_sample(4) == 6);\n  assert(api::read_sample(4.0) == 7);\n}\n",
+      "common_mistake": "Приписывать стандарту конкретное имя символа, считать name mangling шифрованием или использовать extern \"C\" как гарантию полной двоичной совместимости.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.link",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link",
+        "https://timsong-cpp.github.io/cppwp/n4950/lex.separate"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 154,
+      "question_family_id": "build.abi.abi_definition",
+      "theory_id": "r3.language_linkage_and_abi.theory"
+    },
+    {
+      "catalog_order": 155,
+      "question_family_id": "build.abi.extern_c_language_linkage",
+      "theory_id": "r3.language_linkage_and_abi.theory"
+    },
+    {
+      "catalog_order": 156,
+      "question_family_id": "build.abi.name_mangling_definition",
+      "theory_id": "r3.language_linkage_and_abi.theory"
+    }
+  ],
+  "reference_bindings": []
+}

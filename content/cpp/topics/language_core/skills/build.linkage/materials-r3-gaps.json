@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "skill_id": "build.linkage",
+  "theory": [
+    {
+      "catalog_order": 126,
+      "id": "r3.linkage_entity_identity.theory",
+      "title": "Объявления и идентичность сущности между единицами трансляции",
+      "principle": "Одинаковое написание имён не гарантирует, что они обозначают один объект.",
+      "mechanism": "При внешнем связывании подходящие объявления в разных единицах трансляции могут обозначать одну сущность; при внутреннем связывании такая связь ограничена одной единицей трансляции. В C++23 существуют также модульное связывание и имена без связывания. Объявление переменной с extern без инициализатора не является определением; в обычном случае первого объявления переменной пространства имён оно задаёт внешнее связывание. Предыдущее объявление с внутренним связыванием может сохранить его при последующем extern. Инициализатор меняет ситуацию: extern с инициализатором в области пространства имён является определением. В примере общий total имеет одно определение, а два namespace-scope static local обозначают разные объекты. Наличие внешнего связывания не отменяет требований поиска имён.",
+      "example": "// file: shared.hpp\n#ifndef SHARED_HPP\n#define SHARED_HPP\nextern int total;\nint* shared_address();\nint* private_address();\n#endif\n// file: worker.cc\n#include \"shared.hpp\"\nint total = 8;\nstatic int local = 11;\nint* shared_address() { return &total; }\nint* private_address() { return &local; }\n// file: main.cc\n#include \"shared.hpp\"\n#include <cassert>\nstatic int local = 22;\nint main() {\n  assert(shared_address() == &total);\n  assert(private_address() != &local);\n  assert(*private_address() == 11 && local == 22);\n}\n",
+      "common_mistake": "Создавать обычное определение общей переменной в каждом исходном файле или считать, что namespace-scope static заставляет функцию выполниться один раз.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 147,
+      "question_family_id": "build.linkage.extern_variable_declaration",
+      "theory_id": "r3.linkage_entity_identity.theory"
+    },
+    {
+      "catalog_order": 148,
+      "question_family_id": "build.linkage.linkage_definition",
+      "theory_id": "r3.linkage_entity_identity.theory"
+    },
+    {
+      "catalog_order": 149,
+      "question_family_id": "build.linkage.static_internal_linkage",
+      "theory_id": "r3.linkage_entity_identity.theory"
+    }
+  ],
+  "reference_bindings": []
+}

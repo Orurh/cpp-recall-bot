@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "skill_id": "build.odr",
+  "theory": [
+    {
+      "catalog_order": 127,
+      "id": "r3.odr_inline_identity.theory",
+      "title": "Одно определение и одна сущность",
+      "principle": "ODR ограничивает определения сущности, а не число объектов одного типа.",
+      "mechanism": "В одной единице трансляции нельзя повторно определять один definable item. Для odr-used обычной не-inline функции или переменной требуется определение в программе. Для некоторых сущностей, включая inline-функции и классы, допустимы определения в разных единицах трансляции при выполнении условий ODR: в частности, определения не должны быть присоединены к именованному модулю в рамках этого разрешения, токены должны совпадать, а результаты поиска имён должны быть согласованы с предусмотренными исключениями. Inline-функция с внешним связыванием представляет одну сущность с одним адресом, её локальный static также является одной сущностью. Inline не требует подстановки тела в место вызова. Нарушение ODR не всегда требует диагностики.",
+      "example": "// file: shared.hpp\n#ifndef SHARED_HPP\n#define SHARED_HPP\ninline int& counter() {\n  static int value = 0;\n  return value;\n}\nint* from_worker();\n#endif\n// file: worker.cc\n#include \"shared.hpp\"\nint* from_worker() { return &counter(); }\n// file: main.cc\n#include \"shared.hpp\"\n#include <cassert>\nint main() {\n  int* other = from_worker();\n  assert(other == &counter());\n  ++*other;\n  assert(counter() == 1);\n}\n",
+      "common_mistake": "Считать inline обязательной оптимизацией, полагаться на линкер для обнаружения всех нарушений ODR или считать одинаковый текст достаточным условием.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.inline"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 150,
+      "question_family_id": "build.odr.inline_keyword_meaning",
+      "theory_id": "r3.odr_inline_identity.theory"
+    },
+    {
+      "catalog_order": 151,
+      "question_family_id": "build.odr.odr_basic_definition",
+      "theory_id": "r3.odr_inline_identity.theory"
+    }
+  ],
+  "reference_bindings": []
+}

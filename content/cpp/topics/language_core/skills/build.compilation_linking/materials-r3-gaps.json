@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "skill_id": "build.compilation_linking",
+  "theory": [
+    {
+      "catalog_order": 129,
+      "id": "r3.object_symbols_and_resolution.theory",
+      "title": "Внешняя ссылка и её разрешение при компоновке",
+      "principle": "Корректное объявление позволяет проверить выражение, но не заменяет требуемое определение в программе.",
+      "mechanism": "При обычной раздельной сборке компилятор проверяет использование функции по видимому объявлению. Затем объектные файлы и библиотеки участвуют в компоновке. Например, в типичной ELF-сборке Linux таблица символов содержит записи для определённых сущностей и внешних ссылок; компоновщик использует их при разрешении ссылок и перемещениях. Не всякое исходное имя обязано сохраниться в таблице: формат файла и оптимизации относятся к реализации. Скомпилируй показанные .cc отдельно с -c, затем на Linux посмотри nm -C main.o worker.o: в обычной неоптимизированной сборке вызов виден как неопределённый символ в одном файле, а определение — в другом. Стандарт требует определение для odr-used функции, но не предписывает ELF, конкретный вид имени или диагностику линкера для всех нарушений.",
+      "example": "// file: worker.cc\nint measure(int input) { return input * 2; }\n// file: main.cc\n#include <cassert>\nint measure(int);\nint main() {\n  assert(measure(9) == 18);\n}\n",
+      "common_mistake": "Путать исходный идентификатор с гарантированным символом объектного файла или ожидать, что одно объявление достаточно для формирования программы.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr",
+        "https://timsong-cpp.github.io/cppwp/n4950/lex.separate",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.link"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 153,
+      "question_family_id": "build.compilation_linking.linker_symbol_definition",
+      "theory_id": "r3.object_symbols_and_resolution.theory"
+    }
+  ],
+  "reference_bindings": []
+}

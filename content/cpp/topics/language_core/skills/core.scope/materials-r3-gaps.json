@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.scope",
+  "theory": [
+    {
+      "catalog_order": 125,
+      "id": "r3.scope_and_lifetime.theory",
+      "title": "Поиск имён и время жизни объектов",
+      "principle": "Область видимости относится к объявлениям и поиску имён, а не к сроку существования объекта.",
+      "mechanism": "При поиске неквалифицированного имени учитывай текущую и охватывающие области, положение объявления и скрытие имён. Квалифицированное имя позволяет явно выбрать нужную область. Локальное имя может перестать быть доступным при выходе из блока, хотя обозначаемый им объект со статической продолжительностью хранения продолжает существовать. Сохранённый указатель на такой живой объект остаётся пригодным для доступа. Для объекта с автоматической продолжительностью хранения вывод о времени жизни был бы другим. Связывание имени — ещё одно отдельное свойство.",
+      "example": "#include <cassert>\n\nnamespace metrics { int count = 7; }\n\nint main() {\n  int* saved = nullptr;\n  {\n    static int count = 3;\n    saved = &count;\n    assert(count == 3 && metrics::count == 7);\n  }\n  assert(*saved == 3);\n}\n",
+      "common_mistake": "Считать, что выход имени из области видимости всегда уничтожает объект, либо путать скрытие имени со связыванием.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.scope.scope",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lookup.unqual",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.stc.static",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "primary": false,
+      "source_kind": "cpp_standard"
+    }
+  ],
+  "references": [],
+  "theory_bindings": [
+    {
+      "catalog_order": 146,
+      "question_family_id": "core.scope.language_core_scope_definition",
+      "theory_id": "r3.scope_and_lifetime.theory"
+    }
+  ],
+  "reference_bindings": []
+}

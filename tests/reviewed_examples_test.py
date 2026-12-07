@@ -29,6 +29,60 @@ def theory_records():
 
 
 class ReviewedExamplesTest(unittest.TestCase):
+    def test_r3_build_gap_theory_examples(self):
+        records = theory_records()
+        cases = {
+            'r3.scope_and_lifetime.theory': ['main.cc'],
+            'r3.linkage_entity_identity.theory': ['shared.hpp', 'worker.cc', 'main.cc'],
+            'r3.odr_inline_identity.theory': ['shared.hpp', 'worker.cc', 'main.cc'],
+            'r3.translation_unit_boundaries.theory': ['config.hpp', 'worker.cc', 'main.cc'],
+            'r3.object_symbols_and_resolution.theory': ['worker.cc', 'main.cc'],
+            'r3.language_linkage_and_abi.theory': ['main.cc'],
+        }
+        flags = ['-std=c++23', '-Wall', '-Wextra', '-pedantic-errors']
+        for article_id, expected_names in cases.items():
+            with self.subTest(article_id=article_id), tempfile.TemporaryDirectory(
+                    prefix='cpp-recall-r3-build-') as directory:
+                root = Path(directory)
+                example = records[article_id]['example']
+                if len(expected_names) == 1:
+                    files = {'main.cc': example}
+                else:
+                    # Compile the actual article's file sections, not a second hand-written fixture.
+                    files = {}
+                    name = None
+                    for line in example.splitlines(keepends=True):
+                        if line.startswith('// file: '):
+                            name = line.removeprefix('// file: ').strip()
+                            self.assertIn(name, expected_names)
+                            self.assertNotIn(name, files)
+                            files[name] = ''
+                        else:
+                            self.assertIsNotNone(name)
+                            files[name] += line
+                    self.assertEqual(list(files), expected_names)
+                for name, source in files.items():
+                    self.assertTrue(source.strip())
+                    (root / name).write_text(source, encoding='utf-8')
+                # All file sections must exist before compiling a translation unit.
+                objects = []
+                for name in expected_names:
+                    if not name.endswith('.cc'):
+                        continue
+                    source = root / name
+                    obj = source.with_suffix('.o')
+                    compiled = subprocess.run(
+                        [COMPILER, *flags, '-c', str(source), '-o', str(obj)],
+                        capture_output=True, text=True, timeout=30)
+                    self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                    objects.append(str(obj))
+                binary = root / 'example'
+                linked = subprocess.run([COMPILER, *objects, '-o', str(binary)],
+                                        capture_output=True, text=True, timeout=30)
+                self.assertEqual(linked.returncode, 0, linked.stderr)
+                executed = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                self.assertEqual((executed.returncode, executed.stdout), (0, ''), executed.stderr)
+
     def test_r3_concurrency_gap_theory_examples(self):
         records = theory_records()
         ids = ('r3.async_launch_and_wait.theory', 'r3.future_result_ownership.theory',
