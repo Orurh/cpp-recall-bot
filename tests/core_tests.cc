@@ -104,8 +104,7 @@ void TestTheoryHelpSelection() {
           "by-value deduction family lost its separate targeted help");
   const auto* deduction_return =
       FindTheoryForQuestion("templates.deduction", "templates.deduction.decltype_auto_parenthesized_return");
-  Require(deduction_return == deduction_value,
-          "deduced return family lost its reviewed value/reference help");
+  Require(deduction_return == deduction_value, "deduced return family lost its reviewed value/reference help");
   Require(FindTheoryForSkill("templates.deduction") == nullptr &&
               FindTheoryForQuestion("templates.deduction", "") == nullptr &&
               FindTheoryForQuestion("templates.deduction", "unreviewed-deduction-family") == nullptr &&
@@ -113,8 +112,7 @@ void TestTheoryHelpSelection() {
                                     "templates.deduction.forwarding_reference_lvalue_deduction") != forwarding &&
               FindTheoryForQuestion("references.fundamentals",
                                     "templates.deduction.template_by_value_drops_top_const") != deduction_value &&
-              FindTheoryForQuestion("templates.deduction",
-                                    "templates.type_traits.remove_cvref") == nullptr,
+              FindTheoryForQuestion("templates.deduction", "templates.type_traits.remove_cvref") == nullptr,
           "targeted deduction help leaked to unrelated deduction or reference families");
   Require(FindTheoryForQuestion("core.storage_duration", "other-family") == storage &&
               FindTheoryForQuestion("core.storage_duration", "") == storage &&
