@@ -269,6 +269,101 @@ void CheckTrainingBalance(const char* url) {
   Check(Text(progression_session, "status") == "completed" && repository.GetUnlockedLevel(progression_user) == 4,
         "three independent clean applications did not unlock the next difficulty");
 
+  // Park one training with an unfinished correction, promote in another,
+  // then resume through a different service instance.
+  const auto parked_user = uid - 2;
+  const boost::json::object progression_request{
+      {"level", 3}, {"topics", boost::json::array{"containers"}}, {"modes", boost::json::array{"code"}}};
+  MiniAppService parking_worker(progression_bank, pool);
+  const auto parked_start = parking_worker.StartSession(parked_user, progression_request);
+  const auto& parked_card = progression_bank.Get(Text(parked_start.at("question").as_object(), "id"));
+  const auto& parked_task = std::get<SingleChoiceTask>(parked_card.task);
+  const auto wrong = std::ranges::find_if(
+      parked_task.options, [&](const auto& option) { return option.id != parked_task.correct_option_id; });
+  Check(wrong != parked_task.options.end(), "parked progression fixture has no incorrect option");
+  const boost::json::object wrong_request{{"question_id", parked_card.id}, {"answer", wrong->id}};
+  static_cast<void>(parking_worker.SubmitAnswer(parked_user, wrong_request));
+  const auto parked_next = parking_worker.NextQuestion(parked_user);
+  const auto parked_snapshot = repository.LoadActiveTrainingSession(parked_user);
+  Check(parked_snapshot.has_value() && Text(parked_next.at("question").as_object(), "id") != parked_card.id,
+        "parked training must contain a deferred error");
+
+  MiniAppService other_worker(progression_bank, pool);
+  auto other = other_worker.StartSession(parked_user, progression_request);
+  for (int answered = 0; answered < 3; ++answered) {
+    const auto& card = progression_bank.Get(Text(other.at("question").as_object(), "id"));
+    const auto& task = std::get<SingleChoiceTask>(card.task);
+    const boost::json::object request{{"question_id", card.id}, {"answer", task.correct_option_id}};
+    static_cast<void>(other_worker.SubmitAnswer(parked_user, request));
+    other = other_worker.NextQuestion(parked_user);
+  }
+  const auto promoted = repository.GetAdaptiveState(parked_user);
+  const auto promoted_topic = repository.LoadTopicStates(parked_user).at("containers");
+  Check(Text(other, "status") == "completed" && promoted.level == 4 && promoted == promoted_topic &&
+            repository.GetUnlockedLevel(parked_user) == 4,
+        "the separate training did not establish the newer progress");
+
+  MiniAppService resume_worker(progression_bank, pool);
+  auto resumed_old = resume_worker.ResumeSession(parked_user, {{"session_id", parked_snapshot->session_id}});
+  Check(resumed_old.at("question") == parked_next.at("question"),
+        "resuming after promotion replaced the parked question or its option order");
+  const auto rebased = repository.LoadActiveTrainingSession(parked_user);
+  Check(rebased.has_value() && rebased->session_id == parked_snapshot->session_id,
+        "resume did not restore the parked training identity");
+  const auto parsed =
+      ParseMiniAppSessionSnapshot(rebased->state_json, rebased->session_id, rebased->state_version, progression_bank);
+  Check(parsed.quiz.adaptive_state == promoted && parsed.quiz.topic_states.at("containers") == promoted_topic &&
+            parsed.quiz.queue.RepairPending().size() == 1,
+        "resuming an older training lost its repair queue or restored stale adaptive state");
+
+  for (int answered = 0; answered < 3; ++answered) {
+    const auto& card = progression_bank.Get(Text(resumed_old.at("question").as_object(), "id"));
+    const boost::json::object request{{"question_id", card.id},
+                                      {"answer", std::get<SingleChoiceTask>(card.task).correct_option_id}};
+    const auto receipt = resume_worker.SubmitAnswer(parked_user, request);
+    const auto& feedback = receipt.at("session").as_object().at("feedback").as_object();
+    Check(feedback.at("attempts").as_uint64() == (card.id == parked_card.id ? 2U : 1U),
+          "resuming after promotion lost the original attempt count");
+    Check(resume_worker.SubmitAnswer(parked_user, request) == receipt &&
+              repository.GetAdaptiveState(parked_user) == promoted &&
+              repository.LoadTopicStates(parked_user).at("containers") == promoted_topic &&
+              repository.GetUnlockedLevel(parked_user) == 4,
+          "an old lower-level answer or its replay changed newer adaptive progress");
+    resumed_old = resume_worker.NextQuestion(parked_user);
+  }
+  Check(Text(resumed_old, "status") == "completed" && repository.LoadSavedTrainingSessions(parked_user).empty(),
+        "the parked training failed to finish after its original repair");
+
+  // Exercise the sparse recommendation fix through the actual API, not only
+  // through the pure planner. A previously learned L5 card is the only one.
+  const auto& early_card = bank.Get("fold_and_empty_pack_identity");
+  QuestionBank early_bank({early_card});
+  const auto early_user = uid - 3;
+  const auto early_owner = std::to_string(early_user);
+  repository.EnsureUser(early_user);
+  Sql(connection.get(), "UPDATE users SET adaptive_level=3, unlocked_level=5 WHERE user_id=" + early_owner);
+  Sql(connection.get(),
+      "INSERT INTO question_progress(user_id, question_id, completed_count, correct_count, "
+      "review_stage, next_review_at) VALUES (" +
+          early_owner + ", '" + early_card.id + "', 1, 1, 3, now() + interval '1 day')");
+  MiniAppService early_service(early_bank, pool);
+  const TelegramMiniAppUser early_visitor{
+      .id = early_user, .first_name = {}, .last_name = {}, .username = {}, .language_code = {}};
+  const auto early_home = early_service.Bootstrap(early_visitor);
+  Check(early_home.at("recommendation").is_object(), "sparse early review prevented bootstrap");
+  const auto early_session = early_service.StartSession(early_user, {{"recommended", true}});
+  Check(Text(early_session.at("question").as_object(), "id") == early_card.id &&
+            early_session.at("progress").as_object().at("session_goal").as_uint64() == 1,
+        "sparse recommended API did not start the available known card");
+  const auto early_snapshot = repository.LoadActiveTrainingSession(early_user);
+  Check(early_snapshot.has_value(), "sparse early review was not persisted");
+  const auto early_parsed = ParseMiniAppSessionSnapshot(early_snapshot->state_json, early_snapshot->session_id,
+                                                        early_snapshot->state_version, early_bank);
+  Check(early_parsed.quiz.training_plan.questions.front().purpose == TrainingQuestionPurpose::kEarlyReview &&
+            !repository.LoadReviewStates(early_user).at(early_card.id).due,
+        "a voluntary early review was relabelled as due or changed its schedule");
+  static_cast<void>(early_service.StopSession(early_user));
+
   // Regression: sparse L8-L10 must be available both in the home metadata and
   // through the manual session API. Two cards are still insufficient.
   const auto all_expert_cards = LoadQuestions("content/questions");
