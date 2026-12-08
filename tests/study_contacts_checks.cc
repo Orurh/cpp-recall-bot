@@ -199,13 +199,14 @@ void CheckStudyContacts(const char* url) {
   const auto restored = changed_service.CurrentSession(stale_uid);
   const auto& new_question = changed_bank.Get(target->id);
   Check(restored.at("session_id").as_int64() == old_sid, "restored training changed session identity");
-  Check(restored.at("question").as_object().at("content_revision") == new_question.content_revision,
-        "restored training offered the wrong revision");
+  const boost::json::value expected_revision(new_question.content_revision);
+  const auto& offered_revision = restored.at("question").as_object().at("content_revision");
+  Check(offered_revision == expected_revision, "restored training offered the wrong revision");
   const auto persisted = repository.LoadActiveTrainingSession(stale_uid);
   Check(persisted.has_value(), "restored training snapshot missing");
   Check(persisted->state_version > old_snapshot->state_version, "new presentation was not persisted");
   const auto state = boost::json::parse(persisted->state_json).as_object();
-  Check(state.at("current_content_revision") == new_question.content_revision, "persisted revision is stale");
+  Check(state.at("current_content_revision") == expected_revision, "persisted revision is stale");
   boost::json::object answer{{"question_id", target->id}, {"answer", task.correct_option_id}};
   Reject([&] { static_cast<void>(changed_service.SubmitAnswer(stale_uid, answer)); });
   answer["content_revision"] = target->content_revision;
