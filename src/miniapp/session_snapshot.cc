@@ -632,8 +632,8 @@ void ValidatePresentationState(MiniAppSessionState& session, const QuestionBank&
     if (question.content_revision.empty() || session.quiz.generated_vector)
       throw std::invalid_argument("cannot refresh an unidentified or generated presentation");
 
-    // Rebuild only the unfinished presentation. Preserve attempts, assistance,
-    // queue, counters and existing matching mistakes.
+    // Rebuild the unfinished presentation and reset help for this revision.
+    // Preserve attempts, queue, counters and existing matching mistakes.
     const auto mistakes = session.matching ? session.matching->Mistakes() : 0;
     const auto matching_revision = session.matching ? session.matching->Revision() : 0;
     if (mistakes != 0 && !std::holds_alternative<MatchingTask>(question.task))
@@ -656,6 +656,8 @@ void ValidatePresentationState(MiniAppSessionState& session, const QuestionBank&
       state.revision = matching_revision + 1;
       session.matching.emplace(std::move(state));
     }
+    std::erase(session.theory_viewed_question_ids, question.id);
+    std::erase(session.reference_viewed_question_ids, question.id);
     session.current_content_revision = question.content_revision;
     session.requires_content_revision = true;
     session.presentation_needs_persist = true;
@@ -832,7 +834,6 @@ MiniAppSessionState ParseMiniAppSessionSnapshot(std::string_view json, std::int6
   if (object.contains("requires_content_revision")) {
     session.requires_content_revision = RequireBool(object, "requires_content_revision");
   }
-  ValidatePresentationState(session, questions);
   if (const auto* references = object.if_contains("reference_viewed_question_ids")) {
     if (!references->is_array()) {
       throw std::invalid_argument("viewed references must be an array");
@@ -846,6 +847,7 @@ MiniAppSessionState ParseMiniAppSessionSnapshot(std::string_view json, std::int6
       }
     }
   }
+  ValidatePresentationState(session, questions);
   if (object.contains("assisted_first_try_correct")) {
     session.assisted_first_try_correct = RequireSize(object, "assisted_first_try_correct", 100);
   }

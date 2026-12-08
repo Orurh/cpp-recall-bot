@@ -454,7 +454,7 @@ void TestMiniAppSessionSnapshot() {
       .correct_option_id = "c",
   };
   QuestionBank revised_bank({revised_question});
-  auto old_session = session;
+  auto old_session = retired;
   old_session.current_content_revision = std::string(64, 'a');
   const auto refreshed = ParseMiniAppSessionSnapshot(SerializeMiniAppSessionSnapshot(old_session), 42, 7, revised_bank);
   auto refreshed_order = refreshed.option_order;
@@ -466,9 +466,11 @@ void TestMiniAppSessionSnapshot() {
   Require(refreshed.quiz.queue.Current() == old_session.quiz.queue.Current() &&
               refreshed.current_attempt == old_session.current_attempt &&
               refreshed.xp_gained == old_session.xp_gained &&
-              refreshed.reference_viewed_question_ids == old_session.reference_viewed_question_ids &&
-              refreshed.theory_viewed_question_ids == old_session.theory_viewed_question_ids,
-          "refreshing a card changed learning progress or assistance");
+              refreshed.quiz.completed_question_ids == old_session.quiz.completed_question_ids,
+          "refreshing a card changed learning progress");
+  const std::vector<std::string> prior_help{"retired-card"};
+  Require(refreshed.reference_viewed_question_ids == prior_help, "refresh did not reset current reference help");
+  Require(refreshed.theory_viewed_question_ids == prior_help, "refresh did not reset current theory help");
   const auto reopened = ParseMiniAppSessionSnapshot(SerializeMiniAppSessionSnapshot(refreshed), 42, 8, revised_bank);
   Require(reopened.option_order == refreshed.option_order && reopened.requires_content_revision &&
               !reopened.presentation_needs_persist,
