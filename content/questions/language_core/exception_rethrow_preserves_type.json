@@ -1,0 +1,42 @@
+{
+  "id": "exception_rethrow_preserves_type",
+  "public_id": "CR-000358",
+  "topic": "language_core",
+  "skill_id": "core.exception_safety",
+  "question_family_id": "core.exception_safety.exception_rethrow_preserves_type",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "exceptions",
+    "rethrow_preserves_type"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\nstruct Base {};\nstruct Derived : Base {};\nvoid relay() {\n  try { throw Derived{}; }\n  catch (const Base&) { throw; }\n}\nint main() {\n  try { relay(); }\n  catch (const Derived&) { std::cout << 'D'; }\n  catch (const Base&) { std::cout << 'B'; }\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "B"
+      },
+      {
+        "id": "b",
+        "text": "D"
+      },
+      {
+        "id": "c",
+        "text": "DB"
+      },
+      {
+        "id": "d",
+        "text": "Программа вызывает std::terminate"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "throw без операнда повторно активирует текущее обрабатываемое исключение. Новый объект Base не создаётся. Во внешнем try исключение всё ещё имеет тип Derived, поэтому выбирается первый обработчик.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.throw"
+}

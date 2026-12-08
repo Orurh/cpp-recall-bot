@@ -1,0 +1,42 @@
+{
+  "id": "exception_ptr_deferred_rethrow",
+  "public_id": "CR-000363",
+  "topic": "language_core",
+  "skill_id": "core.exception_safety",
+  "question_family_id": "core.exception_safety.exception_ptr_deferred_rethrow",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "exceptions",
+    "ptr_deferred_rethrow"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <exception>\n#include <iostream>\nint main() {\n  std::exception_ptr saved;\n  try { throw 42; }\n  catch (...) { saved = std::current_exception(); }\n  try { std::rethrow_exception(saved); }\n  catch (int value) { std::cout << value; }\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "42"
+      },
+      {
+        "id": "b",
+        "text": "0"
+      },
+      {
+        "id": "c",
+        "text": "Ошибка компиляции"
+      },
+      {
+        "id": "d",
+        "text": "std::terminate, так как первый catch завершён"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "current_exception возвращает exception_ptr, ссылающийся на текущее исключение или его допустимую копию. Сохранённый указатель поддерживает время жизни соответствующего объекта исключения после выхода из catch. rethrow_exception повторно выбрасывает сохранённое исключение (или его копию), здесь int со значением 42.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/propagation"
+}

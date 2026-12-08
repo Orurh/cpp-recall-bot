@@ -1,0 +1,239 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08C exceptions and exception safety; editorial self-review; compiler verification pending CI.",
+  "articles": [
+    {
+      "id": "cpp08c.exception_handler_first_match.theory",
+      "title": "Порядок обработчиков исключений",
+      "principle": "Выбирается первый подходящий catch.",
+      "mechanism": "Обработчики одного try проверяются в порядке появления. Подходит в том числе обработчик публичного однозначного базового класса исключения. Поэтому специфические обработчики обычно располагают перед общими, а catch (...) — последним. Обработчики проверяются в порядке объявления. Base — публичный однозначный базовый класс Derived, поэтому подходит первый catch. Поиск не выбирает наиболее специализированный обработчик.",
+      "example": "#include <cassert>\nint main() {\n  int result = 0;\n  try { throw 4; }\n  catch (double) { result = 1; }\n  catch (...) { result = 2; }\n  assert(result == 2);\n}",
+      "common_mistake": "Переносить правила разрешения перегрузок на выбор catch.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.exception_safety"
+    },
+    {
+      "id": "cpp08c.exception_catch_value_slicing.theory",
+      "title": "Параметр catch по значению или ссылке",
+      "principle": "Обработчик по значению может создать отдельный базовый объект, а ссылка сохраняет связь с исключением.",
+      "mechanism": "При перехвате производного исключения через базовый тип параметр по значению инициализируется из соответствующего базового подобъекта. При перехвате по ссылке нового объекта Base не создаётся. Обычно исключения перехватывают по const-ссылке. В первом обработчике параметр Base — отдельный объект, копируемый из базового подобъекта исключения. Производная часть срезается. Во втором ссылка обозначает базовый подобъект исходного Derived, виртуальный вызов сохраняет динамический тип.",
+      "example": "#include <cassert>\nstruct Error { int code = 3; };\nint main() {\n  try { throw Error{}; }\n  catch (Error e) { e.code = 7; assert(e.code == 7); }\n}",
+      "common_mistake": "Считать, что catch по значению всегда сохраняет динамический тип.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.exception_safety"
+    },
+    {
+      "id": "cpp08c.exception_rethrow_preserves_type.theory",
+      "title": "Повторный выброс исключения",
+      "principle": "throw; повторно выбрасывает текущее исключение, а throw выражение создаёт новое исключение.",
+      "mechanism": "При активном обработчике throw без операнда реактивирует существующий объект исключения. Если вместо него написать throw e, тип нового объекта определяется типом выражения e. Без текущего обрабатываемого исключения throw; вызывает terminate. throw без операнда повторно активирует текущее обрабатываемое исключение. Новый объект Base не создаётся. Во внешнем try исключение всё ещё имеет тип Derived, поэтому выбирается первый обработчик.",
+      "example": "#include <cassert>\nint main() {\n  try {\n    try { throw 9; }\n    catch (int&) { throw; }\n  } catch (int value) { assert(value == 9); }\n}",
+      "common_mistake": "Считать throw e эквивалентом throw;.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.throw",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.exception_safety"
+    },
+    {
+      "id": "cpp08c.exception_conditional_noexcept.theory",
+      "title": "Условная спецификация noexcept",
+      "principle": "Оператор noexcept(expr) и спецификация noexcept(bool) выполняют разные функции.",
+      "mechanism": "Оператор noexcept(expr) вычисляет константное булево значение без выполнения expr. В спецификации функции noexcept(constant-expression) это значение определяет, является ли функция non-throwing. Компилятор не выводит обычную noexcept-спецификацию из пустого тела функции. Внутренний оператор noexcept проверяет потенциальную возможность исключения из выражения x.run(), не выполняя его. Внешний noexcept(...) задаёт спецификацию call. Для Safe выражение non-throwing, для Risky — potentially throwing, даже если его тело пустое.",
+      "example": "#include <utility>\nstruct Item { void clear() noexcept {} };\nstatic_assert(noexcept(std::declval<Item&>().clear()));\nint main() {}",
+      "common_mistake": "Считать, что noexcept(expr) вызывает expr или проверяет его реальное выполнение.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.spec",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.unary.noexcept"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.exception_safety"
+    },
+    {
+      "id": "cpp08c.exception_noexcept_termination.theory",
+      "title": "Исключение на границе noexcept",
+      "principle": "Выход исключения из non-throwing функции приводит к std::terminate.",
+      "mechanism": "noexcept не запрещает бросать и перехватывать исключения внутри функции. Нарушение возникает, когда поиск обработчика покидает тело non-throwing функции. Стандарт не гарантирует полный unwind в таком случае; обработчик terminate не должен возвращаться. Исключение пытается выйти из non-throwing функции boundary. Стандарт требует вызова std::terminate; внешний catch не получает исключение. Установленный обработчик печатает T, явно сбрасывает буфер и завершает процесс. Объём раскрутки стека здесь не предполагается.",
+      "example": "#include <cassert>\nvoid recover() noexcept {\n  try { throw 2; }\n  catch (int x) { assert(x == 2); }\n}\nint main() { recover(); }",
+      "common_mistake": "Думать, что внешний try/catch спасает от нарушения noexcept.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.spec",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.terminate",
+        "https://timsong-cpp.github.io/cppwp/n4950/terminate.handler"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.exception_safety"
+    },
+    {
+      "id": "cpp08c.exception_basic_guarantee_state.theory",
+      "title": "Базовая гарантия исключительной безопасности",
+      "principle": "При basic guarantee инварианты сохраняются и ресурсы не теряются, но допустимое состояние может измениться.",
+      "mechanism": "Гарантию определяют относительно контракта операции. При исключении нужно проверить все инварианты, владение ресурсами и наблюдаемые эффекты. Отсутствие утечек само по себе недостаточно. Basic не требует восстановления старого состояния. После исключения count уже равен 3, limit остаётся 5. Оба неотрицательны, ресурсов нет, состояние остаётся допустимым. Это basic guarantee, но не strong, поскольку состояние изменилось. Исключение покидает update.",
+      "example": "#include <cassert>\nint main() {\n  int completed = 0;\n  try { ++completed; throw 1; }\n  catch (int) { assert(completed >= 0); }\n}",
+      "common_mistake": "Принимать любое изменение состояния после ошибки за нарушение basic guarantee.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.exception_safety"
+    },
+    {
+      "id": "cpp08c.exception_strong_guarantee_commit.theory",
+      "title": "Сильная гарантия и commit",
+      "principle": "При strong guarantee неудачная операция не изменяет наблюдаемое состояние относительно своего контракта.",
+      "mechanism": "Один из способов — подготовить независимое новое состояние, затем выполнить не бросающий commit. Нужно проверить независимость копии, её ресурсы, побочные эффекты подготовки и отсутствие исключений при commit. Копирование указателей может не обеспечить независимость. Все потенциально бросающие изменения выполняются над отдельным draft. При исключении управление не доходит до commit-присваивания. Исходный State не изменён; draft уничтожается, внешних эффектов нет. При указанных условиях обеспечена strong guarantee.",
+      "example": "#include <cassert>\nint main() {\n  int state = 4;\n  int candidate = state + 2;\n  bool valid = false;\n  if (valid) state = candidate;\n  assert(state == 4);\n}",
+      "common_mistake": "Считать наличие временной копии достаточным доказательством strong guarantee.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.exception_safety"
+    },
+    {
+      "id": "cpp08c.exception_ptr_deferred_rethrow.theory",
+      "title": "Сохранение исключения через exception_ptr",
+      "principle": "std::exception_ptr позволяет перенести обработку исключения за пределы активного catch.",
+      "mechanism": "Внутри обработчика std::current_exception получает exception_ptr на исключение или его копию. std::rethrow_exception требует непустой exception_ptr и выбрасывает сохранённое исключение либо копию. Не следует хранить сырую ссылку на параметр catch вместо exception_ptr. current_exception возвращает exception_ptr, ссылающийся на текущее исключение или его допустимую копию. Сохранённый указатель поддерживает время жизни соответствующего объекта исключения после выхода из catch. rethrow_exception повторно выбрасывает сохранённое исключение (или его копию), здесь int со значением 42.",
+      "example": "#include <cassert>\n#include <exception>\nint main() {\n  std::exception_ptr error = std::make_exception_ptr(6);\n  try { std::rethrow_exception(error); }\n  catch (int x) { assert(x == 6); }\n}",
+      "common_mistake": "Принимать exception_ptr за необладающий указатель с жизнью только до конца catch.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/propagation",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.exception_safety"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_handler_first_match",
+      "previous_theory_id": null,
+      "theory_id": "cpp08c.exception_handler_first_match.theory",
+      "questions": [
+        {
+          "id": "exception_handler_first_match",
+          "content_revision": "c5bb55ec183cd4e4ab57a51cbfd347d8e03c634287a0ef42851181b0d22f0e12"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_catch_value_slicing",
+      "previous_theory_id": null,
+      "theory_id": "cpp08c.exception_catch_value_slicing.theory",
+      "questions": [
+        {
+          "id": "exception_catch_value_slicing",
+          "content_revision": "0ac114ae6a98878553ec0d7757c1b0cbe98f436d20aa66fcc02436a40d250cb1"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_rethrow_preserves_type",
+      "previous_theory_id": null,
+      "theory_id": "cpp08c.exception_rethrow_preserves_type.theory",
+      "questions": [
+        {
+          "id": "exception_rethrow_preserves_type",
+          "content_revision": "36e909725c77b4ffeb853bc6aa4347f263432e6b469f7454d1f9ea7e1632ccd7"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_conditional_noexcept",
+      "previous_theory_id": null,
+      "theory_id": "cpp08c.exception_conditional_noexcept.theory",
+      "questions": [
+        {
+          "id": "exception_conditional_noexcept",
+          "content_revision": "a3de5fa62deba4c086c83b3add7c29bda1de9da2b4bbce44dac6d5b5f6b4aca4"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_noexcept_termination",
+      "previous_theory_id": null,
+      "theory_id": "cpp08c.exception_noexcept_termination.theory",
+      "questions": [
+        {
+          "id": "exception_noexcept_termination",
+          "content_revision": "01067a8094d19aca812952024ca0797e8355f44a735696976ec6a64cc4b26809"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_basic_guarantee_state",
+      "previous_theory_id": null,
+      "theory_id": "cpp08c.exception_basic_guarantee_state.theory",
+      "questions": [
+        {
+          "id": "exception_basic_guarantee_state",
+          "content_revision": "3391709eb0aa1044233340e050a067599dd6237d557ef3038246cc2eed7d0bf6"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_strong_guarantee_commit",
+      "previous_theory_id": null,
+      "theory_id": "cpp08c.exception_strong_guarantee_commit.theory",
+      "questions": [
+        {
+          "id": "exception_strong_guarantee_commit",
+          "content_revision": "0aa7f89bd213daa648ba2c5470acf632ffe0fde41b995586c14c4e35471afcd8"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_ptr_deferred_rethrow",
+      "previous_theory_id": null,
+      "theory_id": "cpp08c.exception_ptr_deferred_rethrow.theory",
+      "questions": [
+        {
+          "id": "exception_ptr_deferred_rethrow",
+          "content_revision": "3f95cc4e05bb840a2d238d399425368f3aab5ffe3bf8c481f16a499c564c898b"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    }
+  ]
+}

@@ -30,6 +30,7 @@ const std::vector<SkillDefinition> kSkills{
     {"functions.default_arguments", "language_core", "Аргументы по умолчанию", {"core.scope"}},
     {"core.copy_semantics", "language_core", "Семантика копирования", {"core.storage_duration"}},
     {"raii.fundamentals", "language_core", "Основы RAII", {"core.storage_duration"}},
+    {"core.exception_safety", "language_core", "Исключения и гарантии безопасности", {"raii.fundamentals"}},
     {"references.fundamentals", "references", "Основы ссылок", {"core.value_categories"}},
     {"lifetime.objects", "lifetime", "Время жизни объектов", {"core.storage_duration"}},
     {"lifetime.smart_pointers", "lifetime", "Умные указатели", {"lifetime.objects", "raii.fundamentals"}},
