@@ -180,15 +180,14 @@ void CheckStudyContacts(const char* url) {
                           " ORDER BY id DESC LIMIT 1") == "t",
         "revisionless legacy feedback was silently attributed to today's content");
 
-  // A content update can preserve option IDs while changing the actual question.
-  // Restoring that old unanswered snapshot must not serve or grade the new text
-  // under the old revision; preserve the old training rather than lose it.
+  // A revised pending card is recoverable, but old requests cannot be graded.
   const auto stale_uid = uid + 1;
   const auto old_card = service.StartSession(
       stale_uid,
       {{"modes", boost::json::array{"code"}}, {"topics", boost::json::array{target->topic}}, {"level", target->level}});
   const auto old_sid = old_card.at("session_id").as_int64();
   const auto old_snapshot = repository.LoadActiveTrainingSession(stale_uid);
+  Check(old_snapshot.has_value(), "old training snapshot missing");
   auto changed_content = boost::json::parse(target->content_snapshot_json).as_object();
   changed_content["text"] = "A different statement with the same option IDs, only for the isolated test.";
   std::vector<Question> changed_cards;
@@ -197,20 +196,35 @@ void CheckStudyContacts(const char* url) {
                                              : bank.Get(id));
   QuestionBank changed_bank(std::move(changed_cards));
   MiniAppService changed_service(changed_bank, pool);
-  Reject([&] { static_cast<void>(changed_service.CurrentSession(stale_uid)); });
-  Reject([&] {
-    static_cast<void>(
-        changed_service.SubmitAnswer(stale_uid, {{"question_id", target->id}, {"answer", task.correct_option_id}}));
-  });
-  Check(Sql(db.get(), "SELECT count(*) FROM study_contacts WHERE session_id=" + std::to_string(old_sid)) == "1" &&
-            Sql(db.get(), "SELECT count(*) FROM attempts WHERE session_id=" + std::to_string(old_sid)) == "0",
-        "restored changed content created a false contact or graded answer");
-  const auto retained = repository.LoadSavedTrainingSessions(stale_uid);
-  Check(retained.size() == 1 && retained.front().session_id == old_sid &&
-            retained.front().state_json == old_snapshot->state_json,
-        "a changed card discarded the unfinished training");
+  const auto restored = changed_service.CurrentSession(stale_uid);
+  const auto& new_question = changed_bank.Get(target->id);
+  Check(restored.at("session_id").as_int64() == old_sid, "restored training changed session identity");
+  const boost::json::value expected_revision(new_question.content_revision);
+  const auto& offered_revision = restored.at("question").as_object().at("content_revision");
+  Check(offered_revision == expected_revision, "restored training offered the wrong revision");
+  const auto persisted = repository.LoadActiveTrainingSession(stale_uid);
+  Check(persisted.has_value(), "restored training snapshot missing");
+  Check(persisted->state_version > old_snapshot->state_version, "new presentation was not persisted");
+  const auto state = boost::json::parse(persisted->state_json).as_object();
+  Check(state.at("current_content_revision") == expected_revision, "persisted revision is stale");
+  boost::json::object answer{{"question_id", target->id}, {"answer", task.correct_option_id}};
+  Reject([&] { static_cast<void>(changed_service.SubmitAnswer(stale_uid, answer)); });
+  answer["content_revision"] = target->content_revision;
+  Reject([&] { static_cast<void>(changed_service.SubmitAnswer(stale_uid, answer)); });
+  const auto session_filter = " WHERE session_id=" + std::to_string(old_sid);
+  Check(Sql(db.get(), "SELECT count(*) FROM attempts" + session_filter) == "0", "stale answer was graded");
+  Check(Sql(db.get(), "SELECT count(*) FROM study_contacts" + session_filter) == "2",
+        "restored presentation or rejected answer produced incorrect contacts");
+  const auto revision_query = "SELECT question_content_revision FROM study_contacts" + session_filter;
+  const auto last_revision = Sql(db.get(), revision_query + " ORDER BY id DESC LIMIT 1");
+  Check(last_revision == new_question.content_revision, "new presentation was journalled under the old revision");
   const TelegramMiniAppUser learner{
       .id = stale_uid, .first_name = {}, .last_name = {}, .username = {}, .language_code = {}};
-  Check(changed_service.Bootstrap(learner).at("session").is_null(),
-        "bootstrap offered a changed card from an incompatible training");
+  const auto bootstrap = changed_service.Bootstrap(learner);
+  Check(!bootstrap.at("session").is_null(), "bootstrap lost the recovered training");
+  Check(repository.LoadActiveTrainingSession(stale_uid)->state_version == persisted->state_version,
+        "reopening the recovered training rewrote its presentation");
+  answer["content_revision"] = new_question.content_revision;
+  static_cast<void>(changed_service.SubmitAnswer(stale_uid, answer));
+  Check(Sql(db.get(), "SELECT count(*) FROM attempts" + session_filter) == "1", "current answer was not graded");
 }

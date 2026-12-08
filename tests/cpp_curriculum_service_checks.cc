@@ -200,12 +200,33 @@ void CheckCppCurriculumService(const char* url) {
               future_before->state_version == future_after->state_version,
           "unqueued help denial mutated training");
 
-  // A changed presented revision makes a parked snapshot unresumable.
-  // It must not deny access to unrelated (or its own) standalone materials.
-  auto invalid = boost::json::parse(future_after->state_json).as_object();
-  invalid["current_content_revision"] = std::string(64, '0');
+  // A revised pending card remains resumable and must still block standalone
+  // help for its queued or planned questions without modifying the snapshot.
+  auto revised = boost::json::parse(future_after->state_json).as_object();
+  revised["current_content_revision"] = std::string(64, '0');
+  const auto revised_json = boost::json::serialize(revised);
+  const auto tag = kMiniAppSessionContentVersion;
+  const auto id = future_after->session_id;
+  const auto ver = future_after->state_version;
+  const auto revised_version = repository.UpdateActiveTrainingSession(uid + 1, id, ver, tag, revised_json);
+  const auto revised_before = repository.LoadActiveTrainingSession(uid + 1);
+  Require(revised_before.has_value(), "revised snapshot missing before help check");
+  MiniAppService revised_service(bank, pool);
+  const auto revised_help = revised_service.CppCurriculum(uid + 1, material_request);
+  Require(revised_help.at("blocked_session_id") == map_session.at("session_id") && !revised_help.contains("theories") &&
+              !revised_help.contains("references"),
+          "revised training allowed standalone help for a pending question");
+  const auto revised_after = repository.LoadActiveTrainingSession(uid + 1);
+  Require(revised_after.has_value(), "revised snapshot missing after help check");
+  Require(revised_after->state_version == revised_version, "standalone help check changed the snapshot version");
+  const bool unchanged = revised_after->state_json == revised_before->state_json;
+  Require(unchanged, "standalone help check changed the snapshot content");
+
+  // A genuinely invalid snapshot must not block standalone preparation.
+  auto invalid = revised;
+  invalid["current_content_revision"] = std::string(65, '0');
   const auto invalid_json = boost::json::serialize(invalid);
-  const auto& saved = *future_after;
+  const auto& saved = *revised_after;
   const auto version = repository.UpdateActiveTrainingSession(uid + 1, saved.session_id, saved.state_version,
                                                               kMiniAppSessionContentVersion, invalid_json);
   repository.PreserveUnavailableTraining(uid + 1, saved.session_id, version, "snapshot_invalid");
