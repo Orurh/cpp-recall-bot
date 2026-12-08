@@ -2065,6 +2065,8 @@ boost::json::object MiniAppService::Bootstrap(const TelegramMiniAppUser& user, s
   const auto session = impl_->FindSession(user.id);
   result["session"] =
       session == nullptr ? boost::json::value(nullptr) : boost::json::value(impl_->OfferSession(user.id, *session));
+  if (impl_->help_economy_enabled)
+    result["help_token_balance"] = impl_->attempts.LoadHelpTokenBalance(user.id);
   if (start_param.starts_with("friend_") && start_param.size() == 39 &&
       start_param.substr(7).find_first_not_of("0123456789abcdef") == std::string_view::npos) {
     result["friend_invite"] = std::string(start_param.substr(7));
