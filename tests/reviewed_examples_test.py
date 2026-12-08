@@ -2312,5 +2312,28 @@ static_assert(!Drawable<Point>);
                     self.assertEqual(executed.stdout, expected)
 
 
+def run_group(group):
+    # Derive groups from discovered methods so future examples cannot silently
+    # disappear from CTest. Direct invocation still runs the entire suite.
+    names = unittest.defaultTestLoader.getTestCaseNames(ReviewedExamplesTest)
+
+    def category(name):
+        if name.startswith('test_r3_'):
+            return 'theory'
+        if name.startswith('test_cpp') and name[8:10].isdigit():
+            return 'recent'
+        if name == 'test_actual_card_programs':
+            return 'programs'
+        return 'legacy'
+
+    selected = [name for name in names if category(name) == group]
+    if not selected:
+        raise SystemExit('empty or unknown reviewed example group: ' + group)
+    suite = unittest.TestSuite(ReviewedExamplesTest(name) for name in selected)
+    return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
+
+
 if __name__ == '__main__':
+    if len(sys.argv) == 3 and sys.argv[1] == '--group':
+        sys.exit(run_group(sys.argv[2]))
     unittest.main()
