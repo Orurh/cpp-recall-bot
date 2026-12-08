@@ -834,7 +834,6 @@ MiniAppSessionState ParseMiniAppSessionSnapshot(std::string_view json, std::int6
   if (object.contains("requires_content_revision")) {
     session.requires_content_revision = RequireBool(object, "requires_content_revision");
   }
-  ValidatePresentationState(session, questions);
   if (const auto* references = object.if_contains("reference_viewed_question_ids")) {
     if (!references->is_array()) {
       throw std::invalid_argument("viewed references must be an array");
@@ -848,6 +847,7 @@ MiniAppSessionState ParseMiniAppSessionSnapshot(std::string_view json, std::int6
       }
     }
   }
+  ValidatePresentationState(session, questions);
   if (object.contains("assisted_first_try_correct")) {
     session.assisted_first_try_correct = RequireSize(object, "assisted_first_try_correct", 100);
   }
