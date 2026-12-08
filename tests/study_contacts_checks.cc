@@ -243,4 +243,29 @@ void CheckStudyContacts(const char* url) {
   Check(feedback.at("correct").as_bool() && !feedback.at("assisted").as_bool(),
         "old revision help contaminated the new answer");
   Check(Sql(db.get(), "SELECT count(*) FROM attempts" + session_filter) == "1", "current answer was not graded");
+
+  // A committed answer must remain pinned when its content changes.
+  const auto scored = repository.LoadProgressSummary(stale_uid);
+  const auto scored_snapshot = repository.LoadActiveTrainingSession(stale_uid);
+  auto replacement_content = changed_content;
+  replacement_content["text"] = "Another revision after the committed answer.";
+  std::vector<Question> replacement_cards;
+  for (const auto& id : bank.QuestionIds())
+    replacement_cards.push_back(id == target->id ? ParseQuestionContent(boost::json::serialize(replacement_content))
+                                                 : bank.Get(id));
+  QuestionBank replacement_bank(std::move(replacement_cards));
+  MiniAppService replacement_service(replacement_bank, pool);
+  const auto historical = replacement_service.CurrentSession(stale_uid);
+  Check(historical.at("feedback") == feedback, "new revision changed committed feedback");
+  const auto replay = replacement_service.SubmitAnswer(stale_uid, answer);
+  Check(replay.at("session").as_object().at("feedback") == feedback, "replay changed committed feedback");
+  answer["content_revision"] = replacement_bank.Get(target->id).content_revision;
+  Reject([&] { static_cast<void>(replacement_service.SubmitAnswer(stale_uid, answer)); });
+  const auto after_revision = repository.LoadProgressSummary(stale_uid);
+  Check(after_revision.xp_total == scored.xp_total && after_revision.answers.attempts == scored.answers.attempts &&
+            after_revision.completed_count == scored.completed_count,
+        "refresh or replay changed scored learning progress");
+  Check(repository.LoadActiveTrainingSession(stale_uid)->state_version == scored_snapshot->state_version,
+        "historical feedback was rewritten");
+  Check(Sql(db.get(), "SELECT count(*) FROM attempts" + session_filter) == "1", "committed answer was graded twice");
 }
