@@ -1,0 +1,42 @@
+{
+  "id": "const_mutable_cache",
+  "public_id": "CR-000334",
+  "topic": "language_core",
+  "skill_id": "core.const",
+  "question_family_id": "core.const.const_mutable_cache",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "const",
+    "mutable"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\nstruct Counter {\n  mutable int reads = 0;\n  int value = 8;\n  int get() const {\n    ++reads;\n    return value;\n  }\n};\nint main() {\n  const Counter c;\n  const int result = c.get();\n  std::cout << result << ' ' << c.reads;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "8 0"
+      },
+      {
+        "id": "b",
+        "text": "8 1"
+      },
+      {
+        "id": "c",
+        "text": "1 8"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компиляции"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "mutable исключает поле reads из ограничений const содержащего объекта. Инкремент допустим, value остаётся неизменным. mutable не обеспечивает атомарность или синхронизацию.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.stc"
+}

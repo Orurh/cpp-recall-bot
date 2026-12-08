@@ -1,0 +1,42 @@
+{
+  "id": "ub_one_past_read",
+  "public_id": "CR-000337",
+  "topic": "language_core",
+  "skill_id": "core.undefined_behavior",
+  "question_family_id": "core.undefined_behavior.ub_one_past_read",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "array",
+    "pointer_arithmetic"
+  ],
+  "text": "Что произойдёт по правилам C++23, если в конце main добавить строку int value = *end;?",
+  "code": "int main() {\n  int data[] = {4, 8, 12};\n  int* end = data + 3;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "value станет равным 12"
+      },
+      {
+        "id": "b",
+        "text": "value станет равным 0"
+      },
+      {
+        "id": "c",
+        "text": "Ошибка компиляции"
+      },
+      {
+        "id": "d",
+        "text": "Неопределённое поведение"
+      }
+    ],
+    "correct_option_id": "d"
+  },
+  "explanation": "Указатель на позицию за последним элементом массива можно сформировать и использовать как границу диапазона. Он не обозначает объект int, который можно прочитать. Добавленная строка попыталась бы прочитать отсутствующий элемент. Исходный main такой операции не выполняет.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.add"
+}

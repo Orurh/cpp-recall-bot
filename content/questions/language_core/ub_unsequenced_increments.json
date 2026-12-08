@@ -1,0 +1,42 @@
+{
+  "id": "ub_unsequenced_increments",
+  "public_id": "CR-000338",
+  "topic": "language_core",
+  "skill_id": "core.undefined_behavior",
+  "question_family_id": "core.undefined_behavior.ub_unsequenced_increments",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "sequencing",
+    "increment"
+  ],
+  "text": "Как стандарт C++23 классифицирует вычисление выражения i++ + i++ в функции total?",
+  "code": "int total() {\n  int i = 1;\n  return i++ + i++;\n}\nint main() {}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Результат гарантированно равен 3"
+      },
+      {
+        "id": "b",
+        "text": "Неопределённое поведение"
+      },
+      {
+        "id": "c",
+        "text": "Результат гарантированно равен 2"
+      },
+      {
+        "id": "d",
+        "text": "Допустимый неопределённый порядок с результатом 3"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Операнды встроенного + не упорядочены относительно друг друга. Два постфиксных инкремента изменяют одну и ту же скалярную переменную без sequencing, что вызывает UB. Отсутствие заданного порядка само по себе не всегда UB: решающее значение здесь имеют конфликтующие побочные эффекты. Функция total не вызывается.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/intro.execution"
+}

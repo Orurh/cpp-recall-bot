@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08A: const, behavior categories and name lookup; editorial self-review; compiler verification pending CI.",
+  "reviews": [
+    {
+      "question_id": "const_pointer_access_layers",
+      "public_id": "CR-000332",
+      "content_revision": "a62db6a9f07b2abad10a06c63c3dfe427ac3c698ac51e027dc8af20f232fc421",
+      "standard": "C++23",
+      "skill_id": "core.const",
+      "question_family_id": "core.const.const_pointer_access_layers",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "p — изменяемый указатель на const int, поэтому переназначение допустимо. q — const-указатель на изменяемый int; менять адрес нельзя, но запись через *q изменяет a. p указывает на b.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.ptr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.cv"
+      ],
+      "verification": "Editorial self-review against N4950; exact code SHA-256 4c25b535a0df2203cc453323a3655f50779bc5c2c1edd24dc4e810430fdc6f49; separate safe help example SHA-256 c9b57bd533f0371549d8cd6b18b00bc69a293cbd08e44357085a89d946783f91. Compiler regression added; execution pending CI. No execution of hypothetical UB.",
+      "independent": false
+    },
+    {
+      "question_id": "const_member_overload_selection",
+      "public_id": "CR-000333",
+      "content_revision": "9364f094d8a841e227a9595872a4802bd697a1319db04e3064f24a43124391b5",
+      "standard": "C++23",
+      "skill_id": "core.const",
+      "question_family_id": "core.const.const_member_overload_selection",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Для box доступны обе перегрузки, но неконстантная лучше соответствует неявному объектному параметру. Через view вызов неконстантной перегрузки недопустим. Реальный объект остаётся неконстантным, однако тип выражения view ограничивает доступ.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match.funcs.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
+      ],
+      "verification": "Editorial self-review against N4950; exact code SHA-256 1b7260d601d8080aaca65cbef054747b578477a56d717cfa87d752e8fb74b4af; separate safe help example SHA-256 cd805451d47b3c8006ff6b9c6d40b32ea52af82ec0700f25816f266aabbb5437. Compiler regression added; execution pending CI. No execution of hypothetical UB.",
+      "independent": false
+    },
+    {
+      "question_id": "const_mutable_cache",
+      "public_id": "CR-000334",
+      "content_revision": "7225d6583c912ce267113e8d3696b71f7727cc2ac9f1cbae0a4b52f41357da36",
+      "standard": "C++23",
+      "skill_id": "core.const",
+      "question_family_id": "core.const.const_mutable_cache",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "mutable исключает поле reads из ограничений const содержащего объекта. Инкремент допустим, value остаётся неизменным. mutable не обеспечивает атомарность или синхронизацию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.stc",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.cv"
+      ],
+      "verification": "Editorial self-review against N4950; exact code SHA-256 53f18f68689f9d4134f720239acc5aa4db6bb2497e9356573b276ad2dc3d2ad2; separate safe help example SHA-256 212fdaeef775c186f7acdd3baae5fe16f36b0337d0e98a2a71db1ed51afdb386. Compiler regression added; execution pending CI. No execution of hypothetical UB.",
+      "independent": false
+    },
+    {
+      "question_id": "const_cast_original_object",
+      "public_id": "CR-000335",
+      "content_revision": "a9c5ec6f2d9fbc280c47cc0da4e80c32379430290c946b27e73a55af6993237b",
+      "standard": "C++23",
+      "skill_id": "core.const",
+      "question_family_id": "core.const.const_cast_original_object",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "const_cast убирает const из выражения доступа. Исходный n имеет тип int, поэтому запись допустима. Если бы сам n был объявлен const int, запись через снятую квалификацию вызвала бы UB.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const.cast",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.cv"
+      ],
+      "verification": "Editorial self-review against N4950; exact code SHA-256 97daf70d212239218f1b93849307589d40f184602bcdff06e15cc7b67ac3395a; separate safe help example SHA-256 de79649bf2753778be0d1ebfd1d4ca0b9c3a850874c85de27d042d932e61820e. Compiler regression added; execution pending CI. No execution of hypothetical UB.",
+      "independent": false
+    },
+    {
+      "question_id": "ub_signed_overflow_boundary",
+      "public_id": "CR-000336",
+      "content_revision": "c656b98f889b3b8cd2105653c986d694ba8bcb7d293f32a1cf00aa2439435e98",
+      "standard": "C++23",
+      "skill_id": "core.undefined_behavior",
+      "question_family_id": "core.undefined_behavior.ub_signed_overflow_boundary",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "При сложении двух int результат должен быть представим в int. Здесь математический результат превышает предел. Знаковое переполнение имеет неопределённое поведение, а не гарантированное циклическое переполнение. В представленном main опасная функция не вызывается.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.pre",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.fundamental"
+      ],
+      "verification": "Editorial self-review against N4950; exact code SHA-256 aa05d56737a37b2e0227a4dbda738270c760730192be248c47936ee674b32c94; separate safe help example SHA-256 fa1ff81d663169728d1adeb5bf5b0af2c7e5abfd163d3326bea477d9469bb015. Compiler regression added; execution pending CI. No execution of hypothetical UB.",
+      "independent": false
+    },
+    {
+      "question_id": "ub_one_past_read",
+      "public_id": "CR-000337",
+      "content_revision": "be6e077fe0ff42438e27909ccc50c3d49ec355b55df3348c244863e046ade37b",
+      "standard": "C++23",
+      "skill_id": "core.undefined_behavior",
+      "question_family_id": "core.undefined_behavior.ub_one_past_read",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Указатель на позицию за последним элементом массива можно сформировать и использовать как границу диапазона. Он не обозначает объект int, который можно прочитать. Добавленная строка попыталась бы прочитать отсутствующий элемент. Исходный main такой операции не выполняет.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.add",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.unary.op",
+        "https://timsong-cpp.github.io/cppwp/n4950/conv.lval"
+      ],
+      "verification": "Editorial self-review against N4950; exact code SHA-256 727f788b3a6ef1216cce714d7137cd8eec6228f47200e870584bf943d5446712; separate safe help example SHA-256 59b9441a16d4907b48af39fbc7fb923ddd5a08866aaf58753fafbd3f2dee73dd. Compiler regression added; execution pending CI. No execution of hypothetical UB.",
+      "independent": false
+    },
+    {
+      "question_id": "ub_unsequenced_increments",
+      "public_id": "CR-000338",
+      "content_revision": "6c5d64a28e274deb0adedca27b1edf717b81793bc484b8917d8a6f15e4ec3fd4",
+      "standard": "C++23",
+      "skill_id": "core.undefined_behavior",
+      "question_family_id": "core.undefined_behavior.ub_unsequenced_increments",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Операнды встроенного + не упорядочены относительно друг друга. Два постфиксных инкремента изменяют одну и ту же скалярную переменную без sequencing, что вызывает UB. Отсутствие заданного порядка само по себе не всегда UB: решающее значение здесь имеют конфликтующие побочные эффекты. Функция total не вызывается.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.execution",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.add"
+      ],
+      "verification": "Editorial self-review against N4950; exact code SHA-256 35c4c8c0b45251019da518f87bf3d16973713ef0b01a532b459d53b62516fcf6; separate safe help example SHA-256 bf3b1c9dcd423bbc7db3d2548d5fd8bcbefbb566c45b451dbef7beab14732fcc. Compiler regression added; execution pending CI. No execution of hypothetical UB.",
+      "independent": false
+    },
+    {
+      "question_id": "ub_argument_order_cpp23",
+      "public_id": "CR-000339",
+      "content_revision": "c0076ac541da1faed618bca39855d31a54fe28f18cf0dcef9b224618296940b6",
+      "standard": "C++23",
+      "skill_id": "core.undefined_behavior",
+      "question_family_id": "core.undefined_behavior.ub_argument_order_cpp23",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Инициализации параметров функции, включая связанные вычисления и побочные эффекты, indeterminately sequenced относительно друг друга: одна полностью предшествует другой, но порядок не задан. Поэтому один аргумент получает 1, другой 2. C++23 не гарантирует конкретную строку. Это не UB.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.execution"
+      ],
+      "verification": "Editorial self-review against N4950; exact code SHA-256 e0e0fd45dfccb6bc7a9a217df1576b59b566b740a6233cb8c9ecb052818e254c; separate safe help example SHA-256 e561067c9eb2553b7f2c58253cc428df3a1a9c548351bfed74a8c37946a48692. Compiler regression added; execution pending CI. No execution of hypothetical UB.",
+      "independent": false
+    },
+    {
+      "question_id": "scope_nested_name_shadow",
+      "public_id": "CR-000340",
+      "content_revision": "f987743915bcfa1f999860844717e73199c8ffff2f9c413563b1c665212c45d3",
+      "standard": "C++23",
+      "skill_id": "core.scope",
+      "question_family_id": "core.scope.scope_nested_name_shadow",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Внутреннее объявление value создаёт отдельный объект и скрывает внешнее имя внутри блока. Инкремент меняет только внутренний объект. После блока поиск снова находит внешнюю переменную.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.scope.block",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lookup.unqual"
+      ],
+      "verification": "Editorial self-review against N4950; exact code SHA-256 0337bb97a549b5fe026c7431d45c472d26c3ba93f32a5b8fe6454ad62660842e; separate safe help example SHA-256 ecc0b30c39d44e9b16cc4c3d7b54e895034c75e07ccf6466dc281f0bedb2a4cc. Compiler regression added; execution pending CI. No execution of hypothetical UB.",
+      "independent": false
+    },
+    {
+      "question_id": "scope_declaration_initializer",
+      "public_id": "CR-000341",
+      "content_revision": "b99f98f62b2236a7289280a0b02cda8149f98233a835409051df018216859c05",
+      "standard": "C++23",
+      "skill_id": "core.scope",
+      "question_family_id": "core.scope.scope_declaration_initializer",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "::value выполняет квалифицированный поиск в глобальном пространстве имён. Локальный value инициализируется значением глобального объекта плюс один. Глобальный объект не изменяется.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.scope.pdecl",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lookup.qual"
+      ],
+      "verification": "Editorial self-review against N4950; exact code SHA-256 ce9553a1cd24b806a477eea7f3a1bb422dacb11a6b2a24d5760269d462a6a3b3; separate safe help example SHA-256 56ec87bd51cc81367c8f305d60c80d93511ed16a18bc85584a67156b6fcd5c58. Compiler regression added; execution pending CI. No execution of hypothetical UB.",
+      "independent": false
+    },
+    {
+      "question_id": "scope_base_overload_hiding",
+      "public_id": "CR-000342",
+      "content_revision": "2c04cba7a8228478d6b708de2877c40c133fb2cf7f4caa7fc40536a8d29a8c49",
+      "standard": "C++23",
+      "skill_id": "core.scope",
+      "question_family_id": "core.scope.scope_base_overload_hiding",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Поиск имени f в Derived находит Derived::f и не включает одноимённый метод Base. Разрешение перегрузок выполняется только среди найденных кандидатов, поэтому int преобразуется в double. using Base::f могло бы сделать базовую перегрузку видимой.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.member.lookup",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match"
+      ],
+      "verification": "Editorial self-review against N4950; exact code SHA-256 449fd517aaecab56a3e01cc8e1baf79990b6bd6593ff2c406c2251697f24245b; separate safe help example SHA-256 8722cdad37b18babcbb1be2325a941a0de4e8070ad9d6932c659901d6de90ed0. Compiler regression added; execution pending CI. No execution of hypothetical UB.",
+      "independent": false
+    },
+    {
+      "question_id": "scope_adl_namespace_function",
+      "public_id": "CR-000343",
+      "content_revision": "d03cd77cffc7bb2c85563a915e21cfb7aece78ae7f6d06f2dfaa6a99e3f17469",
+      "standard": "C++23",
+      "skill_id": "core.scope",
+      "question_family_id": "core.scope.scope_adl_namespace_function",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Неквалифицированный вызов inspect(packet) допускает argument-dependent lookup (ADL). Тип аргумента net::Packet связывает поиск с пространством имён net, в котором находится функция inspect. Обычная квалификация net::inspect здесь не обязательна.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lookup.argdep"
+      ],
+      "verification": "Editorial self-review against N4950; exact code SHA-256 96191e155308d0b4bdd9dca332f659c3261bdd3e2dad1dea594467c5a824851e; separate safe help example SHA-256 f4adf036197f271d57796a067bb8dd0a150b9a57b95152c97f46879800a4e8a7. Compiler regression added; execution pending CI. No execution of hypothetical UB.",
+      "independent": false
+    }
+  ]
+}

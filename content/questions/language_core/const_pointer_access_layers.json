@@ -1,0 +1,42 @@
+{
+  "id": "const_pointer_access_layers",
+  "public_id": "CR-000332",
+  "topic": "language_core",
+  "skill_id": "core.const",
+  "question_family_id": "core.const.const_pointer_access_layers",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "C++23",
+  "tags": [
+    "const",
+    "pointers"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\nint main() {\n  int a = 1, b = 2;\n  const int* p = &a;\n  int* const q = &a;\n  p = &b;\n  *q = 7;\n  std::cout << *p << ' ' << a;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "2 7"
+      },
+      {
+        "id": "b",
+        "text": "7 2"
+      },
+      {
+        "id": "c",
+        "text": "7 7"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компиляции"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "p — изменяемый указатель на const int, поэтому переназначение допустимо. q — const-указатель на изменяемый int; менять адрес нельзя, но запись через *q изменяет a. p указывает на b.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.ptr"
+}

@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.const",
+  "theory": [
+    {
+      "id": "cpp08a.const_pointer_access_layers.theory",
+      "title": "Константность указателя и объекта",
+      "principle": "Указатель и объект по его адресу имеют независимые уровни const.",
+      "mechanism": "В объявлении const int* ограничение относится к объекту через этот указатель. В int* const ограничение относится к самому указателю. Считывать объявление удобно от имени переменной наружу. p — изменяемый указатель на const int, поэтому переназначение допустимо.",
+      "example": "#include <cassert>\nint main() {\n  long value = 5;\n  long* const handle = &value;\n  *handle += 1;\n  assert(value == 6);\n}",
+      "common_mistake": "Считать любой указатель с const неизменяемым и запрещающим запись одновременно.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.ptr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.cv"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 178
+    },
+    {
+      "id": "cpp08a.const_member_overload_selection.theory",
+      "title": "Const-квалификация методов",
+      "principle": "Квалификация обычного нестатического метода ограничивает допустимый доступ к объекту.",
+      "mechanism": "У обычных нестатических методов без explicit object parameter const входит в тип неявного объектного параметра. Через const-доступ нельзя вызывать неконстантный метод. Наличие const не означает, что исходный объект обязательно объявлен const. Для box доступны обе перегрузки, но неконстантная лучше соответствует неявному объектному параметру.",
+      "example": "#include <cassert>\nstruct Meter {\n  int count = 4;\n  int read() const { return count; }\n};\nint main() {\n  const Meter meter;\n  assert(meter.read() == 4);\n}",
+      "common_mistake": "Выбирать метод только по типу исходного объекта, игнорируя тип выражения доступа.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match.funcs.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 179
+    },
+    {
+      "id": "cpp08a.const_mutable_cache.theory",
+      "title": "Mutable и логическая константность",
+      "principle": "mutable разрешает изменять конкретное нестатическое поле даже у const-объекта.",
+      "mechanism": "Неконстантное поле, объявленное mutable, можно менять через const-доступ. Остальные обычные поля сохраняют ограничения const. Это подходит для внутреннего состояния, не меняющего логическое значение объекта, но не гарантирует потокобезопасность. mutable исключает поле reads из ограничений const содержащего объекта.",
+      "example": "#include <cassert>\nstruct Cache {\n  mutable bool ready = false;\n  void prepare() const { ready = true; }\n};\nint main() {\n  const Cache cache;\n  cache.prepare();\n  assert(cache.ready);\n}",
+      "common_mistake": "Принимать mutable за механизм синхронизации.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.stc",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.cv"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 180
+    },
+    {
+      "id": "cpp08a.const_cast_original_object.theory",
+      "title": "Снятие const и исходный объект",
+      "principle": "Допустимость записи определяется константностью самого объекта, а не только выражения.",
+      "mechanism": "const_cast может снять cv-квалификацию в допустимых преобразованиях указателей и ссылок. Это не меняет тип исходного объекта. Запись в действительно const-объект во время его жизни недопустима, кроме mutable-подобъектов. const_cast убирает const из выражения доступа.",
+      "example": "#include <cassert>\nint main() {\n  long state = 2;\n  const long* observer = &state;\n  *const_cast<long*>(observer) += 4;\n  assert(state == 6);\n}",
+      "common_mistake": "Считать любую запись после const_cast автоматически корректной или автоматически UB.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const.cast",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.cv"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 181
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08a.const_pointer_access_layers",
+      "title": "Константность указателя и объекта",
+      "principle": "Указатель и объект по его адресу имеют независимые уровни const.",
+      "mechanism": "В объявлении const int* ограничение относится к объекту через этот указатель. В int* const ограничение относится к самому указателю. Считывать объявление удобно от имени переменной наружу.",
+      "example": "#include <cassert>\nint main() {\n  long value = 5;\n  long* const handle = &value;\n  *handle += 1;\n  assert(value == 6);\n}",
+      "common_mistake": "Считать любой указатель с const неизменяемым и запрещающим запись одновременно.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.ptr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.cv"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 196
+    },
+    {
+      "id": "cpp08a.const_member_overload_selection",
+      "title": "Const-квалификация методов",
+      "principle": "Квалификация обычного нестатического метода ограничивает допустимый доступ к объекту.",
+      "mechanism": "У обычных нестатических методов без explicit object parameter const входит в тип неявного объектного параметра. Через const-доступ нельзя вызывать неконстантный метод. Наличие const не означает, что исходный объект обязательно объявлен const.",
+      "example": "#include <cassert>\nstruct Meter {\n  int count = 4;\n  int read() const { return count; }\n};\nint main() {\n  const Meter meter;\n  assert(meter.read() == 4);\n}",
+      "common_mistake": "Выбирать метод только по типу исходного объекта, игнорируя тип выражения доступа.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match.funcs.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 197
+    },
+    {
+      "id": "cpp08a.const_mutable_cache",
+      "title": "Mutable и логическая константность",
+      "principle": "mutable разрешает изменять конкретное нестатическое поле даже у const-объекта.",
+      "mechanism": "Неконстантное поле, объявленное mutable, можно менять через const-доступ. Остальные обычные поля сохраняют ограничения const. Это подходит для внутреннего состояния, не меняющего логическое значение объекта, но не гарантирует потокобезопасность.",
+      "example": "#include <cassert>\nstruct Cache {\n  mutable bool ready = false;\n  void prepare() const { ready = true; }\n};\nint main() {\n  const Cache cache;\n  cache.prepare();\n  assert(cache.ready);\n}",
+      "common_mistake": "Принимать mutable за механизм синхронизации.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.stc",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.cv"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 198
+    },
+    {
+      "id": "cpp08a.const_cast_original_object",
+      "title": "Снятие const и исходный объект",
+      "principle": "Допустимость записи определяется константностью самого объекта, а не только выражения.",
+      "mechanism": "const_cast может снять cv-квалификацию в допустимых преобразованиях указателей и ссылок. Это не меняет тип исходного объекта. Запись в действительно const-объект во время его жизни недопустима, кроме mutable-подобъектов.",
+      "example": "#include <cassert>\nint main() {\n  long state = 2;\n  const long* observer = &state;\n  *const_cast<long*>(observer) += 4;\n  assert(state == 6);\n}",
+      "common_mistake": "Считать любую запись после const_cast автоматически корректной или автоматически UB.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const.cast",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.cv"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 199
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 236,
+      "question_family_id": "core.const.const_pointer_access_layers",
+      "theory_id": "cpp08a.const_pointer_access_layers.theory"
+    },
+    {
+      "catalog_order": 237,
+      "question_family_id": "core.const.const_member_overload_selection",
+      "theory_id": "cpp08a.const_member_overload_selection.theory"
+    },
+    {
+      "catalog_order": 238,
+      "question_family_id": "core.const.const_mutable_cache",
+      "theory_id": "cpp08a.const_mutable_cache.theory"
+    },
+    {
+      "catalog_order": 239,
+      "question_family_id": "core.const.const_cast_original_object",
+      "theory_id": "cpp08a.const_cast_original_object.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 214,
+      "question_id": "const_pointer_access_layers",
+      "content_revision": "a62db6a9f07b2abad10a06c63c3dfe427ac3c698ac51e027dc8af20f232fc421",
+      "reference_ids": [
+        "cpp08a.const_pointer_access_layers"
+      ]
+    },
+    {
+      "catalog_order": 215,
+      "question_id": "const_member_overload_selection",
+      "content_revision": "9364f094d8a841e227a9595872a4802bd697a1319db04e3064f24a43124391b5",
+      "reference_ids": [
+        "cpp08a.const_member_overload_selection"
+      ]
+    },
+    {
+      "catalog_order": 216,
+      "question_id": "const_mutable_cache",
+      "content_revision": "7225d6583c912ce267113e8d3696b71f7727cc2ac9f1cbae0a4b52f41357da36",
+      "reference_ids": [
+        "cpp08a.const_mutable_cache"
+      ]
+    },
+    {
+      "catalog_order": 217,
+      "question_id": "const_cast_original_object",
+      "content_revision": "a9c5ec6f2d9fbc280c47cc0da4e80c32379430290c946b27e73a55af6993237b",
+      "reference_ids": [
+        "cpp08a.const_cast_original_object"
+      ]
+    }
+  ]
+}

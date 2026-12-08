@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.scope",
+  "theory": [
+    {
+      "id": "cpp08a.scope_nested_name_shadow.theory",
+      "title": "Затенение в блоке",
+      "principle": "Ближайшее подходящее объявление может скрывать имя из внешней области.",
+      "mechanism": "Неквалифицированный поиск имени сначала рассматривает соответствующую внутреннюю область. Новая локальная переменная с тем же именем не является присваиванием внешней. После окончания внутреннего блока внешнее имя снова доступно. Внутреннее объявление value создаёт отдельный объект и скрывает внешнее имя внутри блока.",
+      "example": "#include <cassert>\nint main() {\n  int score = 10;\n  { int score = 2; assert(score == 2); }\n  assert(score == 10);\n}",
+      "common_mistake": "Смешивать новое объявление с изменением существующей переменной.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.scope.block",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lookup.unqual"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 186
+    },
+    {
+      "id": "cpp08a.scope_declaration_initializer.theory",
+      "title": "Точка объявления и квалификация имени",
+      "principle": "Объявление локального имени не мешает явно обратиться к глобальному имени.",
+      "mechanism": "Имя переменной с обычным declarator входит в область видимости сразу после полного declarator, до инициализатора. Для обращения к глобальному имени используют ::name. Неквалифицированное имя в инициализаторе может обозначать уже новую переменную, поэтому важно различать поиск и инициализацию. ::value выполняет квалифицированный поиск в глобальном пространстве имён.",
+      "example": "#include <cassert>\nint base = 4;\nint main() {\n  int base = ::base * 2;\n  assert(base == 8 && ::base == 4);\n}",
+      "common_mistake": "Считать, что локальное имя становится видимым только после вычисления инициализатора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.scope.pdecl",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lookup.qual"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 187
+    },
+    {
+      "id": "cpp08a.scope_base_overload_hiding.theory",
+      "title": "Скрытие имён базового класса",
+      "principle": "Поиск имени предшествует разрешению перегрузок.",
+      "mechanism": "Объявление одноимённого члена в производном классе может скрыть всю группу перегрузок базового класса. Лучшее преобразование рассматривается только среди найденных кандидатов. using-объявление позволяет явно включить базовые методы в область поиска. Поиск имени f в Derived находит Derived::f и не включает одноимённый метод Base.",
+      "example": "#include <cassert>\nstruct Parent { int read(int) { return 1; } };\nstruct Child : Parent {\n  using Parent::read;\n  int read(double) { return 2; }\n};\nint main() {\n  Child c;\n  assert(c.read(3) == 1);\n}",
+      "common_mistake": "Сразу сравнивать типы аргументов со всеми методами иерархии.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.member.lookup",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 188
+    },
+    {
+      "id": "cpp08a.scope_adl_namespace_function.theory",
+      "title": "Поиск функции по типу аргумента (ADL)",
+      "principle": "Неквалифицированный вызов функции может находить функции в ассоциированных пространствах имён типов аргументов.",
+      "mechanism": "ADL дополняет обычный поиск для подходящих неквалифицированных вызовов. Ассоциированные пространства имён определяются типами аргументов, а не именами переменных. У ADL есть ограничения: например, некоторые результаты обычного поиска подавляют его. Неквалифицированный вызов inspect(packet) допускает argument-dependent lookup (ADL).",
+      "example": "#include <cassert>\nnamespace units {\n  struct Length { int mm; };\n  int millimeters(Length x) { return x.mm; }\n}\nint main() {\n  assert(millimeters(units::Length{12}) == 12);\n}",
+      "common_mistake": "Считать, что функция обязательно должна быть объявлена в текущем пространстве имён.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lookup.argdep"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 189
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08a.scope_nested_name_shadow",
+      "title": "Затенение в блоке",
+      "principle": "Ближайшее подходящее объявление может скрывать имя из внешней области.",
+      "mechanism": "Неквалифицированный поиск имени сначала рассматривает соответствующую внутреннюю область. Новая локальная переменная с тем же именем не является присваиванием внешней. После окончания внутреннего блока внешнее имя снова доступно.",
+      "example": "#include <cassert>\nint main() {\n  int score = 10;\n  { int score = 2; assert(score == 2); }\n  assert(score == 10);\n}",
+      "common_mistake": "Смешивать новое объявление с изменением существующей переменной.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.scope.block",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lookup.unqual"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 204
+    },
+    {
+      "id": "cpp08a.scope_declaration_initializer",
+      "title": "Точка объявления и квалификация имени",
+      "principle": "Объявление локального имени не мешает явно обратиться к глобальному имени.",
+      "mechanism": "Имя переменной с обычным declarator входит в область видимости сразу после полного declarator, до инициализатора. Для обращения к глобальному имени используют ::name. Неквалифицированное имя в инициализаторе может обозначать уже новую переменную, поэтому важно различать поиск и инициализацию.",
+      "example": "#include <cassert>\nint base = 4;\nint main() {\n  int base = ::base * 2;\n  assert(base == 8 && ::base == 4);\n}",
+      "common_mistake": "Считать, что локальное имя становится видимым только после вычисления инициализатора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.scope.pdecl",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lookup.qual"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 205
+    },
+    {
+      "id": "cpp08a.scope_base_overload_hiding",
+      "title": "Скрытие имён базового класса",
+      "principle": "Поиск имени предшествует разрешению перегрузок.",
+      "mechanism": "Объявление одноимённого члена в производном классе может скрыть всю группу перегрузок базового класса. Лучшее преобразование рассматривается только среди найденных кандидатов. using-объявление позволяет явно включить базовые методы в область поиска.",
+      "example": "#include <cassert>\nstruct Parent { int read(int) { return 1; } };\nstruct Child : Parent {\n  using Parent::read;\n  int read(double) { return 2; }\n};\nint main() {\n  Child c;\n  assert(c.read(3) == 1);\n}",
+      "common_mistake": "Сразу сравнивать типы аргументов со всеми методами иерархии.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.member.lookup",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 206
+    },
+    {
+      "id": "cpp08a.scope_adl_namespace_function",
+      "title": "Поиск функции по типу аргумента (ADL)",
+      "principle": "Неквалифицированный вызов функции может находить функции в ассоциированных пространствах имён типов аргументов.",
+      "mechanism": "ADL дополняет обычный поиск для подходящих неквалифицированных вызовов. Ассоциированные пространства имён определяются типами аргументов, а не именами переменных. У ADL есть ограничения: например, некоторые результаты обычного поиска подавляют его.",
+      "example": "#include <cassert>\nnamespace units {\n  struct Length { int mm; };\n  int millimeters(Length x) { return x.mm; }\n}\nint main() {\n  assert(millimeters(units::Length{12}) == 12);\n}",
+      "common_mistake": "Считать, что функция обязательно должна быть объявлена в текущем пространстве имён.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lookup.argdep"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 207
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 244,
+      "question_family_id": "core.scope.scope_nested_name_shadow",
+      "theory_id": "cpp08a.scope_nested_name_shadow.theory"
+    },
+    {
+      "catalog_order": 245,
+      "question_family_id": "core.scope.scope_declaration_initializer",
+      "theory_id": "cpp08a.scope_declaration_initializer.theory"
+    },
+    {
+      "catalog_order": 246,
+      "question_family_id": "core.scope.scope_base_overload_hiding",
+      "theory_id": "cpp08a.scope_base_overload_hiding.theory"
+    },
+    {
+      "catalog_order": 247,
+      "question_family_id": "core.scope.scope_adl_namespace_function",
+      "theory_id": "cpp08a.scope_adl_namespace_function.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 222,
+      "question_id": "scope_nested_name_shadow",
+      "content_revision": "f987743915bcfa1f999860844717e73199c8ffff2f9c413563b1c665212c45d3",
+      "reference_ids": [
+        "cpp08a.scope_nested_name_shadow"
+      ]
+    },
+    {
+      "catalog_order": 223,
+      "question_id": "scope_declaration_initializer",
+      "content_revision": "b99f98f62b2236a7289280a0b02cda8149f98233a835409051df018216859c05",
+      "reference_ids": [
+        "cpp08a.scope_declaration_initializer"
+      ]
+    },
+    {
+      "catalog_order": 224,
+      "question_id": "scope_base_overload_hiding",
+      "content_revision": "2c04cba7a8228478d6b708de2877c40c133fb2cf7f4caa7fc40536a8d29a8c49",
+      "reference_ids": [
+        "cpp08a.scope_base_overload_hiding"
+      ]
+    },
+    {
+      "catalog_order": 225,
+      "question_id": "scope_adl_namespace_function",
+      "content_revision": "d03cd77cffc7bb2c85563a915e21cfb7aece78ae7f6d06f2dfaa6a99e3f17469",
+      "reference_ids": [
+        "cpp08a.scope_adl_namespace_function"
+      ]
+    }
+  ]
+}
