@@ -2198,14 +2198,14 @@ static_assert(!Drawable<Point>);
 
     def test_cpp08c_exception_safety(self):
         cases = {
-            'exception_handler_first_match': undefined,
-            'exception_catch_value_slicing': undefined,
-            'exception_rethrow_preserves_type': undefined,
-            'exception_conditional_noexcept': undefined,
-            'exception_noexcept_termination': undefined,
-            'exception_basic_guarantee_state': undefined,
-            'exception_strong_guarantee_commit': undefined,
-            'exception_ptr_deferred_rethrow': undefined,
+            'exception_handler_first_match': "B",
+            'exception_catch_value_slicing': "BD",
+            'exception_rethrow_preserves_type': "D",
+            'exception_conditional_noexcept': "10",
+            'exception_noexcept_termination': "T",
+            'exception_basic_guarantee_state': "",
+            'exception_strong_guarantee_commit': "",
+            'exception_ptr_deferred_rethrow': "42",
         }
         bank = ROOT / 'content/questions/language_core'
         material_path = (ROOT / 'content/cpp/topics/language_core/skills/core.exception_safety'
