@@ -476,6 +476,36 @@ void TestMiniAppSessionSnapshot() {
               !reopened.presentation_needs_persist,
           "refreshed presentation was not stable on another restore");
 
+  auto matching_question = revised_question;
+  matching_question.task = MatchingTask{.pairs = {
+                                            {.id = "a", .left = "A", .right = "One"},
+                                            {.id = "b", .left = "B", .right = "Two"},
+                                            {.id = "c", .left = "C", .right = "Three"},
+                                        }};
+  QuestionBank matching_bank({matching_question});
+  auto pending = old_session;
+  pending.option_order.clear();
+  auto round = MatchingRound(3).State();
+  round.matched[0] = true;
+  round.selected_left = 1;
+  round.mistakes = 2;
+  round.revision = 7;
+  pending.matching.emplace(std::move(round));
+  const auto migrated = ParseMiniAppSessionSnapshot(SerializeMiniAppSessionSnapshot(pending), 42, 7, matching_bank);
+  Require(migrated.matching && migrated.matching->Mistakes() == 2 && migrated.matching->Revision() == 8,
+          "refresh lost matching mistakes or reused the old revision");
+  Require(migrated.matching->MatchedCount() == 0 && !migrated.matching->State().selected_left &&
+              !migrated.matching->State().selected_right && migrated.current_attempt == pending.current_attempt,
+          "refresh reused old matching selections or changed the attempt");
+  auto new_round = *migrated.matching;
+  Require(new_round.Select(MatchingSide::kLeft, 0, 7) == MatchingPick::kIgnored,
+          "old matching click was accepted after refresh");
+  const auto matching_reopened =
+      ParseMiniAppSessionSnapshot(SerializeMiniAppSessionSnapshot(migrated), 42, 8, matching_bank);
+  Require(matching_reopened.matching && matching_reopened.matching->Mistakes() == 2 &&
+              matching_reopened.matching->Revision() == 8 && !matching_reopened.presentation_needs_persist,
+          "another restore changed matching history or refreshed twice");
+
   session.quiz.answered = true;
   session.last_question_id = "snapshot-question";
   session.last_feedback = boost::json::object{{"correct", false},
