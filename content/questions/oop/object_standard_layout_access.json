@@ -1,0 +1,42 @@
+{
+  "id": "object_standard_layout_access",
+  "public_id": "CR-000350",
+  "topic": "oop",
+  "skill_id": "oop.objects",
+  "question_family_id": "oop.objects.object_standard_layout_access",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "object_model",
+    "standard_layout_access"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <type_traits>\nstruct A { int x; int y; };\nstruct B { int x; private: int y; };\nint main() {\n  std::cout << std::is_standard_layout_v<A>\n            << std::is_standard_layout_v<B>;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "11"
+      },
+      {
+        "id": "b",
+        "text": "01"
+      },
+      {
+        "id": "c",
+        "text": "10"
+      },
+      {
+        "id": "d",
+        "text": "00"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "A имеет одинаковый access control у всех нестатических полей. B смешивает public и private, что нарушает одно из требований standard-layout.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.prop"
+}

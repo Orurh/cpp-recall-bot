@@ -2159,6 +2159,43 @@ static_assert(!Drawable<Point>);
                         else:
                             self.assertEqual(result.stdout, expected)
 
+    def test_cpp08b_object_model(self):
+        cases = {
+            'object_aggregate_defaulted_ctor': "10",
+            'object_aggregate_member_defaults': "443 3 0",
+            'object_aggregate_public_base': "5 12",
+            'object_trivial_copy_destructor': "10",
+            'object_trivial_copy_default_member': "01",
+            'object_trivial_copy_memcpy': "4 9",
+            'object_standard_layout_access': "10",
+            'object_standard_layout_first_member': "6",
+            'object_alignment_array_stride': "11",
+            'object_padding_size_bound': "",
+            'object_representation_value_roundtrip': "17",
+            'object_bit_cast_equal_size': "7 1",
+        }
+        bank = {p.stem: p for p in (ROOT / 'content/questions').rglob('*.json')}
+        materials = {}
+        for path in (ROOT / 'content/cpp').rglob('materials-cpp08b.json'):
+            for ref in json.loads(path.read_text(encoding='utf-8'))['references']:
+                materials[ref['id']] = ref['example']
+        self.assertEqual(len(materials), len(cases))
+        with tempfile.TemporaryDirectory(prefix='cpp08b-') as directory:
+            for question_id, expected in cases.items():
+                with self.subTest(question_id=question_id):
+                    card = json.loads(bank[question_id].read_text(encoding='utf-8'))
+                    for kind, code in [('card', card['code']), ('help', materials['cpp08b.' + question_id])]:
+                        source = Path(directory) / (kind + '.cc')
+                        binary = Path(directory) / kind
+                        source.write_text(code, encoding='utf-8')
+                        compiled = subprocess.run(
+                            [COMPILER, '-std=c++23', '-Wall', '-Wextra', '-pedantic-errors',
+                             str(source), '-o', str(binary)], capture_output=True, text=True, timeout=40)
+                        self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                        result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(result.stdout, expected if kind == 'card' else '')
+
     def test_actual_card_programs(self):
         # Expected results are independently recorded by the source review, not read from the answer key.
         cases = {
@@ -2275,5 +2312,28 @@ static_assert(!Drawable<Point>);
                     self.assertEqual(executed.stdout, expected)
 
 
+def run_group(group):
+    # Derive groups from discovered methods so future examples cannot silently
+    # disappear from CTest. Direct invocation still runs the entire suite.
+    names = unittest.defaultTestLoader.getTestCaseNames(ReviewedExamplesTest)
+
+    def category(name):
+        if name.startswith('test_r3_'):
+            return 'theory'
+        if name.startswith('test_cpp') and name[8:10].isdigit():
+            return 'recent'
+        if name == 'test_actual_card_programs':
+            return 'programs'
+        return 'legacy'
+
+    selected = [name for name in names if category(name) == group]
+    if not selected:
+        raise SystemExit('empty or unknown reviewed example group: ' + group)
+    suite = unittest.TestSuite(ReviewedExamplesTest(name) for name in selected)
+    return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
+
+
 if __name__ == '__main__':
+    if len(sys.argv) == 3 and sys.argv[1] == '--group':
+        sys.exit(run_group(sys.argv[2]))
     unittest.main()

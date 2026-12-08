@@ -407,9 +407,12 @@ if(Python3_Interpreter_FOUND)
         ${CMAKE_SOURCE_DIR}/tests/coding_checker_test.py)
     set_tests_properties(coding_check_content coding_checker_tests PROPERTIES TIMEOUT 120
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-    add_test(NAME reviewed_examples_tests COMMAND ${Python3_EXECUTABLE}
-        ${CMAKE_SOURCE_DIR}/tests/reviewed_examples_test.py ${CMAKE_CXX_COMPILER})
-    set_tests_properties(reviewed_examples_tests PROPERTIES TIMEOUT 120)
+    foreach(example_group IN ITEMS theory recent programs legacy)
+        add_test(NAME reviewed_examples_${example_group}_tests COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_SOURCE_DIR}/tests/reviewed_examples_test.py ${CMAKE_CXX_COMPILER}
+            --group ${example_group})
+        set_tests_properties(reviewed_examples_${example_group}_tests PROPERTIES TIMEOUT 120)
+    endforeach()
     add_test(NAME review_api_examples_tests COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/tests/review_api_examples_test.py ${CMAKE_CXX_COMPILER})
     set_tests_properties(review_api_examples_tests PROPERTIES TIMEOUT 60)

@@ -1,0 +1,42 @@
+{
+  "id": "object_standard_layout_first_member",
+  "public_id": "CR-000351",
+  "topic": "oop",
+  "skill_id": "oop.objects",
+  "question_family_id": "oop.objects.object_standard_layout_first_member",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "object_model",
+    "standard_layout_first_member"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <type_traits>\nstruct Header { int id; int size; };\nint main() {\n  static_assert(std::is_standard_layout_v<Header>);\n  Header h{6, 9};\n  int* p = reinterpret_cast<int*>(&h);\n  std::cout << *p;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "6"
+      },
+      {
+        "id": "b",
+        "text": "9"
+      },
+      {
+        "id": "c",
+        "text": "Ошибка компиляции"
+      },
+      {
+        "id": "d",
+        "text": "Неопределённое поведение"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "Standard-layout объект и его первый нестатический член, не являющийся битовым полем, pointer-interconvertible. reinterpret_cast получает указатель на id, который можно читать.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/basic.compound"
+}

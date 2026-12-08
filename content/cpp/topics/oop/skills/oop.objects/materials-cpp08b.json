@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.objects",
+  "theory": [
+    {
+      "id": "cpp08b.object_aggregate_defaulted_ctor.theory",
+      "title": "Агрегаты и объявленные конструкторы",
+      "principle": "В C++20 и новее агрегат не имеет пользовательски объявленных или унаследованных конструкторов.",
+      "mechanism": "Проверяется наличие объявления конструктора, а не только наличие его тела. Правила агрегатности менялись между версиями стандарта. A — агрегат. B имеет пользовательски объявленный конструктор, даже если он defaulted. В C++23 это исключает агрегатность.",
+      "example": "#include <type_traits>\nstruct Plain { long id; };\nstruct Custom { Custom() {} long id; };\nstatic_assert(std::is_aggregate_v<Plain>);\nstatic_assert(!std::is_aggregate_v<Custom>);\nint main() {}",
+      "common_mistake": "Считать = default отсутствием объявления конструктора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.aggr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 190
+    },
+    {
+      "id": "cpp08b.object_aggregate_member_defaults.theory",
+      "title": "Пропущенные элементы агрегата",
+      "principle": "При агрегатной инициализации пропущенные элементы получают предусмотренную стандартом инициализацию.",
+      "mechanism": "Для пропущенного элемента, не являющегося ссылкой, используется его default member initializer, если он имеется, иначе пустой список инициализации. Ссылочный элемент без допустимого инициализатора требует особого внимания. Первый член инициализируется явно. Для retries используется default member initializer. Оставшийся int flags инициализируется пустым списком, то есть нулём.",
+      "example": "#include <cassert>\nstruct Point { int x; int y = 8; };\nint main() { Point p{}; assert(p.x == 0 && p.y == 8); }",
+      "common_mistake": "Предполагать, что все пропущенные члены остаются неинициализированными.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.aggr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 191
+    },
+    {
+      "id": "cpp08b.object_aggregate_public_base.theory",
+      "title": "Базовые классы в агрегатах",
+      "principle": "Агрегаты C++23 могут иметь публичные невиртуальные базовые классы.",
+      "mechanism": "У агрегатного класса элементы перечисляются начиная с прямых базовых классов в порядке объявления, затем идут прямые нестатические поля. Виртуальные функции, виртуальные и непубличные прямые базы исключают агрегатность. Публичный невиртуальный базовый класс сам по себе не исключает агрегатность. Элементы агрегата включают прямые базовые классы перед нестатическими полями. Header получает 5, size — 12.",
+      "example": "#include <cassert>\nstruct Base { int x; };\nstruct Derived : Base { int y; };\nint main() { Derived d{{2}, 9}; assert(d.x + d.y == 11); }",
+      "common_mistake": "Считать любое наследование несовместимым с агрегатностью.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.aggr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 192
+    },
+    {
+      "id": "cpp08b.object_standard_layout_access.theory",
+      "title": "Standard-layout и доступ к полям",
+      "principle": "Standard-layout требует одинакового access control для всех нестатических полей.",
+      "mechanism": "Это лишь одно из требований: также существуют ограничения на виртуальные функции, базы, типы полей и размещение данных в иерархии. Само наличие private полей не запрещает standard-layout. A имеет одинаковый access control у всех нестатических полей. B смешивает public и private, что нарушает одно из требований standard-layout.",
+      "example": "#include <type_traits>\nclass Data { int x; int y; };\nstatic_assert(std::is_standard_layout_v<Data>);\nint main() {}",
+      "common_mistake": "Считать private поле само по себе препятствием для standard-layout.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.prop"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 196
+    },
+    {
+      "id": "cpp08b.object_standard_layout_first_member.theory",
+      "title": "Первый член standard-layout объекта",
+      "principle": "Standard-layout объект и первый небитовый нестатический член могут быть pointer-interconvertible.",
+      "mechanism": "Pointer-interconvertibility позволяет получить указатель на соответствующий объект посредством reinterpret_cast. Совпадение численного адреса само по себе недостаточно для такого вывода о произвольных объектах. Standard-layout объект и его первый нестатический член, не являющийся битовым полем, pointer-interconvertible. reinterpret_cast получает указатель на id, который можно читать.",
+      "example": "#include <cassert>\nstruct Point { long x; long y; };\nint main() { Point p{3, 5}; assert(reinterpret_cast<long*>(&p) == &p.x); }",
+      "common_mistake": "Разыменовывать произвольный reinterpret_cast лишь потому, что адрес совпадает.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.compound"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 197
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08b.object_aggregate_defaulted_ctor",
+      "title": "Агрегаты и объявленные конструкторы",
+      "principle": "В C++20 и новее агрегат не имеет пользовательски объявленных или унаследованных конструкторов.",
+      "mechanism": "Проверяется наличие объявления конструктора, а не только наличие его тела. Правила агрегатности менялись между версиями стандарта.",
+      "example": "#include <type_traits>\nstruct Plain { long id; };\nstruct Custom { Custom() {} long id; };\nstatic_assert(std::is_aggregate_v<Plain>);\nstatic_assert(!std::is_aggregate_v<Custom>);\nint main() {}",
+      "common_mistake": "Считать = default отсутствием объявления конструктора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.aggr"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 208
+    },
+    {
+      "id": "cpp08b.object_aggregate_member_defaults",
+      "title": "Пропущенные элементы агрегата",
+      "principle": "При агрегатной инициализации пропущенные элементы получают предусмотренную стандартом инициализацию.",
+      "mechanism": "Для пропущенного элемента, не являющегося ссылкой, используется его default member initializer, если он имеется, иначе пустой список инициализации. Ссылочный элемент без допустимого инициализатора требует особого внимания.",
+      "example": "#include <cassert>\nstruct Point { int x; int y = 8; };\nint main() { Point p{}; assert(p.x == 0 && p.y == 8); }",
+      "common_mistake": "Предполагать, что все пропущенные члены остаются неинициализированными.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.aggr"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 209
+    },
+    {
+      "id": "cpp08b.object_aggregate_public_base",
+      "title": "Базовые классы в агрегатах",
+      "principle": "Агрегаты C++23 могут иметь публичные невиртуальные базовые классы.",
+      "mechanism": "У агрегатного класса элементы перечисляются начиная с прямых базовых классов в порядке объявления, затем идут прямые нестатические поля. Виртуальные функции, виртуальные и непубличные прямые базы исключают агрегатность.",
+      "example": "#include <cassert>\nstruct Base { int x; };\nstruct Derived : Base { int y; };\nint main() { Derived d{{2}, 9}; assert(d.x + d.y == 11); }",
+      "common_mistake": "Считать любое наследование несовместимым с агрегатностью.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.aggr"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 210
+    },
+    {
+      "id": "cpp08b.object_standard_layout_access",
+      "title": "Standard-layout и доступ к полям",
+      "principle": "Standard-layout требует одинакового access control для всех нестатических полей.",
+      "mechanism": "Это лишь одно из требований: также существуют ограничения на виртуальные функции, базы, типы полей и размещение данных в иерархии. Само наличие private полей не запрещает standard-layout.",
+      "example": "#include <type_traits>\nclass Data { int x; int y; };\nstatic_assert(std::is_standard_layout_v<Data>);\nint main() {}",
+      "common_mistake": "Считать private поле само по себе препятствием для standard-layout.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.prop"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 214
+    },
+    {
+      "id": "cpp08b.object_standard_layout_first_member",
+      "title": "Первый член standard-layout объекта",
+      "principle": "Standard-layout объект и первый небитовый нестатический член могут быть pointer-interconvertible.",
+      "mechanism": "Pointer-interconvertibility позволяет получить указатель на соответствующий объект посредством reinterpret_cast. Совпадение численного адреса само по себе недостаточно для такого вывода о произвольных объектах.",
+      "example": "#include <cassert>\nstruct Point { long x; long y; };\nint main() { Point p{3, 5}; assert(reinterpret_cast<long*>(&p) == &p.x); }",
+      "common_mistake": "Разыменовывать произвольный reinterpret_cast лишь потому, что адрес совпадает.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.compound"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 215
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 248,
+      "question_family_id": "oop.objects.object_aggregate_defaulted_ctor",
+      "theory_id": "cpp08b.object_aggregate_defaulted_ctor.theory"
+    },
+    {
+      "catalog_order": 249,
+      "question_family_id": "oop.objects.object_aggregate_member_defaults",
+      "theory_id": "cpp08b.object_aggregate_member_defaults.theory"
+    },
+    {
+      "catalog_order": 250,
+      "question_family_id": "oop.objects.object_aggregate_public_base",
+      "theory_id": "cpp08b.object_aggregate_public_base.theory"
+    },
+    {
+      "catalog_order": 254,
+      "question_family_id": "oop.objects.object_standard_layout_access",
+      "theory_id": "cpp08b.object_standard_layout_access.theory"
+    },
+    {
+      "catalog_order": 255,
+      "question_family_id": "oop.objects.object_standard_layout_first_member",
+      "theory_id": "cpp08b.object_standard_layout_first_member.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 226,
+      "question_id": "object_aggregate_defaulted_ctor",
+      "content_revision": "95d9d4814597f84faa6dc3f7b48e6d40681b2c630ba3fe95bf142d9088b7f869",
+      "reference_ids": [
+        "cpp08b.object_aggregate_defaulted_ctor"
+      ]
+    },
+    {
+      "catalog_order": 227,
+      "question_id": "object_aggregate_member_defaults",
+      "content_revision": "48eafd5b6803814dba00e9b8416c0e06e06cdf0626d43508d1297933e64d3371",
+      "reference_ids": [
+        "cpp08b.object_aggregate_member_defaults"
+      ]
+    },
+    {
+      "catalog_order": 228,
+      "question_id": "object_aggregate_public_base",
+      "content_revision": "542fe8aa34aa4a00c7d16ceb55cf3d828eec787e836018545579fffea5241b48",
+      "reference_ids": [
+        "cpp08b.object_aggregate_public_base"
+      ]
+    },
+    {
+      "catalog_order": 232,
+      "question_id": "object_standard_layout_access",
+      "content_revision": "41bf4a3ff3a896e7fb3f9ad01a8b105186e0050f7df20665eecf9ea3887f6588",
+      "reference_ids": [
+        "cpp08b.object_standard_layout_access"
+      ]
+    },
+    {
+      "catalog_order": 233,
+      "question_id": "object_standard_layout_first_member",
+      "content_revision": "e902e70dc4daeea78027a508b549ab260498207489ae41fb2efe2b7dfe51e87c",
+      "reference_ids": [
+        "cpp08b.object_standard_layout_first_member"
+      ]
+    }
+  ]
+}

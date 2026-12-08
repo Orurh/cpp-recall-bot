@@ -1,0 +1,42 @@
+{
+  "id": "object_bit_cast_equal_size",
+  "public_id": "CR-000355",
+  "topic": "language_core",
+  "skill_id": "core.copy_semantics",
+  "question_family_id": "core.copy_semantics.object_bit_cast_equal_size",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "object_model",
+    "bit_cast_equal_size"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <bit>\n#include <iostream>\n#include <type_traits>\nint main() {\n  unsigned x = 7;\n  auto y = std::bit_cast<unsigned>(x);\n  std::cout << y << ' ' << std::is_same_v<decltype(y), unsigned>;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "7 0"
+      },
+      {
+        "id": "b",
+        "text": "0 1"
+      },
+      {
+        "id": "c",
+        "text": "7 1"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компиляции"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Оба типа совпадают, trivially copyable и имеют одинаковый размер. bit_cast создаёт значение целевого типа с соответствующими битами представления. В данном случае значение unsigned сохраняется, y — отдельный unsigned.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/bit.cast"
+}

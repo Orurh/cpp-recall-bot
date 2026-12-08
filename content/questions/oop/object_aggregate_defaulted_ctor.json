@@ -1,0 +1,42 @@
+{
+  "id": "object_aggregate_defaulted_ctor",
+  "public_id": "CR-000344",
+  "topic": "oop",
+  "skill_id": "oop.objects",
+  "question_family_id": "oop.objects.object_aggregate_defaulted_ctor",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "object_model",
+    "aggregate_defaulted_ctor"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <iostream>\n#include <type_traits>\nstruct A { int n; };\nstruct B { B() = default; int n; };\nint main() {\n  std::cout << std::is_aggregate_v<A>\n            << std::is_aggregate_v<B>;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "11"
+      },
+      {
+        "id": "b",
+        "text": "10"
+      },
+      {
+        "id": "c",
+        "text": "01"
+      },
+      {
+        "id": "d",
+        "text": "00"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "A — агрегат. B имеет пользовательски объявленный конструктор, даже если он defaulted. В C++23 это исключает агрегатность.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.aggr"
+}

@@ -1,0 +1,42 @@
+{
+  "id": "object_alignment_array_stride",
+  "public_id": "CR-000352",
+  "topic": "language_core",
+  "skill_id": "core.storage_duration",
+  "question_family_id": "core.storage_duration.object_alignment_array_stride",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "object_model",
+    "alignment_array_stride"
+  ],
+  "text": "Что гарантированно выведет программа на реализации, поддерживающей alignas(32)?",
+  "code": "#include <iostream>\nstruct alignas(32) Block { char c; };\nint main() {\n  std::cout << (sizeof(Block) % alignof(Block) == 0)\n            << (alignof(Block) >= 32);\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "10"
+      },
+      {
+        "id": "b",
+        "text": "01"
+      },
+      {
+        "id": "c",
+        "text": "11"
+      },
+      {
+        "id": "d",
+        "text": "00"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Размер полного объектного типа должен позволять размещать элементы массива с корректным выравниванием, поэтому кратен его выравниванию. alignas(32) требует выравнивания не слабее 32. Точный sizeof не предполагается.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/basic.align"
+}

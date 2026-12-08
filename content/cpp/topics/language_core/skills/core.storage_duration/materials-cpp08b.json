@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.storage_duration",
+  "theory": [
+    {
+      "id": "cpp08b.object_alignment_array_stride.theory",
+      "title": "Выравнивание и размер элемента массива",
+      "principle": "Шаг между элементами массива равен sizeof элемента и должен сохранять требования alignment.",
+      "mechanism": "alignas задаёт требуемое выравнивание при допустимом объявлении. Размер типа может включать padding; sizeof(T) не обязан равняться сумме размеров полей. Размер полного объектного типа должен позволять размещать элементы массива с корректным выравниванием, поэтому кратен его выравниванию. alignas(32) требует выравнивания не слабее 32. Точный sizeof не предполагается.",
+      "example": "#include <cassert>\nstruct Item { double d; char c; };\nint main() { assert(sizeof(Item) % alignof(Item) == 0); }",
+      "common_mistake": "Считать sizeof структуры суммой sizeof её полей.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.align"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 198
+    },
+    {
+      "id": "cpp08b.object_padding_size_bound.theory",
+      "title": "Padding и представление структуры",
+      "principle": "sizeof полного объекта включает возможные промежутки между полями и после последнего поля.",
+      "mechanism": "Выравнивание членов и размещение элементов массива могут требовать дополнительных байтов. Для обычных неперекрывающихся полей размер структуры не меньше суммы размеров полей. Обычные поля c и n не перекрываются. sizeof(S) включает их хранение и возможный padding. Размер int и величина padding зависят от реализации; 5 или 8 нельзя обещать переносимо.",
+      "example": "#include <cstddef>\nstruct Entry { char key; long value; };\nstatic_assert(sizeof(Entry) >= sizeof(char) + sizeof(long));\nint main() {}",
+      "common_mistake": "Фиксировать размер структуры без знания ABI и реализации.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sizeof"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 199
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08b.object_alignment_array_stride",
+      "title": "Выравнивание и размер элемента массива",
+      "principle": "Шаг между элементами массива равен sizeof элемента и должен сохранять требования alignment.",
+      "mechanism": "alignas задаёт требуемое выравнивание при допустимом объявлении. Размер типа может включать padding; sizeof(T) не обязан равняться сумме размеров полей.",
+      "example": "#include <cassert>\nstruct Item { double d; char c; };\nint main() { assert(sizeof(Item) % alignof(Item) == 0); }",
+      "common_mistake": "Считать sizeof структуры суммой sizeof её полей.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.align"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 216
+    },
+    {
+      "id": "cpp08b.object_padding_size_bound",
+      "title": "Padding и представление структуры",
+      "principle": "sizeof полного объекта включает возможные промежутки между полями и после последнего поля.",
+      "mechanism": "Выравнивание членов и размещение элементов массива могут требовать дополнительных байтов. Для обычных неперекрывающихся полей размер структуры не меньше суммы размеров полей.",
+      "example": "#include <cstddef>\nstruct Entry { char key; long value; };\nstatic_assert(sizeof(Entry) >= sizeof(char) + sizeof(long));\nint main() {}",
+      "common_mistake": "Фиксировать размер структуры без знания ABI и реализации.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sizeof"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 217
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 256,
+      "question_family_id": "core.storage_duration.object_alignment_array_stride",
+      "theory_id": "cpp08b.object_alignment_array_stride.theory"
+    },
+    {
+      "catalog_order": 257,
+      "question_family_id": "core.storage_duration.object_padding_size_bound",
+      "theory_id": "cpp08b.object_padding_size_bound.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 234,
+      "question_id": "object_alignment_array_stride",
+      "content_revision": "3701118f787117f6bcf272a632b953ab54b2f05c55c569750878fa103eeaa1ae",
+      "reference_ids": [
+        "cpp08b.object_alignment_array_stride"
+      ]
+    },
+    {
+      "catalog_order": 235,
+      "question_id": "object_padding_size_bound",
+      "content_revision": "e9bf028ca931294009fa501840d440369b36cb89ddf5cd33dbaa7809e671497a",
+      "reference_ids": [
+        "cpp08b.object_padding_size_bound"
+      ]
+    }
+  ]
+}

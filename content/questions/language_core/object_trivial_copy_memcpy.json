@@ -1,0 +1,42 @@
+{
+  "id": "object_trivial_copy_memcpy",
+  "public_id": "CR-000349",
+  "topic": "language_core",
+  "skill_id": "core.copy_semantics",
+  "question_family_id": "core.copy_semantics.object_trivial_copy_memcpy",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "object_model",
+    "trivial_copy_memcpy"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <cstring>\n#include <iostream>\n#include <type_traits>\nstruct Pair { int x; int y; };\nint main() {\n  static_assert(std::is_trivially_copyable_v<Pair>);\n  Pair source{4, 9}, target{0, 0};\n  std::memcpy(&target, &source, sizeof(Pair));\n  std::cout << target.x << ' ' << target.y;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "0 0"
+      },
+      {
+        "id": "b",
+        "text": "4 9"
+      },
+      {
+        "id": "c",
+        "text": "9 4"
+      },
+      {
+        "id": "d",
+        "text": "Неопределённое поведение"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Для двух отдельных живых объектов одного trivially copyable типа, не являющихся potentially-overlapping subobjects, копирование underlying bytes гарантирует получение исходного значения в целевом объекте. Pair удовлетворяет условиям.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/basic.types"
+}
