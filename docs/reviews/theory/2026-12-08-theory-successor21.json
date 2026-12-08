@@ -204,7 +204,7 @@
       "questions": [
         {
           "id": "exception_basic_guarantee_state",
-          "content_revision": "3391709eb0aa1044233340e050a067599dd6237d557ef3038246cc2eed7d0bf6"
+          "content_revision": "b0814596571146bd2a2ffa71b5fe376e6fc2a2a76eb75eab7443f87b05dab6d9"
         }
       ],
       "rationale": "Новый отдельный контракт."
