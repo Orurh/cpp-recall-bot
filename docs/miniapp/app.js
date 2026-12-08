@@ -303,6 +303,7 @@
         : 'Сервер проверяет ответы · Telegram-профиль используется только для входа';
     for (const id of screens) byId(id).hidden = id !== name;
     renderXpRank(name);
+    renderHomeHelpTokens(name);
     const tabsVisible = ['home', 'curriculum', 'achievements', 'editorial', 'statistics', 'card-catalog'].includes(name);
     byId('main-tabs').hidden = !tabsVisible;
     byId('open-profile').disabled = !tabsVisible;
@@ -874,6 +875,17 @@
     byId('profile-rank-next').textContent = rank.next === null
       ? 'Максимальный уровень'
       : `До уровня ${rank.level + 1}: ${(rank.next - total).toLocaleString('ru-RU')} XP`;
+  }
+
+  function renderHomeHelpTokens(screen) {
+    const balance = cppBootstrap?.help_token_balance;
+    const root = byId('home-help-tokens');
+    root.hidden = screen !== 'home' || !Number.isSafeInteger(balance) || balance < 0;
+    if (root.hidden) {
+      root.open = false;
+      return;
+    }
+    byId('home-help-token-balance').textContent = balance.toLocaleString('ru-RU');
   }
 
   function selectedShowcase() {

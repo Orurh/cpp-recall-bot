@@ -300,7 +300,9 @@ class AttemptRepository {
                                            std::optional<ReviewFailureContext> review_failure = std::nullopt,
                                            std::optional<ReferenceViewContext> reference_view = std::nullopt);
 
-  // Dormant until the completion award and Mini App contract are integrated.
+  // User-wide balance, independent of any active training or subject.
+  [[nodiscard]] std::int64_t LoadHelpTokenBalance(std::int64_t user_id);
+
   [[nodiscard]]
   AnswerRevealBudget LoadAnswerRevealBudget(std::int64_t user_id, std::int64_t session_id, std::string_view question_id,
                                             std::string_view revision);

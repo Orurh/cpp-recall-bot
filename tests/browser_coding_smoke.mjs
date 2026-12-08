@@ -74,7 +74,8 @@ const server = createServer(async (request, response) => {
     calls.push({ route, id, body });
     if ([501, 502].includes(id)) {
       let result;
-      if (route === 'bootstrap') result = { ...fixture(id), session: null, saved_sessions: [] };
+      if (route === 'bootstrap') result = { ...fixture(id), session: null, saved_sessions: [],
+        ...(id === 501 ? { help_token_balance: helpStage === 3 ? 1 : 0 } : {}) };
       if (route === 'sessions') { helpStage = 0; helpOpened = false; result = helpSession(id, 'question'); }
       if (route === 'session/answer') result = { session: helpSession(id, 'feedback') };
       if (route === 'session/theory' && body.kind === 'answer') {
@@ -600,6 +601,13 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   for (const id of [501, 502]) {
     await send('Page.navigate', { url: `${origin}?user=${id}` }); await home();
+    assert.equal(await evaluate('document.getElementById("home-help-tokens").hidden'), id === 502);
+    if (id === 501) {
+      assert.equal(await evaluate('document.getElementById("home-help-token-balance").textContent'), '0');
+      await evaluate('document.querySelector("#home-help-tokens summary").click()');
+      assert.equal(await evaluate('document.getElementById("home-help-tokens").open'), true);
+      assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
+    }
     await evaluate('document.getElementById("quick-start").click()');
     await until(() => evaluate('!document.getElementById("training").hidden'), 'help budget question');
     assert.equal(await evaluate('document.getElementById("question-reveal-budget").hidden'), id === 502);
@@ -638,6 +646,9 @@ try {
     if (id === 501) {
       assert.equal(await evaluate('document.getElementById("completed-help-credit").textContent'), '+1 жетон для раскрытия ответа');
       assert.equal(await evaluate('document.getElementById("completed-help-credit").hidden'), false);
+      await evaluate('document.getElementById("back-home").click()');
+      await home();
+      assert.equal(await evaluate('document.getElementById("home-help-token-balance").textContent'), '1');
     }
   }
   assert.deepEqual(errors, [], 'help budget browser runtime errors');

@@ -2495,6 +2495,24 @@ FROM sessions s WHERE s.id=$2 AND s.user_id=$1;
 }
 }  // namespace
 
+std::int64_t AttemptRepository::LoadHelpTokenBalance(std::int64_t user_id) {
+  auto connection = impl_->Acquire();
+  Transaction transaction(connection.Get());
+  const auto result = transaction.ExecuteParams(R"sql(
+SELECT
+    (SELECT count(*) FROM help_token_grants g JOIN sessions owner ON owner.id=g.session_id
+        WHERE owner.user_id=$1)
+    - (SELECT count(*) FROM help_answer_reveals r JOIN sessions owner ON owner.id=r.session_id
+        WHERE owner.user_id=$1 AND r.token_cost=1);
+)sql",
+                                                {std::to_string(user_id)}, true);
+  const auto tokens = ParseInt64(PQgetvalue(result.Get(), 0, 0));
+  if (tokens < 0)
+    throw std::logic_error("negative help token balance");
+  transaction.Commit();
+  return tokens;
+}
+
 AnswerRevealBudget AttemptRepository::LoadAnswerRevealBudget(std::int64_t user_id, std::int64_t session_id,
                                                              std::string_view question_id, std::string_view revision) {
   auto connection = impl_->Acquire();

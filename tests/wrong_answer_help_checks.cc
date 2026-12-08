@@ -238,6 +238,13 @@ void CheckHelpEconomyApi(const std::vector<Question>& cards, const std::shared_p
   MiniAppService service(bank, pool, 0, "", false, true);
   const boost::json::object start{
       {"level", 3}, {"topics", boost::json::array{"containers"}}, {"modes", boost::json::array{"code"}}};
+  const TelegramMiniAppUser learner{.id = uid, .first_name = {}, .last_name = {}, .username = {}, .language_code = {}};
+  QuestionBank home_bank(cards);
+  MiniAppService home_service(home_bank, pool, 0, "", false, true);
+  Check(home_service.Bootstrap(learner).at("help_token_balance").as_int64() == 0,
+        "new user home token balance was not zero");
+  MiniAppService disabled(home_bank, pool);
+  Check(!disabled.Bootstrap(learner).contains("help_token_balance"), "disabled economy exposed home balance");
   const auto budget = [](const boost::json::object& session) -> const boost::json::object& {
     return session.at("answer_reveal_budget").as_object();
   };
@@ -286,6 +293,8 @@ void CheckHelpEconomyApi(const std::vector<Question>& cards, const std::shared_p
   }
   Check(Text(current, "status") == "completed" && current.at("help_token_granted").as_bool(),
         "normal repaired training did not earn a credit");
+  Check(home_service.Bootstrap(learner).at("help_token_balance").as_int64() == 1,
+        "home balance did not reflect completion credit");
   const auto completed = service.NextQuestion(uid, {{"session_id", session_id}, {"expected_total_attempts", 6}});
   Check(completed == current, "completion replay changed credit receipt");
 
@@ -306,6 +315,9 @@ void CheckHelpEconomyApi(const std::vector<Question>& cards, const std::shared_p
     current = service.NextQuestion(uid);
   }
   static_cast<void>(service.StopSession(uid));
+
+  Check(home_service.Bootstrap(learner).at("help_token_balance").as_int64() == 0,
+        "home balance did not reflect paid disclosure");
 
   // Pre-rollout disclosure remains visible and must never be charged again.
   const auto legacy_uid = uid - 1;
