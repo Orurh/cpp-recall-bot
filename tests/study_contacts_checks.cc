@@ -186,6 +186,11 @@ void CheckStudyContacts(const char* url) {
       stale_uid,
       {{"modes", boost::json::array{"code"}}, {"topics", boost::json::array{target->topic}}, {"level", target->level}});
   const auto old_sid = old_card.at("session_id").as_int64();
+  auto old_help = help;
+  old_help["session_id"] = old_sid;
+  static_cast<void>(service.OpenReference(stale_uid, old_help));
+  const auto old_views = repository.LoadReferenceViews(stale_uid, old_sid, target->id, target->content_revision);
+  Check(old_views.size() == 1, "old revision reference was not recorded");
   const auto old_snapshot = repository.LoadActiveTrainingSession(stale_uid);
   Check(old_snapshot.has_value(), "old training snapshot missing");
   auto changed_content = boost::json::parse(target->content_snapshot_json).as_object();
@@ -207,13 +212,21 @@ void CheckStudyContacts(const char* url) {
   Check(persisted->state_version > old_snapshot->state_version, "new presentation was not persisted");
   const auto state = boost::json::parse(persisted->state_json).as_object();
   Check(state.at("current_content_revision") == expected_revision, "persisted revision is stale");
+  Check(!restored.at("question").as_object().at("assisted").as_bool() &&
+            state.at("reference_viewed_question_ids").as_array().empty(),
+        "old revision reference remained attached to the refreshed card");
+  Check(repository.LoadReferenceViews(stale_uid, old_sid, target->id, new_question.content_revision).empty(),
+        "old reference was attributed to the new revision");
+  const auto preserved = repository.LoadReferenceViews(stale_uid, old_sid, target->id, target->content_revision);
+  Check(preserved.size() == 1 && preserved.front().opened_at == old_views.front().opened_at,
+        "refresh erased or rewrote historical reference provenance");
   boost::json::object answer{{"question_id", target->id}, {"answer", task.correct_option_id}};
   Reject([&] { static_cast<void>(changed_service.SubmitAnswer(stale_uid, answer)); });
   answer["content_revision"] = target->content_revision;
   Reject([&] { static_cast<void>(changed_service.SubmitAnswer(stale_uid, answer)); });
   const auto session_filter = " WHERE session_id=" + std::to_string(old_sid);
   Check(Sql(db.get(), "SELECT count(*) FROM attempts" + session_filter) == "0", "stale answer was graded");
-  Check(Sql(db.get(), "SELECT count(*) FROM study_contacts" + session_filter) == "2",
+  Check(Sql(db.get(), "SELECT count(*) FROM study_contacts" + session_filter) == "3",
         "restored presentation or rejected answer produced incorrect contacts");
   const auto revision_query = "SELECT question_content_revision FROM study_contacts" + session_filter;
   const auto last_revision = Sql(db.get(), revision_query + " ORDER BY id DESC LIMIT 1");
@@ -225,6 +238,9 @@ void CheckStudyContacts(const char* url) {
   Check(repository.LoadActiveTrainingSession(stale_uid)->state_version == persisted->state_version,
         "reopening the recovered training rewrote its presentation");
   answer["content_revision"] = new_question.content_revision;
-  static_cast<void>(changed_service.SubmitAnswer(stale_uid, answer));
+  const auto response = changed_service.SubmitAnswer(stale_uid, answer);
+  const auto& feedback = response.at("session").as_object().at("feedback").as_object();
+  Check(feedback.at("correct").as_bool() && !feedback.at("assisted").as_bool(),
+        "old revision help contaminated the new answer");
   Check(Sql(db.get(), "SELECT count(*) FROM attempts" + session_filter) == "1", "current answer was not graded");
 }
