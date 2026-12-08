@@ -238,8 +238,7 @@ void CheckHelpEconomyApi(const std::vector<Question>& cards, const std::shared_p
   MiniAppService service(bank, pool, 0, "", false, true);
   const boost::json::object start{
       {"level", 3}, {"topics", boost::json::array{"containers"}}, {"modes", boost::json::array{"code"}}};
-  const TelegramMiniAppUser learner{
-      .id = uid, .first_name = {}, .last_name = {}, .username = {}, .language_code = {}};
+  const TelegramMiniAppUser learner{.id = uid, .first_name = {}, .last_name = {}, .username = {}, .language_code = {}};
   Check(service.Bootstrap(learner).at("help_token_balance").as_int64() == 0,
         "new user home token balance was not zero");
   MiniAppService disabled(bank, pool);
