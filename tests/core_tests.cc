@@ -447,6 +447,32 @@ void TestMiniAppSessionSnapshot() {
   }
   Require(rejected, "an incompatible question presentation snapshot was accepted");
 
+  auto revised_question = MakeQuestion("snapshot-question", "core", 2);
+  revised_question.content_revision = std::string(64, 'b');
+  revised_question.task = SingleChoiceTask{
+      .options = {{.id = "c", .text = "New correct"}, {.id = "d", .text = "New wrong"}},
+      .correct_option_id = "c",
+  };
+  QuestionBank revised_bank({revised_question});
+  auto old_session = session;
+  old_session.current_content_revision = std::string(64, 'a');
+  const auto refreshed = ParseMiniAppSessionSnapshot(SerializeMiniAppSessionSnapshot(old_session), 42, 7, revised_bank);
+  auto refreshed_order = refreshed.option_order;
+  std::ranges::sort(refreshed_order);
+  Require(refreshed_order == std::vector<std::string>{"c", "d"} &&
+              refreshed.current_content_revision == revised_question.content_revision &&
+              refreshed.requires_content_revision && refreshed.presentation_needs_persist,
+          "updated card did not rebuild the pending presentation");
+  Require(refreshed.quiz.queue.Current() == old_session.quiz.queue.Current() &&
+              refreshed.current_attempt == old_session.current_attempt && refreshed.xp_gained == old_session.xp_gained &&
+              refreshed.reference_viewed_question_ids == old_session.reference_viewed_question_ids &&
+              refreshed.theory_viewed_question_ids == old_session.theory_viewed_question_ids,
+          "refreshing a card changed learning progress or assistance");
+  const auto reopened = ParseMiniAppSessionSnapshot(SerializeMiniAppSessionSnapshot(refreshed), 42, 8, revised_bank);
+  Require(reopened.option_order == refreshed.option_order && reopened.requires_content_revision &&
+              !reopened.presentation_needs_persist,
+          "refreshed presentation was not stable on another restore");
+
   session.quiz.answered = true;
   session.last_question_id = "snapshot-question";
   session.last_feedback = boost::json::object{{"correct", false},
