@@ -214,8 +214,8 @@ void CheckStudyContacts(const char* url) {
   Check(Sql(db.get(), "SELECT count(*) FROM attempts" + session_filter) == "0", "stale answer was graded");
   Check(Sql(db.get(), "SELECT count(*) FROM study_contacts" + session_filter) == "2",
         "restored presentation or rejected answer produced incorrect contacts");
-  const auto last_revision = Sql(db.get(), "SELECT question_content_revision FROM study_contacts" + session_filter +
-                                              " ORDER BY id DESC LIMIT 1");
+  const auto revision_query = "SELECT question_content_revision FROM study_contacts" + session_filter;
+  const auto last_revision = Sql(db.get(), revision_query + " ORDER BY id DESC LIMIT 1");
   Check(last_revision == new_question.content_revision, "new presentation was journalled under the old revision");
   const TelegramMiniAppUser learner{
       .id = stale_uid, .first_name = {}, .last_name = {}, .username = {}, .language_code = {}};
