@@ -464,7 +464,8 @@ void TestMiniAppSessionSnapshot() {
               refreshed.requires_content_revision && refreshed.presentation_needs_persist,
           "updated card did not rebuild the pending presentation");
   Require(refreshed.quiz.queue.Current() == old_session.quiz.queue.Current() &&
-              refreshed.current_attempt == old_session.current_attempt && refreshed.xp_gained == old_session.xp_gained &&
+              refreshed.current_attempt == old_session.current_attempt &&
+              refreshed.xp_gained == old_session.xp_gained &&
               refreshed.reference_viewed_question_ids == old_session.reference_viewed_question_ids &&
               refreshed.theory_viewed_question_ids == old_session.theory_viewed_question_ids,
           "refreshing a card changed learning progress or assistance");
