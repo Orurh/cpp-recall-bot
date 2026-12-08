@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <random>
 #include <ranges>
 #include <stdexcept>
 #include <string>
@@ -587,7 +588,7 @@ MatchingRound ParseMatching(const boost::json::object& object) {
   });
 }
 
-void ValidatePresentationState(const MiniAppSessionState& session, const QuestionBank& questions) {
+void ValidatePresentationState(MiniAppSessionState& session, const QuestionBank& questions) {
   if (session.quiz.answered != session.last_question_id.has_value() ||
       session.quiz.answered != session.last_feedback.has_value()) {
     throw std::invalid_argument("session snapshot feedback state is inconsistent");
@@ -624,13 +625,40 @@ void ValidatePresentationState(const MiniAppSessionState& session, const Questio
   if (question.subject_id != session.quiz.selection.subject_id)
     throw std::invalid_argument("presented question belongs to another subject");
 
-  // Matching option IDs do not mean the prompt or key is still the edition
-  // originally offered. Preserve the saved training as unavailable rather than
-  // serve/grade today's content under an old identity. Answered feedback keeps
-  // its own archived content; revisionless legacy snapshots remain unknown.
-  if (!session.quiz.answered && !session.current_content_revision.empty() &&
-      session.current_content_revision != question.content_revision) {
-    throw std::invalid_argument("Карточка обновилась. Сохранённая тренировка недоступна; можно начать новую.");
+  // Feedback belongs to the committed revision, not the current catalog.
+  if (!session.current_content_revision.empty() && session.current_content_revision != question.content_revision) {
+    if (session.quiz.answered)
+      return;
+    if (question.content_revision.empty() || session.quiz.generated_vector)
+      throw std::invalid_argument("cannot refresh an unidentified or generated presentation");
+
+    // Rebuild only the unfinished presentation. Preserve attempts, assistance,
+    // queue, counters and existing matching mistakes.
+    const auto mistakes = session.matching ? session.matching->Mistakes() : 0;
+    const auto matching_revision = session.matching ? session.matching->Revision() : 0;
+    if (mistakes != 0 && !std::holds_alternative<MatchingTask>(question.task))
+      throw std::invalid_argument("cannot transfer matching mistakes to a different task type");
+    session.option_order.clear();
+    session.matching.reset();
+    std::visit(
+        [&session](const auto& task) {
+          if constexpr (requires { task.options; }) {
+            for (const auto& option : task.options)
+              session.option_order.push_back(option.id);
+            static thread_local std::mt19937 generator{std::random_device{}()};
+            std::ranges::shuffle(session.option_order, generator);
+          }
+        },
+        question.task);
+    if (const auto* task = std::get_if<MatchingTask>(&question.task)) {
+      auto state = MatchingRound(task->pairs.size()).State();
+      state.mistakes = mistakes;
+      state.revision = matching_revision + 1;
+      session.matching.emplace(std::move(state));
+    }
+    session.current_content_revision = question.content_revision;
+    session.requires_content_revision = true;
+    session.presentation_needs_persist = true;
   }
 
   if (const auto* single_choice = std::get_if<SingleChoiceTask>(&question.task)) {
@@ -687,6 +715,7 @@ std::string SerializeMiniAppSessionSnapshot(const MiniAppSessionState& session) 
       {"questions_started", session.questions_started},
       {"current_attempt", session.current_attempt},
       {"current_content_revision", session.current_content_revision},
+      {"requires_content_revision", session.requires_content_revision},
       {"xp_gained", session.xp_gained},
       {"theory_viewed_question_ids", StringsToJson(session.theory_viewed_question_ids)},
       {"reference_viewed_question_ids", StringsToJson(session.reference_viewed_question_ids)},
@@ -799,6 +828,9 @@ MiniAppSessionState ParseMiniAppSessionSnapshot(std::string_view json, std::int6
     if (!unique_theory_questions.insert(question_id).second) {
       throw std::invalid_argument("session snapshot contains a duplicate viewed theory question");
     }
+  }
+  if (object.contains("requires_content_revision")) {
+    session.requires_content_revision = RequireBool(object, "requires_content_revision");
   }
   ValidatePresentationState(session, questions);
   if (const auto* references = object.if_contains("reference_viewed_question_ids")) {
