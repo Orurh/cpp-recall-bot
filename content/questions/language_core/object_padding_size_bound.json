@@ -1,0 +1,42 @@
+{
+  "id": "object_padding_size_bound",
+  "public_id": "CR-000353",
+  "topic": "language_core",
+  "skill_id": "core.storage_duration",
+  "question_family_id": "core.storage_duration.object_padding_size_bound",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "object_model",
+    "padding_size_bound"
+  ],
+  "text": "Какое утверждение о sizeof(S) гарантировано стандартом C++23?",
+  "code": "#include <cstddef>\nstruct S { char c; int n; };\nint main() { static_assert(sizeof(S) >= sizeof(char) + sizeof(int)); }",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Всегда равно 5"
+      },
+      {
+        "id": "b",
+        "text": "Всегда равно 8"
+      },
+      {
+        "id": "c",
+        "text": "Не меньше суммы размеров полей"
+      },
+      {
+        "id": "d",
+        "text": "Всегда равно alignof(int)"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Обычные поля c и n не перекрываются. sizeof(S) включает их хранение и возможный padding. Размер int и величина padding зависят от реализации; 5 или 8 нельзя обещать переносимо.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.sizeof"
+}

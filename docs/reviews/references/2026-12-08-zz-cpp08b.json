@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08B object model; self-review; compiler verification pending CI.",
+  "references": [
+    {
+      "id": "cpp08b.object_aggregate_defaulted_ctor",
+      "content_revision": "621b63b3b6890705a638ccb1006f236eda4a3a1c87fd2e616aa4a241bc77ed06",
+      "example": "#include <type_traits>\nstruct Plain { long id; };\nstruct Custom { Custom() {} long id; };\nstatic_assert(std::is_aggregate_v<Plain>);\nstatic_assert(!std::is_aggregate_v<Custom>);\nint main() {}"
+    },
+    {
+      "id": "cpp08b.object_aggregate_member_defaults",
+      "content_revision": "29470a4bca0f8dd81d84dfdf8a0901fe4800c163e9b06432a6319a72288b009c",
+      "example": "#include <cassert>\nstruct Point { int x; int y = 8; };\nint main() { Point p{}; assert(p.x == 0 && p.y == 8); }"
+    },
+    {
+      "id": "cpp08b.object_aggregate_public_base",
+      "content_revision": "a548328ab432ab2f6346b44006110def8fa92b951685143f3979b65f701208f9",
+      "example": "#include <cassert>\nstruct Base { int x; };\nstruct Derived : Base { int y; };\nint main() { Derived d{{2}, 9}; assert(d.x + d.y == 11); }"
+    },
+    {
+      "id": "cpp08b.object_trivial_copy_destructor",
+      "content_revision": "f9fc25cc2023496de2c4c2e1160d3d1b8760c4213a2961651c26dec52e7a478c",
+      "example": "#include <type_traits>\nstruct Value { unsigned code; };\nstruct Managed { unsigned code; ~Managed() {} };\nstatic_assert(std::is_trivially_copyable_v<Value>);\nstatic_assert(!std::is_trivially_copyable_v<Managed>);\nint main() {}"
+    },
+    {
+      "id": "cpp08b.object_trivial_copy_default_member",
+      "content_revision": "ed9ca654b1b60b5950cff2295f8e66b721e570216092423db3e8efa160fcaec4",
+      "example": "#include <type_traits>\nstruct Data { int x; };\nstatic_assert(std::is_trivially_default_constructible_v<Data>);\nstatic_assert(std::is_trivially_copyable_v<Data>);\nint main() {}"
+    },
+    {
+      "id": "cpp08b.object_trivial_copy_memcpy",
+      "content_revision": "2def6a4e6c1e5a5660e4a695ba75cb2f660befdfe94be8b63c02d7f94afd6947",
+      "example": "#include <cassert>\n#include <cstring>\nint main() { unsigned a = 42, b = 0; std::memcpy(&b, &a, sizeof a); assert(b == 42); }"
+    },
+    {
+      "id": "cpp08b.object_standard_layout_access",
+      "content_revision": "3c5245c56da55ba8e3ccb5cfa1d1c301be5887f512471c9d01582ebcefd05e7f",
+      "example": "#include <type_traits>\nclass Data { int x; int y; };\nstatic_assert(std::is_standard_layout_v<Data>);\nint main() {}"
+    },
+    {
+      "id": "cpp08b.object_standard_layout_first_member",
+      "content_revision": "a2fabe034fc618097d12c19e73a6d04c340bd415b435fe2d1b29461f5cc2fb7f",
+      "example": "#include <cassert>\nstruct Point { long x; long y; };\nint main() { Point p{3, 5}; assert(reinterpret_cast<long*>(&p) == &p.x); }"
+    },
+    {
+      "id": "cpp08b.object_alignment_array_stride",
+      "content_revision": "d561b6ce08b6be90599ceaf6fccdde53ffeb5c7c3de955819fdf773cb31240e7",
+      "example": "#include <cassert>\nstruct Item { double d; char c; };\nint main() { assert(sizeof(Item) % alignof(Item) == 0); }"
+    },
+    {
+      "id": "cpp08b.object_padding_size_bound",
+      "content_revision": "d39206c656541be299806458b0a7faeaf76b075811cb480eb90906802cde4f1d",
+      "example": "#include <cstddef>\nstruct Entry { char key; long value; };\nstatic_assert(sizeof(Entry) >= sizeof(char) + sizeof(long));\nint main() {}"
+    },
+    {
+      "id": "cpp08b.object_representation_value_roundtrip",
+      "content_revision": "11ae5f4566aa38bbceba281c75111e0838149f04919b57d4efb86048269bc99a",
+      "example": "#include <cassert>\n#include <cstring>\nint main() { int x = 4; unsigned char data[sizeof x]; std::memcpy(data, &x, sizeof x); x = 8; std::memcpy(&x, data, sizeof x); assert(x == 4); }"
+    },
+    {
+      "id": "cpp08b.object_bit_cast_equal_size",
+      "content_revision": "6a0fb6a3a33b30fcf037fe7bb9d4b7b57b9075936d57d23ebccfae1070dade86",
+      "example": "#include <bit>\n#include <cassert>\nint main() { unsigned char c = 5; auto copy = std::bit_cast<unsigned char>(c); copy = 9; assert(c == 5 && copy == 9); }"
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "object_aggregate_defaulted_ctor",
+      "public_id": "CR-000344",
+      "content_revision": "95d9d4814597f84faa6dc3f7b48e6d40681b2c630ba3fe95bf142d9088b7f869",
+      "reference_ids": [
+        "cpp08b.object_aggregate_defaulted_ctor"
+      ],
+      "rationale": "Отдельный пример и правило без повторения точного решения."
+    },
+    {
+      "question_id": "object_aggregate_member_defaults",
+      "public_id": "CR-000345",
+      "content_revision": "48eafd5b6803814dba00e9b8416c0e06e06cdf0626d43508d1297933e64d3371",
+      "reference_ids": [
+        "cpp08b.object_aggregate_member_defaults"
+      ],
+      "rationale": "Отдельный пример и правило без повторения точного решения."
+    },
+    {
+      "question_id": "object_aggregate_public_base",
+      "public_id": "CR-000346",
+      "content_revision": "542fe8aa34aa4a00c7d16ceb55cf3d828eec787e836018545579fffea5241b48",
+      "reference_ids": [
+        "cpp08b.object_aggregate_public_base"
+      ],
+      "rationale": "Отдельный пример и правило без повторения точного решения."
+    },
+    {
+      "question_id": "object_trivial_copy_destructor",
+      "public_id": "CR-000347",
+      "content_revision": "46f8e7e254e8f663b6622494462cafef4605a9fde6ca1970c3e72dde5307f559",
+      "reference_ids": [
+        "cpp08b.object_trivial_copy_destructor"
+      ],
+      "rationale": "Отдельный пример и правило без повторения точного решения."
+    },
+    {
+      "question_id": "object_trivial_copy_default_member",
+      "public_id": "CR-000348",
+      "content_revision": "9e33053aa90e59475bda725f5163b36c7eb8de3b4aba9532d27bc7782ada3226",
+      "reference_ids": [
+        "cpp08b.object_trivial_copy_default_member"
+      ],
+      "rationale": "Отдельный пример и правило без повторения точного решения."
+    },
+    {
+      "question_id": "object_trivial_copy_memcpy",
+      "public_id": "CR-000349",
+      "content_revision": "5e65eacae5fe96639862277648acc0f136be7101b84eb46d5b755088eb79db5e",
+      "reference_ids": [
+        "cpp08b.object_trivial_copy_memcpy"
+      ],
+      "rationale": "Отдельный пример и правило без повторения точного решения."
+    },
+    {
+      "question_id": "object_standard_layout_access",
+      "public_id": "CR-000350",
+      "content_revision": "41bf4a3ff3a896e7fb3f9ad01a8b105186e0050f7df20665eecf9ea3887f6588",
+      "reference_ids": [
+        "cpp08b.object_standard_layout_access"
+      ],
+      "rationale": "Отдельный пример и правило без повторения точного решения."
+    },
+    {
+      "question_id": "object_standard_layout_first_member",
+      "public_id": "CR-000351",
+      "content_revision": "e902e70dc4daeea78027a508b549ab260498207489ae41fb2efe2b7dfe51e87c",
+      "reference_ids": [
+        "cpp08b.object_standard_layout_first_member"
+      ],
+      "rationale": "Отдельный пример и правило без повторения точного решения."
+    },
+    {
+      "question_id": "object_alignment_array_stride",
+      "public_id": "CR-000352",
+      "content_revision": "3701118f787117f6bcf272a632b953ab54b2f05c55c569750878fa103eeaa1ae",
+      "reference_ids": [
+        "cpp08b.object_alignment_array_stride"
+      ],
+      "rationale": "Отдельный пример и правило без повторения точного решения."
+    },
+    {
+      "question_id": "object_padding_size_bound",
+      "public_id": "CR-000353",
+      "content_revision": "e9bf028ca931294009fa501840d440369b36cb89ddf5cd33dbaa7809e671497a",
+      "reference_ids": [
+        "cpp08b.object_padding_size_bound"
+      ],
+      "rationale": "Отдельный пример и правило без повторения точного решения."
+    },
+    {
+      "question_id": "object_representation_value_roundtrip",
+      "public_id": "CR-000354",
+      "content_revision": "2fc7eacd007848f2ddb23b84fb658e963fbd618844bdef19a39c52e78aaf1b93",
+      "reference_ids": [
+        "cpp08b.object_representation_value_roundtrip"
+      ],
+      "rationale": "Отдельный пример и правило без повторения точного решения."
+    },
+    {
+      "question_id": "object_bit_cast_equal_size",
+      "public_id": "CR-000355",
+      "content_revision": "4b6fc2cc87e1f62a7eaa300981559ce5e458c4bf71a300a64055b09ab43156ae",
+      "reference_ids": [
+        "cpp08b.object_bit_cast_equal_size"
+      ],
+      "rationale": "Отдельный пример и правило без повторения точного решения."
+    }
+  ]
+}

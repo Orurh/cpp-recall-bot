@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.copy_semantics",
+  "theory": [
+    {
+      "id": "cpp08b.object_trivial_copy_destructor.theory",
+      "title": "Агрегатность и тривиальная копируемость",
+      "principle": "Агрегатность и trivially copyable — независимые свойства класса.",
+      "mechanism": "Агрегатность определяет допустимость агрегатной инициализации. Тривиальная копируемость требует хотя бы одну eligible операцию копирования или перемещения, тривиальность всех eligible таких операций и тривиальный неудалённый деструктор. Пользовательский деструктор не входит в ограничения агрегатности. Но он нетривиален, а trivially copyable class требует тривиальный неудалённый деструктор. Поэтому результат 10.",
+      "example": "#include <type_traits>\nstruct Value { unsigned code; };\nstruct Managed { unsigned code; ~Managed() {} };\nstatic_assert(std::is_trivially_copyable_v<Value>);\nstatic_assert(!std::is_trivially_copyable_v<Managed>);\nint main() {}",
+      "common_mistake": "Выводить агрегатность из тривиальности специальных функций.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.prop"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 193
+    },
+    {
+      "id": "cpp08b.object_trivial_copy_default_member.theory",
+      "title": "Тривиальность отдельных операций",
+      "principle": "Тривиальность конструктора по умолчанию не является обязательным условием trivially copyable.",
+      "mechanism": "Default member initializer влияет на тривиальность default constructor. Для trivially copyable отдельно анализируют eligible copy/move constructor и assignment, а также деструктор. Default member initializer исключает тривиальность конструктора по умолчанию. Но он не делает копирование, перемещение или разрушение нетривиальными. State остаётся trivially copyable.",
+      "example": "#include <type_traits>\nstruct Data { int x; };\nstatic_assert(std::is_trivially_default_constructible_v<Data>);\nstatic_assert(std::is_trivially_copyable_v<Data>);\nint main() {}",
+      "common_mistake": "Считать, что нетривиальность любой операции исключает тривиальную копируемость.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.prop"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 194
+    },
+    {
+      "id": "cpp08b.object_trivial_copy_memcpy.theory",
+      "title": "Побайтовое копирование объектов",
+      "principle": "Стандарт гарантирует сохранение значения при копировании байтов между подходящими объектами trivially copyable типа.",
+      "mechanism": "Гарантия относится к отдельным объектам одного типа, не являющимся potentially-overlapping subobjects. Она не разрешает memcpy произвольных владеющих ресурсами классов и не гарантирует переносимый формат сериализации. Для двух отдельных живых объектов одного trivially copyable типа, не являющихся potentially-overlapping subobjects, копирование underlying bytes гарантирует получение исходного значения в целевом объекте. Pair удовлетворяет условиям.",
+      "example": "#include <cassert>\n#include <cstring>\nint main() { unsigned a = 42, b = 0; std::memcpy(&b, &a, sizeof a); assert(b == 42); }",
+      "common_mistake": "Считать memcpy универсальной заменой конструктору копирования.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.types"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 195
+    },
+    {
+      "id": "cpp08b.object_representation_value_roundtrip.theory",
+      "title": "Object representation и восстановление значения",
+      "principle": "Представление trivially copyable объекта можно сохранить в массиве char, unsigned char или std::byte и скопировать обратно.",
+      "mechanism": "Гарантия восстановления относится к исходным байтам подходящего объекта. Она не означает, что любое произвольное сочетание байтов является допустимым значением любого типа. Байты trivially copyable объекта unsigned сохраняются в массиве unsigned char. Копирование исходного представления обратно восстанавливает прежнее значение. Порядок байтов не имеет значения для такого round trip.",
+      "example": "#include <cassert>\n#include <cstring>\nint main() { int x = 4; unsigned char data[sizeof x]; std::memcpy(data, &x, sizeof x); x = 8; std::memcpy(&x, data, sizeof x); assert(x == 4); }",
+      "common_mistake": "Путать локальное восстановление байтов с переносимой сериализацией.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.types"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 200
+    },
+    {
+      "id": "cpp08b.object_bit_cast_equal_size.theory",
+      "title": "Контракт std::bit_cast",
+      "principle": "std::bit_cast создаёт значение целевого типа из представления исходного при выполнении ограничений.",
+      "mechanism": "Размеры From и To должны совпадать, оба типа должны быть trivially copyable. Для произвольных типов нужно учитывать допустимость представления, padding и неопределённые биты. Это не числовое преобразование и не получение ссылки на исходный объект. Оба типа совпадают, trivially copyable и имеют одинаковый размер. bit_cast создаёт значение целевого типа с соответствующими битами представления. В данном случае значение unsigned сохраняется, y — отдельный unsigned.",
+      "example": "#include <bit>\n#include <cassert>\nint main() { unsigned char c = 5; auto copy = std::bit_cast<unsigned char>(c); copy = 9; assert(c == 5 && copy == 9); }",
+      "common_mistake": "Использовать bit_cast как средство произвольного изменения размера или создания алиаса.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/bit.cast"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 201
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08b.object_trivial_copy_destructor",
+      "title": "Агрегатность и тривиальная копируемость",
+      "principle": "Агрегатность и trivially copyable — независимые свойства класса.",
+      "mechanism": "Агрегатность определяет допустимость агрегатной инициализации. Тривиальная копируемость требует хотя бы одну eligible операцию копирования или перемещения, тривиальность всех eligible таких операций и тривиальный неудалённый деструктор.",
+      "example": "#include <type_traits>\nstruct Value { unsigned code; };\nstruct Managed { unsigned code; ~Managed() {} };\nstatic_assert(std::is_trivially_copyable_v<Value>);\nstatic_assert(!std::is_trivially_copyable_v<Managed>);\nint main() {}",
+      "common_mistake": "Выводить агрегатность из тривиальности специальных функций.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.prop"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 211
+    },
+    {
+      "id": "cpp08b.object_trivial_copy_default_member",
+      "title": "Тривиальность отдельных операций",
+      "principle": "Тривиальность конструктора по умолчанию не является обязательным условием trivially copyable.",
+      "mechanism": "Default member initializer влияет на тривиальность default constructor. Для trivially copyable отдельно анализируют eligible copy/move constructor и assignment, а также деструктор.",
+      "example": "#include <type_traits>\nstruct Data { int x; };\nstatic_assert(std::is_trivially_default_constructible_v<Data>);\nstatic_assert(std::is_trivially_copyable_v<Data>);\nint main() {}",
+      "common_mistake": "Считать, что нетривиальность любой операции исключает тривиальную копируемость.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.prop"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 212
+    },
+    {
+      "id": "cpp08b.object_trivial_copy_memcpy",
+      "title": "Побайтовое копирование объектов",
+      "principle": "Стандарт гарантирует сохранение значения при копировании байтов между подходящими объектами trivially copyable типа.",
+      "mechanism": "Гарантия относится к отдельным объектам одного типа, не являющимся potentially-overlapping subobjects. Она не разрешает memcpy произвольных владеющих ресурсами классов и не гарантирует переносимый формат сериализации.",
+      "example": "#include <cassert>\n#include <cstring>\nint main() { unsigned a = 42, b = 0; std::memcpy(&b, &a, sizeof a); assert(b == 42); }",
+      "common_mistake": "Считать memcpy универсальной заменой конструктору копирования.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.types"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 213
+    },
+    {
+      "id": "cpp08b.object_representation_value_roundtrip",
+      "title": "Object representation и восстановление значения",
+      "principle": "Представление trivially copyable объекта можно сохранить в массиве char, unsigned char или std::byte и скопировать обратно.",
+      "mechanism": "Гарантия восстановления относится к исходным байтам подходящего объекта. Она не означает, что любое произвольное сочетание байтов является допустимым значением любого типа.",
+      "example": "#include <cassert>\n#include <cstring>\nint main() { int x = 4; unsigned char data[sizeof x]; std::memcpy(data, &x, sizeof x); x = 8; std::memcpy(&x, data, sizeof x); assert(x == 4); }",
+      "common_mistake": "Путать локальное восстановление байтов с переносимой сериализацией.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.types"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 218
+    },
+    {
+      "id": "cpp08b.object_bit_cast_equal_size",
+      "title": "Контракт std::bit_cast",
+      "principle": "std::bit_cast создаёт значение целевого типа из представления исходного при выполнении ограничений.",
+      "mechanism": "Размеры From и To должны совпадать, оба типа должны быть trivially copyable. Для произвольных типов нужно учитывать допустимость представления, padding и неопределённые биты. Это не числовое преобразование и не получение ссылки на исходный объект.",
+      "example": "#include <bit>\n#include <cassert>\nint main() { unsigned char c = 5; auto copy = std::bit_cast<unsigned char>(c); copy = 9; assert(c == 5 && copy == 9); }",
+      "common_mistake": "Использовать bit_cast как средство произвольного изменения размера или создания алиаса.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/bit.cast"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 219
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 251,
+      "question_family_id": "core.copy_semantics.object_trivial_copy_destructor",
+      "theory_id": "cpp08b.object_trivial_copy_destructor.theory"
+    },
+    {
+      "catalog_order": 252,
+      "question_family_id": "core.copy_semantics.object_trivial_copy_default_member",
+      "theory_id": "cpp08b.object_trivial_copy_default_member.theory"
+    },
+    {
+      "catalog_order": 253,
+      "question_family_id": "core.copy_semantics.object_trivial_copy_memcpy",
+      "theory_id": "cpp08b.object_trivial_copy_memcpy.theory"
+    },
+    {
+      "catalog_order": 258,
+      "question_family_id": "core.copy_semantics.object_representation_value_roundtrip",
+      "theory_id": "cpp08b.object_representation_value_roundtrip.theory"
+    },
+    {
+      "catalog_order": 259,
+      "question_family_id": "core.copy_semantics.object_bit_cast_equal_size",
+      "theory_id": "cpp08b.object_bit_cast_equal_size.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 229,
+      "question_id": "object_trivial_copy_destructor",
+      "content_revision": "46f8e7e254e8f663b6622494462cafef4605a9fde6ca1970c3e72dde5307f559",
+      "reference_ids": [
+        "cpp08b.object_trivial_copy_destructor"
+      ]
+    },
+    {
+      "catalog_order": 230,
+      "question_id": "object_trivial_copy_default_member",
+      "content_revision": "9e33053aa90e59475bda725f5163b36c7eb8de3b4aba9532d27bc7782ada3226",
+      "reference_ids": [
+        "cpp08b.object_trivial_copy_default_member"
+      ]
+    },
+    {
+      "catalog_order": 231,
+      "question_id": "object_trivial_copy_memcpy",
+      "content_revision": "5e65eacae5fe96639862277648acc0f136be7101b84eb46d5b755088eb79db5e",
+      "reference_ids": [
+        "cpp08b.object_trivial_copy_memcpy"
+      ]
+    },
+    {
+      "catalog_order": 236,
+      "question_id": "object_representation_value_roundtrip",
+      "content_revision": "2fc7eacd007848f2ddb23b84fb658e963fbd618844bdef19a39c52e78aaf1b93",
+      "reference_ids": [
+        "cpp08b.object_representation_value_roundtrip"
+      ]
+    },
+    {
+      "catalog_order": 237,
+      "question_id": "object_bit_cast_equal_size",
+      "content_revision": "4b6fc2cc87e1f62a7eaa300981559ce5e458c4bf71a300a64055b09ab43156ae",
+      "reference_ids": [
+        "cpp08b.object_bit_cast_equal_size"
+      ]
+    }
+  ]
+}

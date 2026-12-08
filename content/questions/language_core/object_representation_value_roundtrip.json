@@ -1,0 +1,42 @@
+{
+  "id": "object_representation_value_roundtrip",
+  "public_id": "CR-000354",
+  "topic": "language_core",
+  "skill_id": "core.copy_semantics",
+  "question_family_id": "core.copy_semantics.object_representation_value_roundtrip",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "object_model",
+    "representation_value_roundtrip"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <cstring>\n#include <iostream>\nint main() {\n  unsigned n = 17;\n  unsigned char bytes[sizeof n];\n  std::memcpy(bytes, &n, sizeof n);\n  n = 99;\n  std::memcpy(&n, bytes, sizeof n);\n  std::cout << n;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "99"
+      },
+      {
+        "id": "b",
+        "text": "17"
+      },
+      {
+        "id": "c",
+        "text": "0"
+      },
+      {
+        "id": "d",
+        "text": "Неопределённое поведение"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Байты trivially copyable объекта unsigned сохраняются в массиве unsigned char. Копирование исходного представления обратно восстанавливает прежнее значение. Порядок байтов не имеет значения для такого round trip.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/basic.types"
+}

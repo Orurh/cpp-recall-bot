@@ -1,0 +1,42 @@
+{
+  "id": "object_aggregate_public_base",
+  "public_id": "CR-000346",
+  "topic": "oop",
+  "skill_id": "oop.objects",
+  "question_family_id": "oop.objects.object_aggregate_public_base",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "object_model",
+    "aggregate_public_base"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <iostream>\nstruct Header { int id; };\nstruct Packet : Header { int size; };\nint main() {\n  Packet p{{5}, 12};\n  std::cout << p.id << ' ' << p.size;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "5 12"
+      },
+      {
+        "id": "b",
+        "text": "12 5"
+      },
+      {
+        "id": "c",
+        "text": "0 12"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компиляции"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "Публичный невиртуальный базовый класс сам по себе не исключает агрегатность. Элементы агрегата включают прямые базовые классы перед нестатическими полями. Header получает 5, size — 12.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.aggr"
+}

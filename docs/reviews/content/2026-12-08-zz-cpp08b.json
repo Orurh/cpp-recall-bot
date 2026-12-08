@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08B object model; self-review; compiler verification pending CI.",
+  "reviews": [
+    {
+      "question_id": "object_aggregate_defaulted_ctor",
+      "public_id": "CR-000344",
+      "content_revision": "95d9d4814597f84faa6dc3f7b48e6d40681b2c630ba3fe95bf142d9088b7f869",
+      "standard": "C++23",
+      "skill_id": "oop.objects",
+      "question_family_id": "oop.objects.object_aggregate_defaulted_ctor",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "A — агрегат. B имеет пользовательски объявленный конструктор, даже если он defaulted. В C++23 это исключает агрегатность.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.aggr"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 723b64915e09b7143bb329d09988119ed05462d14d629c96d3a82d443d67cc77; help example SHA-256 7c71538cf594fe31b3fc334cdecd80c621574e850448d7134a9b2c9961fa607b; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "object_aggregate_member_defaults",
+      "public_id": "CR-000345",
+      "content_revision": "48eafd5b6803814dba00e9b8416c0e06e06cdf0626d43508d1297933e64d3371",
+      "standard": "C++23",
+      "skill_id": "oop.objects",
+      "question_family_id": "oop.objects.object_aggregate_member_defaults",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Первый член инициализируется явно. Для retries используется default member initializer. Оставшийся int flags инициализируется пустым списком, то есть нулём.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.aggr"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 971ba5b5152be67a1eecd56a0a2b482b55aba5efd486d11da0875d9ed688f926; help example SHA-256 14ddb398bff645a3f491e461276bc24fc39c9f20e5288f1cc63715f65e00bea7; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "object_aggregate_public_base",
+      "public_id": "CR-000346",
+      "content_revision": "542fe8aa34aa4a00c7d16ceb55cf3d828eec787e836018545579fffea5241b48",
+      "standard": "C++23",
+      "skill_id": "oop.objects",
+      "question_family_id": "oop.objects.object_aggregate_public_base",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Публичный невиртуальный базовый класс сам по себе не исключает агрегатность. Элементы агрегата включают прямые базовые классы перед нестатическими полями. Header получает 5, size — 12.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.aggr"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 9de09cfd11d277f818c8c5a0e0800fb1621ea04f6e998e76fd6a69cecb451db8; help example SHA-256 912bc092274f7f1f18f0ab40b23a7f039d02670d43314495b663c7972088609b; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "object_trivial_copy_destructor",
+      "public_id": "CR-000347",
+      "content_revision": "46f8e7e254e8f663b6622494462cafef4605a9fde6ca1970c3e72dde5307f559",
+      "standard": "C++23",
+      "skill_id": "core.copy_semantics",
+      "question_family_id": "core.copy_semantics.object_trivial_copy_destructor",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Пользовательский деструктор не входит в ограничения агрегатности. Но он нетривиален, а trivially copyable class требует тривиальный неудалённый деструктор. Поэтому результат 10.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.prop"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 402c110e6bbfd61dc44f318d0d2852b2a6591cf579609c39cf542af68854f0b8; help example SHA-256 90adbead845caa9bbae34bb51333a6e2df6ecd04d3b2168fbd208072f06537ba; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "object_trivial_copy_default_member",
+      "public_id": "CR-000348",
+      "content_revision": "9e33053aa90e59475bda725f5163b36c7eb8de3b4aba9532d27bc7782ada3226",
+      "standard": "C++23",
+      "skill_id": "core.copy_semantics",
+      "question_family_id": "core.copy_semantics.object_trivial_copy_default_member",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Default member initializer исключает тривиальность конструктора по умолчанию. Но он не делает копирование, перемещение или разрушение нетривиальными. State остаётся trivially copyable.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.prop"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 9bb6962918c9dd8ca155a549650b07704901667b3e0e740f29c0513944c27e0b; help example SHA-256 301c80afc5e540350e59bb87f42e136fb1cb3b8b90aec9e3effd4cad1d85a811; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "object_trivial_copy_memcpy",
+      "public_id": "CR-000349",
+      "content_revision": "5e65eacae5fe96639862277648acc0f136be7101b84eb46d5b755088eb79db5e",
+      "standard": "C++23",
+      "skill_id": "core.copy_semantics",
+      "question_family_id": "core.copy_semantics.object_trivial_copy_memcpy",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Для двух отдельных живых объектов одного trivially copyable типа, не являющихся potentially-overlapping subobjects, копирование underlying bytes гарантирует получение исходного значения в целевом объекте. Pair удовлетворяет условиям.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.types"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 d66693026529a1799b33296c2f00aae298b8f23f28492cb1b1d41cb98e34385d; help example SHA-256 f68fced6e8b75df780d2fa595be1da94bec9521bd687127b639394f462abdd79; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "object_standard_layout_access",
+      "public_id": "CR-000350",
+      "content_revision": "41bf4a3ff3a896e7fb3f9ad01a8b105186e0050f7df20665eecf9ea3887f6588",
+      "standard": "C++23",
+      "skill_id": "oop.objects",
+      "question_family_id": "oop.objects.object_standard_layout_access",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "A имеет одинаковый access control у всех нестатических полей. B смешивает public и private, что нарушает одно из требований standard-layout.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.prop"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 da35d04f5453d91dea8853fb1bfe7968d0cb03399d3eb7d60128783cee776756; help example SHA-256 00d15a7f3df9e692870bc25239e7b8e00ebf3692dfe12ddfebcd38cb659ca227; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "object_standard_layout_first_member",
+      "public_id": "CR-000351",
+      "content_revision": "e902e70dc4daeea78027a508b549ab260498207489ae41fb2efe2b7dfe51e87c",
+      "standard": "C++23",
+      "skill_id": "oop.objects",
+      "question_family_id": "oop.objects.object_standard_layout_first_member",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Standard-layout объект и его первый нестатический член, не являющийся битовым полем, pointer-interconvertible. reinterpret_cast получает указатель на id, который можно читать.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.compound"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 8ded77d8d56519c41045ebe63898cfa7269ef9566ea61fcd85ef89c17b42461e; help example SHA-256 95f2e892f91f45f09da195ad69844d26fb20a9c3a5e13fd0317cec908f03244a; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "object_alignment_array_stride",
+      "public_id": "CR-000352",
+      "content_revision": "3701118f787117f6bcf272a632b953ab54b2f05c55c569750878fa103eeaa1ae",
+      "standard": "C++23",
+      "skill_id": "core.storage_duration",
+      "question_family_id": "core.storage_duration.object_alignment_array_stride",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Размер полного объектного типа должен позволять размещать элементы массива с корректным выравниванием, поэтому кратен его выравниванию. alignas(32) требует выравнивания не слабее 32. Точный sizeof не предполагается.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.align"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 c79e6f297d38df5a073b69e4baaaf27cab85cf7b70368d7fb3e52cd66588fa90; help example SHA-256 09f3ad5252fb00f519705b694b9cc94a1b297febd48cee35450cff32caf79819; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "object_padding_size_bound",
+      "public_id": "CR-000353",
+      "content_revision": "e9bf028ca931294009fa501840d440369b36cb89ddf5cd33dbaa7809e671497a",
+      "standard": "C++23",
+      "skill_id": "core.storage_duration",
+      "question_family_id": "core.storage_duration.object_padding_size_bound",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Обычные поля c и n не перекрываются. sizeof(S) включает их хранение и возможный padding. Размер int и величина padding зависят от реализации; 5 или 8 нельзя обещать переносимо.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sizeof"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 f8c3b3665f4f88fbd076db8630469dc40c21c2fea872cf640db4f2daabd61439; help example SHA-256 0b7181a300858dcfff17feed1bcecc1b6636809c297e863939e6d683ffd03fe9; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "object_representation_value_roundtrip",
+      "public_id": "CR-000354",
+      "content_revision": "2fc7eacd007848f2ddb23b84fb658e963fbd618844bdef19a39c52e78aaf1b93",
+      "standard": "C++23",
+      "skill_id": "core.copy_semantics",
+      "question_family_id": "core.copy_semantics.object_representation_value_roundtrip",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Байты trivially copyable объекта unsigned сохраняются в массиве unsigned char. Копирование исходного представления обратно восстанавливает прежнее значение. Порядок байтов не имеет значения для такого round trip.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.types"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 f1c605938631fd628332a448168e7d29fa08489b3d9657e5e29b20b20ab0fca6; help example SHA-256 ce0bb3778dca903d057fddc5cc482a713964b7d3387bf3add35ea65be8a63513; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "object_bit_cast_equal_size",
+      "public_id": "CR-000355",
+      "content_revision": "4b6fc2cc87e1f62a7eaa300981559ce5e458c4bf71a300a64055b09ab43156ae",
+      "standard": "C++23",
+      "skill_id": "core.copy_semantics",
+      "question_family_id": "core.copy_semantics.object_bit_cast_equal_size",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Оба типа совпадают, trivially copyable и имеют одинаковый размер. bit_cast создаёт значение целевого типа с соответствующими битами представления. В данном случае значение unsigned сохраняется, y — отдельный unsigned.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/bit.cast"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 611d677a7d82e7877d857d137fbf53bad7589c70926fb1f4f3fbad74acfb89a8; help example SHA-256 e2bfd2fce92bf166ca6cdc0cd9f6df42c4cb9b37c4be911bc9b4dd8ddaf07fa3; compiler regression added, execution pending CI.",
+      "independent": false
+    }
+  ]
+}

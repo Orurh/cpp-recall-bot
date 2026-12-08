@@ -341,5 +341,17 @@
   "scope_nested_name_shadow": "CR-000340",
   "scope_declaration_initializer": "CR-000341",
   "scope_base_overload_hiding": "CR-000342",
-  "scope_adl_namespace_function": "CR-000343"
+  "scope_adl_namespace_function": "CR-000343",
+  "object_aggregate_defaulted_ctor": "CR-000344",
+  "object_aggregate_member_defaults": "CR-000345",
+  "object_aggregate_public_base": "CR-000346",
+  "object_trivial_copy_destructor": "CR-000347",
+  "object_trivial_copy_default_member": "CR-000348",
+  "object_trivial_copy_memcpy": "CR-000349",
+  "object_standard_layout_access": "CR-000350",
+  "object_standard_layout_first_member": "CR-000351",
+  "object_alignment_array_stride": "CR-000352",
+  "object_padding_size_bound": "CR-000353",
+  "object_representation_value_roundtrip": "CR-000354",
+  "object_bit_cast_equal_size": "CR-000355"
 }

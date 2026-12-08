@@ -1,0 +1,42 @@
+{
+  "id": "object_aggregate_member_defaults",
+  "public_id": "CR-000345",
+  "topic": "oop",
+  "skill_id": "oop.objects",
+  "question_family_id": "oop.objects.object_aggregate_member_defaults",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "C++23",
+  "tags": [
+    "object_model",
+    "aggregate_member_defaults"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\nstruct Config { int port = 80; int retries = 3; int flags; };\nint main() {\n  Config c{443};\n  std::cout << c.port << ' ' << c.retries << ' ' << c.flags;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "443 0 0"
+      },
+      {
+        "id": "b",
+        "text": "80 3 0"
+      },
+      {
+        "id": "c",
+        "text": "443 3 0"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компиляции"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Первый член инициализируется явно. Для retries используется default member initializer. Оставшийся int flags инициализируется пустым списком, то есть нулём.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.aggr"
+}

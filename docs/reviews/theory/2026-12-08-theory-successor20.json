@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08B object model; self-review; compiler verification pending CI.",
+  "articles": [
+    {
+      "id": "cpp08b.object_aggregate_defaulted_ctor.theory",
+      "title": "Агрегаты и объявленные конструкторы",
+      "principle": "В C++20 и новее агрегат не имеет пользовательски объявленных или унаследованных конструкторов.",
+      "mechanism": "Проверяется наличие объявления конструктора, а не только наличие его тела. Правила агрегатности менялись между версиями стандарта. A — агрегат. B имеет пользовательски объявленный конструктор, даже если он defaulted. В C++23 это исключает агрегатность.",
+      "example": "#include <type_traits>\nstruct Plain { long id; };\nstruct Custom { Custom() {} long id; };\nstatic_assert(std::is_aggregate_v<Plain>);\nstatic_assert(!std::is_aggregate_v<Custom>);\nint main() {}",
+      "common_mistake": "Считать = default отсутствием объявления конструктора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.aggr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.objects"
+    },
+    {
+      "id": "cpp08b.object_aggregate_member_defaults.theory",
+      "title": "Пропущенные элементы агрегата",
+      "principle": "При агрегатной инициализации пропущенные элементы получают предусмотренную стандартом инициализацию.",
+      "mechanism": "Для пропущенного элемента, не являющегося ссылкой, используется его default member initializer, если он имеется, иначе пустой список инициализации. Ссылочный элемент без допустимого инициализатора требует особого внимания. Первый член инициализируется явно. Для retries используется default member initializer. Оставшийся int flags инициализируется пустым списком, то есть нулём.",
+      "example": "#include <cassert>\nstruct Point { int x; int y = 8; };\nint main() { Point p{}; assert(p.x == 0 && p.y == 8); }",
+      "common_mistake": "Предполагать, что все пропущенные члены остаются неинициализированными.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.aggr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.objects"
+    },
+    {
+      "id": "cpp08b.object_aggregate_public_base.theory",
+      "title": "Базовые классы в агрегатах",
+      "principle": "Агрегаты C++23 могут иметь публичные невиртуальные базовые классы.",
+      "mechanism": "У агрегатного класса элементы перечисляются начиная с прямых базовых классов в порядке объявления, затем идут прямые нестатические поля. Виртуальные функции, виртуальные и непубличные прямые базы исключают агрегатность. Публичный невиртуальный базовый класс сам по себе не исключает агрегатность. Элементы агрегата включают прямые базовые классы перед нестатическими полями. Header получает 5, size — 12.",
+      "example": "#include <cassert>\nstruct Base { int x; };\nstruct Derived : Base { int y; };\nint main() { Derived d{{2}, 9}; assert(d.x + d.y == 11); }",
+      "common_mistake": "Считать любое наследование несовместимым с агрегатностью.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.aggr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.objects"
+    },
+    {
+      "id": "cpp08b.object_trivial_copy_destructor.theory",
+      "title": "Агрегатность и тривиальная копируемость",
+      "principle": "Агрегатность и trivially copyable — независимые свойства класса.",
+      "mechanism": "Агрегатность определяет допустимость агрегатной инициализации. Тривиальная копируемость требует хотя бы одну eligible операцию копирования или перемещения, тривиальность всех eligible таких операций и тривиальный неудалённый деструктор. Пользовательский деструктор не входит в ограничения агрегатности. Но он нетривиален, а trivially copyable class требует тривиальный неудалённый деструктор. Поэтому результат 10.",
+      "example": "#include <type_traits>\nstruct Value { unsigned code; };\nstruct Managed { unsigned code; ~Managed() {} };\nstatic_assert(std::is_trivially_copyable_v<Value>);\nstatic_assert(!std::is_trivially_copyable_v<Managed>);\nint main() {}",
+      "common_mistake": "Выводить агрегатность из тривиальности специальных функций.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.prop"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.copy_semantics"
+    },
+    {
+      "id": "cpp08b.object_trivial_copy_default_member.theory",
+      "title": "Тривиальность отдельных операций",
+      "principle": "Тривиальность конструктора по умолчанию не является обязательным условием trivially copyable.",
+      "mechanism": "Default member initializer влияет на тривиальность default constructor. Для trivially copyable отдельно анализируют eligible copy/move constructor и assignment, а также деструктор. Default member initializer исключает тривиальность конструктора по умолчанию. Но он не делает копирование, перемещение или разрушение нетривиальными. State остаётся trivially copyable.",
+      "example": "#include <type_traits>\nstruct Data { int x; };\nstatic_assert(std::is_trivially_default_constructible_v<Data>);\nstatic_assert(std::is_trivially_copyable_v<Data>);\nint main() {}",
+      "common_mistake": "Считать, что нетривиальность любой операции исключает тривиальную копируемость.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.prop"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.copy_semantics"
+    },
+    {
+      "id": "cpp08b.object_trivial_copy_memcpy.theory",
+      "title": "Побайтовое копирование объектов",
+      "principle": "Стандарт гарантирует сохранение значения при копировании байтов между подходящими объектами trivially copyable типа.",
+      "mechanism": "Гарантия относится к отдельным объектам одного типа, не являющимся potentially-overlapping subobjects. Она не разрешает memcpy произвольных владеющих ресурсами классов и не гарантирует переносимый формат сериализации. Для двух отдельных живых объектов одного trivially copyable типа, не являющихся potentially-overlapping subobjects, копирование underlying bytes гарантирует получение исходного значения в целевом объекте. Pair удовлетворяет условиям.",
+      "example": "#include <cassert>\n#include <cstring>\nint main() { unsigned a = 42, b = 0; std::memcpy(&b, &a, sizeof a); assert(b == 42); }",
+      "common_mistake": "Считать memcpy универсальной заменой конструктору копирования.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.types"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.copy_semantics"
+    },
+    {
+      "id": "cpp08b.object_standard_layout_access.theory",
+      "title": "Standard-layout и доступ к полям",
+      "principle": "Standard-layout требует одинакового access control для всех нестатических полей.",
+      "mechanism": "Это лишь одно из требований: также существуют ограничения на виртуальные функции, базы, типы полей и размещение данных в иерархии. Само наличие private полей не запрещает standard-layout. A имеет одинаковый access control у всех нестатических полей. B смешивает public и private, что нарушает одно из требований standard-layout.",
+      "example": "#include <type_traits>\nclass Data { int x; int y; };\nstatic_assert(std::is_standard_layout_v<Data>);\nint main() {}",
+      "common_mistake": "Считать private поле само по себе препятствием для standard-layout.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.prop"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.objects"
+    },
+    {
+      "id": "cpp08b.object_standard_layout_first_member.theory",
+      "title": "Первый член standard-layout объекта",
+      "principle": "Standard-layout объект и первый небитовый нестатический член могут быть pointer-interconvertible.",
+      "mechanism": "Pointer-interconvertibility позволяет получить указатель на соответствующий объект посредством reinterpret_cast. Совпадение численного адреса само по себе недостаточно для такого вывода о произвольных объектах. Standard-layout объект и его первый нестатический член, не являющийся битовым полем, pointer-interconvertible. reinterpret_cast получает указатель на id, который можно читать.",
+      "example": "#include <cassert>\nstruct Point { long x; long y; };\nint main() { Point p{3, 5}; assert(reinterpret_cast<long*>(&p) == &p.x); }",
+      "common_mistake": "Разыменовывать произвольный reinterpret_cast лишь потому, что адрес совпадает.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.compound"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.objects"
+    },
+    {
+      "id": "cpp08b.object_alignment_array_stride.theory",
+      "title": "Выравнивание и размер элемента массива",
+      "principle": "Шаг между элементами массива равен sizeof элемента и должен сохранять требования alignment.",
+      "mechanism": "alignas задаёт требуемое выравнивание при допустимом объявлении. Размер типа может включать padding; sizeof(T) не обязан равняться сумме размеров полей. Размер полного объектного типа должен позволять размещать элементы массива с корректным выравниванием, поэтому кратен его выравниванию. alignas(32) требует выравнивания не слабее 32. Точный sizeof не предполагается.",
+      "example": "#include <cassert>\nstruct Item { double d; char c; };\nint main() { assert(sizeof(Item) % alignof(Item) == 0); }",
+      "common_mistake": "Считать sizeof структуры суммой sizeof её полей.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.align"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.storage_duration"
+    },
+    {
+      "id": "cpp08b.object_padding_size_bound.theory",
+      "title": "Padding и представление структуры",
+      "principle": "sizeof полного объекта включает возможные промежутки между полями и после последнего поля.",
+      "mechanism": "Выравнивание членов и размещение элементов массива могут требовать дополнительных байтов. Для обычных неперекрывающихся полей размер структуры не меньше суммы размеров полей. Обычные поля c и n не перекрываются. sizeof(S) включает их хранение и возможный padding. Размер int и величина padding зависят от реализации; 5 или 8 нельзя обещать переносимо.",
+      "example": "#include <cstddef>\nstruct Entry { char key; long value; };\nstatic_assert(sizeof(Entry) >= sizeof(char) + sizeof(long));\nint main() {}",
+      "common_mistake": "Фиксировать размер структуры без знания ABI и реализации.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sizeof"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.storage_duration"
+    },
+    {
+      "id": "cpp08b.object_representation_value_roundtrip.theory",
+      "title": "Object representation и восстановление значения",
+      "principle": "Представление trivially copyable объекта можно сохранить в массиве char, unsigned char или std::byte и скопировать обратно.",
+      "mechanism": "Гарантия восстановления относится к исходным байтам подходящего объекта. Она не означает, что любое произвольное сочетание байтов является допустимым значением любого типа. Байты trivially copyable объекта unsigned сохраняются в массиве unsigned char. Копирование исходного представления обратно восстанавливает прежнее значение. Порядок байтов не имеет значения для такого round trip.",
+      "example": "#include <cassert>\n#include <cstring>\nint main() { int x = 4; unsigned char data[sizeof x]; std::memcpy(data, &x, sizeof x); x = 8; std::memcpy(&x, data, sizeof x); assert(x == 4); }",
+      "common_mistake": "Путать локальное восстановление байтов с переносимой сериализацией.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.types"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.copy_semantics"
+    },
+    {
+      "id": "cpp08b.object_bit_cast_equal_size.theory",
+      "title": "Контракт std::bit_cast",
+      "principle": "std::bit_cast создаёт значение целевого типа из представления исходного при выполнении ограничений.",
+      "mechanism": "Размеры From и To должны совпадать, оба типа должны быть trivially copyable. Для произвольных типов нужно учитывать допустимость представления, padding и неопределённые биты. Это не числовое преобразование и не получение ссылки на исходный объект. Оба типа совпадают, trivially copyable и имеют одинаковый размер. bit_cast создаёт значение целевого типа с соответствующими битами представления. В данном случае значение unsigned сохраняется, y — отдельный unsigned.",
+      "example": "#include <bit>\n#include <cassert>\nint main() { unsigned char c = 5; auto copy = std::bit_cast<unsigned char>(c); copy = 9; assert(c == 5 && copy == 9); }",
+      "common_mistake": "Использовать bit_cast как средство произвольного изменения размера или создания алиаса.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/bit.cast"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.copy_semantics"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "oop.objects",
+      "question_family_id": "oop.objects.object_aggregate_defaulted_ctor",
+      "previous_theory_id": null,
+      "theory_id": "cpp08b.object_aggregate_defaulted_ctor.theory",
+      "questions": [
+        {
+          "id": "object_aggregate_defaulted_ctor",
+          "content_revision": "95d9d4814597f84faa6dc3f7b48e6d40681b2c630ba3fe95bf142d9088b7f869"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "oop.objects",
+      "question_family_id": "oop.objects.object_aggregate_member_defaults",
+      "previous_theory_id": null,
+      "theory_id": "cpp08b.object_aggregate_member_defaults.theory",
+      "questions": [
+        {
+          "id": "object_aggregate_member_defaults",
+          "content_revision": "48eafd5b6803814dba00e9b8416c0e06e06cdf0626d43508d1297933e64d3371"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "oop.objects",
+      "question_family_id": "oop.objects.object_aggregate_public_base",
+      "previous_theory_id": null,
+      "theory_id": "cpp08b.object_aggregate_public_base.theory",
+      "questions": [
+        {
+          "id": "object_aggregate_public_base",
+          "content_revision": "542fe8aa34aa4a00c7d16ceb55cf3d828eec787e836018545579fffea5241b48"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.copy_semantics",
+      "question_family_id": "core.copy_semantics.object_trivial_copy_destructor",
+      "previous_theory_id": null,
+      "theory_id": "cpp08b.object_trivial_copy_destructor.theory",
+      "questions": [
+        {
+          "id": "object_trivial_copy_destructor",
+          "content_revision": "46f8e7e254e8f663b6622494462cafef4605a9fde6ca1970c3e72dde5307f559"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.copy_semantics",
+      "question_family_id": "core.copy_semantics.object_trivial_copy_default_member",
+      "previous_theory_id": null,
+      "theory_id": "cpp08b.object_trivial_copy_default_member.theory",
+      "questions": [
+        {
+          "id": "object_trivial_copy_default_member",
+          "content_revision": "9e33053aa90e59475bda725f5163b36c7eb8de3b4aba9532d27bc7782ada3226"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.copy_semantics",
+      "question_family_id": "core.copy_semantics.object_trivial_copy_memcpy",
+      "previous_theory_id": null,
+      "theory_id": "cpp08b.object_trivial_copy_memcpy.theory",
+      "questions": [
+        {
+          "id": "object_trivial_copy_memcpy",
+          "content_revision": "5e65eacae5fe96639862277648acc0f136be7101b84eb46d5b755088eb79db5e"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "oop.objects",
+      "question_family_id": "oop.objects.object_standard_layout_access",
+      "previous_theory_id": null,
+      "theory_id": "cpp08b.object_standard_layout_access.theory",
+      "questions": [
+        {
+          "id": "object_standard_layout_access",
+          "content_revision": "41bf4a3ff3a896e7fb3f9ad01a8b105186e0050f7df20665eecf9ea3887f6588"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "oop.objects",
+      "question_family_id": "oop.objects.object_standard_layout_first_member",
+      "previous_theory_id": null,
+      "theory_id": "cpp08b.object_standard_layout_first_member.theory",
+      "questions": [
+        {
+          "id": "object_standard_layout_first_member",
+          "content_revision": "e902e70dc4daeea78027a508b549ab260498207489ae41fb2efe2b7dfe51e87c"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.storage_duration",
+      "question_family_id": "core.storage_duration.object_alignment_array_stride",
+      "previous_theory_id": null,
+      "theory_id": "cpp08b.object_alignment_array_stride.theory",
+      "questions": [
+        {
+          "id": "object_alignment_array_stride",
+          "content_revision": "3701118f787117f6bcf272a632b953ab54b2f05c55c569750878fa103eeaa1ae"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.storage_duration",
+      "question_family_id": "core.storage_duration.object_padding_size_bound",
+      "previous_theory_id": null,
+      "theory_id": "cpp08b.object_padding_size_bound.theory",
+      "questions": [
+        {
+          "id": "object_padding_size_bound",
+          "content_revision": "e9bf028ca931294009fa501840d440369b36cb89ddf5cd33dbaa7809e671497a"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.copy_semantics",
+      "question_family_id": "core.copy_semantics.object_representation_value_roundtrip",
+      "previous_theory_id": null,
+      "theory_id": "cpp08b.object_representation_value_roundtrip.theory",
+      "questions": [
+        {
+          "id": "object_representation_value_roundtrip",
+          "content_revision": "2fc7eacd007848f2ddb23b84fb658e963fbd618844bdef19a39c52e78aaf1b93"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.copy_semantics",
+      "question_family_id": "core.copy_semantics.object_bit_cast_equal_size",
+      "previous_theory_id": null,
+      "theory_id": "cpp08b.object_bit_cast_equal_size.theory",
+      "questions": [
+        {
+          "id": "object_bit_cast_equal_size",
+          "content_revision": "4b6fc2cc87e1f62a7eaa300981559ce5e458c4bf71a300a64055b09ab43156ae"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    }
+  ]
+}
