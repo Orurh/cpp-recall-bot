@@ -205,10 +205,10 @@ void CheckCppCurriculumService(const char* url) {
   auto revised = boost::json::parse(future_after->state_json).as_object();
   revised["current_content_revision"] = std::string(64, '0');
   const auto revised_json = boost::json::serialize(revised);
-  const auto revised_id = future_after->session_id;
-  const auto previous_version = future_after->state_version;
-  const auto revised_version = repository.UpdateActiveTrainingSession(
-      uid + 1, revised_id, previous_version, kMiniAppSessionContentVersion, revised_json);
+  const auto tag = kMiniAppSessionContentVersion;
+  const auto id = future_after->session_id;
+  const auto ver = future_after->state_version;
+  const auto revised_version = repository.UpdateActiveTrainingSession(uid + 1, id, ver, tag, revised_json);
   MiniAppService revised_service(bank, pool);
   const auto revised_help = revised_service.CppCurriculum(uid + 1, material_request);
   Require(revised_help.at("blocked_session_id") == map_session.at("session_id") && !revised_help.contains("theories") &&
