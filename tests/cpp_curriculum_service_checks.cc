@@ -219,7 +219,8 @@ void CheckCppCurriculumService(const char* url) {
   const auto revised_after = repository.LoadActiveTrainingSession(uid + 1);
   Require(revised_after.has_value(), "revised snapshot missing after help check");
   Require(revised_after->state_version == revised_version, "standalone help check changed the snapshot version");
-  Require(revised_after->state_json == revised_before->state_json, "standalone help check changed the snapshot content");
+  const bool unchanged = revised_after->state_json == revised_before->state_json;
+  Require(unchanged, "standalone help check changed the snapshot content");
 
   // A genuinely invalid snapshot must not block standalone preparation.
   auto invalid = revised;
