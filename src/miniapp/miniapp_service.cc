@@ -666,7 +666,8 @@ void ValidateRequestedPresentation(const MiniAppSessionState& session, const boo
                                    std::string_view revision) {
   if (request.contains("expected_attempt") && RequireSize(request, "expected_attempt") != session.current_attempt)
     throw std::logic_error("Ответ относится к прежней попытке. Обнови тренировку.");
-  if (request.contains("content_revision") && RequireString(request, "content_revision", 64) != revision)
+  if ((session.requires_content_revision || request.contains("content_revision")) &&
+      (!request.contains("content_revision") || RequireString(request, "content_revision", 64) != revision))
     throw std::logic_error("Редакция карточки изменилась. Обнови тренировку.");
 }
 
@@ -860,14 +861,15 @@ struct MiniAppService::Impl {
       attempts.PreserveUnavailableTraining(user_id, stored->session_id, stored->state_version, "snapshot_incompatible");
       return;
     }
+    std::optional<SessionState> restored;
     try {
-      auto restored = std::make_shared<SessionState>(ParseOwnedSession(*stored, questions));
-      std::scoped_lock lock(sessions_mutex);
-      sessions.emplace(user_id, std::move(restored));
+      restored = ParseOwnedSession(*stored, questions);
     } catch (const std::exception& error) {
       spdlog::warn("event=session_restore outcome=invalid");
       attempts.PreserveUnavailableTraining(user_id, stored->session_id, stored->state_version, "snapshot_invalid");
+      return;
     }
+    static_cast<void>(StoreSession(user_id, std::move(*restored)));
   }
 
   void PersistSession(std::int64_t user_id, SessionState& session, bool review_failed = false,
@@ -952,6 +954,7 @@ struct MiniAppService::Impl {
         restored.snapshot_version =
             attempts.ResumeTrainingSession(user_id, id, found->state_version, kMiniAppSessionContentVersion,
                                            SerializeMiniAppSessionSnapshot(restored));
+        restored.presentation_needs_persist = false;
         return OfferSession(user_id, *StoreSession(user_id, std::move(restored)));
       } catch (const SavedTrainingSessionConflict&) {
         // Retry only the optimistic resume conflict, never a database failure.
@@ -967,6 +970,10 @@ struct MiniAppService::Impl {
   }
 
   std::shared_ptr<SessionState> StoreSession(std::int64_t user_id, SessionState session) {
+    if (session.presentation_needs_persist) {
+      PersistSession(user_id, session);
+      session.presentation_needs_persist = false;
+    }
     auto stored = std::make_shared<SessionState>(std::move(session));
     std::scoped_lock lock(sessions_mutex);
     sessions.insert_or_assign(user_id, stored);
@@ -2474,6 +2481,7 @@ boost::json::object MiniAppService::StartSession(std::int64_t user_id, const boo
       restored->snapshot_version = impl_->attempts.ResumeTrainingSession(user_id, saved.session_id, saved.state_version,
                                                                          kMiniAppSessionContentVersion,
                                                                          SerializeMiniAppSessionSnapshot(*restored));
+      restored->presentation_needs_persist = false;
       return impl_->OfferSession(user_id, *impl_->StoreSession(user_id, std::move(*restored)));
     }
   }
@@ -2973,7 +2981,12 @@ boost::json::object MiniAppService::OpenReference(std::int64_t user_id, const bo
     throw std::logic_error("Тренировка изменилась. Открой её заново с главного экрана.");
   }
   if (durable->state_version != session.snapshot_version) {
-    session = ParseOwnedSession(*durable, impl_->questions);
+    auto restored = ParseOwnedSession(*durable, impl_->questions);
+    if (restored.presentation_needs_persist) {
+      impl_->PersistSession(user_id, restored);
+      restored.presentation_needs_persist = false;
+    }
+    session = std::move(restored);
   }
   const auto question_id = RequireString(request, "question_id", 256);
   const auto reference_id = RequireString(request, "reference_id", 64);
@@ -2983,8 +2996,9 @@ boost::json::object MiniAppService::OpenReference(std::int64_t user_id, const bo
     throw std::logic_error("справка доступна до ответа на текущую карточку");
   }
   const auto& question = impl_->quiz.CurrentQuestion(session.quiz);
-  if (request.contains("content_revision") &&
-      RequireString(request, "content_revision", 64) != question.content_revision) {
+  if ((session.requires_content_revision || request.contains("content_revision")) &&
+      (!request.contains("content_revision") ||
+       RequireString(request, "content_revision", 64) != question.content_revision)) {
     throw std::logic_error("Редакция карточки изменилась. Открой справку текущей карточки.");
   }
   if (question.subject_id != kCppSubjectId)
