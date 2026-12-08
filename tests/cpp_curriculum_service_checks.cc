@@ -209,14 +209,17 @@ void CheckCppCurriculumService(const char* url) {
   const auto id = future_after->session_id;
   const auto ver = future_after->state_version;
   const auto revised_version = repository.UpdateActiveTrainingSession(uid + 1, id, ver, tag, revised_json);
+  const auto revised_before = repository.LoadActiveTrainingSession(uid + 1);
+  Require(revised_before.has_value(), "revised snapshot missing before help check");
   MiniAppService revised_service(bank, pool);
   const auto revised_help = revised_service.CppCurriculum(uid + 1, material_request);
   Require(revised_help.at("blocked_session_id") == map_session.at("session_id") && !revised_help.contains("theories") &&
               !revised_help.contains("references"),
           "revised training allowed standalone help for a pending question");
   const auto revised_after = repository.LoadActiveTrainingSession(uid + 1);
+  Require(revised_after.has_value(), "revised snapshot missing after help check");
   Require(revised_after->state_version == revised_version, "standalone help check changed the snapshot version");
-  Require(revised_after->state_json == revised_json, "standalone help check changed the snapshot content");
+  Require(revised_after->state_json == revised_before->state_json, "standalone help check changed the snapshot content");
 
   // A genuinely invalid snapshot must not block standalone preparation.
   auto invalid = revised;
