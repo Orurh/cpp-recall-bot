@@ -114,6 +114,10 @@ jobs:
       - name: Static analysis
         run: cmake --build build --target cppcheck
 
+      - name: Repeat feedback integration tests on the same database
+        run: |
+          ctest --test-dir build -R '^miniapp_feedback_tests$' --output-on-failure
+
   browser-smoke:
     name: Browser UI smoke (C++ curriculum and coding)
     runs-on: ubuntu-24.04
