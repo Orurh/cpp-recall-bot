@@ -478,10 +478,10 @@ void TestMiniAppSessionSnapshot() {
 
   auto matching_question = revised_question;
   matching_question.task = MatchingTask{.pairs = {
-                                           {.id = "a", .left = "A", .right = "One"},
-                                           {.id = "b", .left = "B", .right = "Two"},
-                                           {.id = "c", .left = "C", .right = "Three"},
-                                       }};
+                                            {.id = "a", .left = "A", .right = "One"},
+                                            {.id = "b", .left = "B", .right = "Two"},
+                                            {.id = "c", .left = "C", .right = "Three"},
+                                        }};
   QuestionBank matching_bank({matching_question});
   auto pending = old_session;
   pending.option_order.clear();
