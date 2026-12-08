@@ -42,6 +42,8 @@ struct MiniAppSessionState {
   std::string daily_day = {};
   std::string delayed_practice_id = {};
   std::size_t clean_streak = 0;
+  bool requires_content_revision = false;
+  bool presentation_needs_persist = false;
 };
 
 [[nodiscard]] std::string SerializeMiniAppSessionSnapshot(const MiniAppSessionState& session);
