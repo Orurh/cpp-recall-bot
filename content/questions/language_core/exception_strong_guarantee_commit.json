@@ -1,0 +1,42 @@
+{
+  "id": "exception_strong_guarantee_commit",
+  "public_id": "CR-000362",
+  "topic": "language_core",
+  "skill_id": "core.exception_safety",
+  "question_family_id": "core.exception_safety.exception_strong_guarantee_commit",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "exceptions",
+    "strong_guarantee_commit"
+  ],
+  "text": "Какую гарантию даёт update при исключении из prepare? State содержит только два int, prepare не имеет внешних эффектов, а присваивание State не бросает.",
+  "code": "#include <cassert>\nstruct State { int x = 1; int y = 2; };\nvoid prepare(State& draft) {\n  draft.x = 8;\n  throw 1;\n}\nvoid update(State& s) {\n  State draft = s;\n  prepare(draft);\n  s = draft;\n}\nint main() {\n  State s;\n  try { update(s); }\n  catch (int) { assert(s.x == 1 && s.y == 2); }\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Только basic, исходный объект изменён"
+      },
+      {
+        "id": "b",
+        "text": "Strong: исходное состояние не изменено"
+      },
+      {
+        "id": "c",
+        "text": "No-throw: исключение подавлено"
+      },
+      {
+        "id": "d",
+        "text": "Никакой: копия изменена"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Все потенциально бросающие изменения выполняются над отдельным draft. При исключении управление не доходит до commit-присваивания. Исходный State не изменён; draft уничтожается, внешних эффектов нет. При указанных условиях обеспечена strong guarantee.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/except.handle"
+}

@@ -1,0 +1,42 @@
+{
+  "id": "exception_conditional_noexcept",
+  "public_id": "CR-000359",
+  "topic": "language_core",
+  "skill_id": "core.exception_safety",
+  "question_family_id": "core.exception_safety.exception_conditional_noexcept",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "exceptions",
+    "conditional_noexcept"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <utility>\nstruct Safe { void run() noexcept {} };\nstruct Risky { void run() {} };\ntemplate<class T>\nvoid call(T& x) noexcept(noexcept(x.run())) { x.run(); }\nint main() {\n  Safe s;\n  Risky r;\n  std::cout << noexcept(call(s)) << noexcept(call(r));\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "00"
+      },
+      {
+        "id": "b",
+        "text": "01"
+      },
+      {
+        "id": "c",
+        "text": "10"
+      },
+      {
+        "id": "d",
+        "text": "11"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Внутренний оператор noexcept проверяет потенциальную возможность исключения из выражения x.run(), не выполняя его. Внешний noexcept(...) задаёт спецификацию call. Для Safe выражение non-throwing, для Risky — potentially throwing, даже если его тело пустое.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/except.spec"
+}

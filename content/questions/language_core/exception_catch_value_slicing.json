@@ -1,0 +1,42 @@
+{
+  "id": "exception_catch_value_slicing",
+  "public_id": "CR-000357",
+  "topic": "language_core",
+  "skill_id": "core.exception_safety",
+  "question_family_id": "core.exception_safety.exception_catch_value_slicing",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "exceptions",
+    "catch_value_slicing"
+  ],
+  "text": "Что выведет программа? Оба обработчика получают исключение одного типа.",
+  "code": "#include <iostream>\nstruct Base {\n  virtual char kind() const { return 'B'; }\n  virtual ~Base() = default;\n};\nstruct Derived : Base {\n  char kind() const override { return 'D'; }\n};\nint main() {\n  try { throw Derived{}; }\n  catch (Base b) { std::cout << b.kind(); }\n  try { throw Derived{}; }\n  catch (const Base& b) { std::cout << b.kind(); }\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "BB"
+      },
+      {
+        "id": "b",
+        "text": "BD"
+      },
+      {
+        "id": "c",
+        "text": "DB"
+      },
+      {
+        "id": "d",
+        "text": "DD"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "В первом обработчике параметр Base — отдельный объект, копируемый из базового подобъекта исключения. Производная часть срезается. Во втором ссылка обозначает базовый подобъект исходного Derived, виртуальный вызов сохраняет динамический тип.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/except.handle"
+}

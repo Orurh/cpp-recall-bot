@@ -1,0 +1,42 @@
+{
+  "id": "exception_basic_guarantee_state",
+  "public_id": "CR-000361",
+  "topic": "language_core",
+  "skill_id": "core.exception_safety",
+  "question_family_id": "core.exception_safety.exception_basic_guarantee_state",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "exceptions",
+    "basic_guarantee_state"
+  ],
+  "text": "Какую гарантию исключительной безопасности даёт показанный update при исключении из validate? Инвариант State: оба поля неотрицательны. Других ресурсов и внешних эффектов нет.",
+  "code": "#include <cassert>\nstruct State { int count = 2; int limit = 5; };\nvoid validate() { throw 1; }\nvoid update(State& s) {\n  s.count = 3;\n  validate();\n  s.limit = 8;\n}\nint main() {\n  State s;\n  try { update(s); }\n  catch (int) { assert(s.count == 3 && s.limit == 5); }\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Strong: состояние не изменилось"
+      },
+      {
+        "id": "b",
+        "text": "Только basic: инвариант сохранён"
+      },
+      {
+        "id": "c",
+        "text": "No-throw: исключение подавлено"
+      },
+      {
+        "id": "d",
+        "text": "Никакой: инвариант нарушен"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "После исключения count уже равен 3, limit остаётся 5. Оба неотрицательны, ресурсов нет, состояние остаётся допустимым. Это basic guarantee, но не strong, поскольку состояние изменилось. Исключение покидает update.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/except.handle"
+}

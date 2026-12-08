@@ -353,5 +353,13 @@
   "object_alignment_array_stride": "CR-000352",
   "object_padding_size_bound": "CR-000353",
   "object_representation_value_roundtrip": "CR-000354",
-  "object_bit_cast_equal_size": "CR-000355"
+  "object_bit_cast_equal_size": "CR-000355",
+  "exception_handler_first_match": "CR-000356",
+  "exception_catch_value_slicing": "CR-000357",
+  "exception_rethrow_preserves_type": "CR-000358",
+  "exception_conditional_noexcept": "CR-000359",
+  "exception_noexcept_termination": "CR-000360",
+  "exception_basic_guarantee_state": "CR-000361",
+  "exception_strong_guarantee_commit": "CR-000362",
+  "exception_ptr_deferred_rethrow": "CR-000363"
 }

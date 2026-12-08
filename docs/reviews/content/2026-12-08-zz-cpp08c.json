@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08C exceptions and exception safety; editorial self-review; compiler verification pending CI.",
+  "reviews": [
+    {
+      "question_id": "exception_handler_first_match",
+      "public_id": "CR-000356",
+      "content_revision": "c5bb55ec183cd4e4ab57a51cbfd347d8e03c634287a0ef42851181b0d22f0e12",
+      "standard": "C++23",
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_handler_first_match",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Обработчики проверяются в порядке объявления. Base — публичный однозначный базовый класс Derived, поэтому подходит первый catch. Поиск не выбирает наиболее специализированный обработчик.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 f23bfb689a40c38e04391837993b96060f65a3cd6e0f5619e82d08f0fbdcc3e5; help example SHA-256 68504cfb4a8609860c990933de8f0b1d8b047638016e8cb39e9ce99ec0d23d4c; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "exception_catch_value_slicing",
+      "public_id": "CR-000357",
+      "content_revision": "0ac114ae6a98878553ec0d7757c1b0cbe98f436d20aa66fcc02436a40d250cb1",
+      "standard": "C++23",
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_catch_value_slicing",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "В первом обработчике параметр Base — отдельный объект, копируемый из базового подобъекта исключения. Производная часть срезается. Во втором ссылка обозначает базовый подобъект исходного Derived, виртуальный вызов сохраняет динамический тип.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 15a61fcefb2c375659e20ab066d48cd0fbf98175d24127c4610478ae9d37a815; help example SHA-256 64fed1dcd8c92244d039ac1317ab7e0b88f917c6650eb133fa1ff597b9e61338; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "exception_rethrow_preserves_type",
+      "public_id": "CR-000358",
+      "content_revision": "36e909725c77b4ffeb853bc6aa4347f263432e6b469f7454d1f9ea7e1632ccd7",
+      "standard": "C++23",
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_rethrow_preserves_type",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "throw без операнда повторно активирует текущее обрабатываемое исключение. Новый объект Base не создаётся. Во внешнем try исключение всё ещё имеет тип Derived, поэтому выбирается первый обработчик.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.throw",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 84ba5aee3ffc35c01427e18ea7afc21aad3a9551f2853f44ff3eb328fd6e186d; help example SHA-256 d56368b95ff6f01295fb0a2efb58345a3f6ed51822db940613d44dbf00c8a56e; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "exception_conditional_noexcept",
+      "public_id": "CR-000359",
+      "content_revision": "a3de5fa62deba4c086c83b3add7c29bda1de9da2b4bbce44dac6d5b5f6b4aca4",
+      "standard": "C++23",
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_conditional_noexcept",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Внутренний оператор noexcept проверяет потенциальную возможность исключения из выражения x.run(), не выполняя его. Внешний noexcept(...) задаёт спецификацию call. Для Safe выражение non-throwing, для Risky — potentially throwing, даже если его тело пустое.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.spec",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.unary.noexcept"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 d6da8857a09b9efc6bac4fdbf76703bfd2d755e851c36c66cbcc401ffa0c608d; help example SHA-256 32333427253c8f8a7f1e2d8bb6561ff838d215efdaf4efdb5bed523f6f7de72e; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "exception_noexcept_termination",
+      "public_id": "CR-000360",
+      "content_revision": "01067a8094d19aca812952024ca0797e8355f44a735696976ec6a64cc4b26809",
+      "standard": "C++23",
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_noexcept_termination",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Исключение пытается выйти из non-throwing функции boundary. Стандарт требует вызова std::terminate; внешний catch не получает исключение. Установленный обработчик печатает T, явно сбрасывает буфер и завершает процесс. Объём раскрутки стека здесь не предполагается.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.spec",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.terminate",
+        "https://timsong-cpp.github.io/cppwp/n4950/terminate.handler"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 0363a73a1b2916b51113b38cb6d2cf23d948dd33d8020255d6cbf360f4709c5a; help example SHA-256 941b670a1356f9abd0b5af9a78fe7db1ec658ff101253673dd56760c2811919d; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "exception_basic_guarantee_state",
+      "public_id": "CR-000361",
+      "content_revision": "b0814596571146bd2a2ffa71b5fe376e6fc2a2a76eb75eab7443f87b05dab6d9",
+      "standard": "C++23",
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_basic_guarantee_state",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "После исключения count уже равен 3, limit остаётся 5. Оба неотрицательны, ресурсов нет, состояние остаётся допустимым. Это basic guarantee, но не strong, поскольку состояние изменилось. Исключение покидает update.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 87a32d09362409ee2ca666ae1ea3df2b4544f1ea1bfb10cae6b55876d4c6561e; help example SHA-256 a90b38b945fb8283be1cef71162ad5b222632a386dfa4e4d81f0bc67c31913ae; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "exception_strong_guarantee_commit",
+      "public_id": "CR-000362",
+      "content_revision": "0aa7f89bd213daa648ba2c5470acf632ffe0fde41b995586c14c4e35471afcd8",
+      "standard": "C++23",
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_strong_guarantee_commit",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Все потенциально бросающие изменения выполняются над отдельным draft. При исключении управление не доходит до commit-присваивания. Исходный State не изменён; draft уничтожается, внешних эффектов нет. При указанных условиях обеспечена strong guarantee.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 0e5dd628657e5486d6e93b201e2af435b25c34ac28e4c9ffadbc0d72bda58096; help example SHA-256 ee788584fc2dbe3ebff6e744bb3dd99febe57e707e8187c95993932035e366fe; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "exception_ptr_deferred_rethrow",
+      "public_id": "CR-000363",
+      "content_revision": "3f95cc4e05bb840a2d238d399425368f3aab5ffe3bf8c481f16a499c564c898b",
+      "standard": "C++23",
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_ptr_deferred_rethrow",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "current_exception возвращает exception_ptr, ссылающийся на текущее исключение или его допустимую копию. Сохранённый указатель поддерживает время жизни соответствующего объекта исключения после выхода из catch. rethrow_exception повторно выбрасывает сохранённое исключение (или его копию), здесь int со значением 42.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/propagation",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 2bc7b8e77cea7d7b56e12522c5b3ed17d3d1d26f69678511fd3b750de08b6bc7; help example SHA-256 ad5bd10358c07ee0866058f19498d0088aabddbe16f6d6ffc5478098fdb52789; compiler regression added, execution pending CI.",
+      "independent": false
+    }
+  ]
+}

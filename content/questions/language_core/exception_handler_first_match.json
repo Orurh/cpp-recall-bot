@@ -1,0 +1,42 @@
+{
+  "id": "exception_handler_first_match",
+  "public_id": "CR-000356",
+  "topic": "language_core",
+  "skill_id": "core.exception_safety",
+  "question_family_id": "core.exception_safety.exception_handler_first_match",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "C++23",
+  "tags": [
+    "exceptions",
+    "handler_first_match"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\nstruct Base {};\nstruct Derived : Base {};\nint main() {\n  try {\n    throw Derived{};\n  } catch (const Base&) {\n    std::cout << 'B';\n  } catch (const Derived&) {\n    std::cout << 'D';\n  }\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "B"
+      },
+      {
+        "id": "b",
+        "text": "D"
+      },
+      {
+        "id": "c",
+        "text": "BD"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компиляции"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "Обработчики проверяются в порядке объявления. Base — публичный однозначный базовый класс Derived, поэтому подходит первый catch. Поиск не выбирает наиболее специализированный обработчик.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/except.handle"
+}

@@ -1,0 +1,42 @@
+{
+  "id": "exception_noexcept_termination",
+  "public_id": "CR-000360",
+  "topic": "language_core",
+  "skill_id": "core.exception_safety",
+  "question_family_id": "core.exception_safety.exception_noexcept_termination",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "exceptions",
+    "noexcept_termination"
+  ],
+  "text": "Что выведет программа перед завершением? Обработчик terminate завершает процесс через std::_Exit.",
+  "code": "#include <cstdio>\n#include <cstdlib>\n#include <exception>\nvoid fail() { throw 7; }\nvoid boundary() noexcept { fail(); }\nint main() {\n  std::set_terminate([] {\n    std::fputs(\"T\", stdout);\n    std::fflush(stdout);\n    std::_Exit(0);\n  });\n  try { boundary(); }\n  catch (int) { std::fputs(\"C\", stdout); }\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "C"
+      },
+      {
+        "id": "b",
+        "text": "T"
+      },
+      {
+        "id": "c",
+        "text": "TC"
+      },
+      {
+        "id": "d",
+        "text": "Ничего: это неопределённое поведение"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Исключение пытается выйти из non-throwing функции boundary. Стандарт требует вызова std::terminate; внешний catch не получает исключение. Установленный обработчик печатает T, явно сбрасывает буфер и завершает процесс. Объём раскрутки стека здесь не предполагается.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/except.spec"
+}

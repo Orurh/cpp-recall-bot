@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08C exceptions and exception safety; editorial self-review; compiler verification pending CI.",
+  "references": [
+    {
+      "id": "cpp08c.exception_handler_first_match",
+      "content_revision": "2dd02d67543bd2c0b285ff1ae473c1b64c55b9ff3a5e59ce1c2604f35789eccf",
+      "example": "#include <cassert>\nint main() {\n  int result = 0;\n  try { throw 4; }\n  catch (double) { result = 1; }\n  catch (...) { result = 2; }\n  assert(result == 2);\n}"
+    },
+    {
+      "id": "cpp08c.exception_catch_value_slicing",
+      "content_revision": "c05286d4d642bf92fefc72a44cb16568ee378c7eaf1b6a1a9043777776b7d70f",
+      "example": "#include <cassert>\nstruct Error { int code = 3; };\nint main() {\n  try { throw Error{}; }\n  catch (Error e) { e.code = 7; assert(e.code == 7); }\n}"
+    },
+    {
+      "id": "cpp08c.exception_rethrow_preserves_type",
+      "content_revision": "ccd47d4c5d9c2007efbc6f5dad81cbb1d7d7cfb85b351a2d24ae86d20e1e969e",
+      "example": "#include <cassert>\nint main() {\n  try {\n    try { throw 9; }\n    catch (int&) { throw; }\n  } catch (int value) { assert(value == 9); }\n}"
+    },
+    {
+      "id": "cpp08c.exception_conditional_noexcept",
+      "content_revision": "f59f7e8bd8b1dd1a6d8136b5daeeeceaef803f0dd81f80f14287f3f688aa0e2e",
+      "example": "#include <utility>\nstruct Item { void clear() noexcept {} };\nstatic_assert(noexcept(std::declval<Item&>().clear()));\nint main() {}"
+    },
+    {
+      "id": "cpp08c.exception_noexcept_termination",
+      "content_revision": "c01bc7b5db2b507bf5c309aa5ede881cf5ee69fef092a79a25cd9737bcda9441",
+      "example": "#include <cassert>\nvoid recover() noexcept {\n  try { throw 2; }\n  catch (int x) { assert(x == 2); }\n}\nint main() { recover(); }"
+    },
+    {
+      "id": "cpp08c.exception_basic_guarantee_state",
+      "content_revision": "5d85222dfce551b15640edc7100342b2c201a9220f10dd31a55eca31703ca292",
+      "example": "#include <cassert>\nint main() {\n  int completed = 0;\n  try { ++completed; throw 1; }\n  catch (int) { assert(completed >= 0); }\n}"
+    },
+    {
+      "id": "cpp08c.exception_strong_guarantee_commit",
+      "content_revision": "33b2d93e9277e075a73e56c731f560aeecc170de0ae3831ccc775ba0b3dee3fb",
+      "example": "#include <cassert>\nint main() {\n  int state = 4;\n  int candidate = state + 2;\n  bool valid = false;\n  if (valid) state = candidate;\n  assert(state == 4);\n}"
+    },
+    {
+      "id": "cpp08c.exception_ptr_deferred_rethrow",
+      "content_revision": "ffb56531c75b53ee0fcd26598a3c2e74670b5bda17d095f365fbd28c550d3f63",
+      "example": "#include <cassert>\n#include <exception>\nint main() {\n  std::exception_ptr error = std::make_exception_ptr(6);\n  try { std::rethrow_exception(error); }\n  catch (int x) { assert(x == 6); }\n}"
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "exception_handler_first_match",
+      "public_id": "CR-000356",
+      "content_revision": "c5bb55ec183cd4e4ab57a51cbfd347d8e03c634287a0ef42851181b0d22f0e12",
+      "reference_ids": [
+        "cpp08c.exception_handler_first_match"
+      ],
+      "rationale": "Правило с отдельным примером; не повторяет точное решение."
+    },
+    {
+      "question_id": "exception_catch_value_slicing",
+      "public_id": "CR-000357",
+      "content_revision": "0ac114ae6a98878553ec0d7757c1b0cbe98f436d20aa66fcc02436a40d250cb1",
+      "reference_ids": [
+        "cpp08c.exception_catch_value_slicing"
+      ],
+      "rationale": "Правило с отдельным примером; не повторяет точное решение."
+    },
+    {
+      "question_id": "exception_rethrow_preserves_type",
+      "public_id": "CR-000358",
+      "content_revision": "36e909725c77b4ffeb853bc6aa4347f263432e6b469f7454d1f9ea7e1632ccd7",
+      "reference_ids": [
+        "cpp08c.exception_rethrow_preserves_type"
+      ],
+      "rationale": "Правило с отдельным примером; не повторяет точное решение."
+    },
+    {
+      "question_id": "exception_conditional_noexcept",
+      "public_id": "CR-000359",
+      "content_revision": "a3de5fa62deba4c086c83b3add7c29bda1de9da2b4bbce44dac6d5b5f6b4aca4",
+      "reference_ids": [
+        "cpp08c.exception_conditional_noexcept"
+      ],
+      "rationale": "Правило с отдельным примером; не повторяет точное решение."
+    },
+    {
+      "question_id": "exception_noexcept_termination",
+      "public_id": "CR-000360",
+      "content_revision": "01067a8094d19aca812952024ca0797e8355f44a735696976ec6a64cc4b26809",
+      "reference_ids": [
+        "cpp08c.exception_noexcept_termination"
+      ],
+      "rationale": "Правило с отдельным примером; не повторяет точное решение."
+    },
+    {
+      "question_id": "exception_basic_guarantee_state",
+      "public_id": "CR-000361",
+      "content_revision": "b0814596571146bd2a2ffa71b5fe376e6fc2a2a76eb75eab7443f87b05dab6d9",
+      "reference_ids": [
+        "cpp08c.exception_basic_guarantee_state"
+      ],
+      "rationale": "Правило с отдельным примером; не повторяет точное решение."
+    },
+    {
+      "question_id": "exception_strong_guarantee_commit",
+      "public_id": "CR-000362",
+      "content_revision": "0aa7f89bd213daa648ba2c5470acf632ffe0fde41b995586c14c4e35471afcd8",
+      "reference_ids": [
+        "cpp08c.exception_strong_guarantee_commit"
+      ],
+      "rationale": "Правило с отдельным примером; не повторяет точное решение."
+    },
+    {
+      "question_id": "exception_ptr_deferred_rethrow",
+      "public_id": "CR-000363",
+      "content_revision": "3f95cc4e05bb840a2d238d399425368f3aab5ffe3bf8c481f16a499c564c898b",
+      "reference_ids": [
+        "cpp08c.exception_ptr_deferred_rethrow"
+      ],
+      "rationale": "Правило с отдельным примером; не повторяет точное решение."
+    }
+  ]
+}
