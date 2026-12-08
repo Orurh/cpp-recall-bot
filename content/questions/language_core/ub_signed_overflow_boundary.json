@@ -1,0 +1,42 @@
+{
+  "id": "ub_signed_overflow_boundary",
+  "public_id": "CR-000336",
+  "topic": "language_core",
+  "skill_id": "core.undefined_behavior",
+  "question_family_id": "core.undefined_behavior.ub_signed_overflow_boundary",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "overflow",
+    "signed_integer"
+  ],
+  "text": "Как стандарт C++23 определяет вычисление выражения n + 1 в показанной функции, если n равен максимальному значению int?",
+  "code": "#include <limits>\nint next(int n) { return n + 1; }\nint main() {\n  const int limit = std::numeric_limits<int>::max();\n  return limit == 0;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Результат равен минимуму int"
+      },
+      {
+        "id": "b",
+        "text": "Результат равен максимуму int"
+      },
+      {
+        "id": "c",
+        "text": "Неопределённое поведение"
+      },
+      {
+        "id": "d",
+        "text": "Результат зависит от документированного выбора реализации"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "При сложении двух int результат должен быть представим в int. Здесь математический результат превышает предел. Знаковое переполнение имеет неопределённое поведение, а не гарантированное циклическое переполнение. В представленном main опасная функция не вызывается.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.pre"
+}

@@ -1,0 +1,43 @@
+{
+  "id": "const_cast_original_object",
+  "public_id": "CR-000335",
+  "topic": "language_core",
+  "skill_id": "core.const",
+  "question_family_id": "core.const.const_cast_original_object",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "const_cast",
+    "const",
+    "undefined_behavior"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\nint main() {\n  int n = 3;\n  const int& view = n;\n  const_cast<int&>(view) = 9;\n  std::cout << n;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "3"
+      },
+      {
+        "id": "b",
+        "text": "9"
+      },
+      {
+        "id": "c",
+        "text": "Ошибка компиляции"
+      },
+      {
+        "id": "d",
+        "text": "Неопределённое поведение"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "const_cast убирает const из выражения доступа. Исходный n имеет тип int, поэтому запись допустима. Если бы сам n был объявлен const int, запись через снятую квалификацию вызвала бы UB.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.const.cast"
+}

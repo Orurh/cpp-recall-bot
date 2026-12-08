@@ -1,0 +1,42 @@
+{
+  "id": "ub_argument_order_cpp23",
+  "public_id": "CR-000339",
+  "topic": "language_core",
+  "skill_id": "core.undefined_behavior",
+  "question_family_id": "core.undefined_behavior.ub_argument_order_cpp23",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "sequencing",
+    "function_arguments"
+  ],
+  "text": "Какие строки может вывести эта программа согласно C++23?",
+  "code": "#include <iostream>\nvoid print(int a, int b) { std::cout << a << b; }\nint main() {\n  int n = 1;\n  print(n++, n++);\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Только 12"
+      },
+      {
+        "id": "b",
+        "text": "Только 21"
+      },
+      {
+        "id": "c",
+        "text": "12 или 21"
+      },
+      {
+        "id": "d",
+        "text": "Неопределённое поведение"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Инициализации параметров функции, включая связанные вычисления и побочные эффекты, indeterminately sequenced относительно друг друга: одна полностью предшествует другой, но порядок не задан. Поэтому один аргумент получает 1, другой 2. C++23 не гарантирует конкретную строку. Это не UB.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.call"
+}

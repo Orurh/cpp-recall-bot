@@ -1,0 +1,42 @@
+{
+  "id": "scope_adl_namespace_function",
+  "public_id": "CR-000343",
+  "topic": "language_core",
+  "skill_id": "core.scope",
+  "question_family_id": "core.scope.scope_adl_namespace_function",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "adl",
+    "namespace"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\nnamespace net {\n  struct Packet {};\n  void inspect(Packet) { std::cout << 'N'; }\n}\nint main() {\n  net::Packet packet;\n  inspect(packet);\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "N"
+      },
+      {
+        "id": "b",
+        "text": "Пустую строку"
+      },
+      {
+        "id": "c",
+        "text": "Ошибка компиляции"
+      },
+      {
+        "id": "d",
+        "text": "Неопределённое поведение"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "Неквалифицированный вызов inspect(packet) допускает argument-dependent lookup (ADL). Тип аргумента net::Packet связывает поиск с пространством имён net, в котором находится функция inspect. Обычная квалификация net::inspect здесь не обязательна.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/basic.lookup.argdep"
+}

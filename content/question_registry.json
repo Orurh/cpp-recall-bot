@@ -329,5 +329,17 @@
   "map_merge_collision_retained": "CR-000328",
   "multimap_equal_range_count": "CR-000329",
   "unordered_insert_reserved_iterator": "CR-000330",
-  "unique_adjacent_runs": "CR-000331"
+  "unique_adjacent_runs": "CR-000331",
+  "const_pointer_access_layers": "CR-000332",
+  "const_member_overload_selection": "CR-000333",
+  "const_mutable_cache": "CR-000334",
+  "const_cast_original_object": "CR-000335",
+  "ub_signed_overflow_boundary": "CR-000336",
+  "ub_one_past_read": "CR-000337",
+  "ub_unsequenced_increments": "CR-000338",
+  "ub_argument_order_cpp23": "CR-000339",
+  "scope_nested_name_shadow": "CR-000340",
+  "scope_declaration_initializer": "CR-000341",
+  "scope_base_overload_hiding": "CR-000342",
+  "scope_adl_namespace_function": "CR-000343"
 }

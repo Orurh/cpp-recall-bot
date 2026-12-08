@@ -1,0 +1,42 @@
+{
+  "id": "scope_base_overload_hiding",
+  "public_id": "CR-000342",
+  "topic": "language_core",
+  "skill_id": "core.scope",
+  "question_family_id": "core.scope.scope_base_overload_hiding",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "name_lookup",
+    "overload"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\nstruct Base {\n  void f(int) { std::cout << 'I'; }\n};\nstruct Derived : Base {\n  void f(double) { std::cout << 'D'; }\n};\nint main() {\n  Derived object;\n  object.f(2);\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "I"
+      },
+      {
+        "id": "b",
+        "text": "D"
+      },
+      {
+        "id": "c",
+        "text": "ID"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компиляции"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Поиск имени f в Derived находит Derived::f и не включает одноимённый метод Base. Разрешение перегрузок выполняется только среди найденных кандидатов, поэтому int преобразуется в double. using Base::f могло бы сделать базовую перегрузку видимой.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.member.lookup"
+}

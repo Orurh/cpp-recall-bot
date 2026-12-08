@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.undefined_behavior",
+  "theory": [
+    {
+      "id": "cpp08a.ub_signed_overflow_boundary.theory",
+      "title": "Представимость результата арифметики",
+      "principle": "Для встроенной знаковой арифметики важна представимость результата в типе выражения.",
+      "mechanism": "После обычных арифметических преобразований вычисление имеет определённый тип. Для знакового целого выход результата за его представимый диапазон вызывает UB. Беззнаковые операции выполняются по модулю 2 в степени числа значащих битов типа. При сложении двух int результат должен быть представим в int.",
+      "example": "#include <cassert>\n#include <limits>\nint main() {\n  unsigned n = std::numeric_limits<unsigned>::max();\n  ++n;\n  assert(n == 0);\n}",
+      "common_mistake": "Переносить правила беззнакового переполнения на знаковую арифметику.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.pre",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.fundamental"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 182
+    },
+    {
+      "id": "cpp08a.ub_one_past_read.theory",
+      "title": "Граница массива и доступ к элементу",
+      "principle": "Позиция за концом массива допустима как граница, но не как элемент.",
+      "mechanism": "Для массива из N элементов допустимые адреса при арифметике указателей соответствуют позициям от 0 до N включительно. Позиция N служит границей; чтение элемента требует существующего объекта. Проверка p != end должна предшествовать чтению в обычном цикле. Указатель на позицию за последним элементом массива можно сформировать и использовать как границу диапазона.",
+      "example": "#include <cassert>\nint main() {\n  int items[] = {2, 5};\n  int sum = 0;\n  for (int* p = items; p != items + 2; ++p) sum += *p;\n  assert(sum == 7);\n}",
+      "common_mistake": "Принимать допустимость вычисления адреса за допустимость чтения по этому адресу.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.add",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.unary.op",
+        "https://timsong-cpp.github.io/cppwp/n4950/conv.lval"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 183
+    },
+    {
+      "id": "cpp08a.ub_unsequenced_increments.theory",
+      "title": "Sequencing и конфликтующие эффекты",
+      "principle": "Проверяй не только порядок вычислений, но и отношение sequenced before между конфликтующими действиями.",
+      "mechanism": "Если побочный эффект над областью памяти не упорядочен относительно другого побочного эффекта над той же областью или чтения её значения, поведение неопределённое. Отдельные полные выражения, например последовательные операторы-выражения, упорядочены. Операнды встроенного + не упорядочены относительно друг друга.",
+      "example": "#include <cassert>\nint main() {\n  int n = 4;\n  int first = n++;\n  int second = n++;\n  assert(first + second == 9 && n == 6);\n}",
+      "common_mistake": "Считать, что любые операнды вычисляются строго слева направо.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.execution",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.add"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 184
+    },
+    {
+      "id": "cpp08a.ub_argument_order_cpp23.theory",
+      "title": "Неопределённый порядок аргументов",
+      "principle": "Неопределённый порядок не равнозначен отсутствию sequencing.",
+      "mechanism": "В C++17 и новее инициализации разных параметров обычного вызова функции indeterminately sequenced относительно друг друга. Допустим любой из разрешённых порядков, но вычисления не перемешиваются. Для встроенных арифметических операторов действуют другие правила. Инициализации параметров функции, включая связанные вычисления и побочные эффекты, indeterminately sequenced относительно друг друга: одна полностью предшествует другой, но порядок не задан.",
+      "example": "#include <cassert>\nint calls = 0;\nint next() { return ++calls; }\nint sum(int a, int b) { return a + b; }\nint main() {\n  assert(sum(next(), next()) == 3);\n  assert(calls == 2);\n}",
+      "common_mistake": "Переносить правила встроенного + на список аргументов функции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.execution"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 185
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08a.ub_signed_overflow_boundary",
+      "title": "Представимость результата арифметики",
+      "principle": "Для встроенной знаковой арифметики важна представимость результата в типе выражения.",
+      "mechanism": "После обычных арифметических преобразований вычисление имеет определённый тип. Для знакового целого выход результата за его представимый диапазон вызывает UB. Беззнаковые операции выполняются по модулю 2 в степени числа значащих битов типа.",
+      "example": "#include <cassert>\n#include <limits>\nint main() {\n  unsigned n = std::numeric_limits<unsigned>::max();\n  ++n;\n  assert(n == 0);\n}",
+      "common_mistake": "Переносить правила беззнакового переполнения на знаковую арифметику.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.pre",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.fundamental"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 200
+    },
+    {
+      "id": "cpp08a.ub_one_past_read",
+      "title": "Граница массива и доступ к элементу",
+      "principle": "Позиция за концом массива допустима как граница, но не как элемент.",
+      "mechanism": "Для массива из N элементов допустимые адреса при арифметике указателей соответствуют позициям от 0 до N включительно. Позиция N служит границей; чтение элемента требует существующего объекта. Проверка p != end должна предшествовать чтению в обычном цикле.",
+      "example": "#include <cassert>\nint main() {\n  int items[] = {2, 5};\n  int sum = 0;\n  for (int* p = items; p != items + 2; ++p) sum += *p;\n  assert(sum == 7);\n}",
+      "common_mistake": "Принимать допустимость вычисления адреса за допустимость чтения по этому адресу.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.add",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.unary.op",
+        "https://timsong-cpp.github.io/cppwp/n4950/conv.lval"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 201
+    },
+    {
+      "id": "cpp08a.ub_unsequenced_increments",
+      "title": "Sequencing и конфликтующие эффекты",
+      "principle": "Проверяй не только порядок вычислений, но и отношение sequenced before между конфликтующими действиями.",
+      "mechanism": "Если побочный эффект над областью памяти не упорядочен относительно другого побочного эффекта над той же областью или чтения её значения, поведение неопределённое. Отдельные полные выражения, например последовательные операторы-выражения, упорядочены.",
+      "example": "#include <cassert>\nint main() {\n  int n = 4;\n  int first = n++;\n  int second = n++;\n  assert(first + second == 9 && n == 6);\n}",
+      "common_mistake": "Считать, что любые операнды вычисляются строго слева направо.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.execution",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.add"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 202
+    },
+    {
+      "id": "cpp08a.ub_argument_order_cpp23",
+      "title": "Неопределённый порядок аргументов",
+      "principle": "Неопределённый порядок не равнозначен отсутствию sequencing.",
+      "mechanism": "В C++17 и новее инициализации разных параметров обычного вызова функции indeterminately sequenced относительно друг друга. Допустим любой из разрешённых порядков, но вычисления не перемешиваются. Для встроенных арифметических операторов действуют другие правила.",
+      "example": "#include <cassert>\nint calls = 0;\nint next() { return ++calls; }\nint sum(int a, int b) { return a + b; }\nint main() {\n  assert(sum(next(), next()) == 3);\n  assert(calls == 2);\n}",
+      "common_mistake": "Переносить правила встроенного + на список аргументов функции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.execution"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 203
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 240,
+      "question_family_id": "core.undefined_behavior.ub_signed_overflow_boundary",
+      "theory_id": "cpp08a.ub_signed_overflow_boundary.theory"
+    },
+    {
+      "catalog_order": 241,
+      "question_family_id": "core.undefined_behavior.ub_one_past_read",
+      "theory_id": "cpp08a.ub_one_past_read.theory"
+    },
+    {
+      "catalog_order": 242,
+      "question_family_id": "core.undefined_behavior.ub_unsequenced_increments",
+      "theory_id": "cpp08a.ub_unsequenced_increments.theory"
+    },
+    {
+      "catalog_order": 243,
+      "question_family_id": "core.undefined_behavior.ub_argument_order_cpp23",
+      "theory_id": "cpp08a.ub_argument_order_cpp23.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 218,
+      "question_id": "ub_signed_overflow_boundary",
+      "content_revision": "c656b98f889b3b8cd2105653c986d694ba8bcb7d293f32a1cf00aa2439435e98",
+      "reference_ids": [
+        "cpp08a.ub_signed_overflow_boundary"
+      ]
+    },
+    {
+      "catalog_order": 219,
+      "question_id": "ub_one_past_read",
+      "content_revision": "be6e077fe0ff42438e27909ccc50c3d49ec355b55df3348c244863e046ade37b",
+      "reference_ids": [
+        "cpp08a.ub_one_past_read"
+      ]
+    },
+    {
+      "catalog_order": 220,
+      "question_id": "ub_unsequenced_increments",
+      "content_revision": "6c5d64a28e274deb0adedca27b1edf717b81793bc484b8917d8a6f15e4ec3fd4",
+      "reference_ids": [
+        "cpp08a.ub_unsequenced_increments"
+      ]
+    },
+    {
+      "catalog_order": 221,
+      "question_id": "ub_argument_order_cpp23",
+      "content_revision": "c0076ac541da1faed618bca39855d31a54fe28f18cf0dcef9b224618296940b6",
+      "reference_ids": [
+        "cpp08a.ub_argument_order_cpp23"
+      ]
+    }
+  ]
+}

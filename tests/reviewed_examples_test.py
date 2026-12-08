@@ -2116,6 +2116,49 @@ static_assert(!Drawable<Point>);
                 self.assertEqual(card['evidence_type'], 'application')
                 self.assertFalse(card['transfer'])
 
+    def test_cpp08a_core_foundations(self):
+        cases = {
+            'const_pointer_access_layers': "2 7",
+            'const_member_overload_selection': "MC",
+            'const_mutable_cache': "8 1",
+            'const_cast_original_object': "9",
+            'ub_signed_overflow_boundary': "",
+            'ub_one_past_read': "",
+            'ub_unsequenced_increments': "",
+            'ub_argument_order_cpp23': None,
+            'scope_nested_name_shadow': "8 3",
+            'scope_declaration_initializer': "6 5",
+            'scope_base_overload_hiding': "D",
+            'scope_adl_namespace_function': "N",
+        }
+        bank = ROOT / 'content/questions/language_core'
+        materials = {}
+        for path in (ROOT / 'content/cpp/topics/language_core/skills').glob('*/materials-cpp08a.json'):
+            for ref in json.loads(path.read_text(encoding='utf-8'))['references']:
+                materials[ref['id']] = ref['example']
+        self.assertEqual(len(materials), len(cases))
+        with tempfile.TemporaryDirectory(prefix='cpp08a-') as directory:
+            for question_id, expected in cases.items():
+                with self.subTest(question_id=question_id):
+                    card = json.loads((bank / (question_id + '.json')).read_text(encoding='utf-8'))
+                    for kind, code in [('card', card['code']), ('help', materials['cpp08a.' + question_id])]:
+                        source = Path(directory) / (kind + '.cc')
+                        binary = Path(directory) / kind
+                        source.write_text(code, encoding='utf-8')
+                        compiled = subprocess.run(
+                            [COMPILER, '-std=c++23', '-Wall', '-Wextra', '-pedantic-errors',
+                             str(source), '-o', str(binary)], capture_output=True, text=True, timeout=40)
+                        self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                        # UB examples contain only dormant functions or safe prefix code.
+                        result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        if kind == 'help':
+                            self.assertEqual(result.stdout, '')
+                        elif expected is None:
+                            self.assertIn(result.stdout, ('12', '21'))
+                        else:
+                            self.assertEqual(result.stdout, expected)
+
     def test_actual_card_programs(self):
         # Expected results are independently recorded by the source review, not read from the answer key.
         cases = {

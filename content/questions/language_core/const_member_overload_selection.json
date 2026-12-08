@@ -1,0 +1,42 @@
+{
+  "id": "const_member_overload_selection",
+  "public_id": "CR-000333",
+  "topic": "language_core",
+  "skill_id": "core.const",
+  "question_family_id": "core.const.const_member_overload_selection",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "const",
+    "member_function"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\nstruct Box {\n  char get() { return 'M'; }\n  char get() const { return 'C'; }\n};\nint main() {\n  Box box;\n  const Box& view = box;\n  std::cout << box.get() << view.get();\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "CC"
+      },
+      {
+        "id": "b",
+        "text": "MM"
+      },
+      {
+        "id": "c",
+        "text": "MC"
+      },
+      {
+        "id": "d",
+        "text": "CM"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Для box доступны обе перегрузки, но неконстантная лучше соответствует неявному объектному параметру. Через view вызов неконстантной перегрузки недопустим. Реальный объект остаётся неконстантным, однако тип выражения view ограничивает доступ.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/over.match.funcs.general"
+}

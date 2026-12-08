@@ -1,0 +1,351 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08A: const, behavior categories and name lookup; editorial self-review; compiler verification pending CI.",
+  "articles": [
+    {
+      "id": "cpp08a.const_pointer_access_layers.theory",
+      "title": "Константность указателя и объекта",
+      "principle": "Указатель и объект по его адресу имеют независимые уровни const.",
+      "mechanism": "В объявлении const int* ограничение относится к объекту через этот указатель. В int* const ограничение относится к самому указателю. Считывать объявление удобно от имени переменной наружу. p — изменяемый указатель на const int, поэтому переназначение допустимо.",
+      "example": "#include <cassert>\nint main() {\n  long value = 5;\n  long* const handle = &value;\n  *handle += 1;\n  assert(value == 6);\n}",
+      "common_mistake": "Считать любой указатель с const неизменяемым и запрещающим запись одновременно.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.ptr",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.cv"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.const"
+    },
+    {
+      "id": "cpp08a.const_member_overload_selection.theory",
+      "title": "Const-квалификация методов",
+      "principle": "Квалификация обычного нестатического метода ограничивает допустимый доступ к объекту.",
+      "mechanism": "У обычных нестатических методов без explicit object parameter const входит в тип неявного объектного параметра. Через const-доступ нельзя вызывать неконстантный метод. Наличие const не означает, что исходный объект обязательно объявлен const. Для box доступны обе перегрузки, но неконстантная лучше соответствует неявному объектному параметру.",
+      "example": "#include <cassert>\nstruct Meter {\n  int count = 4;\n  int read() const { return count; }\n};\nint main() {\n  const Meter meter;\n  assert(meter.read() == 4);\n}",
+      "common_mistake": "Выбирать метод только по типу исходного объекта, игнорируя тип выражения доступа.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match.funcs.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.ics.rank"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.const"
+    },
+    {
+      "id": "cpp08a.const_mutable_cache.theory",
+      "title": "Mutable и логическая константность",
+      "principle": "mutable разрешает изменять конкретное нестатическое поле даже у const-объекта.",
+      "mechanism": "Неконстантное поле, объявленное mutable, можно менять через const-доступ. Остальные обычные поля сохраняют ограничения const. Это подходит для внутреннего состояния, не меняющего логическое значение объекта, но не гарантирует потокобезопасность. mutable исключает поле reads из ограничений const содержащего объекта.",
+      "example": "#include <cassert>\nstruct Cache {\n  mutable bool ready = false;\n  void prepare() const { ready = true; }\n};\nint main() {\n  const Cache cache;\n  cache.prepare();\n  assert(cache.ready);\n}",
+      "common_mistake": "Принимать mutable за механизм синхронизации.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.stc",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.cv"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.const"
+    },
+    {
+      "id": "cpp08a.const_cast_original_object.theory",
+      "title": "Снятие const и исходный объект",
+      "principle": "Допустимость записи определяется константностью самого объекта, а не только выражения.",
+      "mechanism": "const_cast может снять cv-квалификацию в допустимых преобразованиях указателей и ссылок. Это не меняет тип исходного объекта. Запись в действительно const-объект во время его жизни недопустима, кроме mutable-подобъектов. const_cast убирает const из выражения доступа.",
+      "example": "#include <cassert>\nint main() {\n  long state = 2;\n  const long* observer = &state;\n  *const_cast<long*>(observer) += 4;\n  assert(state == 6);\n}",
+      "common_mistake": "Считать любую запись после const_cast автоматически корректной или автоматически UB.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const.cast",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.cv"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.const"
+    },
+    {
+      "id": "cpp08a.ub_signed_overflow_boundary.theory",
+      "title": "Представимость результата арифметики",
+      "principle": "Для встроенной знаковой арифметики важна представимость результата в типе выражения.",
+      "mechanism": "После обычных арифметических преобразований вычисление имеет определённый тип. Для знакового целого выход результата за его представимый диапазон вызывает UB. Беззнаковые операции выполняются по модулю 2 в степени числа значащих битов типа. При сложении двух int результат должен быть представим в int.",
+      "example": "#include <cassert>\n#include <limits>\nint main() {\n  unsigned n = std::numeric_limits<unsigned>::max();\n  ++n;\n  assert(n == 0);\n}",
+      "common_mistake": "Переносить правила беззнакового переполнения на знаковую арифметику.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.pre",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.fundamental"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.undefined_behavior"
+    },
+    {
+      "id": "cpp08a.ub_one_past_read.theory",
+      "title": "Граница массива и доступ к элементу",
+      "principle": "Позиция за концом массива допустима как граница, но не как элемент.",
+      "mechanism": "Для массива из N элементов допустимые адреса при арифметике указателей соответствуют позициям от 0 до N включительно. Позиция N служит границей; чтение элемента требует существующего объекта. Проверка p != end должна предшествовать чтению в обычном цикле. Указатель на позицию за последним элементом массива можно сформировать и использовать как границу диапазона.",
+      "example": "#include <cassert>\nint main() {\n  int items[] = {2, 5};\n  int sum = 0;\n  for (int* p = items; p != items + 2; ++p) sum += *p;\n  assert(sum == 7);\n}",
+      "common_mistake": "Принимать допустимость вычисления адреса за допустимость чтения по этому адресу.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.add",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.unary.op",
+        "https://timsong-cpp.github.io/cppwp/n4950/conv.lval"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.undefined_behavior"
+    },
+    {
+      "id": "cpp08a.ub_unsequenced_increments.theory",
+      "title": "Sequencing и конфликтующие эффекты",
+      "principle": "Проверяй не только порядок вычислений, но и отношение sequenced before между конфликтующими действиями.",
+      "mechanism": "Если побочный эффект над областью памяти не упорядочен относительно другого побочного эффекта над той же областью или чтения её значения, поведение неопределённое. Отдельные полные выражения, например последовательные операторы-выражения, упорядочены. Операнды встроенного + не упорядочены относительно друг друга.",
+      "example": "#include <cassert>\nint main() {\n  int n = 4;\n  int first = n++;\n  int second = n++;\n  assert(first + second == 9 && n == 6);\n}",
+      "common_mistake": "Считать, что любые операнды вычисляются строго слева направо.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.execution",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.add"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.undefined_behavior"
+    },
+    {
+      "id": "cpp08a.ub_argument_order_cpp23.theory",
+      "title": "Неопределённый порядок аргументов",
+      "principle": "Неопределённый порядок не равнозначен отсутствию sequencing.",
+      "mechanism": "В C++17 и новее инициализации разных параметров обычного вызова функции indeterminately sequenced относительно друг друга. Допустим любой из разрешённых порядков, но вычисления не перемешиваются. Для встроенных арифметических операторов действуют другие правила. Инициализации параметров функции, включая связанные вычисления и побочные эффекты, indeterminately sequenced относительно друг друга: одна полностью предшествует другой, но порядок не задан.",
+      "example": "#include <cassert>\nint calls = 0;\nint next() { return ++calls; }\nint sum(int a, int b) { return a + b; }\nint main() {\n  assert(sum(next(), next()) == 3);\n  assert(calls == 2);\n}",
+      "common_mistake": "Переносить правила встроенного + на список аргументов функции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.execution"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.undefined_behavior"
+    },
+    {
+      "id": "cpp08a.scope_nested_name_shadow.theory",
+      "title": "Затенение в блоке",
+      "principle": "Ближайшее подходящее объявление может скрывать имя из внешней области.",
+      "mechanism": "Неквалифицированный поиск имени сначала рассматривает соответствующую внутреннюю область. Новая локальная переменная с тем же именем не является присваиванием внешней. После окончания внутреннего блока внешнее имя снова доступно. Внутреннее объявление value создаёт отдельный объект и скрывает внешнее имя внутри блока.",
+      "example": "#include <cassert>\nint main() {\n  int score = 10;\n  { int score = 2; assert(score == 2); }\n  assert(score == 10);\n}",
+      "common_mistake": "Смешивать новое объявление с изменением существующей переменной.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.scope.block",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lookup.unqual"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.scope"
+    },
+    {
+      "id": "cpp08a.scope_declaration_initializer.theory",
+      "title": "Точка объявления и квалификация имени",
+      "principle": "Объявление локального имени не мешает явно обратиться к глобальному имени.",
+      "mechanism": "Имя переменной с обычным declarator входит в область видимости сразу после полного declarator, до инициализатора. Для обращения к глобальному имени используют ::name. Неквалифицированное имя в инициализаторе может обозначать уже новую переменную, поэтому важно различать поиск и инициализацию. ::value выполняет квалифицированный поиск в глобальном пространстве имён.",
+      "example": "#include <cassert>\nint base = 4;\nint main() {\n  int base = ::base * 2;\n  assert(base == 8 && ::base == 4);\n}",
+      "common_mistake": "Считать, что локальное имя становится видимым только после вычисления инициализатора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.scope.pdecl",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lookup.qual"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.scope"
+    },
+    {
+      "id": "cpp08a.scope_base_overload_hiding.theory",
+      "title": "Скрытие имён базового класса",
+      "principle": "Поиск имени предшествует разрешению перегрузок.",
+      "mechanism": "Объявление одноимённого члена в производном классе может скрыть всю группу перегрузок базового класса. Лучшее преобразование рассматривается только среди найденных кандидатов. using-объявление позволяет явно включить базовые методы в область поиска. Поиск имени f в Derived находит Derived::f и не включает одноимённый метод Base.",
+      "example": "#include <cassert>\nstruct Parent { int read(int) { return 1; } };\nstruct Child : Parent {\n  using Parent::read;\n  int read(double) { return 2; }\n};\nint main() {\n  Child c;\n  assert(c.read(3) == 1);\n}",
+      "common_mistake": "Сразу сравнивать типы аргументов со всеми методами иерархии.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.member.lookup",
+        "https://timsong-cpp.github.io/cppwp/n4950/over.match"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.scope"
+    },
+    {
+      "id": "cpp08a.scope_adl_namespace_function.theory",
+      "title": "Поиск функции по типу аргумента (ADL)",
+      "principle": "Неквалифицированный вызов функции может находить функции в ассоциированных пространствах имён типов аргументов.",
+      "mechanism": "ADL дополняет обычный поиск для подходящих неквалифицированных вызовов. Ассоциированные пространства имён определяются типами аргументов, а не именами переменных. У ADL есть ограничения: например, некоторые результаты обычного поиска подавляют его. Неквалифицированный вызов inspect(packet) допускает argument-dependent lookup (ADL).",
+      "example": "#include <cassert>\nnamespace units {\n  struct Length { int mm; };\n  int millimeters(Length x) { return x.mm; }\n}\nint main() {\n  assert(millimeters(units::Length{12}) == 12);\n}",
+      "common_mistake": "Считать, что функция обязательно должна быть объявлена в текущем пространстве имён.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.lookup.argdep"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.scope"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "core.const",
+      "question_family_id": "core.const.const_pointer_access_layers",
+      "previous_theory_id": null,
+      "theory_id": "cpp08a.const_pointer_access_layers.theory",
+      "questions": [
+        {
+          "id": "const_pointer_access_layers",
+          "content_revision": "a62db6a9f07b2abad10a06c63c3dfe427ac3c698ac51e027dc8af20f232fc421"
+        }
+      ],
+      "rationale": "Новый самостоятельный учебный контракт."
+    },
+    {
+      "skill_id": "core.const",
+      "question_family_id": "core.const.const_member_overload_selection",
+      "previous_theory_id": null,
+      "theory_id": "cpp08a.const_member_overload_selection.theory",
+      "questions": [
+        {
+          "id": "const_member_overload_selection",
+          "content_revision": "9364f094d8a841e227a9595872a4802bd697a1319db04e3064f24a43124391b5"
+        }
+      ],
+      "rationale": "Новый самостоятельный учебный контракт."
+    },
+    {
+      "skill_id": "core.const",
+      "question_family_id": "core.const.const_mutable_cache",
+      "previous_theory_id": null,
+      "theory_id": "cpp08a.const_mutable_cache.theory",
+      "questions": [
+        {
+          "id": "const_mutable_cache",
+          "content_revision": "7225d6583c912ce267113e8d3696b71f7727cc2ac9f1cbae0a4b52f41357da36"
+        }
+      ],
+      "rationale": "Новый самостоятельный учебный контракт."
+    },
+    {
+      "skill_id": "core.const",
+      "question_family_id": "core.const.const_cast_original_object",
+      "previous_theory_id": null,
+      "theory_id": "cpp08a.const_cast_original_object.theory",
+      "questions": [
+        {
+          "id": "const_cast_original_object",
+          "content_revision": "a9c5ec6f2d9fbc280c47cc0da4e80c32379430290c946b27e73a55af6993237b"
+        }
+      ],
+      "rationale": "Новый самостоятельный учебный контракт."
+    },
+    {
+      "skill_id": "core.undefined_behavior",
+      "question_family_id": "core.undefined_behavior.ub_signed_overflow_boundary",
+      "previous_theory_id": null,
+      "theory_id": "cpp08a.ub_signed_overflow_boundary.theory",
+      "questions": [
+        {
+          "id": "ub_signed_overflow_boundary",
+          "content_revision": "c656b98f889b3b8cd2105653c986d694ba8bcb7d293f32a1cf00aa2439435e98"
+        }
+      ],
+      "rationale": "Новый самостоятельный учебный контракт."
+    },
+    {
+      "skill_id": "core.undefined_behavior",
+      "question_family_id": "core.undefined_behavior.ub_one_past_read",
+      "previous_theory_id": null,
+      "theory_id": "cpp08a.ub_one_past_read.theory",
+      "questions": [
+        {
+          "id": "ub_one_past_read",
+          "content_revision": "be6e077fe0ff42438e27909ccc50c3d49ec355b55df3348c244863e046ade37b"
+        }
+      ],
+      "rationale": "Новый самостоятельный учебный контракт."
+    },
+    {
+      "skill_id": "core.undefined_behavior",
+      "question_family_id": "core.undefined_behavior.ub_unsequenced_increments",
+      "previous_theory_id": null,
+      "theory_id": "cpp08a.ub_unsequenced_increments.theory",
+      "questions": [
+        {
+          "id": "ub_unsequenced_increments",
+          "content_revision": "6c5d64a28e274deb0adedca27b1edf717b81793bc484b8917d8a6f15e4ec3fd4"
+        }
+      ],
+      "rationale": "Новый самостоятельный учебный контракт."
+    },
+    {
+      "skill_id": "core.undefined_behavior",
+      "question_family_id": "core.undefined_behavior.ub_argument_order_cpp23",
+      "previous_theory_id": null,
+      "theory_id": "cpp08a.ub_argument_order_cpp23.theory",
+      "questions": [
+        {
+          "id": "ub_argument_order_cpp23",
+          "content_revision": "c0076ac541da1faed618bca39855d31a54fe28f18cf0dcef9b224618296940b6"
+        }
+      ],
+      "rationale": "Новый самостоятельный учебный контракт."
+    },
+    {
+      "skill_id": "core.scope",
+      "question_family_id": "core.scope.scope_nested_name_shadow",
+      "previous_theory_id": null,
+      "theory_id": "cpp08a.scope_nested_name_shadow.theory",
+      "questions": [
+        {
+          "id": "scope_nested_name_shadow",
+          "content_revision": "f987743915bcfa1f999860844717e73199c8ffff2f9c413563b1c665212c45d3"
+        }
+      ],
+      "rationale": "Новый самостоятельный учебный контракт."
+    },
+    {
+      "skill_id": "core.scope",
+      "question_family_id": "core.scope.scope_declaration_initializer",
+      "previous_theory_id": null,
+      "theory_id": "cpp08a.scope_declaration_initializer.theory",
+      "questions": [
+        {
+          "id": "scope_declaration_initializer",
+          "content_revision": "b99f98f62b2236a7289280a0b02cda8149f98233a835409051df018216859c05"
+        }
+      ],
+      "rationale": "Новый самостоятельный учебный контракт."
+    },
+    {
+      "skill_id": "core.scope",
+      "question_family_id": "core.scope.scope_base_overload_hiding",
+      "previous_theory_id": null,
+      "theory_id": "cpp08a.scope_base_overload_hiding.theory",
+      "questions": [
+        {
+          "id": "scope_base_overload_hiding",
+          "content_revision": "2c04cba7a8228478d6b708de2877c40c133fb2cf7f4caa7fc40536a8d29a8c49"
+        }
+      ],
+      "rationale": "Новый самостоятельный учебный контракт."
+    },
+    {
+      "skill_id": "core.scope",
+      "question_family_id": "core.scope.scope_adl_namespace_function",
+      "previous_theory_id": null,
+      "theory_id": "cpp08a.scope_adl_namespace_function.theory",
+      "questions": [
+        {
+          "id": "scope_adl_namespace_function",
+          "content_revision": "d03cd77cffc7bb2c85563a915e21cfb7aece78ae7f6d06f2dfaa6a99e3f17469"
+        }
+      ],
+      "rationale": "Новый самостоятельный учебный контракт."
+    }
+  ]
+}

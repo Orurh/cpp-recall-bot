@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-08",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08A: const, behavior categories and name lookup; editorial self-review; compiler verification pending CI.",
+  "references": [
+    {
+      "id": "cpp08a.const_pointer_access_layers",
+      "content_revision": "4820ea4efbfcc3e99ab175af789b6e4d85427f8380694836e5c073074b0f24ff",
+      "example": "#include <cassert>\nint main() {\n  long value = 5;\n  long* const handle = &value;\n  *handle += 1;\n  assert(value == 6);\n}"
+    },
+    {
+      "id": "cpp08a.const_member_overload_selection",
+      "content_revision": "307a8fea826688ed74eed9e08a2d06446111087dea9132f29712a071f11039c8",
+      "example": "#include <cassert>\nstruct Meter {\n  int count = 4;\n  int read() const { return count; }\n};\nint main() {\n  const Meter meter;\n  assert(meter.read() == 4);\n}"
+    },
+    {
+      "id": "cpp08a.const_mutable_cache",
+      "content_revision": "aefecc565c538e25715da3459cf294d831f69ecc202bede105e5703625ecfd35",
+      "example": "#include <cassert>\nstruct Cache {\n  mutable bool ready = false;\n  void prepare() const { ready = true; }\n};\nint main() {\n  const Cache cache;\n  cache.prepare();\n  assert(cache.ready);\n}"
+    },
+    {
+      "id": "cpp08a.const_cast_original_object",
+      "content_revision": "20315a2a83aaf3fd828101afae4a2a7017249b41a7bd93d46922fd597093bf17",
+      "example": "#include <cassert>\nint main() {\n  long state = 2;\n  const long* observer = &state;\n  *const_cast<long*>(observer) += 4;\n  assert(state == 6);\n}"
+    },
+    {
+      "id": "cpp08a.ub_signed_overflow_boundary",
+      "content_revision": "7dcb5e1d138d0314ed5e88ae40b52b96fa677db7b934e0404a81a8b766c2c54f",
+      "example": "#include <cassert>\n#include <limits>\nint main() {\n  unsigned n = std::numeric_limits<unsigned>::max();\n  ++n;\n  assert(n == 0);\n}"
+    },
+    {
+      "id": "cpp08a.ub_one_past_read",
+      "content_revision": "0e22ea581dc504e3d4b328afa01db0356cb630a61744d6edfc2261a6873d57bd",
+      "example": "#include <cassert>\nint main() {\n  int items[] = {2, 5};\n  int sum = 0;\n  for (int* p = items; p != items + 2; ++p) sum += *p;\n  assert(sum == 7);\n}"
+    },
+    {
+      "id": "cpp08a.ub_unsequenced_increments",
+      "content_revision": "e0608f08fd6b54a5541178db51afbeb37a06598183a4835ffca6911abba86521",
+      "example": "#include <cassert>\nint main() {\n  int n = 4;\n  int first = n++;\n  int second = n++;\n  assert(first + second == 9 && n == 6);\n}"
+    },
+    {
+      "id": "cpp08a.ub_argument_order_cpp23",
+      "content_revision": "96fb63c1d3b0886fb9f6f3dc88448ba2c7f6dc3c18b691e96a08c8fd1311d13d",
+      "example": "#include <cassert>\nint calls = 0;\nint next() { return ++calls; }\nint sum(int a, int b) { return a + b; }\nint main() {\n  assert(sum(next(), next()) == 3);\n  assert(calls == 2);\n}"
+    },
+    {
+      "id": "cpp08a.scope_nested_name_shadow",
+      "content_revision": "09161929ede832dd68879987ae819bd1b79d9ac16f4f1a0b9e6edfb1c48082f2",
+      "example": "#include <cassert>\nint main() {\n  int score = 10;\n  { int score = 2; assert(score == 2); }\n  assert(score == 10);\n}"
+    },
+    {
+      "id": "cpp08a.scope_declaration_initializer",
+      "content_revision": "0b3a4549a74586080d990477a5f99ef395fc855a7044e54baf9170e828736ba6",
+      "example": "#include <cassert>\nint base = 4;\nint main() {\n  int base = ::base * 2;\n  assert(base == 8 && ::base == 4);\n}"
+    },
+    {
+      "id": "cpp08a.scope_base_overload_hiding",
+      "content_revision": "c19c0f279dbc0c62c2c5ca4962c04c35bcf618cd3da0f5aa3f5f024648ea8d2a",
+      "example": "#include <cassert>\nstruct Parent { int read(int) { return 1; } };\nstruct Child : Parent {\n  using Parent::read;\n  int read(double) { return 2; }\n};\nint main() {\n  Child c;\n  assert(c.read(3) == 1);\n}"
+    },
+    {
+      "id": "cpp08a.scope_adl_namespace_function",
+      "content_revision": "f1dfbd61e3aa3ae165e7a66647cac91f8b498658ce18032987e65e26ed9f9e66",
+      "example": "#include <cassert>\nnamespace units {\n  struct Length { int mm; };\n  int millimeters(Length x) { return x.mm; }\n}\nint main() {\n  assert(millimeters(units::Length{12}) == 12);\n}"
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "const_pointer_access_layers",
+      "public_id": "CR-000332",
+      "content_revision": "a62db6a9f07b2abad10a06c63c3dfe427ac3c698ac51e027dc8af20f232fc421",
+      "reference_ids": [
+        "cpp08a.const_pointer_access_layers"
+      ],
+      "rationale": "Правило и отдельный безопасный пример; не повторяет решение карточки."
+    },
+    {
+      "question_id": "const_member_overload_selection",
+      "public_id": "CR-000333",
+      "content_revision": "9364f094d8a841e227a9595872a4802bd697a1319db04e3064f24a43124391b5",
+      "reference_ids": [
+        "cpp08a.const_member_overload_selection"
+      ],
+      "rationale": "Правило и отдельный безопасный пример; не повторяет решение карточки."
+    },
+    {
+      "question_id": "const_mutable_cache",
+      "public_id": "CR-000334",
+      "content_revision": "7225d6583c912ce267113e8d3696b71f7727cc2ac9f1cbae0a4b52f41357da36",
+      "reference_ids": [
+        "cpp08a.const_mutable_cache"
+      ],
+      "rationale": "Правило и отдельный безопасный пример; не повторяет решение карточки."
+    },
+    {
+      "question_id": "const_cast_original_object",
+      "public_id": "CR-000335",
+      "content_revision": "a9c5ec6f2d9fbc280c47cc0da4e80c32379430290c946b27e73a55af6993237b",
+      "reference_ids": [
+        "cpp08a.const_cast_original_object"
+      ],
+      "rationale": "Правило и отдельный безопасный пример; не повторяет решение карточки."
+    },
+    {
+      "question_id": "ub_signed_overflow_boundary",
+      "public_id": "CR-000336",
+      "content_revision": "c656b98f889b3b8cd2105653c986d694ba8bcb7d293f32a1cf00aa2439435e98",
+      "reference_ids": [
+        "cpp08a.ub_signed_overflow_boundary"
+      ],
+      "rationale": "Правило и отдельный безопасный пример; не повторяет решение карточки."
+    },
+    {
+      "question_id": "ub_one_past_read",
+      "public_id": "CR-000337",
+      "content_revision": "be6e077fe0ff42438e27909ccc50c3d49ec355b55df3348c244863e046ade37b",
+      "reference_ids": [
+        "cpp08a.ub_one_past_read"
+      ],
+      "rationale": "Правило и отдельный безопасный пример; не повторяет решение карточки."
+    },
+    {
+      "question_id": "ub_unsequenced_increments",
+      "public_id": "CR-000338",
+      "content_revision": "6c5d64a28e274deb0adedca27b1edf717b81793bc484b8917d8a6f15e4ec3fd4",
+      "reference_ids": [
+        "cpp08a.ub_unsequenced_increments"
+      ],
+      "rationale": "Правило и отдельный безопасный пример; не повторяет решение карточки."
+    },
+    {
+      "question_id": "ub_argument_order_cpp23",
+      "public_id": "CR-000339",
+      "content_revision": "c0076ac541da1faed618bca39855d31a54fe28f18cf0dcef9b224618296940b6",
+      "reference_ids": [
+        "cpp08a.ub_argument_order_cpp23"
+      ],
+      "rationale": "Правило и отдельный безопасный пример; не повторяет решение карточки."
+    },
+    {
+      "question_id": "scope_nested_name_shadow",
+      "public_id": "CR-000340",
+      "content_revision": "f987743915bcfa1f999860844717e73199c8ffff2f9c413563b1c665212c45d3",
+      "reference_ids": [
+        "cpp08a.scope_nested_name_shadow"
+      ],
+      "rationale": "Правило и отдельный безопасный пример; не повторяет решение карточки."
+    },
+    {
+      "question_id": "scope_declaration_initializer",
+      "public_id": "CR-000341",
+      "content_revision": "b99f98f62b2236a7289280a0b02cda8149f98233a835409051df018216859c05",
+      "reference_ids": [
+        "cpp08a.scope_declaration_initializer"
+      ],
+      "rationale": "Правило и отдельный безопасный пример; не повторяет решение карточки."
+    },
+    {
+      "question_id": "scope_base_overload_hiding",
+      "public_id": "CR-000342",
+      "content_revision": "2c04cba7a8228478d6b708de2877c40c133fb2cf7f4caa7fc40536a8d29a8c49",
+      "reference_ids": [
+        "cpp08a.scope_base_overload_hiding"
+      ],
+      "rationale": "Правило и отдельный безопасный пример; не повторяет решение карточки."
+    },
+    {
+      "question_id": "scope_adl_namespace_function",
+      "public_id": "CR-000343",
+      "content_revision": "d03cd77cffc7bb2c85563a915e21cfb7aece78ae7f6d06f2dfaa6a99e3f17469",
+      "reference_ids": [
+        "cpp08a.scope_adl_namespace_function"
+      ],
+      "rationale": "Правило и отдельный безопасный пример; не повторяет решение карточки."
+    }
+  ]
+}

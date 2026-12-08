@@ -1,0 +1,42 @@
+{
+  "id": "scope_nested_name_shadow",
+  "public_id": "CR-000340",
+  "topic": "language_core",
+  "skill_id": "core.scope",
+  "question_family_id": "core.scope.scope_nested_name_shadow",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 2,
+  "standard": "C++23",
+  "tags": [
+    "scope",
+    "shadowing"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\nint main() {\n  int value = 3;\n  {\n    int value = 7;\n    ++value;\n    std::cout << value << ' ';\n  }\n  std::cout << value;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "8 8"
+      },
+      {
+        "id": "b",
+        "text": "7 3"
+      },
+      {
+        "id": "c",
+        "text": "8 3"
+      },
+      {
+        "id": "d",
+        "text": "3 8"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Внутреннее объявление value создаёт отдельный объект и скрывает внешнее имя внутри блока. Инкремент меняет только внутренний объект. После блока поиск снова находит внешнюю переменную.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/basic.scope.block"
+}
