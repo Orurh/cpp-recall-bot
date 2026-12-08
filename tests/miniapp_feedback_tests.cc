@@ -320,9 +320,11 @@ int main() {
     CheckBugHunter(url);
     CheckGeneratedVector(url);
     CheckSystemDesign(url);
-    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-    const auto user_id = -1 - static_cast<std::int64_t>(stamp % 1'000'000'000);
-    constexpr std::int64_t admin_id = 424242;
+    // Keep both fixture owners distinct across runs on the same test database.
+    const auto now = std::chrono::system_clock::now().time_since_epoch();
+    const auto stamp = std::chrono::duration_cast<std::chrono::microseconds>(now).count();
+    const auto user_id = -3 * static_cast<std::int64_t>(stamp);
+    const auto admin_id = static_cast<std::int64_t>(stamp);
     auto pool = std::make_shared<DatabaseConnectionPool>(url, 3);
     QuestionBank bank(LoadQuestions("content/questions"));
     MiniAppService service(bank, pool, admin_id);
