@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "containers.map_lookup",
+  "theory": [
+    {
+      "id": "cpp09c.contract_try_emplace_preserves_argument_on_hit.theory",
+      "title": "Условное потребление аргумента try_emplace",
+      "principle": "try_emplace не конструирует mapped value при существующем эквивалентном ключе.",
+      "mechanism": "Аргументы вызова всё равно вычисляются до входа в функцию. Но forwarding ссылки не обязаны быть использованы для перемещения, если вставка не состоялась. При успешной вставке mapped value конструируется из переданных аргументов. Ключ 1 уже существует, try_emplace не вставляет и не конструирует новый mapped object. std::move(p) сам не переносит владение; поскольку аргумент не используется для конструирования, p остаётся непустым. result.second=false. Это важное отличие от API, где создание временного mapped объекта происходит до поиска ключа.",
+      "example": "#include <cassert>\n#include <map>\n#include <memory>\n#include <utility>\nint main(){std::map<int,std::unique_ptr<int>> m;auto p=std::make_unique<int>(3);auto result=m.try_emplace(2,std::move(p));assert(result.second&&!p&&*result.first->second==3);}",
+      "common_mistake": "Считать std::move немедленным перемещением или ожидать ленивого вычисления всех аргументов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/map.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 290
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09c.contract_try_emplace_preserves_argument_on_hit",
+      "title": "Условное потребление аргумента try_emplace",
+      "principle": "try_emplace не конструирует mapped value при существующем эквивалентном ключе.",
+      "mechanism": "Аргументы вызова всё равно вычисляются до входа в функцию. Но forwarding ссылки не обязаны быть использованы для перемещения, если вставка не состоялась. При успешной вставке mapped value конструируется из переданных аргументов.",
+      "example": "#include <cassert>\n#include <map>\n#include <memory>\n#include <utility>\nint main(){std::map<int,std::unique_ptr<int>> m;auto p=std::make_unique<int>(3);auto result=m.try_emplace(2,std::move(p));assert(result.second&&!p&&*result.first->second==3);}",
+      "common_mistake": "Считать std::move немедленным перемещением или ожидать ленивого вычисления всех аргументов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/map.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 308
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 348,
+      "question_family_id": "containers.map_lookup.contract_try_emplace_preserves_argument_on_hit",
+      "theory_id": "cpp09c.contract_try_emplace_preserves_argument_on_hit.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 326,
+      "question_id": "contract_try_emplace_preserves_argument_on_hit",
+      "content_revision": "7d6604405372d504959c113b5f3c9e9d044a2bd62e744d11334046d8cb922c65",
+      "reference_ids": [
+        "cpp09c.contract_try_emplace_preserves_argument_on_hit"
+      ]
+    }
+  ]
+}

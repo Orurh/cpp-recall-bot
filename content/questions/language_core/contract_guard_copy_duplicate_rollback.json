@@ -1,0 +1,26 @@
+{
+  "id": "contract_guard_copy_duplicate_rollback",
+  "public_id": "CR-000437",
+  "topic": "language_core",
+  "skill_id": "raii.fundamentals",
+  "question_family_id": "raii.fundamentals.contract_guard_copy_duplicate_rollback",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 6,
+  "standard": "C++23",
+  "tags": [
+    "contract_analysis",
+    "contract_guard_copy_duplicate_rollback"
+  ],
+  "text": "Guard должен обладать единственной обязанностью отката. Этот вариант допускает копирование. Что будет выведено, несмотря на commit исходного guard? Введи число.",
+  "code": "#include <iostream>\nstruct Guard {\n  int& target;\n  int saved;\n  bool active = true;\n  ~Guard() { if (active) target = saved; }\n  void commit() { active = false; }\n};\nint main() {\n  int n = 2;\n  {\n    Guard g{n, n};\n    Guard copy = g;\n    n = 7;\n    g.commit();\n  }\n  std::cout << n;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "2"
+    ]
+  },
+  "explanation": "Неявный copy-конструктор связывает copy.target с тем же n, копирует saved=2 и active=true. commit выключает только g. При разрушении copy первым его деструктор восстанавливает n до 2. Затем g не откатывает. Для единственной обязанности отката следует запретить копирование, а если нужен move — передавать активность с отключением источника.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+}

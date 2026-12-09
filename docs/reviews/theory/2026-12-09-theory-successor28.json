@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-09C contracts and invariants; editorial self-review; compiler verification pending CI.",
+  "articles": [
+    {
+      "id": "cpp09c.contract_two_field_partial_update.theory",
+      "title": "Инвариант и атомарность логического изменения",
+      "principle": "Базовая гарантия сохраняет инварианты и не теряет ресурсы; строгая дополнительно сохраняет прежнее наблюдаемое состояние при исключении.",
+      "mechanism": "Если операция содержит несколько этапов, исключение между ними может оставить частично изменённое, но допустимое состояние. Для строгой гарантии подготовку выполняют до необратимых записей либо используют корректный небросающий откат. Присваивание x завершилось до вызова prepare. Исключение прерывает вычисление правой части второго присваивания. Поля равны 7 и 3. Сохранение инварианта здесь не означает строгую гарантию исключений: операция частично изменила состояние. Подготовить новое y до изменения x — один из способов исправления в этом примере.",
+      "example": "#include <cassert>\nint compute(){throw 1;}\nint main(){int n=4;try{int next=compute();n=next;}catch(int){}assert(n==4);}",
+      "common_mistake": "Считать сохранение инварианта равнозначным сохранению прежнего состояния.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.throw",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ass",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.exception_safety"
+    },
+    {
+      "id": "cpp09c.contract_commit_after_throwing_preparation.theory",
+      "title": "Подготовка и небросающая фиксация",
+      "principle": "Строгую гарантию удобно строить как throwing preparation и non-throwing commit.",
+      "mechanism": "Подготовка не меняет исходный объект; временные ресурсы очищаются RAII. Фиксация должна соблюдать предусловия и не бросать. Для контейнеров нужно отдельно проверять правила обмена аллокаторов. В строке 1 создаётся отдельный результат; при исключении исходный out не изменяется. В строке 2 swap для vector со стандартным аллокатором меняет содержимое без исключения. Строка 3 уничтожает next, который теперь содержит старые элементы. Гарантия относится к состоянию out, а не произвольным внешним эффектам build.",
+      "example": "#include <cassert>\n#include <string>\nint main(){std::string current=\"old\";std::string next=\"new\";current.swap(next);assert(current==\"new\" && next==\"old\");}",
+      "common_mistake": "Вызывать потенциально бросающую операцию после необратимой фиксации.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.capacity",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.requirements.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.exception_safety"
+    },
+    {
+      "id": "cpp09c.contract_guard_copy_duplicate_rollback.theory",
+      "title": "RAII и единственность обязанности",
+      "principle": "Копирование RAII-guard может дублировать обязанность очистки, если это не предусмотрено контрактом.",
+      "mechanism": "Копирующий конструктор копирует состояние флага и ссылки согласно их типам. Два активных guard могут выполнить нежелательный двойной откат. Уникальную обязанность обычно моделируют некопируемым объектом, а перемещение требует явного переноса ответственности. Неявный copy-конструктор связывает copy.target с тем же n, копирует saved=2 и active=true. commit выключает только g. При разрушении copy первым его деструктор восстанавливает n до 2. Затем g не откатывает. Для единственной обязанности отката следует запретить копирование, а если нужен move — передавать активность с отключением источника.",
+      "example": "#include <type_traits>\nstruct Guard{Guard()=default;Guard(const Guard&)=delete;};\nint main(){static_assert(!std::is_copy_constructible_v<Guard>);}",
+      "common_mistake": "Считать RAII автоматически защищённым от дублирования ответственности.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor",
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.dcl"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "raii.fundamentals"
+    },
+    {
+      "id": "cpp09c.contract_default_move_cross_member_invariant.theory",
+      "title": "Инвариант между несколькими полями при move",
+      "principle": "Почленное перемещение не обязано автоматически сохранять инварианты пользовательского класса.",
+      "mechanism": "Умный указатель переносит владение, а скалярный член обычно сохраняет значение в источнике. Если поля образуют единый логический контракт, проверяйте состояние назначения и источника. Например, можно убрать дублирующее состояние или явно нормализовать источник. Неявный move-конструктор перемещает unique_ptr, оставляя a.ptr пустым, и копирует значение unsigned count=3. Поэтому a нарушает заявленный инвариант. b получает указатель и count=3, сохраняя инвариант. Нужен контракт moved-from состояния и, если он требует тот же инвариант, явный move с обнулением count источника.",
+      "example": "#include <cassert>\n#include <utility>\nstruct Counter{int n=0;Counter(int v):n(v){}Counter(Counter&& other) noexcept:n(std::exchange(other.n,0)){} };\nint main(){Counter a(5);Counter b(std::move(a));assert(a.n==0 && b.n==5);}",
+      "common_mistake": "Предполагать, что defaulted move обнулит все скалярные члены.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "oop.encapsulation"
+    },
+    {
+      "id": "cpp09c.contract_hash_equivalent_keys_counterexample.theory",
+      "title": "Согласованность Hash и KeyEqual",
+      "principle": "Эквивалентные ключи обязаны иметь одинаковый hash.",
+      "mechanism": "Unordered-контейнер использует hash для поиска bucket, а KeyEqual определяет эквивалентность ключей. Равенство hash не обязано означать эквивалентность, но эквивалентность обязана влечь равенство hash. Проверяйте это на паре входов, не создавая контейнер с нарушенным контрактом. Equal сравнивает остатки по модулю 10. Первое y > 1 с остатком 1 — 11. Hash возвращает 1 и 11, нарушая обязательное равенство хешей для эквивалентных ключей. Коллизии разных ключей допустимы; обратное требование — нет. Для этого Equal согласованный Hash мог бы хешировать x % 10.",
+      "example": "#include <cassert>\n#include <cstddef>\nint main(){auto hash=[](unsigned n){return std::size_t(n%4);};auto eq=[](unsigned a,unsigned b){return a%4==b%4;};assert(eq(1,9)&&hash(1)==hash(9));}",
+      "common_mistake": "Проверять только коллизии, игнорируя эквивалентные ключи.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/unord.req"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "containers.unordered"
+    },
+    {
+      "id": "cpp09c.contract_lower_bound_partition_not_sorted.theory",
+      "title": "Предусловие lower_bound",
+      "principle": "Для конкретного ключа lower_bound требует partitioned диапазон относительно element < key.",
+      "mechanism": "Алгоритм находит границу между истинной и ложной частями предиката. Глобальная сортировка — достаточный способ обеспечить предусловие для всех ключей, но не необходимый для одного ключа. Результат не обязательно указывает на равный ключ. Все элементы, для которых element < 5 истинно, находятся перед остальными: 3,1,4, затем 9,5,6. Диапазон partitioned относительно данного предиката, поэтому предусловие соблюдено. lower_bound возвращает границу, индекс 3, хотя значение там 9, а не 5. Для произвольных ключей обычно требуется глобальная сортировка.",
+      "example": "#include <algorithm>\n#include <array>\n#include <cassert>\nint main(){std::array a{2,1,8,7};auto i=std::lower_bound(a.begin(),a.end(),5);assert(i==a.begin()+2);}",
+      "common_mistake": "Принимать lower_bound за поиск только точного совпадения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/lower.bound",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.binary.search.general"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "algorithms.stl"
+    },
+    {
+      "id": "cpp09c.contract_list_splice_iterator_destination.theory",
+      "title": "Принадлежность итератора после переноса узла",
+      "principle": "Сохранение действительности итератора и принадлежность контейнеру — разные свойства.",
+      "mechanism": "Для list::splice итераторы перенесённых элементов продолжают обозначать те же элементы в контейнере назначения. Операции, требующие итератор своего контейнера, должны вызываться у нового владельца. У splice также есть предусловия о совместимости аллокаторов и диапазонах. splice переносит элемент из a в b; стандартные аллокаторы равны. Итератор к перенесённому элементу сохраняет действительность, но теперь относится к b. erase(it) должен вызываться у b. Сохранение итератора не означает сохранение его принадлежности исходному контейнеру.",
+      "example": "#include <cassert>\n#include <list>\nint main(){std::list<int> src{9},dst;auto it=src.begin();dst.splice(dst.begin(),src,it);dst.erase(it);assert(src.empty()&&dst.empty());}",
+      "common_mistake": "Вызывать erase у исходного списка после переноса элемента.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "containers.iterator_invalidation"
+    },
+    {
+      "id": "cpp09c.contract_pmr_swap_unequal_allocators.theory",
+      "title": "Аллокаторное предусловие swap",
+      "principle": "Для allocator-aware контейнера swap требует совместимости аллокаторов, если они не распространяются при обмене.",
+      "mechanism": "Проверяйте allocator_traits::propagate_on_container_swap и равенство экземпляров. Небросающая спецификация не отменяет предусловия. Для polymorphic_allocator безопасный обмен обычно требует одного или эквивалентного ресурса. polymorphic_allocator не распространяется при swap контейнера (propagate_on_container_swap false), а ресурсы monotonic_buffer_resource сравниваются по идентичности. Два разных ресурса неравны. При нераспространяющемся аллокаторе swap требует равенства аллокаторов; иначе UB. Нельзя считать noexcept достаточным доказательством допустимости операции.",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <vector>\nint main(){std::pmr::monotonic_buffer_resource r;std::pmr::vector<int> a(&r),b(&r);a.push_back(5);a.swap(b);assert(b.front()==5);}",
+      "common_mistake": "Обменивать PMR-контейнеры с произвольными ресурсами только потому, что типы совпадают.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/container.requirements.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.monotonic.buffer"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.allocators"
+    },
+    {
+      "id": "cpp09c.contract_unique_lock_release_responsibility.theory",
+      "title": "release не означает unlock",
+      "principle": "unique_lock::release прекращает управление mutex без снятия блокировки.",
+      "mechanism": "После release объект unique_lock больше не владеет mutex, однако состояние самого mutex не изменяется. Поток, который захватил mutex, обязан обеспечить корректный unlock или передать обязанность подходящему RAII-объекту с соблюдением его предусловий. unique_lock::release отсоединяет mutex от unique_lock и возвращает указатель, не разблокируя mutex. Обязанность разблокировки остаётся у вызывающего потока; raw->unlock() выполняет её. Без этого уничтожение всё ещё захваченного mutex нарушает контракт. Если передача ответственности не нужна, используйте lock.unlock() или обычное разрушение guard.",
+      "example": "#include <cassert>\n#include <mutex>\nint main(){std::mutex m;std::unique_lock l(m);auto* p=l.release();assert(!l.owns_lock()&&p==&m);p->unlock();}",
+      "common_mistake": "Путать освобождение ответственности RAII-объекта со снятием блокировки.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.unique.mod",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.primitives"
+    },
+    {
+      "id": "cpp09c.contract_try_emplace_preserves_argument_on_hit.theory",
+      "title": "Условное потребление аргумента try_emplace",
+      "principle": "try_emplace не конструирует mapped value при существующем эквивалентном ключе.",
+      "mechanism": "Аргументы вызова всё равно вычисляются до входа в функцию. Но forwarding ссылки не обязаны быть использованы для перемещения, если вставка не состоялась. При успешной вставке mapped value конструируется из переданных аргументов. Ключ 1 уже существует, try_emplace не вставляет и не конструирует новый mapped object. std::move(p) сам не переносит владение; поскольку аргумент не используется для конструирования, p остаётся непустым. result.second=false. Это важное отличие от API, где создание временного mapped объекта происходит до поиска ключа.",
+      "example": "#include <cassert>\n#include <map>\n#include <memory>\n#include <utility>\nint main(){std::map<int,std::unique_ptr<int>> m;auto p=std::make_unique<int>(3);auto result=m.try_emplace(2,std::move(p));assert(result.second&&!p&&*result.first->second==3);}",
+      "common_mistake": "Считать std::move немедленным перемещением или ожидать ленивого вычисления всех аргументов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/map.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "containers.map_lookup"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.contract_two_field_partial_update",
+      "previous_theory_id": null,
+      "theory_id": "cpp09c.contract_two_field_partial_update.theory",
+      "questions": [
+        {
+          "id": "contract_two_field_partial_update",
+          "content_revision": "7fabbd9a7423c0cfe98a4705e1c3455b2a85feef526f6b6d8814f40f36267240"
+        }
+      ],
+      "rationale": "Новый сценарий анализа контракта."
+    },
+    {
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.contract_commit_after_throwing_preparation",
+      "previous_theory_id": null,
+      "theory_id": "cpp09c.contract_commit_after_throwing_preparation.theory",
+      "questions": [
+        {
+          "id": "contract_commit_after_throwing_preparation",
+          "content_revision": "f17b7cdb081294cd6f03aaa79c0756e559516ee0b5d21b32fa6e5dc63aab9002"
+        }
+      ],
+      "rationale": "Новый сценарий анализа контракта."
+    },
+    {
+      "skill_id": "raii.fundamentals",
+      "question_family_id": "raii.fundamentals.contract_guard_copy_duplicate_rollback",
+      "previous_theory_id": null,
+      "theory_id": "cpp09c.contract_guard_copy_duplicate_rollback.theory",
+      "questions": [
+        {
+          "id": "contract_guard_copy_duplicate_rollback",
+          "content_revision": "ddd62f991be12834b7e917cdb2f5b9e1013eda6d62b2185be132cdd853233ad8"
+        }
+      ],
+      "rationale": "Новый сценарий анализа контракта."
+    },
+    {
+      "skill_id": "oop.encapsulation",
+      "question_family_id": "oop.encapsulation.contract_default_move_cross_member_invariant",
+      "previous_theory_id": null,
+      "theory_id": "cpp09c.contract_default_move_cross_member_invariant.theory",
+      "questions": [
+        {
+          "id": "contract_default_move_cross_member_invariant",
+          "content_revision": "55ecfa31fee49b947c85cec539014034fefcca87c61e73ad73b6bab69d986416"
+        }
+      ],
+      "rationale": "Новый сценарий анализа контракта."
+    },
+    {
+      "skill_id": "containers.unordered",
+      "question_family_id": "containers.unordered.contract_hash_equivalent_keys_counterexample",
+      "previous_theory_id": null,
+      "theory_id": "cpp09c.contract_hash_equivalent_keys_counterexample.theory",
+      "questions": [
+        {
+          "id": "contract_hash_equivalent_keys_counterexample",
+          "content_revision": "f8a11164d56d5df9b28ab5e4853102f7ab2c4c38e0598597ce5954d514c4ae69"
+        }
+      ],
+      "rationale": "Новый сценарий анализа контракта."
+    },
+    {
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.contract_lower_bound_partition_not_sorted",
+      "previous_theory_id": null,
+      "theory_id": "cpp09c.contract_lower_bound_partition_not_sorted.theory",
+      "questions": [
+        {
+          "id": "contract_lower_bound_partition_not_sorted",
+          "content_revision": "700c1338e5bee55f1dd8e0942d03a7b4b1c9bf17ed93f42953118c35525082a8"
+        }
+      ],
+      "rationale": "Новый сценарий анализа контракта."
+    },
+    {
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.contract_list_splice_iterator_destination",
+      "previous_theory_id": null,
+      "theory_id": "cpp09c.contract_list_splice_iterator_destination.theory",
+      "questions": [
+        {
+          "id": "contract_list_splice_iterator_destination",
+          "content_revision": "3e78ed2939501c96fcb903598ad0ffe6fcb4594ef2a7957ed9f0f7ed8d8243fb"
+        }
+      ],
+      "rationale": "Новый сценарий анализа контракта."
+    },
+    {
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.contract_pmr_swap_unequal_allocators",
+      "previous_theory_id": null,
+      "theory_id": "cpp09c.contract_pmr_swap_unequal_allocators.theory",
+      "questions": [
+        {
+          "id": "contract_pmr_swap_unequal_allocators",
+          "content_revision": "30c9fbcd7ba5e11305765c39302b4eb80fc86f205b8523c9427ef2b06ac90bd3"
+        }
+      ],
+      "rationale": "Новый сценарий анализа контракта."
+    },
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.contract_unique_lock_release_responsibility",
+      "previous_theory_id": null,
+      "theory_id": "cpp09c.contract_unique_lock_release_responsibility.theory",
+      "questions": [
+        {
+          "id": "contract_unique_lock_release_responsibility",
+          "content_revision": "3a090b12e1e377704d3f10248314aa7c255c3f930640474075ac69c9bba30a83"
+        }
+      ],
+      "rationale": "Новый сценарий анализа контракта."
+    },
+    {
+      "skill_id": "containers.map_lookup",
+      "question_family_id": "containers.map_lookup.contract_try_emplace_preserves_argument_on_hit",
+      "previous_theory_id": null,
+      "theory_id": "cpp09c.contract_try_emplace_preserves_argument_on_hit.theory",
+      "questions": [
+        {
+          "id": "contract_try_emplace_preserves_argument_on_hit",
+          "content_revision": "7d6604405372d504959c113b5f3c9e9d044a2bd62e744d11334046d8cb922c65"
+        }
+      ],
+      "rationale": "Новый сценарий анализа контракта."
+    }
+  ]
+}

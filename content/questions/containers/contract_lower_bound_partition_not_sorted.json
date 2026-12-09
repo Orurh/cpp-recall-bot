@@ -1,0 +1,26 @@
+{
+  "id": "contract_lower_bound_partition_not_sorted",
+  "public_id": "CR-000440",
+  "topic": "containers",
+  "skill_id": "algorithms.stl",
+  "question_family_id": "algorithms.stl.contract_lower_bound_partition_not_sorted",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 6,
+  "standard": "C++23",
+  "tags": [
+    "contract_analysis",
+    "contract_lower_bound_partition_not_sorted"
+  ],
+  "text": "Вектор не отсортирован глобально. Предусловие lower_bound — разделение относительно сравнения с данным ключом. Какой индекс вернёт вызов для ключа 5? Введи индекс с нуля.",
+  "code": "#include <algorithm>\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v{3, 1, 4, 9, 5, 6};\n  auto it = std::lower_bound(v.begin(), v.end(), 5);\n  std::cout << (it - v.begin());\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "3"
+    ]
+  },
+  "explanation": "Все элементы, для которых element < 5 истинно, находятся перед остальными: 3,1,4, затем 9,5,6. Диапазон partitioned относительно данного предиката, поэтому предусловие соблюдено. lower_bound возвращает границу, индекс 3, хотя значение там 9, а не 5. Для произвольных ключей обычно требуется глобальная сортировка.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/lower.bound"
+}

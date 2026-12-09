@@ -1,0 +1,26 @@
+{
+  "id": "contract_default_move_cross_member_invariant",
+  "public_id": "CR-000438",
+  "topic": "oop",
+  "skill_id": "oop.encapsulation",
+  "question_family_id": "oop.encapsulation.contract_default_move_cross_member_invariant",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 6,
+  "standard": "C++23",
+  "tags": [
+    "contract_analysis",
+    "contract_default_move_cross_member_invariant"
+  ],
+  "text": "Инвариант Buffer: ptr пуст тогда и только тогда, когда count равен нулю. Проверь оба объекта после move. Введи два бита подряд: 1 — инвариант соблюдён, 0 — нарушен, сначала a, затем b.",
+  "code": "#include <iostream>\n#include <memory>\n#include <utility>\nstruct Buffer {\n  std::unique_ptr<int[]> ptr;\n  unsigned count;\n  bool valid() const { return (ptr == nullptr) == (count == 0); }\n};\nint main() {\n  Buffer a{std::make_unique<int[]>(3), 3};\n  Buffer b = std::move(a);\n  std::cout << a.valid() << b.valid();\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "01"
+    ]
+  },
+  "explanation": "Неявный move-конструктор перемещает unique_ptr, оставляя a.ptr пустым, и копирует значение unsigned count=3. Поэтому a нарушает заявленный инвариант. b получает указатель и count=3, сохраняя инвариант. Нужен контракт moved-from состояния и, если он требует тот же инвариант, явный move с обнулением count источника.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor"
+}

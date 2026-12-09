@@ -1,0 +1,27 @@
+{
+  "id": "contract_pmr_swap_unequal_allocators",
+  "public_id": "CR-000442",
+  "topic": "containers",
+  "skill_id": "library.allocators",
+  "question_family_id": "library.allocators.contract_pmr_swap_unequal_allocators",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 7,
+  "standard": "C++23",
+  "tags": [
+    "contract_analysis",
+    "contract_pmr_swap_unequal_allocators"
+  ],
+  "text": "a и b — vector с разными monotonic_buffer_resource. Разрешён ли a.swap(b) согласно предусловию swap контейнера? Введи yes или no. Код не вызывает swap.",
+  "code": "#include <cassert>\n#include <memory_resource>\n#include <vector>\nint main() {\n  std::pmr::monotonic_buffer_resource r1, r2;\n  std::pmr::vector<int> a(&r1), b(&r2);\n  a.push_back(1);\n  b.push_back(2);\n  assert(a.get_allocator() != b.get_allocator());\n  // a.swap(b);\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "no",
+      "нет"
+    ]
+  },
+  "explanation": "polymorphic_allocator не распространяется при swap контейнера (propagate_on_container_swap false), а ресурсы monotonic_buffer_resource сравниваются по идентичности. Два разных ресурса неравны. При нераспространяющемся аллокаторе swap требует равенства аллокаторов; иначе UB. Нельзя считать noexcept достаточным доказательством допустимости операции.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/container.requirements.general"
+}

@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "oop.encapsulation",
+  "theory": [
+    {
+      "id": "cpp09c.contract_default_move_cross_member_invariant.theory",
+      "title": "Инвариант между несколькими полями при move",
+      "principle": "Почленное перемещение не обязано автоматически сохранять инварианты пользовательского класса.",
+      "mechanism": "Умный указатель переносит владение, а скалярный член обычно сохраняет значение в источнике. Если поля образуют единый логический контракт, проверяйте состояние назначения и источника. Например, можно убрать дублирующее состояние или явно нормализовать источник. Неявный move-конструктор перемещает unique_ptr, оставляя a.ptr пустым, и копирует значение unsigned count=3. Поэтому a нарушает заявленный инвариант. b получает указатель и count=3, сохраняя инвариант. Нужен контракт moved-from состояния и, если он требует тот же инвариант, явный move с обнулением count источника.",
+      "example": "#include <cassert>\n#include <utility>\nstruct Counter{int n=0;Counter(int v):n(v){}Counter(Counter&& other) noexcept:n(std::exchange(other.n,0)){} };\nint main(){Counter a(5);Counter b(std::move(a));assert(a.n==0 && b.n==5);}",
+      "common_mistake": "Предполагать, что defaulted move обнулит все скалярные члены.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 284
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09c.contract_default_move_cross_member_invariant",
+      "title": "Инвариант между несколькими полями при move",
+      "principle": "Почленное перемещение не обязано автоматически сохранять инварианты пользовательского класса.",
+      "mechanism": "Умный указатель переносит владение, а скалярный член обычно сохраняет значение в источнике. Если поля образуют единый логический контракт, проверяйте состояние назначения и источника. Например, можно убрать дублирующее состояние или явно нормализовать источник.",
+      "example": "#include <cassert>\n#include <utility>\nstruct Counter{int n=0;Counter(int v):n(v){}Counter(Counter&& other) noexcept:n(std::exchange(other.n,0)){} };\nint main(){Counter a(5);Counter b(std::move(a));assert(a.n==0 && b.n==5);}",
+      "common_mistake": "Предполагать, что defaulted move обнулит все скалярные члены.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 302
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 342,
+      "question_family_id": "oop.encapsulation.contract_default_move_cross_member_invariant",
+      "theory_id": "cpp09c.contract_default_move_cross_member_invariant.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 320,
+      "question_id": "contract_default_move_cross_member_invariant",
+      "content_revision": "55ecfa31fee49b947c85cec539014034fefcca87c61e73ad73b6bab69d986416",
+      "reference_ids": [
+        "cpp09c.contract_default_move_cross_member_invariant"
+      ]
+    }
+  ]
+}

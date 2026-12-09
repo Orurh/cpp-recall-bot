@@ -1,0 +1,26 @@
+{
+  "id": "contract_try_emplace_preserves_argument_on_hit",
+  "public_id": "CR-000444",
+  "topic": "containers",
+  "skill_id": "containers.map_lookup",
+  "question_family_id": "containers.map_lookup.contract_try_emplace_preserves_argument_on_hit",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 6,
+  "standard": "C++23",
+  "tags": [
+    "contract_analysis",
+    "contract_try_emplace_preserves_argument_on_hit"
+  ],
+  "text": "Ключ уже присутствует. Что выведет программа? Введи два бита подряд: флаг вставки и признак непустого p.",
+  "code": "#include <iostream>\n#include <map>\n#include <memory>\n#include <utility>\nint main() {\n  std::map<int, std::unique_ptr<int>> m;\n  m.try_emplace(1, std::make_unique<int>(4));\n  auto p = std::make_unique<int>(7);\n  auto result = m.try_emplace(1, std::move(p));\n  std::cout << result.second << (p != nullptr);\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "01"
+    ]
+  },
+  "explanation": "Ключ 1 уже существует, try_emplace не вставляет и не конструирует новый mapped object. std::move(p) сам не переносит владение; поскольку аргумент не используется для конструирования, p остаётся непустым. result.second=false. Это важное отличие от API, где создание временного mapped объекта происходит до поиска ключа.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/map.modifiers"
+}

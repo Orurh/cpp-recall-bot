@@ -432,5 +432,15 @@
   "debug_condition_variable_wait_without_predicate": "CR-000431",
   "debug_pmr_resource_destruction_order": "CR-000432",
   "debug_promise_double_satisfaction": "CR-000433",
-  "debug_optional_reset_stale_reference": "CR-000434"
+  "debug_optional_reset_stale_reference": "CR-000434",
+  "contract_two_field_partial_update": "CR-000435",
+  "contract_commit_after_throwing_preparation": "CR-000436",
+  "contract_guard_copy_duplicate_rollback": "CR-000437",
+  "contract_default_move_cross_member_invariant": "CR-000438",
+  "contract_hash_equivalent_keys_counterexample": "CR-000439",
+  "contract_lower_bound_partition_not_sorted": "CR-000440",
+  "contract_list_splice_iterator_destination": "CR-000441",
+  "contract_pmr_swap_unequal_allocators": "CR-000442",
+  "contract_unique_lock_release_responsibility": "CR-000443",
+  "contract_try_emplace_preserves_argument_on_hit": "CR-000444"
 }

@@ -1,0 +1,26 @@
+{
+  "id": "contract_unique_lock_release_responsibility",
+  "public_id": "CR-000443",
+  "topic": "concurrency",
+  "skill_id": "concurrency.primitives",
+  "question_family_id": "concurrency.primitives.contract_unique_lock_release_responsibility",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "contract_analysis",
+    "contract_unique_lock_release_responsibility"
+  ],
+  "text": "После release нужно вручную снять ранее захваченную блокировку. Каким методом mutex это сделать? Введи имя метода без скобок. В коде ручное освобождение пока отсутствует; запускать его не следует.",
+  "code": "#include <mutex>\nint main() {\n  std::mutex m;\n  std::unique_lock lock(m);\n  std::mutex* raw = lock.release();\n  // raw->???();\n  (void)raw;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "unlock"
+    ]
+  },
+  "explanation": "unique_lock::release отсоединяет mutex от unique_lock и возвращает указатель, не разблокируя mutex. Обязанность разблокировки остаётся у вызывающего потока; raw->unlock() выполняет её. Без этого уничтожение всё ещё захваченного mutex нарушает контракт. Если передача ответственности не нужна, используйте lock.unlock() или обычное разрушение guard.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.unique.mod"
+}

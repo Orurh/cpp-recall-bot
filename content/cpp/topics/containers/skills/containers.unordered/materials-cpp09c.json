@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "skill_id": "containers.unordered",
+  "theory": [
+    {
+      "id": "cpp09c.contract_hash_equivalent_keys_counterexample.theory",
+      "title": "Согласованность Hash и KeyEqual",
+      "principle": "Эквивалентные ключи обязаны иметь одинаковый hash.",
+      "mechanism": "Unordered-контейнер использует hash для поиска bucket, а KeyEqual определяет эквивалентность ключей. Равенство hash не обязано означать эквивалентность, но эквивалентность обязана влечь равенство hash. Проверяйте это на паре входов, не создавая контейнер с нарушенным контрактом. Equal сравнивает остатки по модулю 10. Первое y > 1 с остатком 1 — 11. Hash возвращает 1 и 11, нарушая обязательное равенство хешей для эквивалентных ключей. Коллизии разных ключей допустимы; обратное требование — нет. Для этого Equal согласованный Hash мог бы хешировать x % 10.",
+      "example": "#include <cassert>\n#include <cstddef>\nint main(){auto hash=[](unsigned n){return std::size_t(n%4);};auto eq=[](unsigned a,unsigned b){return a%4==b%4;};assert(eq(1,9)&&hash(1)==hash(9));}",
+      "common_mistake": "Проверять только коллизии, игнорируя эквивалентные ключи.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/unord.req"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 285
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09c.contract_hash_equivalent_keys_counterexample",
+      "title": "Согласованность Hash и KeyEqual",
+      "principle": "Эквивалентные ключи обязаны иметь одинаковый hash.",
+      "mechanism": "Unordered-контейнер использует hash для поиска bucket, а KeyEqual определяет эквивалентность ключей. Равенство hash не обязано означать эквивалентность, но эквивалентность обязана влечь равенство hash. Проверяйте это на паре входов, не создавая контейнер с нарушенным контрактом.",
+      "example": "#include <cassert>\n#include <cstddef>\nint main(){auto hash=[](unsigned n){return std::size_t(n%4);};auto eq=[](unsigned a,unsigned b){return a%4==b%4;};assert(eq(1,9)&&hash(1)==hash(9));}",
+      "common_mistake": "Проверять только коллизии, игнорируя эквивалентные ключи.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/unord.req"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 303
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 343,
+      "question_family_id": "containers.unordered.contract_hash_equivalent_keys_counterexample",
+      "theory_id": "cpp09c.contract_hash_equivalent_keys_counterexample.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 321,
+      "question_id": "contract_hash_equivalent_keys_counterexample",
+      "content_revision": "f8a11164d56d5df9b28ab5e4853102f7ab2c4c38e0598597ce5954d514c4ae69",
+      "reference_ids": [
+        "cpp09c.contract_hash_equivalent_keys_counterexample"
+      ]
+    }
+  ]
+}

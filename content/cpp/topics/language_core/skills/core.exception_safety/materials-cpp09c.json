@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.exception_safety",
+  "theory": [
+    {
+      "id": "cpp09c.contract_two_field_partial_update.theory",
+      "title": "Инвариант и атомарность логического изменения",
+      "principle": "Базовая гарантия сохраняет инварианты и не теряет ресурсы; строгая дополнительно сохраняет прежнее наблюдаемое состояние при исключении.",
+      "mechanism": "Если операция содержит несколько этапов, исключение между ними может оставить частично изменённое, но допустимое состояние. Для строгой гарантии подготовку выполняют до необратимых записей либо используют корректный небросающий откат. Присваивание x завершилось до вызова prepare. Исключение прерывает вычисление правой части второго присваивания. Поля равны 7 и 3. Сохранение инварианта здесь не означает строгую гарантию исключений: операция частично изменила состояние. Подготовить новое y до изменения x — один из способов исправления в этом примере.",
+      "example": "#include <cassert>\nint compute(){throw 1;}\nint main(){int n=4;try{int next=compute();n=next;}catch(int){}assert(n==4);}",
+      "common_mistake": "Считать сохранение инварианта равнозначным сохранению прежнего состояния.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.throw",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ass",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 281
+    },
+    {
+      "id": "cpp09c.contract_commit_after_throwing_preparation.theory",
+      "title": "Подготовка и небросающая фиксация",
+      "principle": "Строгую гарантию удобно строить как throwing preparation и non-throwing commit.",
+      "mechanism": "Подготовка не меняет исходный объект; временные ресурсы очищаются RAII. Фиксация должна соблюдать предусловия и не бросать. Для контейнеров нужно отдельно проверять правила обмена аллокаторов. В строке 1 создаётся отдельный результат; при исключении исходный out не изменяется. В строке 2 swap для vector со стандартным аллокатором меняет содержимое без исключения. Строка 3 уничтожает next, который теперь содержит старые элементы. Гарантия относится к состоянию out, а не произвольным внешним эффектам build.",
+      "example": "#include <cassert>\n#include <string>\nint main(){std::string current=\"old\";std::string next=\"new\";current.swap(next);assert(current==\"new\" && next==\"old\");}",
+      "common_mistake": "Вызывать потенциально бросающую операцию после необратимой фиксации.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.capacity",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.requirements.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 282
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09c.contract_two_field_partial_update",
+      "title": "Инвариант и атомарность логического изменения",
+      "principle": "Базовая гарантия сохраняет инварианты и не теряет ресурсы; строгая дополнительно сохраняет прежнее наблюдаемое состояние при исключении.",
+      "mechanism": "Если операция содержит несколько этапов, исключение между ними может оставить частично изменённое, но допустимое состояние. Для строгой гарантии подготовку выполняют до необратимых записей либо используют корректный небросающий откат.",
+      "example": "#include <cassert>\nint compute(){throw 1;}\nint main(){int n=4;try{int next=compute();n=next;}catch(int){}assert(n==4);}",
+      "common_mistake": "Считать сохранение инварианта равнозначным сохранению прежнего состояния.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.throw",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ass",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 299
+    },
+    {
+      "id": "cpp09c.contract_commit_after_throwing_preparation",
+      "title": "Подготовка и небросающая фиксация",
+      "principle": "Строгую гарантию удобно строить как throwing preparation и non-throwing commit.",
+      "mechanism": "Подготовка не меняет исходный объект; временные ресурсы очищаются RAII. Фиксация должна соблюдать предусловия и не бросать. Для контейнеров нужно отдельно проверять правила обмена аллокаторов.",
+      "example": "#include <cassert>\n#include <string>\nint main(){std::string current=\"old\";std::string next=\"new\";current.swap(next);assert(current==\"new\" && next==\"old\");}",
+      "common_mistake": "Вызывать потенциально бросающую операцию после необратимой фиксации.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.capacity",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.requirements.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 300
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 339,
+      "question_family_id": "core.exception_safety.contract_two_field_partial_update",
+      "theory_id": "cpp09c.contract_two_field_partial_update.theory"
+    },
+    {
+      "catalog_order": 340,
+      "question_family_id": "core.exception_safety.contract_commit_after_throwing_preparation",
+      "theory_id": "cpp09c.contract_commit_after_throwing_preparation.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 317,
+      "question_id": "contract_two_field_partial_update",
+      "content_revision": "7fabbd9a7423c0cfe98a4705e1c3455b2a85feef526f6b6d8814f40f36267240",
+      "reference_ids": [
+        "cpp09c.contract_two_field_partial_update"
+      ]
+    },
+    {
+      "catalog_order": 318,
+      "question_id": "contract_commit_after_throwing_preparation",
+      "content_revision": "f17b7cdb081294cd6f03aaa79c0756e559516ee0b5d21b32fa6e5dc63aab9002",
+      "reference_ids": [
+        "cpp09c.contract_commit_after_throwing_preparation"
+      ]
+    }
+  ]
+}

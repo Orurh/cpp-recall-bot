@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "algorithms.stl",
+  "theory": [
+    {
+      "id": "cpp09c.contract_lower_bound_partition_not_sorted.theory",
+      "title": "Предусловие lower_bound",
+      "principle": "Для конкретного ключа lower_bound требует partitioned диапазон относительно element < key.",
+      "mechanism": "Алгоритм находит границу между истинной и ложной частями предиката. Глобальная сортировка — достаточный способ обеспечить предусловие для всех ключей, но не необходимый для одного ключа. Результат не обязательно указывает на равный ключ. Все элементы, для которых element < 5 истинно, находятся перед остальными: 3,1,4, затем 9,5,6. Диапазон partitioned относительно данного предиката, поэтому предусловие соблюдено. lower_bound возвращает границу, индекс 3, хотя значение там 9, а не 5. Для произвольных ключей обычно требуется глобальная сортировка.",
+      "example": "#include <algorithm>\n#include <array>\n#include <cassert>\nint main(){std::array a{2,1,8,7};auto i=std::lower_bound(a.begin(),a.end(),5);assert(i==a.begin()+2);}",
+      "common_mistake": "Принимать lower_bound за поиск только точного совпадения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/lower.bound",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.binary.search.general"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 286
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09c.contract_lower_bound_partition_not_sorted",
+      "title": "Предусловие lower_bound",
+      "principle": "Для конкретного ключа lower_bound требует partitioned диапазон относительно element < key.",
+      "mechanism": "Алгоритм находит границу между истинной и ложной частями предиката. Глобальная сортировка — достаточный способ обеспечить предусловие для всех ключей, но не необходимый для одного ключа. Результат не обязательно указывает на равный ключ.",
+      "example": "#include <algorithm>\n#include <array>\n#include <cassert>\nint main(){std::array a{2,1,8,7};auto i=std::lower_bound(a.begin(),a.end(),5);assert(i==a.begin()+2);}",
+      "common_mistake": "Принимать lower_bound за поиск только точного совпадения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/lower.bound",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.binary.search.general"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 304
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 344,
+      "question_family_id": "algorithms.stl.contract_lower_bound_partition_not_sorted",
+      "theory_id": "cpp09c.contract_lower_bound_partition_not_sorted.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 322,
+      "question_id": "contract_lower_bound_partition_not_sorted",
+      "content_revision": "700c1338e5bee55f1dd8e0942d03a7b4b1c9bf17ed93f42953118c35525082a8",
+      "reference_ids": [
+        "cpp09c.contract_lower_bound_partition_not_sorted"
+      ]
+    }
+  ]
+}

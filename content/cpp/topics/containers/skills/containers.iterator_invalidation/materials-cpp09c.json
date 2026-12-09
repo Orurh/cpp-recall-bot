@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "containers.iterator_invalidation",
+  "theory": [
+    {
+      "id": "cpp09c.contract_list_splice_iterator_destination.theory",
+      "title": "Принадлежность итератора после переноса узла",
+      "principle": "Сохранение действительности итератора и принадлежность контейнеру — разные свойства.",
+      "mechanism": "Для list::splice итераторы перенесённых элементов продолжают обозначать те же элементы в контейнере назначения. Операции, требующие итератор своего контейнера, должны вызываться у нового владельца. У splice также есть предусловия о совместимости аллокаторов и диапазонах. splice переносит элемент из a в b; стандартные аллокаторы равны. Итератор к перенесённому элементу сохраняет действительность, но теперь относится к b. erase(it) должен вызываться у b. Сохранение итератора не означает сохранение его принадлежности исходному контейнеру.",
+      "example": "#include <cassert>\n#include <list>\nint main(){std::list<int> src{9},dst;auto it=src.begin();dst.splice(dst.begin(),src,it);dst.erase(it);assert(src.empty()&&dst.empty());}",
+      "common_mistake": "Вызывать erase у исходного списка после переноса элемента.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 287
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09c.contract_list_splice_iterator_destination",
+      "title": "Принадлежность итератора после переноса узла",
+      "principle": "Сохранение действительности итератора и принадлежность контейнеру — разные свойства.",
+      "mechanism": "Для list::splice итераторы перенесённых элементов продолжают обозначать те же элементы в контейнере назначения. Операции, требующие итератор своего контейнера, должны вызываться у нового владельца. У splice также есть предусловия о совместимости аллокаторов и диапазонах.",
+      "example": "#include <cassert>\n#include <list>\nint main(){std::list<int> src{9},dst;auto it=src.begin();dst.splice(dst.begin(),src,it);dst.erase(it);assert(src.empty()&&dst.empty());}",
+      "common_mistake": "Вызывать erase у исходного списка после переноса элемента.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 305
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 345,
+      "question_family_id": "containers.iterator_invalidation.contract_list_splice_iterator_destination",
+      "theory_id": "cpp09c.contract_list_splice_iterator_destination.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 323,
+      "question_id": "contract_list_splice_iterator_destination",
+      "content_revision": "3e78ed2939501c96fcb903598ad0ffe6fcb4594ef2a7957ed9f0f7ed8d8243fb",
+      "reference_ids": [
+        "cpp09c.contract_list_splice_iterator_destination"
+      ]
+    }
+  ]
+}

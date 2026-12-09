@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "skill_id": "raii.fundamentals",
+  "theory": [
+    {
+      "id": "cpp09c.contract_guard_copy_duplicate_rollback.theory",
+      "title": "RAII и единственность обязанности",
+      "principle": "Копирование RAII-guard может дублировать обязанность очистки, если это не предусмотрено контрактом.",
+      "mechanism": "Копирующий конструктор копирует состояние флага и ссылки согласно их типам. Два активных guard могут выполнить нежелательный двойной откат. Уникальную обязанность обычно моделируют некопируемым объектом, а перемещение требует явного переноса ответственности. Неявный copy-конструктор связывает copy.target с тем же n, копирует saved=2 и active=true. commit выключает только g. При разрушении copy первым его деструктор восстанавливает n до 2. Затем g не откатывает. Для единственной обязанности отката следует запретить копирование, а если нужен move — передавать активность с отключением источника.",
+      "example": "#include <type_traits>\nstruct Guard{Guard()=default;Guard(const Guard&)=delete;};\nint main(){static_assert(!std::is_copy_constructible_v<Guard>);}",
+      "common_mistake": "Считать RAII автоматически защищённым от дублирования ответственности.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor",
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.dcl"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 283
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09c.contract_guard_copy_duplicate_rollback",
+      "title": "RAII и единственность обязанности",
+      "principle": "Копирование RAII-guard может дублировать обязанность очистки, если это не предусмотрено контрактом.",
+      "mechanism": "Копирующий конструктор копирует состояние флага и ссылки согласно их типам. Два активных guard могут выполнить нежелательный двойной откат. Уникальную обязанность обычно моделируют некопируемым объектом, а перемещение требует явного переноса ответственности.",
+      "example": "#include <type_traits>\nstruct Guard{Guard()=default;Guard(const Guard&)=delete;};\nint main(){static_assert(!std::is_copy_constructible_v<Guard>);}",
+      "common_mistake": "Считать RAII автоматически защищённым от дублирования ответственности.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor",
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.dcl"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 301
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 341,
+      "question_family_id": "raii.fundamentals.contract_guard_copy_duplicate_rollback",
+      "theory_id": "cpp09c.contract_guard_copy_duplicate_rollback.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 319,
+      "question_id": "contract_guard_copy_duplicate_rollback",
+      "content_revision": "ddd62f991be12834b7e917cdb2f5b9e1013eda6d62b2185be132cdd853233ad8",
+      "reference_ids": [
+        "cpp09c.contract_guard_copy_duplicate_rollback"
+      ]
+    }
+  ]
+}
