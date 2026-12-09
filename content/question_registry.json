@@ -361,5 +361,17 @@
   "exception_noexcept_termination": "CR-000360",
   "exception_basic_guarantee_state": "CR-000361",
   "exception_strong_guarantee_commit": "CR-000362",
-  "exception_ptr_deferred_rethrow": "CR-000363"
+  "exception_ptr_deferred_rethrow": "CR-000363",
+  "lambda_capture_snapshot_vs_reference": "CR-000364",
+  "lambda_mutable_closure_copy_state": "CR-000365",
+  "lambda_init_capture_unique_owner": "CR-000366",
+  "lambda_this_vs_object_copy": "CR-000367",
+  "lambda_generic_distinct_specializations": "CR-000368",
+  "function_empty_invocation_contract": "CR-000369",
+  "function_copy_stateful_target": "CR-000370",
+  "optional_checked_access": "CR-000371",
+  "optional_transform_lazy_call": "CR-000372",
+  "variant_active_alternative_access": "CR-000373",
+  "variant_visit_active_value": "CR-000374",
+  "expected_error_vs_success": "CR-000375"
 }

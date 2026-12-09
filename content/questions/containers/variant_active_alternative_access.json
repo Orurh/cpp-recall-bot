@@ -1,0 +1,42 @@
+{
+  "id": "variant_active_alternative_access",
+  "public_id": "CR-000373",
+  "topic": "containers",
+  "skill_id": "library.vocabulary_types",
+  "question_family_id": "library.vocabulary_types.variant_active_alternative_access",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "vocabulary_types",
+    "variant_active_alternative_access"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <string>\n#include <variant>\nint main() {\n  std::variant<int, std::string> v = std::string(\"abc\");\n  std::cout << (std::get_if<int>(&v) == nullptr);\n  try { (void)std::get<int>(v); }\n  catch (const std::bad_variant_access&) {\n    std::cout << 'E';\n  }\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "0E"
+      },
+      {
+        "id": "b",
+        "text": "1E"
+      },
+      {
+        "id": "c",
+        "text": "00"
+      },
+      {
+        "id": "d",
+        "text": "10"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Активная альтернатива — std::string, а не int. get_if<int> возвращает nullptr, поскольку тип не активен. get<int> при таком несовпадении бросает bad_variant_access.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/variant.get"
+}

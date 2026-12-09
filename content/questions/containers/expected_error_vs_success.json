@@ -1,0 +1,42 @@
+{
+  "id": "expected_error_vs_success",
+  "public_id": "CR-000375",
+  "topic": "containers",
+  "skill_id": "library.vocabulary_types",
+  "question_family_id": "library.vocabulary_types.expected_error_vs_success",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "vocabulary_types",
+    "expected_error_vs_success"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <expected>\n#include <iostream>\nstd::expected<int, int> parse(bool ok) {\n  if (ok) return 7;\n  return std::unexpected(4);\n}\nint main() {\n  auto a = parse(true);\n  auto b = parse(false);\n  std::cout << a.has_value() << *a\n            << b.has_value() << b.error();\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "1704"
+      },
+      {
+        "id": "b",
+        "text": "1740"
+      },
+      {
+        "id": "c",
+        "text": "0704"
+      },
+      {
+        "id": "d",
+        "text": "1714"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "expected различает успешное значение и ошибку даже при одинаковых типах T и E. Обычный return 7 создаёт успешное значение. std::unexpected(4) создаёт состояние ошибки. a содержит 7, b — ошибку 4.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expected.object.obs"
+}

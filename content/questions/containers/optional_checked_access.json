@@ -1,0 +1,42 @@
+{
+  "id": "optional_checked_access",
+  "public_id": "CR-000371",
+  "topic": "containers",
+  "skill_id": "library.vocabulary_types",
+  "question_family_id": "library.vocabulary_types.optional_checked_access",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "vocabulary_types",
+    "optional_checked_access"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <optional>\nint main() {\n  std::optional<int> x;\n  std::cout << x.has_value();\n  try { (void)x.value(); }\n  catch (const std::bad_optional_access&) {\n    std::cout << 'E';\n  }\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "0E"
+      },
+      {
+        "id": "b",
+        "text": "1E"
+      },
+      {
+        "id": "c",
+        "text": "00"
+      },
+      {
+        "id": "d",
+        "text": "10"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "Default-constructed optional не содержит значения. value() проверяет engagement и бросает bad_optional_access, если значения нет. Разыменование operator* имеет предусловие наличия значения и не предоставляет такую проверку.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/optional.observe"
+}

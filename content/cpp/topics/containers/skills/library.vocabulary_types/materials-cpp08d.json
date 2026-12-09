@@ -1,0 +1,216 @@
+{
+  "schema_version": 1,
+  "skill_id": "library.vocabulary_types",
+  "theory": [
+    {
+      "id": "cpp08d.optional_checked_access.theory",
+      "title": "Проверенный доступ к optional",
+      "principle": "Наличие значения и способ доступа к нему — отдельные части контракта optional.",
+      "mechanism": "has_value() и явный bool проверяют engagement. value() при отсутствии значения бросает bad_optional_access. Для operator* требуется предварительно обеспечить наличие значения; это не эквивалент проверенного value(). Default-constructed optional не содержит значения. value() проверяет engagement и бросает bad_optional_access, если значения нет. Разыменование operator* имеет предусловие наличия значения и не предоставляет такую проверку.",
+      "example": "#include <cassert>\n#include <optional>\nint main() {\n  std::optional<int> value = 5;\n  if (value) assert(*value == 5);\n}",
+      "common_mistake": "Полагаться на исключение при разыменовании пустого optional.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.observe",
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.bad.access"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 217
+    },
+    {
+      "id": "cpp08d.optional_transform_lazy_call.theory",
+      "title": "Условное преобразование optional",
+      "principle": "Монадическая операция optional::transform применяет функцию только при наличии значения.",
+      "mechanism": "Для engaged optional transform создаёт optional результата вызова. Для disengaged optional возвращается пустой optional результирующего типа. Callable для пустого optional не выполняется. transform вызывает callable только для engaged optional и оборачивает результат в новый optional. a пуст, поэтому x пуст и вызова нет. b содержит 3, поэтому y содержит 6 и calls равен 1.",
+      "example": "#include <cassert>\n#include <optional>\nint main() {\n  std::optional<int> n = 4;\n  auto result = n.transform([](int v) { return v + 1; });\n  assert(result.value() == 5);\n}",
+      "common_mistake": "Считать transform безусловным вызовом функции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.monadic"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 218
+    },
+    {
+      "id": "cpp08d.variant_active_alternative_access.theory",
+      "title": "Активная альтернатива variant",
+      "principle": "std::variant хранит значение одной активной альтернативы либо находится в состоянии valueless_by_exception.",
+      "mechanism": "get<T> требует, чтобы T встречался среди альтернатив ровно один раз, и проверяет активный тип во время выполнения. get_if<T> возвращает указатель при совпадении или nullptr в противном случае. Активная альтернатива — std::string, а не int. get_if<int> возвращает nullptr, поскольку тип не активен. get<int> при таком несовпадении бросает bad_variant_access.",
+      "example": "#include <cassert>\n#include <variant>\nint main() {\n  std::variant<int, double> v = 2.5;\n  auto p = std::get_if<double>(&v);\n  assert(p && *p == 2.5);\n}",
+      "common_mistake": "Считать get числовым преобразованием между альтернативами.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/variant.get"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 219
+    },
+    {
+      "id": "cpp08d.variant_visit_active_value.theory",
+      "title": "Посещение альтернатив variant",
+      "principle": "std::visit диспетчеризует вызов по активным альтернативам variant.",
+      "mechanism": "Для обычного visit visitor должен быть вызываем для всех комбинаций типов альтернатив, с совместимым единым типом и категорией результата согласно контракту перегрузки. Во время выполнения вызывается только выбранная комбинация. std::visit вызывает visitor для активной альтернативы. Первый вызов использует int и возвращает 5, второй — string и возвращает длину 3. Generic lambda должна быть допустима для всех альтернатив; if constexpr выбирает подходящую ветку при инстанцировании.",
+      "example": "#include <cassert>\n#include <variant>\nint main() {\n  std::variant<int, long> v = 8L;\n  int result = std::visit([](auto x) -> int { return static_cast<int>(x) + 1; }, v);\n  assert(result == 9);\n}",
+      "common_mistake": "Считать, что достаточно поддержать только альтернативу, активную в текущем запуске.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/variant.visit"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 220
+    },
+    {
+      "id": "cpp08d.expected_error_vs_success.theory",
+      "title": "Явное состояние ошибки expected",
+      "principle": "std::expected<T, E> представляет либо успешное значение, либо ошибку типа E.",
+      "mechanism": "Успешное значение и ошибка различаются состоянием, а не только типами. unexpected<E> явно выбирает ошибку. has_value() проверяет успех; error() требует состояния ошибки, а operator* — состояния успеха. expected различает успешное значение и ошибку даже при одинаковых типах T и E. Обычный return 7 создаёт успешное значение. std::unexpected(4) создаёт состояние ошибки. a содержит 7, b — ошибку 4.",
+      "example": "#include <cassert>\n#include <expected>\nint main() {\n  std::expected<int, char> result = std::unexpected('X');\n  assert(!result && result.error() == 'X');\n}",
+      "common_mistake": "Принимать ошибку за особое числовое значение успешного результата.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expected.object.obs",
+        "https://timsong-cpp.github.io/cppwp/n4950/expected.unexpected"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 221
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08d.optional_checked_access",
+      "title": "Проверенный доступ к optional",
+      "principle": "Наличие значения и способ доступа к нему — отдельные части контракта optional.",
+      "mechanism": "has_value() и явный bool проверяют engagement. value() при отсутствии значения бросает bad_optional_access. Для operator* требуется предварительно обеспечить наличие значения; это не эквивалент проверенного value().",
+      "example": "#include <cassert>\n#include <optional>\nint main() {\n  std::optional<int> value = 5;\n  if (value) assert(*value == 5);\n}",
+      "common_mistake": "Полагаться на исключение при разыменовании пустого optional.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.observe",
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.bad.access"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 235
+    },
+    {
+      "id": "cpp08d.optional_transform_lazy_call",
+      "title": "Условное преобразование optional",
+      "principle": "Монадическая операция optional::transform применяет функцию только при наличии значения.",
+      "mechanism": "Для engaged optional transform создаёт optional результата вызова. Для disengaged optional возвращается пустой optional результирующего типа. Callable для пустого optional не выполняется.",
+      "example": "#include <cassert>\n#include <optional>\nint main() {\n  std::optional<int> n = 4;\n  auto result = n.transform([](int v) { return v + 1; });\n  assert(result.value() == 5);\n}",
+      "common_mistake": "Считать transform безусловным вызовом функции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.monadic"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 236
+    },
+    {
+      "id": "cpp08d.variant_active_alternative_access",
+      "title": "Активная альтернатива variant",
+      "principle": "std::variant хранит значение одной активной альтернативы либо находится в состоянии valueless_by_exception.",
+      "mechanism": "get<T> требует, чтобы T встречался среди альтернатив ровно один раз, и проверяет активный тип во время выполнения. get_if<T> возвращает указатель при совпадении или nullptr в противном случае.",
+      "example": "#include <cassert>\n#include <variant>\nint main() {\n  std::variant<int, double> v = 2.5;\n  auto p = std::get_if<double>(&v);\n  assert(p && *p == 2.5);\n}",
+      "common_mistake": "Считать get числовым преобразованием между альтернативами.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/variant.get"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 237
+    },
+    {
+      "id": "cpp08d.variant_visit_active_value",
+      "title": "Посещение альтернатив variant",
+      "principle": "std::visit диспетчеризует вызов по активным альтернативам variant.",
+      "mechanism": "Для обычного visit visitor должен быть вызываем для всех комбинаций типов альтернатив, с совместимым единым типом и категорией результата согласно контракту перегрузки. Во время выполнения вызывается только выбранная комбинация.",
+      "example": "#include <cassert>\n#include <variant>\nint main() {\n  std::variant<int, long> v = 8L;\n  int result = std::visit([](auto x) -> int { return static_cast<int>(x) + 1; }, v);\n  assert(result == 9);\n}",
+      "common_mistake": "Считать, что достаточно поддержать только альтернативу, активную в текущем запуске.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/variant.visit"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 238
+    },
+    {
+      "id": "cpp08d.expected_error_vs_success",
+      "title": "Явное состояние ошибки expected",
+      "principle": "std::expected<T, E> представляет либо успешное значение, либо ошибку типа E.",
+      "mechanism": "Успешное значение и ошибка различаются состоянием, а не только типами. unexpected<E> явно выбирает ошибку. has_value() проверяет успех; error() требует состояния ошибки, а operator* — состояния успеха.",
+      "example": "#include <cassert>\n#include <expected>\nint main() {\n  std::expected<int, char> result = std::unexpected('X');\n  assert(!result && result.error() == 'X');\n}",
+      "common_mistake": "Принимать ошибку за особое числовое значение успешного результата.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expected.object.obs",
+        "https://timsong-cpp.github.io/cppwp/n4950/expected.unexpected"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 239
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 275,
+      "question_family_id": "library.vocabulary_types.optional_checked_access",
+      "theory_id": "cpp08d.optional_checked_access.theory"
+    },
+    {
+      "catalog_order": 276,
+      "question_family_id": "library.vocabulary_types.optional_transform_lazy_call",
+      "theory_id": "cpp08d.optional_transform_lazy_call.theory"
+    },
+    {
+      "catalog_order": 277,
+      "question_family_id": "library.vocabulary_types.variant_active_alternative_access",
+      "theory_id": "cpp08d.variant_active_alternative_access.theory"
+    },
+    {
+      "catalog_order": 278,
+      "question_family_id": "library.vocabulary_types.variant_visit_active_value",
+      "theory_id": "cpp08d.variant_visit_active_value.theory"
+    },
+    {
+      "catalog_order": 279,
+      "question_family_id": "library.vocabulary_types.expected_error_vs_success",
+      "theory_id": "cpp08d.expected_error_vs_success.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 253,
+      "question_id": "optional_checked_access",
+      "content_revision": "86da5f9d887695615b03a9382430d535947a0138341ccc3b313ef402a0d8d39b",
+      "reference_ids": [
+        "cpp08d.optional_checked_access"
+      ]
+    },
+    {
+      "catalog_order": 254,
+      "question_id": "optional_transform_lazy_call",
+      "content_revision": "424d44fa2abd7f6622ca8861537e21fb98d136bc0d6ddf1f15f39eab1a6a9762",
+      "reference_ids": [
+        "cpp08d.optional_transform_lazy_call"
+      ]
+    },
+    {
+      "catalog_order": 255,
+      "question_id": "variant_active_alternative_access",
+      "content_revision": "abb08b226e49cda7ae8a25ce18764998d9e670cab193f6c49d07b2928c6fce97",
+      "reference_ids": [
+        "cpp08d.variant_active_alternative_access"
+      ]
+    },
+    {
+      "catalog_order": 256,
+      "question_id": "variant_visit_active_value",
+      "content_revision": "8ec8a45f96f2a727245fc206ce62cfe1e5e41b92dfa0b14794c1d601ccd9f4da",
+      "reference_ids": [
+        "cpp08d.variant_visit_active_value"
+      ]
+    },
+    {
+      "catalog_order": 257,
+      "question_id": "expected_error_vs_success",
+      "content_revision": "d307222a1fb1a6a6f81d674b88e09ddcece267832a98075f455e188999aa0844",
+      "reference_ids": [
+        "cpp08d.expected_error_vs_success"
+      ]
+    }
+  ]
+}

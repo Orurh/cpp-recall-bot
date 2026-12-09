@@ -1,0 +1,42 @@
+{
+  "id": "function_empty_invocation_contract",
+  "public_id": "CR-000369",
+  "topic": "containers",
+  "skill_id": "library.callables",
+  "question_family_id": "library.callables.function_empty_invocation_contract",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "callables",
+    "function_empty_invocation_contract"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <functional>\n#include <iostream>\nint main() {\n  std::function<int()> f;\n  std::cout << static_cast<bool>(f);\n  try { (void)f(); }\n  catch (const std::bad_function_call&) {\n    std::cout << 'E';\n  }\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "0E"
+      },
+      {
+        "id": "b",
+        "text": "1E"
+      },
+      {
+        "id": "c",
+        "text": "00"
+      },
+      {
+        "id": "d",
+        "text": "10"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "Пустой std::function не содержит вызываемого объекта и преобразуется в false. Попытка вызова пустого std::function бросает std::bad_function_call, поэтому выполняется catch.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.inv"
+}

@@ -1,0 +1,42 @@
+{
+  "id": "lambda_generic_distinct_specializations",
+  "public_id": "CR-000368",
+  "topic": "containers",
+  "skill_id": "library.callables",
+  "question_family_id": "library.callables.lambda_generic_distinct_specializations",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "callables",
+    "lambda_generic_distinct_specializations"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <type_traits>\nint main() {\n  auto f = [](auto x) {\n    return std::is_same_v<decltype(x), int>;\n  };\n  const int n = 4;\n  std::cout << f(n) << f(4.0);\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "00"
+      },
+      {
+        "id": "b",
+        "text": "01"
+      },
+      {
+        "id": "c",
+        "text": "10"
+      },
+      {
+        "id": "d",
+        "text": "11"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Generic lambda имеет шаблонный оператор вызова. При выводе типа параметра по значению верхнеуровневая const-квалификация аргумента отбрасывается. Первый вызов выводит int, второй — double.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure"
+}

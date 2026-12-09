@@ -1,0 +1,42 @@
+{
+  "id": "lambda_this_vs_object_copy",
+  "public_id": "CR-000367",
+  "topic": "containers",
+  "skill_id": "library.callables",
+  "question_family_id": "library.callables.lambda_this_vs_object_copy",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "callables",
+    "lambda_this_vs_object_copy"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\nstruct State {\n  int n;\n  auto live() { return [this] { return n; }; }\n  auto snapshot() { return [*this] { return n; }; }\n};\nint main() {\n  State s{2};\n  auto a = s.live();\n  auto b = s.snapshot();\n  s.n = 7;\n  std::cout << a() << b();\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "22"
+      },
+      {
+        "id": "b",
+        "text": "27"
+      },
+      {
+        "id": "c",
+        "text": "72"
+      },
+      {
+        "id": "d",
+        "text": "77"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "[this] сохраняет указатель на исходный объект; при вызове читается обновлённый s.n. [*this] копирует сам объект State в замыкание, поэтому b читает прежнее значение 2.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+}
