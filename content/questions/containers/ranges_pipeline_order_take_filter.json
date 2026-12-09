@@ -1,0 +1,42 @@
+{
+  "id": "ranges_pipeline_order_take_filter",
+  "public_id": "CR-000398",
+  "topic": "containers",
+  "skill_id": "ranges.fundamentals",
+  "question_family_id": "ranges.fundamentals.ranges_pipeline_order_take_filter",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "fundamentals",
+    "ranges_pipeline_order_take_filter"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <iostream>\n#include <ranges>\n#include <array>\nint main() {\n  std::array a{1, 2, 3, 4, 5, 6};\n  auto even = [](int x) { return x % 2 == 0; };\n  for (int x : a | std::views::take(3) | std::views::filter(even))\n    std::cout << x;\n  std::cout << ':';\n  for (int x : a | std::views::filter(even) | std::views::take(3))\n    std::cout << x;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "2:246"
+      },
+      {
+        "id": "b",
+        "text": "246:2"
+      },
+      {
+        "id": "c",
+        "text": "246:246"
+      },
+      {
+        "id": "d",
+        "text": "2:2"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "В первой цепочке take выбирает 1,2,3, после чего filter оставляет 2. Во второй filter сначала выделяет 2,4,6, а take ограничивает результат тремя элементами. Порядок адаптеров меняет смысл.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/range.filter.view"
+}

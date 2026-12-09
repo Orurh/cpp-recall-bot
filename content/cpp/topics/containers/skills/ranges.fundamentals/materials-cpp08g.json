@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "skill_id": "ranges.fundamentals",
+  "theory": [
+    {
+      "id": "cpp08g.ranges_transform_lazy_iteration.theory",
+      "title": "Ленивый transform_view",
+      "principle": "Transform view вычисляет преобразование при обращении через итератор.",
+      "mechanism": "Создание представления не материализует результаты. При разыменовании transform-итератора callable применяется к соответствующему элементу. Изменение значения без инвалидирования итераторов до обращения может отразиться в результате. transform_view над lvalue vector не создаёт заранее преобразованную копию. При разыменовании итератора функция применяется к текущему элементу v[0], равному 5, и возвращает 15.",
+      "example": "#include <cassert>\n#include <array>\n#include <ranges>\nint main() { std::array a{4,5}; auto v=a|std::views::transform([](int x){return x+1;}); assert(*v.begin()==5); }",
+      "common_mistake": "Считать создание view немедленным вычислением нового контейнера.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.transform.view",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.transform.iterator"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 242
+    },
+    {
+      "id": "cpp08g.ranges_ref_view_mutates_source.theory",
+      "title": "Представление и исходные элементы",
+      "principle": "View может предоставлять ссылки на исходные элементы вместо копирования.",
+      "mechanism": "views::all для подходящего lvalue-диапазона создаёт ref_view; последующие адаптеры могут сохранять ссылочную семантику. Следует проверять range_reference_t конкретного представления и время жизни источника. Представление над lvalue vector обращается к исходным элементам. take ограничивает диапазон первыми двумя элементами, но не копирует их. Ссылки x изменяют v.",
+      "example": "#include <cassert>\n#include <array>\n#include <ranges>\nint main() { std::array a{1,2}; auto v=a|std::views::take(1); *v.begin()=7; assert(a[0]==7); }",
+      "common_mistake": "Принимать view за независимый контейнер.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.ref.view",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.take.view"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 243
+    },
+    {
+      "id": "cpp08g.ranges_pipeline_order_take_filter.theory",
+      "title": "Порядок range-адаптеров",
+      "principle": "Композиция range-адаптеров применяется к результату предыдущего адаптера.",
+      "mechanism": "take ограничивает количество элементов своего базового диапазона, filter выбирает подходящие элементы именно своего входа. Перестановка операций не обязана сохранять результат. В первой цепочке take выбирает 1,2,3, после чего filter оставляет 2. Во второй filter сначала выделяет 2,4,6, а take ограничивает результат тремя элементами. Порядок адаптеров меняет смысл.",
+      "example": "#include <cassert>\n#include <array>\n#include <ranges>\nint main() { std::array a{1,3,5,7}; auto v=a|std::views::drop(1)|std::views::take(2); auto i=v.begin(); assert(*i==3); ++i; assert(*i==5); }",
+      "common_mistake": "Считать, что любые range-адаптеры коммутируют.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.filter.view",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.take.view"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 244
+    },
+    {
+      "id": "cpp08g.ranges_owning_view_temporary_vector.theory",
+      "title": "Owning view и временный диапазон",
+      "principle": "Не каждый view является невладеющим: owning_view хранит базовый диапазон.",
+      "mechanism": "В C++23 views::all выбирает подходящий view, ref_view или owning_view в зависимости от входного типа и категории значения. Owning view следует отличать от span и string_view, которые сами не владеют элементами. В C++23 views::all для подходящего rvalue vector создаёт owning_view, который владеет перемещённым диапазоном. Временный vector не оставляет здесь висячей ссылки. v сохраняет элементы до уничтожения представления.",
+      "example": "#include <cassert>\n#include <ranges>\n#include <vector>\nint main() { auto v=std::views::all(std::vector<int>{8}); assert(*v.begin()==8); }",
+      "common_mistake": "Считать любой view над временным контейнером висячим.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.all",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.owning.view"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 245
+    },
+    {
+      "id": "cpp08g.ranges_borrowed_span_vs_vector.theory",
+      "title": "Borrowed range и время жизни",
+      "principle": "Borrowed range допускает использование итераторов после окончания жизни самого объекта диапазона при сохранении его источника.",
+      "mechanism": "Ranges-алгоритмы используют borrowed_iterator_t для защиты от некоторых висячих итераторов. span является borrowed_range, но это не продлевает жизнь памяти, на которую он ссылается. span является borrowed_range: уничтожение временного span не уничтожает массив a, поэтому возвращённый итератор остаётся пригодным здесь. Временный vector не является borrowed_range, и ranges::find возвращает dangling вместо итератора.",
+      "example": "#include <ranges>\n#include <span>\n#include <vector>\nstatic_assert(std::ranges::borrowed_range<std::span<int>>);\nstatic_assert(!std::ranges::borrowed_range<std::vector<int>>);\nint main() {}",
+      "common_mistake": "Считать borrowed_range гарантией неограниченного времени жизни элементов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.range",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.dangling",
+        "https://timsong-cpp.github.io/cppwp/n4950/span.overview"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 246
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08g.ranges_transform_lazy_iteration",
+      "title": "Ленивый transform_view",
+      "principle": "Transform view вычисляет преобразование при обращении через итератор.",
+      "mechanism": "Создание представления не материализует результаты. При разыменовании transform-итератора callable применяется к соответствующему элементу. Изменение значения без инвалидирования итераторов до обращения может отразиться в результате.",
+      "example": "#include <cassert>\n#include <array>\n#include <ranges>\nint main() { std::array a{4,5}; auto v=a|std::views::transform([](int x){return x+1;}); assert(*v.begin()==5); }",
+      "common_mistake": "Считать создание view немедленным вычислением нового контейнера.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.transform.view",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.transform.iterator"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 260
+    },
+    {
+      "id": "cpp08g.ranges_ref_view_mutates_source",
+      "title": "Представление и исходные элементы",
+      "principle": "View может предоставлять ссылки на исходные элементы вместо копирования.",
+      "mechanism": "views::all для подходящего lvalue-диапазона создаёт ref_view; последующие адаптеры могут сохранять ссылочную семантику. Следует проверять range_reference_t конкретного представления и время жизни источника.",
+      "example": "#include <cassert>\n#include <array>\n#include <ranges>\nint main() { std::array a{1,2}; auto v=a|std::views::take(1); *v.begin()=7; assert(a[0]==7); }",
+      "common_mistake": "Принимать view за независимый контейнер.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.ref.view",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.take.view"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 261
+    },
+    {
+      "id": "cpp08g.ranges_pipeline_order_take_filter",
+      "title": "Порядок range-адаптеров",
+      "principle": "Композиция range-адаптеров применяется к результату предыдущего адаптера.",
+      "mechanism": "take ограничивает количество элементов своего базового диапазона, filter выбирает подходящие элементы именно своего входа. Перестановка операций не обязана сохранять результат.",
+      "example": "#include <cassert>\n#include <array>\n#include <ranges>\nint main() { std::array a{1,3,5,7}; auto v=a|std::views::drop(1)|std::views::take(2); auto i=v.begin(); assert(*i==3); ++i; assert(*i==5); }",
+      "common_mistake": "Считать, что любые range-адаптеры коммутируют.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.filter.view",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.take.view"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 262
+    },
+    {
+      "id": "cpp08g.ranges_owning_view_temporary_vector",
+      "title": "Owning view и временный диапазон",
+      "principle": "Не каждый view является невладеющим: owning_view хранит базовый диапазон.",
+      "mechanism": "В C++23 views::all выбирает подходящий view, ref_view или owning_view в зависимости от входного типа и категории значения. Owning view следует отличать от span и string_view, которые сами не владеют элементами.",
+      "example": "#include <cassert>\n#include <ranges>\n#include <vector>\nint main() { auto v=std::views::all(std::vector<int>{8}); assert(*v.begin()==8); }",
+      "common_mistake": "Считать любой view над временным контейнером висячим.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.all",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.owning.view"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 263
+    },
+    {
+      "id": "cpp08g.ranges_borrowed_span_vs_vector",
+      "title": "Borrowed range и время жизни",
+      "principle": "Borrowed range допускает использование итераторов после окончания жизни самого объекта диапазона при сохранении его источника.",
+      "mechanism": "Ranges-алгоритмы используют borrowed_iterator_t для защиты от некоторых висячих итераторов. span является borrowed_range, но это не продлевает жизнь памяти, на которую он ссылается.",
+      "example": "#include <ranges>\n#include <span>\n#include <vector>\nstatic_assert(std::ranges::borrowed_range<std::span<int>>);\nstatic_assert(!std::ranges::borrowed_range<std::vector<int>>);\nint main() {}",
+      "common_mistake": "Считать borrowed_range гарантией неограниченного времени жизни элементов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.range",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.dangling",
+        "https://timsong-cpp.github.io/cppwp/n4950/span.overview"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 264
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 300,
+      "question_family_id": "ranges.fundamentals.ranges_transform_lazy_iteration",
+      "theory_id": "cpp08g.ranges_transform_lazy_iteration.theory"
+    },
+    {
+      "catalog_order": 301,
+      "question_family_id": "ranges.fundamentals.ranges_ref_view_mutates_source",
+      "theory_id": "cpp08g.ranges_ref_view_mutates_source.theory"
+    },
+    {
+      "catalog_order": 302,
+      "question_family_id": "ranges.fundamentals.ranges_pipeline_order_take_filter",
+      "theory_id": "cpp08g.ranges_pipeline_order_take_filter.theory"
+    },
+    {
+      "catalog_order": 303,
+      "question_family_id": "ranges.fundamentals.ranges_owning_view_temporary_vector",
+      "theory_id": "cpp08g.ranges_owning_view_temporary_vector.theory"
+    },
+    {
+      "catalog_order": 304,
+      "question_family_id": "ranges.fundamentals.ranges_borrowed_span_vs_vector",
+      "theory_id": "cpp08g.ranges_borrowed_span_vs_vector.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 278,
+      "question_id": "ranges_transform_lazy_iteration",
+      "content_revision": "a082704cbc73e1e10b51f906e215f257bc1fbd86fb66317f713423217ee20764",
+      "reference_ids": [
+        "cpp08g.ranges_transform_lazy_iteration"
+      ]
+    },
+    {
+      "catalog_order": 279,
+      "question_id": "ranges_ref_view_mutates_source",
+      "content_revision": "8d8d39d7f6838b8f348b07dca4efefeee77b1dcde4c4979a3c1652cb742cd754",
+      "reference_ids": [
+        "cpp08g.ranges_ref_view_mutates_source"
+      ]
+    },
+    {
+      "catalog_order": 280,
+      "question_id": "ranges_pipeline_order_take_filter",
+      "content_revision": "05ffa29835c0d2d4940b61ea77ed51f9a86bcf9701c43a2975cdbbaf60d64055",
+      "reference_ids": [
+        "cpp08g.ranges_pipeline_order_take_filter"
+      ]
+    },
+    {
+      "catalog_order": 281,
+      "question_id": "ranges_owning_view_temporary_vector",
+      "content_revision": "9f82887ef0052fa646cf67e4254fa58f70fe49061ca55092dc9089eaa6693f27",
+      "reference_ids": [
+        "cpp08g.ranges_owning_view_temporary_vector"
+      ]
+    },
+    {
+      "catalog_order": 282,
+      "question_id": "ranges_borrowed_span_vs_vector",
+      "content_revision": "7d9825db9e24669b917ef86b450a05b915a2b760eb5b9db9615638baf936c622",
+      "reference_ids": [
+        "cpp08g.ranges_borrowed_span_vs_vector"
+      ]
+    }
+  ]
+}

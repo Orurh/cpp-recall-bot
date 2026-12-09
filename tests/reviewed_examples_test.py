@@ -2368,6 +2368,47 @@ static_assert(!Drawable<Point>);
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assertEqual(result.stdout, expected if kind == 'card' else '')
 
+    def test_cpp08g_ranges_pmr_coroutines(self):
+        cases = {
+            'ranges_transform_lazy_iteration': "15",
+            'ranges_ref_view_mutates_source': "10 20 3 ",
+            'ranges_pipeline_order_take_filter': "2:246",
+            'ranges_owning_view_temporary_vector': "49",
+            'ranges_borrowed_span_vs_vector': "51",
+            'allocator_raw_storage_construct_destroy': "ACD",
+            'pmr_vector_resource_identity': "14",
+            'pmr_monotonic_upstream_exhaustion': "E",
+            'pmr_monotonic_deallocate_is_noop': "E",
+            'pmr_copy_uses_default_resource': "16",
+            'coroutine_initial_suspend_lazy_start': "ABC",
+            'coroutine_suspend_resume_trace': "1X2",
+            'coroutine_final_suspend_done': "01",
+            'coroutine_destroy_suspended_local': "CXDE",
+            'coroutine_parameter_copy_vs_reference': "38",
+        }
+        references = {}
+        for path in (ROOT / 'content/cpp/topics').glob('*/skills/*/materials-cpp08g.json'):
+            for ref in json.loads(path.read_text(encoding='utf-8'))['references']:
+                references[ref['id']] = ref['example']
+        self.assertEqual(len(references), len(cases))
+        for question_id, expected in cases.items():
+            with self.subTest(question_id=question_id):
+                matches = list((ROOT / 'content/questions').glob('*/' + question_id + '.json'))
+                self.assertEqual(len(matches), 1)
+                card = json.loads(matches[0].read_text(encoding='utf-8'))
+                for kind, code in [('card', card['code']), ('help', references['cpp08g.' + question_id])]:
+                    with tempfile.TemporaryDirectory(prefix='cpp08g-') as directory:
+                        root = Path(directory)
+                        source, binary = root / 'main.cpp', root / 'program'
+                        source.write_text(code, encoding='utf-8')
+                        compiled = subprocess.run(
+                            [COMPILER, '-std=c++23', '-O0', '-Wall', '-Wextra', '-pedantic-errors',
+                             str(source), '-o', str(binary)], capture_output=True, text=True, timeout=40)
+                        self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                        result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(result.stdout, expected if kind == 'card' else '')
+
     def test_actual_card_programs(self):
         # Expected results are independently recorded by the source review, not read from the answer key.
         cases = {

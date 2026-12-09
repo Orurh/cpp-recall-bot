@@ -1,0 +1,439 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08G ranges, allocators, PMR and coroutines; editorial self-review; compiler verification pending CI.",
+  "articles": [
+    {
+      "id": "cpp08g.ranges_transform_lazy_iteration.theory",
+      "title": "Ленивый transform_view",
+      "principle": "Transform view вычисляет преобразование при обращении через итератор.",
+      "mechanism": "Создание представления не материализует результаты. При разыменовании transform-итератора callable применяется к соответствующему элементу. Изменение значения без инвалидирования итераторов до обращения может отразиться в результате. transform_view над lvalue vector не создаёт заранее преобразованную копию. При разыменовании итератора функция применяется к текущему элементу v[0], равному 5, и возвращает 15.",
+      "example": "#include <cassert>\n#include <array>\n#include <ranges>\nint main() { std::array a{4,5}; auto v=a|std::views::transform([](int x){return x+1;}); assert(*v.begin()==5); }",
+      "common_mistake": "Считать создание view немедленным вычислением нового контейнера.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.transform.view",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.transform.iterator"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "ranges.fundamentals"
+    },
+    {
+      "id": "cpp08g.ranges_ref_view_mutates_source.theory",
+      "title": "Представление и исходные элементы",
+      "principle": "View может предоставлять ссылки на исходные элементы вместо копирования.",
+      "mechanism": "views::all для подходящего lvalue-диапазона создаёт ref_view; последующие адаптеры могут сохранять ссылочную семантику. Следует проверять range_reference_t конкретного представления и время жизни источника. Представление над lvalue vector обращается к исходным элементам. take ограничивает диапазон первыми двумя элементами, но не копирует их. Ссылки x изменяют v.",
+      "example": "#include <cassert>\n#include <array>\n#include <ranges>\nint main() { std::array a{1,2}; auto v=a|std::views::take(1); *v.begin()=7; assert(a[0]==7); }",
+      "common_mistake": "Принимать view за независимый контейнер.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.ref.view",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.take.view"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "ranges.fundamentals"
+    },
+    {
+      "id": "cpp08g.ranges_pipeline_order_take_filter.theory",
+      "title": "Порядок range-адаптеров",
+      "principle": "Композиция range-адаптеров применяется к результату предыдущего адаптера.",
+      "mechanism": "take ограничивает количество элементов своего базового диапазона, filter выбирает подходящие элементы именно своего входа. Перестановка операций не обязана сохранять результат. В первой цепочке take выбирает 1,2,3, после чего filter оставляет 2. Во второй filter сначала выделяет 2,4,6, а take ограничивает результат тремя элементами. Порядок адаптеров меняет смысл.",
+      "example": "#include <cassert>\n#include <array>\n#include <ranges>\nint main() { std::array a{1,3,5,7}; auto v=a|std::views::drop(1)|std::views::take(2); auto i=v.begin(); assert(*i==3); ++i; assert(*i==5); }",
+      "common_mistake": "Считать, что любые range-адаптеры коммутируют.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.filter.view",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.take.view"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "ranges.fundamentals"
+    },
+    {
+      "id": "cpp08g.ranges_owning_view_temporary_vector.theory",
+      "title": "Owning view и временный диапазон",
+      "principle": "Не каждый view является невладеющим: owning_view хранит базовый диапазон.",
+      "mechanism": "В C++23 views::all выбирает подходящий view, ref_view или owning_view в зависимости от входного типа и категории значения. Owning view следует отличать от span и string_view, которые сами не владеют элементами. В C++23 views::all для подходящего rvalue vector создаёт owning_view, который владеет перемещённым диапазоном. Временный vector не оставляет здесь висячей ссылки. v сохраняет элементы до уничтожения представления.",
+      "example": "#include <cassert>\n#include <ranges>\n#include <vector>\nint main() { auto v=std::views::all(std::vector<int>{8}); assert(*v.begin()==8); }",
+      "common_mistake": "Считать любой view над временным контейнером висячим.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.all",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.owning.view"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "ranges.fundamentals"
+    },
+    {
+      "id": "cpp08g.ranges_borrowed_span_vs_vector.theory",
+      "title": "Borrowed range и время жизни",
+      "principle": "Borrowed range допускает использование итераторов после окончания жизни самого объекта диапазона при сохранении его источника.",
+      "mechanism": "Ranges-алгоритмы используют borrowed_iterator_t для защиты от некоторых висячих итераторов. span является borrowed_range, но это не продлевает жизнь памяти, на которую он ссылается. span является borrowed_range: уничтожение временного span не уничтожает массив a, поэтому возвращённый итератор остаётся пригодным здесь. Временный vector не является borrowed_range, и ranges::find возвращает dangling вместо итератора.",
+      "example": "#include <ranges>\n#include <span>\n#include <vector>\nstatic_assert(std::ranges::borrowed_range<std::span<int>>);\nstatic_assert(!std::ranges::borrowed_range<std::vector<int>>);\nint main() {}",
+      "common_mistake": "Считать borrowed_range гарантией неограниченного времени жизни элементов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.range",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.dangling",
+        "https://timsong-cpp.github.io/cppwp/n4950/span.overview"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "ranges.fundamentals"
+    },
+    {
+      "id": "cpp08g.allocator_raw_storage_construct_destroy.theory",
+      "title": "Выделение памяти и жизнь объекта",
+      "principle": "Выделение хранилища и конструирование элемента — разные операции.",
+      "mechanism": "allocator::allocate предоставляет подходящее хранилище; для нетривиального элемента его жизнь начинается при корректном конструировании. destroy_at завершает жизнь объекта, а deallocate освобождает блок согласно контракту аллокатора. allocate предоставляет память для одного Item, но не вызывает его конструктор. После A construct_at создаёт объект и печатает C, destroy_at вызывает деструктор и печатает D. deallocate освобождает память без повторного вызова деструктора.",
+      "example": "#include <cassert>\n#include <memory>\nint main() { std::allocator<int> a; int* p=a.allocate(1); std::construct_at(p,17); assert(*p==17); std::destroy_at(p); a.deallocate(p,1); }",
+      "common_mistake": "Считать allocate эквивалентом new T с вызовом конструктора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/allocator.members",
+        "https://timsong-cpp.github.io/cppwp/n4950/allocator.traits.members",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.allocators"
+    },
+    {
+      "id": "cpp08g.pmr_vector_resource_identity.theory",
+      "title": "Ресурс polymorphic_allocator",
+      "principle": "PMR отделяет тип контейнера от выбранного во время выполнения memory_resource.",
+      "mechanism": "std::pmr::vector<T> использует polymorphic_allocator<T>. Этот аллокатор делегирует выделение и освобождение памяти выбранному memory_resource. Ресурс должен оставаться живым, пока он необходим контейнеру. pmr::vector использует polymorphic_allocator, который хранит указатель на memory_resource. Вектор создан с pool, поэтому его аллокатор возвращает именно этот ресурс. Значение первого элемента равно 4.",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <vector>\nint main() { std::pmr::unsynchronized_pool_resource r; std::pmr::vector<int> v(&r); assert(v.get_allocator().resource()==&r); }",
+      "common_mistake": "Считать memory_resource владельцем объектов контейнера или продлевающим своё время жизни через аллокатор.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.allocators"
+    },
+    {
+      "id": "cpp08g.pmr_monotonic_upstream_exhaustion.theory",
+      "title": "Ограниченный PMR-буфер",
+      "principle": "Monotonic resource запрашивает дополнительные блоки у upstream, если текущего буфера недостаточно.",
+      "mechanism": "Начальный буфер не является безусловным пределом: дальнейшее выделение определяется upstream. null_memory_resource запрещает дополнительные выделения через исключение bad_alloc. Нужно учитывать размер, alignment и фактическую последовательность запросов. Первый запрос помещается в выровненный начальный буфер. Второй не помещается и требует upstream. null_memory_resource не предоставляет память: allocate бросает bad_alloc. Поэтому выполняется обработчик E.",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <new>\nint main() { try { (void)std::pmr::null_memory_resource()->allocate(1); assert(false); } catch(const std::bad_alloc&) {} }",
+      "common_mistake": "Считать monotonic resource всегда ограниченным только начальным буфером.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.monotonic.buffer",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.global"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.allocators"
+    },
+    {
+      "id": "cpp08g.pmr_monotonic_deallocate_is_noop.theory",
+      "title": "Monotonic allocation и массовое освобождение",
+      "principle": "Monotonic resource не освобождает отдельные блоки по deallocate.",
+      "mechanism": "Ресурс предназначен для накопления выделений с массовым release. Перед release нужно завершить использование размещённых объектов и зависимых контейнеров. Память внешнего начального буфера принадлежит вызывающему коду. У monotonic_buffer_resource отдельный deallocate не возвращает блок для повторного использования. Первый запрос исчерпал начальный буфер; второй обращается к null upstream и бросает bad_alloc. Массовое освобождение выполняется release или деструктором ресурса.",
+      "example": "#include <memory_resource>\nint main() { char data[64]; std::pmr::monotonic_buffer_resource r(data,sizeof data); (void)r.allocate(4,1); r.release(); (void)r.allocate(4,1); }",
+      "common_mistake": "Ожидать, что erase или deallocate немедленно вернёт память в monotonic resource.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.monotonic.buffer.mem"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.allocators"
+    },
+    {
+      "id": "cpp08g.pmr_copy_uses_default_resource.theory",
+      "title": "Копирование PMR-контейнера",
+      "principle": "Копирующее конструирование PMR-контейнера по умолчанию выбирает default resource.",
+      "mechanism": "Контейнер использует allocator_traits::select_on_container_copy_construction. polymorphic_allocator возвращает default-constructed allocator. Если нужно выбрать конкретный ресурс для копии, используйте конструктор с явным аллокатором. При копирующем конструировании allocator-aware контейнера используется select_on_container_copy_construction. Для polymorphic_allocator он возвращает аллокатор с текущим default resource. Значение 6 копируется, исходный ресурс r не наследуется автоматически.",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <vector>\nint main() { std::pmr::monotonic_buffer_resource r; std::pmr::vector<int> a(&r); a.push_back(3); std::pmr::vector<int> b(a,&r); assert(b.get_allocator().resource()==&r && b[0]==3); }",
+      "common_mistake": "Предполагать, что все операции копирования PMR сохраняют ресурс исходного контейнера.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.mem",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.allocators"
+    },
+    {
+      "id": "cpp08g.coroutine_initial_suspend_lazy_start.theory",
+      "title": "Начальная приостановка корутины",
+      "principle": "initial_suspend promise определяет, начнёт ли выполняться пользовательское тело до возврата вызывающему.",
+      "mechanism": "При вызове создаётся состояние корутины, формируется return object и выполняется initial_suspend. suspend_always приостанавливает выполнение; resume продолжает его. Возврат из вызова корутины не обязательно означает завершение её тела. initial_suspend возвращает suspend_always, поэтому при вызове run создаётся coroutine state, но пользовательское тело пока не выполняется. После A resume запускает тело и печатает B. co_return приводит к final suspend, после чего main печатает C.",
+      "example": "#include <coroutine>\n#include <cassert>\n#include <exception>\nstruct Job {\n  struct promise_type {\n    Job get_return_object() { return Job{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  std::coroutine_handle<promise_type> h;\n  explicit Job(std::coroutine_handle<promise_type> handle) : h(handle) {}\n  Job(const Job&) = delete;\n  ~Job() { h.destroy(); }\n};\nJob job(int& n) { ++n; co_return; }\nint main() { int n=0; auto j=job(n); assert(n==0); j.h.resume(); assert(n==1); }",
+      "common_mistake": "Принимать любую корутину за немедленно исполняемую обычную функцию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.trivial.awaitables"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.coroutines"
+    },
+    {
+      "id": "cpp08g.coroutine_suspend_resume_trace.theory",
+      "title": "Продолжение после co_await",
+      "principle": "Приостанавливаемая корутина сохраняет точку продолжения и необходимое состояние.",
+      "mechanism": "Для awaitable проверяется await_ready, при необходимости выполняется await_suspend, а после продолжения — await_resume. suspend_always обеспечивает приостановку; возобновление продолжает вычисление после точки ожидания. Первый resume продолжает выполнение от initial suspend, печатает 1 и приостанавливается на co_await suspend_always. Управление возвращается main, который печатает X. Второй resume продолжает тело после co_await, печатает 2 и достигает final suspend.",
+      "example": "#include <coroutine>\n#include <cassert>\n#include <exception>\nstruct Job {\n  struct promise_type {\n    Job get_return_object() { return Job{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  std::coroutine_handle<promise_type> h;\n  explicit Job(std::coroutine_handle<promise_type> handle) : h(handle) {}\n  Job(const Job&) = delete;\n  ~Job() { h.destroy(); }\n};\nJob job(int& n) { ++n; co_await std::suspend_always{}; ++n; }\nint main() { int n=0; auto j=job(n); j.h.resume(); assert(n==1); j.h.resume(); assert(n==2); }",
+      "common_mistake": "Считать resume повторным запуском тела с начала.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.await",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.trivial.awaitables"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.coroutines"
+    },
+    {
+      "id": "cpp08g.coroutine_final_suspend_done.theory",
+      "title": "Final suspend и done()",
+      "principle": "done() отличает приостановку на final suspend от других точек приостановки.",
+      "mechanism": "Для живой приостановленной корутины done() возвращает true, если достигнут final suspend. Возобновлять корутину из final suspend нельзя. Если состояние сохранено, владелец должен корректно уничтожить его. До первого resume корутина приостановлена на initial suspend, поэтому done() возвращает false. После co_return она приостановлена на final suspend, done() возвращает true. Handle всё ещё относится к живому состоянию, которое позже уничтожается деструктором Task.",
+      "example": "#include <coroutine>\n#include <cassert>\n#include <exception>\nstruct Job {\n  struct promise_type {\n    Job get_return_object() { return Job{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  std::coroutine_handle<promise_type> h;\n  explicit Job(std::coroutine_handle<promise_type> handle) : h(handle) {}\n  Job(const Job&) = delete;\n  ~Job() { h.destroy(); }\n};\nJob job() { co_return; }\nint main() { auto j=job(); assert(!j.h.done()); j.h.resume(); assert(j.h.done()); }",
+      "common_mistake": "Считать done() проверкой того, что handle уже уничтожен, или возобновлять завершённую корутину.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.handle.observers",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.handle.resumption",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.coroutines"
+    },
+    {
+      "id": "cpp08g.coroutine_destroy_suspended_local.theory",
+      "title": "Уничтожение приостановленной корутины",
+      "principle": "Уничтожение состояния приостановленной корутины завершает жизнь её активных локальных объектов.",
+      "mechanism": "coroutine_handle сам по себе не владеет состоянием. Владелец должен вызвать destroy при соблюдении предусловий. Уничтожение выполняет предусмотренную очистку, а не возобновляет обычный путь выполнения после co_await. Первый resume создаёт локальный Trace и приостанавливает корутину. main печатает X. Деструктор Task вызывает destroy() для приостановленного состояния; живой Trace уничтожается, печатая D, но тело после co_await не продолжается. Затем main печатает E.",
+      "example": "#include <coroutine>\n#include <cassert>\n#include <exception>\nstruct Job {\n  struct promise_type {\n    Job get_return_object() { return Job{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  std::coroutine_handle<promise_type> h;\n  explicit Job(std::coroutine_handle<promise_type> handle) : h(handle) {}\n  Job(const Job&) = delete;\n  ~Job() { h.destroy(); }\n};\nstruct Guard { int& n; ~Guard(){++n;} };\nJob job(int& n) { Guard g{n}; co_await std::suspend_always{}; }\nint main() { int n=0; { auto j=job(n); j.h.resume(); assert(n==0); } assert(n==1); }",
+      "common_mistake": "Считать уничтожение frame эквивалентом resume до завершения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.handle.resumption",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.coroutines"
+    },
+    {
+      "id": "cpp08g.coroutine_parameter_copy_vs_reference.theory",
+      "title": "Параметры корутины и время жизни",
+      "principle": "Значения параметров сохраняются в состоянии корутины, а ссылочные параметры не продлевают жизнь объектов.",
+      "mechanism": "Копии параметров корутины создаются при её вызове. Для параметра по ссылке сохраняется связь с исходным объектом. После приостановки необходимо самостоятельно гарантировать его время жизни; передача по значению часто упрощает владение. Параметр по значению сохраняется в coroutine state при вызове, поэтому value равен 3. Ссылочный параметр обозначает исходный n, который остаётся живым и изменён на 8 до resume. Копирование параметра-ссылки не копирует объект, на который она ссылается.",
+      "example": "#include <coroutine>\n#include <cassert>\n#include <exception>\nstruct Job {\n  struct promise_type {\n    Job get_return_object() { return Job{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  std::coroutine_handle<promise_type> h;\n  explicit Job(std::coroutine_handle<promise_type> handle) : h(handle) {}\n  Job(const Job&) = delete;\n  ~Job() { h.destroy(); }\n};\nJob job(int value, int& result) { result=value; co_return; }\nint main() { int source=4,out=0; auto j=job(source,out); source=9; j.h.resume(); assert(out==4); }",
+      "common_mistake": "Предполагать, что coroutine frame автоматически владеет объектами ссылочных параметров.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.id"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.coroutines"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "ranges.fundamentals",
+      "question_family_id": "ranges.fundamentals.ranges_transform_lazy_iteration",
+      "previous_theory_id": null,
+      "theory_id": "cpp08g.ranges_transform_lazy_iteration.theory",
+      "questions": [
+        {
+          "id": "ranges_transform_lazy_iteration",
+          "content_revision": "a082704cbc73e1e10b51f906e215f257bc1fbd86fb66317f713423217ee20764"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "ranges.fundamentals",
+      "question_family_id": "ranges.fundamentals.ranges_ref_view_mutates_source",
+      "previous_theory_id": null,
+      "theory_id": "cpp08g.ranges_ref_view_mutates_source.theory",
+      "questions": [
+        {
+          "id": "ranges_ref_view_mutates_source",
+          "content_revision": "8d8d39d7f6838b8f348b07dca4efefeee77b1dcde4c4979a3c1652cb742cd754"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "ranges.fundamentals",
+      "question_family_id": "ranges.fundamentals.ranges_pipeline_order_take_filter",
+      "previous_theory_id": null,
+      "theory_id": "cpp08g.ranges_pipeline_order_take_filter.theory",
+      "questions": [
+        {
+          "id": "ranges_pipeline_order_take_filter",
+          "content_revision": "05ffa29835c0d2d4940b61ea77ed51f9a86bcf9701c43a2975cdbbaf60d64055"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "ranges.fundamentals",
+      "question_family_id": "ranges.fundamentals.ranges_owning_view_temporary_vector",
+      "previous_theory_id": null,
+      "theory_id": "cpp08g.ranges_owning_view_temporary_vector.theory",
+      "questions": [
+        {
+          "id": "ranges_owning_view_temporary_vector",
+          "content_revision": "9f82887ef0052fa646cf67e4254fa58f70fe49061ca55092dc9089eaa6693f27"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "ranges.fundamentals",
+      "question_family_id": "ranges.fundamentals.ranges_borrowed_span_vs_vector",
+      "previous_theory_id": null,
+      "theory_id": "cpp08g.ranges_borrowed_span_vs_vector.theory",
+      "questions": [
+        {
+          "id": "ranges_borrowed_span_vs_vector",
+          "content_revision": "7d9825db9e24669b917ef86b450a05b915a2b760eb5b9db9615638baf936c622"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.allocator_raw_storage_construct_destroy",
+      "previous_theory_id": null,
+      "theory_id": "cpp08g.allocator_raw_storage_construct_destroy.theory",
+      "questions": [
+        {
+          "id": "allocator_raw_storage_construct_destroy",
+          "content_revision": "87fa5fe6e3cac505ced0320aa8b9aee00e850dca7d803abfc20bb825de28e4b1"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.pmr_vector_resource_identity",
+      "previous_theory_id": null,
+      "theory_id": "cpp08g.pmr_vector_resource_identity.theory",
+      "questions": [
+        {
+          "id": "pmr_vector_resource_identity",
+          "content_revision": "a936c0806b8684b614aecd91d21b5c442e12ff11607118c7fcec96c8de5fc1ab"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.pmr_monotonic_upstream_exhaustion",
+      "previous_theory_id": null,
+      "theory_id": "cpp08g.pmr_monotonic_upstream_exhaustion.theory",
+      "questions": [
+        {
+          "id": "pmr_monotonic_upstream_exhaustion",
+          "content_revision": "1e0b99ecfdd9e045a30287c912126a98578fb7d7c747b1e63e9da0191d78d533"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.pmr_monotonic_deallocate_is_noop",
+      "previous_theory_id": null,
+      "theory_id": "cpp08g.pmr_monotonic_deallocate_is_noop.theory",
+      "questions": [
+        {
+          "id": "pmr_monotonic_deallocate_is_noop",
+          "content_revision": "2c6c27467df0236b84f82c08a38721d8ea41cf465352e038e24d4a0d43fa7bf7"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.pmr_copy_uses_default_resource",
+      "previous_theory_id": null,
+      "theory_id": "cpp08g.pmr_copy_uses_default_resource.theory",
+      "questions": [
+        {
+          "id": "pmr_copy_uses_default_resource",
+          "content_revision": "0ded6049e489bff50eb90a6b89ca5032b260d723116fa807c6601b469b5f6d9c"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.coroutines",
+      "question_family_id": "core.coroutines.coroutine_initial_suspend_lazy_start",
+      "previous_theory_id": null,
+      "theory_id": "cpp08g.coroutine_initial_suspend_lazy_start.theory",
+      "questions": [
+        {
+          "id": "coroutine_initial_suspend_lazy_start",
+          "content_revision": "1152c67fe062c00f39cabf3409becd0f9c00e4d1f235470ef608adbb4ba3b6db"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.coroutines",
+      "question_family_id": "core.coroutines.coroutine_suspend_resume_trace",
+      "previous_theory_id": null,
+      "theory_id": "cpp08g.coroutine_suspend_resume_trace.theory",
+      "questions": [
+        {
+          "id": "coroutine_suspend_resume_trace",
+          "content_revision": "28c71eea601980ea98efe5200bdd738f6934fad2ad055a0108a828dc711ba518"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.coroutines",
+      "question_family_id": "core.coroutines.coroutine_final_suspend_done",
+      "previous_theory_id": null,
+      "theory_id": "cpp08g.coroutine_final_suspend_done.theory",
+      "questions": [
+        {
+          "id": "coroutine_final_suspend_done",
+          "content_revision": "021be45db98de59e16a2126f2c1878a6ecf4e8b956f5c8e0562e5f92f68bb4aa"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.coroutines",
+      "question_family_id": "core.coroutines.coroutine_destroy_suspended_local",
+      "previous_theory_id": null,
+      "theory_id": "cpp08g.coroutine_destroy_suspended_local.theory",
+      "questions": [
+        {
+          "id": "coroutine_destroy_suspended_local",
+          "content_revision": "cb3e9b9731cadf9240174f1bb4ffb5e50ffbe5faa51f595f753d65b0fd06173e"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "core.coroutines",
+      "question_family_id": "core.coroutines.coroutine_parameter_copy_vs_reference",
+      "previous_theory_id": null,
+      "theory_id": "cpp08g.coroutine_parameter_copy_vs_reference.theory",
+      "questions": [
+        {
+          "id": "coroutine_parameter_copy_vs_reference",
+          "content_revision": "1400b62e4a059f4670023f326087e5e9ef19629795e4da69b5070b106fd27a9b"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    }
+  ]
+}

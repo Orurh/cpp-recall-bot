@@ -1,0 +1,42 @@
+{
+  "id": "coroutine_initial_suspend_lazy_start",
+  "public_id": "CR-000406",
+  "topic": "language_core",
+  "skill_id": "core.coroutines",
+  "question_family_id": "core.coroutines.coroutine_initial_suspend_lazy_start",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "coroutines",
+    "coroutine_initial_suspend_lazy_start"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <coroutine>\n#include <exception>\n#include <iostream>\nstruct Task {\n  struct promise_type {\n    Task get_return_object() {\n      return Task{std::coroutine_handle<promise_type>::from_promise(*this)};\n    }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  using Handle = std::coroutine_handle<promise_type>;\n  Handle h;\n  explicit Task(Handle handle) : h(handle) {}\n  Task(const Task&) = delete;\n  ~Task() { h.destroy(); }\n};\nTask run() { std::cout << 'B'; co_return; }\nint main() {\n  auto t = run();\n  std::cout << 'A';\n  t.h.resume();\n  std::cout << 'C';\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "ABC"
+      },
+      {
+        "id": "b",
+        "text": "BAC"
+      },
+      {
+        "id": "c",
+        "text": "ACB"
+      },
+      {
+        "id": "d",
+        "text": "BC"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "initial_suspend возвращает suspend_always, поэтому при вызове run создаётся coroutine state, но пользовательское тело пока не выполняется. После A resume запускает тело и печатает B. co_return приводит к final suspend, после чего main печатает C.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine"
+}

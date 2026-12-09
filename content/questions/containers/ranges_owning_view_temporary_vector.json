@@ -1,0 +1,42 @@
+{
+  "id": "ranges_owning_view_temporary_vector",
+  "public_id": "CR-000399",
+  "topic": "containers",
+  "skill_id": "ranges.fundamentals",
+  "question_family_id": "ranges.fundamentals.ranges_owning_view_temporary_vector",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "fundamentals",
+    "ranges_owning_view_temporary_vector"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <iostream>\n#include <ranges>\n#include <vector>\nint main() {\n  auto v = std::views::all(std::vector<int>{4, 9});\n  for (int x : v) std::cout << x;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "49"
+      },
+      {
+        "id": "b",
+        "text": "Ошибка компиляции"
+      },
+      {
+        "id": "c",
+        "text": "Неопределённое поведение"
+      },
+      {
+        "id": "d",
+        "text": "Пустой вывод"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "В C++23 views::all для подходящего rvalue vector создаёт owning_view, который владеет перемещённым диапазоном. Временный vector не оставляет здесь висячей ссылки. v сохраняет элементы до уничтожения представления.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/range.all"
+}

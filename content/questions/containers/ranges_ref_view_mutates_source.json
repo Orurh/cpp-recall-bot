@@ -1,0 +1,42 @@
+{
+  "id": "ranges_ref_view_mutates_source",
+  "public_id": "CR-000397",
+  "topic": "containers",
+  "skill_id": "ranges.fundamentals",
+  "question_family_id": "ranges.fundamentals.ranges_ref_view_mutates_source",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "fundamentals",
+    "ranges_ref_view_mutates_source"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <iostream>\n#include <ranges>\n#include <vector>\nint main() {\n  std::vector<int> v{1, 2, 3};\n  auto first = v | std::views::take(2);\n  for (int& x : first) x *= 10;\n  for (int x : v) std::cout << x << ' ';\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "1 2 3 "
+      },
+      {
+        "id": "b",
+        "text": "10 20 3 "
+      },
+      {
+        "id": "c",
+        "text": "10 20 30 "
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компиляции"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Представление над lvalue vector обращается к исходным элементам. take ограничивает диапазон первыми двумя элементами, но не копирует их. Ссылки x изменяют v.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/range.ref.view"
+}

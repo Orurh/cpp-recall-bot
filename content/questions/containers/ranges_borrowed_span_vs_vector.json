@@ -1,0 +1,42 @@
+{
+  "id": "ranges_borrowed_span_vs_vector",
+  "public_id": "CR-000400",
+  "topic": "containers",
+  "skill_id": "ranges.fundamentals",
+  "question_family_id": "ranges.fundamentals.ranges_borrowed_span_vs_vector",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "fundamentals",
+    "ranges_borrowed_span_vs_vector"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <algorithm>\n#include <iostream>\n#include <ranges>\n#include <span>\n#include <type_traits>\n#include <vector>\nint main() {\n  int a[]{2, 5};\n  auto x = std::ranges::find(std::span<int>{a}, 5);\n  auto y = std::ranges::find(std::vector<int>{2, 5}, 5);\n  std::cout << *x << std::is_same_v<decltype(y), std::ranges::dangling>;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "50"
+      },
+      {
+        "id": "b",
+        "text": "51"
+      },
+      {
+        "id": "c",
+        "text": "Ошибка компиляции"
+      },
+      {
+        "id": "d",
+        "text": "Неопределённое поведение"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "span является borrowed_range: уничтожение временного span не уничтожает массив a, поэтому возвращённый итератор остаётся пригодным здесь. Временный vector не является borrowed_range, и ranges::find возвращает dangling вместо итератора.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/range.range"
+}

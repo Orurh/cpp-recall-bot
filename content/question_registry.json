@@ -393,5 +393,20 @@
   "build_duplicate_definition_link_stage": "CR-000392",
   "build_odr_unevaluated_operand": "CR-000393",
   "build_template_definition_visible": "CR-000394",
-  "build_abi_layout_contract": "CR-000395"
+  "build_abi_layout_contract": "CR-000395",
+  "ranges_transform_lazy_iteration": "CR-000396",
+  "ranges_ref_view_mutates_source": "CR-000397",
+  "ranges_pipeline_order_take_filter": "CR-000398",
+  "ranges_owning_view_temporary_vector": "CR-000399",
+  "ranges_borrowed_span_vs_vector": "CR-000400",
+  "allocator_raw_storage_construct_destroy": "CR-000401",
+  "pmr_vector_resource_identity": "CR-000402",
+  "pmr_monotonic_upstream_exhaustion": "CR-000403",
+  "pmr_monotonic_deallocate_is_noop": "CR-000404",
+  "pmr_copy_uses_default_resource": "CR-000405",
+  "coroutine_initial_suspend_lazy_start": "CR-000406",
+  "coroutine_suspend_resume_trace": "CR-000407",
+  "coroutine_final_suspend_done": "CR-000408",
+  "coroutine_destroy_suspended_local": "CR-000409",
+  "coroutine_parameter_copy_vs_reference": "CR-000410"
 }

@@ -1,0 +1,42 @@
+{
+  "id": "pmr_monotonic_deallocate_is_noop",
+  "public_id": "CR-000404",
+  "topic": "containers",
+  "skill_id": "library.allocators",
+  "question_family_id": "library.allocators.pmr_monotonic_deallocate_is_noop",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "allocators",
+    "pmr_monotonic_deallocate_is_noop"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <iostream>\n#include <memory_resource>\n#include <new>\nint main() {\n  alignas(int) char storage[sizeof(int)];\n  std::pmr::monotonic_buffer_resource r(\n    storage, sizeof storage, std::pmr::null_memory_resource());\n  void* p = r.allocate(sizeof(int), alignof(int));\n  r.deallocate(p, sizeof(int), alignof(int));\n  try {\n    (void)r.allocate(sizeof(int), alignof(int));\n    std::cout << 'S';\n  } catch (const std::bad_alloc&) { std::cout << 'E'; }\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "S"
+      },
+      {
+        "id": "b",
+        "text": "E"
+      },
+      {
+        "id": "c",
+        "text": "SE"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компиляции"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "У monotonic_buffer_resource отдельный deallocate не возвращает блок для повторного использования. Первый запрос исчерпал начальный буфер; второй обращается к null upstream и бросает bad_alloc. Массовое освобождение выполняется release или деструктором ресурса.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/mem.res.monotonic.buffer.mem"
+}

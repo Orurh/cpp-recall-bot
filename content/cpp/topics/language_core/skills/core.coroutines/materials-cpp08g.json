@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.coroutines",
+  "theory": [
+    {
+      "id": "cpp08g.coroutine_initial_suspend_lazy_start.theory",
+      "title": "Начальная приостановка корутины",
+      "principle": "initial_suspend promise определяет, начнёт ли выполняться пользовательское тело до возврата вызывающему.",
+      "mechanism": "При вызове создаётся состояние корутины, формируется return object и выполняется initial_suspend. suspend_always приостанавливает выполнение; resume продолжает его. Возврат из вызова корутины не обязательно означает завершение её тела. initial_suspend возвращает suspend_always, поэтому при вызове run создаётся coroutine state, но пользовательское тело пока не выполняется. После A resume запускает тело и печатает B. co_return приводит к final suspend, после чего main печатает C.",
+      "example": "#include <coroutine>\n#include <cassert>\n#include <exception>\nstruct Job {\n  struct promise_type {\n    Job get_return_object() { return Job{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  std::coroutine_handle<promise_type> h;\n  explicit Job(std::coroutine_handle<promise_type> handle) : h(handle) {}\n  Job(const Job&) = delete;\n  ~Job() { h.destroy(); }\n};\nJob job(int& n) { ++n; co_return; }\nint main() { int n=0; auto j=job(n); assert(n==0); j.h.resume(); assert(n==1); }",
+      "common_mistake": "Принимать любую корутину за немедленно исполняемую обычную функцию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.trivial.awaitables"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 252
+    },
+    {
+      "id": "cpp08g.coroutine_suspend_resume_trace.theory",
+      "title": "Продолжение после co_await",
+      "principle": "Приостанавливаемая корутина сохраняет точку продолжения и необходимое состояние.",
+      "mechanism": "Для awaitable проверяется await_ready, при необходимости выполняется await_suspend, а после продолжения — await_resume. suspend_always обеспечивает приостановку; возобновление продолжает вычисление после точки ожидания. Первый resume продолжает выполнение от initial suspend, печатает 1 и приостанавливается на co_await suspend_always. Управление возвращается main, который печатает X. Второй resume продолжает тело после co_await, печатает 2 и достигает final suspend.",
+      "example": "#include <coroutine>\n#include <cassert>\n#include <exception>\nstruct Job {\n  struct promise_type {\n    Job get_return_object() { return Job{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  std::coroutine_handle<promise_type> h;\n  explicit Job(std::coroutine_handle<promise_type> handle) : h(handle) {}\n  Job(const Job&) = delete;\n  ~Job() { h.destroy(); }\n};\nJob job(int& n) { ++n; co_await std::suspend_always{}; ++n; }\nint main() { int n=0; auto j=job(n); j.h.resume(); assert(n==1); j.h.resume(); assert(n==2); }",
+      "common_mistake": "Считать resume повторным запуском тела с начала.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.await",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.trivial.awaitables"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 253
+    },
+    {
+      "id": "cpp08g.coroutine_final_suspend_done.theory",
+      "title": "Final suspend и done()",
+      "principle": "done() отличает приостановку на final suspend от других точек приостановки.",
+      "mechanism": "Для живой приостановленной корутины done() возвращает true, если достигнут final suspend. Возобновлять корутину из final suspend нельзя. Если состояние сохранено, владелец должен корректно уничтожить его. До первого resume корутина приостановлена на initial suspend, поэтому done() возвращает false. После co_return она приостановлена на final suspend, done() возвращает true. Handle всё ещё относится к живому состоянию, которое позже уничтожается деструктором Task.",
+      "example": "#include <coroutine>\n#include <cassert>\n#include <exception>\nstruct Job {\n  struct promise_type {\n    Job get_return_object() { return Job{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  std::coroutine_handle<promise_type> h;\n  explicit Job(std::coroutine_handle<promise_type> handle) : h(handle) {}\n  Job(const Job&) = delete;\n  ~Job() { h.destroy(); }\n};\nJob job() { co_return; }\nint main() { auto j=job(); assert(!j.h.done()); j.h.resume(); assert(j.h.done()); }",
+      "common_mistake": "Считать done() проверкой того, что handle уже уничтожен, или возобновлять завершённую корутину.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.handle.observers",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.handle.resumption",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 254
+    },
+    {
+      "id": "cpp08g.coroutine_destroy_suspended_local.theory",
+      "title": "Уничтожение приостановленной корутины",
+      "principle": "Уничтожение состояния приостановленной корутины завершает жизнь её активных локальных объектов.",
+      "mechanism": "coroutine_handle сам по себе не владеет состоянием. Владелец должен вызвать destroy при соблюдении предусловий. Уничтожение выполняет предусмотренную очистку, а не возобновляет обычный путь выполнения после co_await. Первый resume создаёт локальный Trace и приостанавливает корутину. main печатает X. Деструктор Task вызывает destroy() для приостановленного состояния; живой Trace уничтожается, печатая D, но тело после co_await не продолжается. Затем main печатает E.",
+      "example": "#include <coroutine>\n#include <cassert>\n#include <exception>\nstruct Job {\n  struct promise_type {\n    Job get_return_object() { return Job{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  std::coroutine_handle<promise_type> h;\n  explicit Job(std::coroutine_handle<promise_type> handle) : h(handle) {}\n  Job(const Job&) = delete;\n  ~Job() { h.destroy(); }\n};\nstruct Guard { int& n; ~Guard(){++n;} };\nJob job(int& n) { Guard g{n}; co_await std::suspend_always{}; }\nint main() { int n=0; { auto j=job(n); j.h.resume(); assert(n==0); } assert(n==1); }",
+      "common_mistake": "Считать уничтожение frame эквивалентом resume до завершения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.handle.resumption",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 255
+    },
+    {
+      "id": "cpp08g.coroutine_parameter_copy_vs_reference.theory",
+      "title": "Параметры корутины и время жизни",
+      "principle": "Значения параметров сохраняются в состоянии корутины, а ссылочные параметры не продлевают жизнь объектов.",
+      "mechanism": "Копии параметров корутины создаются при её вызове. Для параметра по ссылке сохраняется связь с исходным объектом. После приостановки необходимо самостоятельно гарантировать его время жизни; передача по значению часто упрощает владение. Параметр по значению сохраняется в coroutine state при вызове, поэтому value равен 3. Ссылочный параметр обозначает исходный n, который остаётся живым и изменён на 8 до resume. Копирование параметра-ссылки не копирует объект, на который она ссылается.",
+      "example": "#include <coroutine>\n#include <cassert>\n#include <exception>\nstruct Job {\n  struct promise_type {\n    Job get_return_object() { return Job{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  std::coroutine_handle<promise_type> h;\n  explicit Job(std::coroutine_handle<promise_type> handle) : h(handle) {}\n  Job(const Job&) = delete;\n  ~Job() { h.destroy(); }\n};\nJob job(int value, int& result) { result=value; co_return; }\nint main() { int source=4,out=0; auto j=job(source,out); source=9; j.h.resume(); assert(out==4); }",
+      "common_mistake": "Предполагать, что coroutine frame автоматически владеет объектами ссылочных параметров.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.id"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 256
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08g.coroutine_initial_suspend_lazy_start",
+      "title": "Начальная приостановка корутины",
+      "principle": "initial_suspend promise определяет, начнёт ли выполняться пользовательское тело до возврата вызывающему.",
+      "mechanism": "При вызове создаётся состояние корутины, формируется return object и выполняется initial_suspend. suspend_always приостанавливает выполнение; resume продолжает его. Возврат из вызова корутины не обязательно означает завершение её тела.",
+      "example": "#include <coroutine>\n#include <cassert>\n#include <exception>\nstruct Job {\n  struct promise_type {\n    Job get_return_object() { return Job{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  std::coroutine_handle<promise_type> h;\n  explicit Job(std::coroutine_handle<promise_type> handle) : h(handle) {}\n  Job(const Job&) = delete;\n  ~Job() { h.destroy(); }\n};\nJob job(int& n) { ++n; co_return; }\nint main() { int n=0; auto j=job(n); assert(n==0); j.h.resume(); assert(n==1); }",
+      "common_mistake": "Принимать любую корутину за немедленно исполняемую обычную функцию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.trivial.awaitables"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 270
+    },
+    {
+      "id": "cpp08g.coroutine_suspend_resume_trace",
+      "title": "Продолжение после co_await",
+      "principle": "Приостанавливаемая корутина сохраняет точку продолжения и необходимое состояние.",
+      "mechanism": "Для awaitable проверяется await_ready, при необходимости выполняется await_suspend, а после продолжения — await_resume. suspend_always обеспечивает приостановку; возобновление продолжает вычисление после точки ожидания.",
+      "example": "#include <coroutine>\n#include <cassert>\n#include <exception>\nstruct Job {\n  struct promise_type {\n    Job get_return_object() { return Job{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  std::coroutine_handle<promise_type> h;\n  explicit Job(std::coroutine_handle<promise_type> handle) : h(handle) {}\n  Job(const Job&) = delete;\n  ~Job() { h.destroy(); }\n};\nJob job(int& n) { ++n; co_await std::suspend_always{}; ++n; }\nint main() { int n=0; auto j=job(n); j.h.resume(); assert(n==1); j.h.resume(); assert(n==2); }",
+      "common_mistake": "Считать resume повторным запуском тела с начала.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.await",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.trivial.awaitables"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 271
+    },
+    {
+      "id": "cpp08g.coroutine_final_suspend_done",
+      "title": "Final suspend и done()",
+      "principle": "done() отличает приостановку на final suspend от других точек приостановки.",
+      "mechanism": "Для живой приостановленной корутины done() возвращает true, если достигнут final suspend. Возобновлять корутину из final suspend нельзя. Если состояние сохранено, владелец должен корректно уничтожить его.",
+      "example": "#include <coroutine>\n#include <cassert>\n#include <exception>\nstruct Job {\n  struct promise_type {\n    Job get_return_object() { return Job{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  std::coroutine_handle<promise_type> h;\n  explicit Job(std::coroutine_handle<promise_type> handle) : h(handle) {}\n  Job(const Job&) = delete;\n  ~Job() { h.destroy(); }\n};\nJob job() { co_return; }\nint main() { auto j=job(); assert(!j.h.done()); j.h.resume(); assert(j.h.done()); }",
+      "common_mistake": "Считать done() проверкой того, что handle уже уничтожен, или возобновлять завершённую корутину.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.handle.observers",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.handle.resumption",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 272
+    },
+    {
+      "id": "cpp08g.coroutine_destroy_suspended_local",
+      "title": "Уничтожение приостановленной корутины",
+      "principle": "Уничтожение состояния приостановленной корутины завершает жизнь её активных локальных объектов.",
+      "mechanism": "coroutine_handle сам по себе не владеет состоянием. Владелец должен вызвать destroy при соблюдении предусловий. Уничтожение выполняет предусмотренную очистку, а не возобновляет обычный путь выполнения после co_await.",
+      "example": "#include <coroutine>\n#include <cassert>\n#include <exception>\nstruct Job {\n  struct promise_type {\n    Job get_return_object() { return Job{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  std::coroutine_handle<promise_type> h;\n  explicit Job(std::coroutine_handle<promise_type> handle) : h(handle) {}\n  Job(const Job&) = delete;\n  ~Job() { h.destroy(); }\n};\nstruct Guard { int& n; ~Guard(){++n;} };\nJob job(int& n) { Guard g{n}; co_await std::suspend_always{}; }\nint main() { int n=0; { auto j=job(n); j.h.resume(); assert(n==0); } assert(n==1); }",
+      "common_mistake": "Считать уничтожение frame эквивалентом resume до завершения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.handle.resumption",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 273
+    },
+    {
+      "id": "cpp08g.coroutine_parameter_copy_vs_reference",
+      "title": "Параметры корутины и время жизни",
+      "principle": "Значения параметров сохраняются в состоянии корутины, а ссылочные параметры не продлевают жизнь объектов.",
+      "mechanism": "Копии параметров корутины создаются при её вызове. Для параметра по ссылке сохраняется связь с исходным объектом. После приостановки необходимо самостоятельно гарантировать его время жизни; передача по значению часто упрощает владение.",
+      "example": "#include <coroutine>\n#include <cassert>\n#include <exception>\nstruct Job {\n  struct promise_type {\n    Job get_return_object() { return Job{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  std::coroutine_handle<promise_type> h;\n  explicit Job(std::coroutine_handle<promise_type> handle) : h(handle) {}\n  Job(const Job&) = delete;\n  ~Job() { h.destroy(); }\n};\nJob job(int value, int& result) { result=value; co_return; }\nint main() { int source=4,out=0; auto j=job(source,out); source=9; j.h.resume(); assert(out==4); }",
+      "common_mistake": "Предполагать, что coroutine frame автоматически владеет объектами ссылочных параметров.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.id"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 274
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 310,
+      "question_family_id": "core.coroutines.coroutine_initial_suspend_lazy_start",
+      "theory_id": "cpp08g.coroutine_initial_suspend_lazy_start.theory"
+    },
+    {
+      "catalog_order": 311,
+      "question_family_id": "core.coroutines.coroutine_suspend_resume_trace",
+      "theory_id": "cpp08g.coroutine_suspend_resume_trace.theory"
+    },
+    {
+      "catalog_order": 312,
+      "question_family_id": "core.coroutines.coroutine_final_suspend_done",
+      "theory_id": "cpp08g.coroutine_final_suspend_done.theory"
+    },
+    {
+      "catalog_order": 313,
+      "question_family_id": "core.coroutines.coroutine_destroy_suspended_local",
+      "theory_id": "cpp08g.coroutine_destroy_suspended_local.theory"
+    },
+    {
+      "catalog_order": 314,
+      "question_family_id": "core.coroutines.coroutine_parameter_copy_vs_reference",
+      "theory_id": "cpp08g.coroutine_parameter_copy_vs_reference.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 288,
+      "question_id": "coroutine_initial_suspend_lazy_start",
+      "content_revision": "1152c67fe062c00f39cabf3409becd0f9c00e4d1f235470ef608adbb4ba3b6db",
+      "reference_ids": [
+        "cpp08g.coroutine_initial_suspend_lazy_start"
+      ]
+    },
+    {
+      "catalog_order": 289,
+      "question_id": "coroutine_suspend_resume_trace",
+      "content_revision": "28c71eea601980ea98efe5200bdd738f6934fad2ad055a0108a828dc711ba518",
+      "reference_ids": [
+        "cpp08g.coroutine_suspend_resume_trace"
+      ]
+    },
+    {
+      "catalog_order": 290,
+      "question_id": "coroutine_final_suspend_done",
+      "content_revision": "021be45db98de59e16a2126f2c1878a6ecf4e8b956f5c8e0562e5f92f68bb4aa",
+      "reference_ids": [
+        "cpp08g.coroutine_final_suspend_done"
+      ]
+    },
+    {
+      "catalog_order": 291,
+      "question_id": "coroutine_destroy_suspended_local",
+      "content_revision": "cb3e9b9731cadf9240174f1bb4ffb5e50ffbe5faa51f595f753d65b0fd06173e",
+      "reference_ids": [
+        "cpp08g.coroutine_destroy_suspended_local"
+      ]
+    },
+    {
+      "catalog_order": 292,
+      "question_id": "coroutine_parameter_copy_vs_reference",
+      "content_revision": "1400b62e4a059f4670023f326087e5e9ef19629795e4da69b5070b106fd27a9b",
+      "reference_ids": [
+        "cpp08g.coroutine_parameter_copy_vs_reference"
+      ]
+    }
+  ]
+}
