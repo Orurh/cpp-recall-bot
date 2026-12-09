@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "skill_id": "build.compilation_linking",
+  "theory": [
+    {
+      "id": "cpp08f.build_undefined_external_link_stage.theory",
+      "title": "Неопределённый внешний символ",
+      "principle": "Компиляция вызова и предоставление определения функции — разные задачи.",
+      "mechanism": "Компоновщик разрешает внешние ссылки при построении программы. Отсутствие нужного определения часто выявляется на этой стадии; требование стандарта и диагностику конкретного инструмента следует различать. Объявления read достаточно для компиляции вызова. Odr-used функция должна иметь определение. В заданной сборке отсутствует требуемый символ, обычный Linux linker сообщает undefined reference. Стандарт требует определение, но не гарантирует диагностику любого нарушения ODR.",
+      "example": "int compute();\nint compute() { return 0; }\nint main() { return compute(); }",
+      "common_mistake": "Ожидать, что компилятор каждой единицы трансляции видит все определения проекта.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 237
+    },
+    {
+      "id": "cpp08f.build_duplicate_definition_link_stage.theory",
+      "title": "Конфликт внешних определений",
+      "principle": "Обычная non-inline переменная с external linkage не может иметь несколько определений во всей программе.",
+      "mechanism": "Определение такой переменной в нескольких .cpp может привести к конфликту символов. extern в заголовке с одним определением или корректная inline-переменная решают разные варианты задачи. Обе единицы трансляции отдельно корректны, но обе определяют одну non-inline переменную с external linkage. Это нарушает ODR. В заданной сборке обычный компоновщик сообщает multiple definition. Не все нарушения ODR обязаны диагностироваться стандартом.",
+      "example": "extern int n;\nint n = 0;\nint main() { return n; }",
+      "common_mistake": "Считать успешную отдельную компиляцию доказательством соблюдения ODR.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 238
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08f.build_undefined_external_link_stage",
+      "title": "Неопределённый внешний символ",
+      "principle": "Компиляция вызова и предоставление определения функции — разные задачи.",
+      "mechanism": "Компоновщик разрешает внешние ссылки при построении программы. Отсутствие нужного определения часто выявляется на этой стадии; требование стандарта и диагностику конкретного инструмента следует различать.",
+      "example": "int compute();\nint compute() { return 0; }\nint main() { return compute(); }",
+      "common_mistake": "Ожидать, что компилятор каждой единицы трансляции видит все определения проекта.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 255
+    },
+    {
+      "id": "cpp08f.build_duplicate_definition_link_stage",
+      "title": "Конфликт внешних определений",
+      "principle": "Обычная non-inline переменная с external linkage не может иметь несколько определений во всей программе.",
+      "mechanism": "Определение такой переменной в нескольких .cpp может привести к конфликту символов. extern в заголовке с одним определением или корректная inline-переменная решают разные варианты задачи.",
+      "example": "extern int n;\nint n = 0;\nint main() { return n; }",
+      "common_mistake": "Считать успешную отдельную компиляцию доказательством соблюдения ODR.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 256
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 295,
+      "question_family_id": "build.compilation_linking.build_undefined_external_link_stage",
+      "theory_id": "cpp08f.build_undefined_external_link_stage.theory"
+    },
+    {
+      "catalog_order": 296,
+      "question_family_id": "build.compilation_linking.build_duplicate_definition_link_stage",
+      "theory_id": "cpp08f.build_duplicate_definition_link_stage.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 273,
+      "question_id": "build_undefined_external_link_stage",
+      "content_revision": "2fbe6567ef9c6d67987d583d56fc3c1c68094a5d3071ed63845625c0ac82e019",
+      "reference_ids": [
+        "cpp08f.build_undefined_external_link_stage"
+      ]
+    },
+    {
+      "catalog_order": 274,
+      "question_id": "build_duplicate_definition_link_stage",
+      "content_revision": "c8327424c1b372f51bcdab7061c3f66ac79ec6db2f606db7844f765215692af2",
+      "reference_ids": [
+        "cpp08f.build_duplicate_definition_link_stage"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "build_template_definition_visible",
+  "public_id": "CR-000394",
+  "topic": "language_core",
+  "skill_id": "build.translation_units",
+  "question_family_id": "build.translation_units.build_template_definition_visible",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "build",
+    "build_template_definition_visible"
+  ],
+  "text": "На Linux используется GCC. Файлы компилируются отдельно с -O0 -c и линкуются вместе, других определений или явных инстанцирований нет. Что ожидается?",
+  "code": "// file: a.cpp\ntemplate<class T> T twice(T x) { return x + x; }\n// file: main.cpp\ntemplate<class T> T twice(T);\nint main() { return twice(3); }",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Программа возвращает 6"
+      },
+      {
+        "id": "b",
+        "text": "Программа возвращает 3"
+      },
+      {
+        "id": "c",
+        "text": "Ошибка синтаксиса шаблона"
+      },
+      {
+        "id": "d",
+        "text": "Неопределённый символ при линковке"
+      }
+    ],
+    "correct_option_id": "d"
+  },
+  "explanation": "В main.cpp видно объявление шаблона, но не определение. В a.cpp шаблон не используется и twice<int> явно не инстанцируется. При обычной раздельной сборке GCC не появляется определение требуемой специализации. Нужно обеспечить доступность определения либо подходящее явное инстанцирование.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/temp.pre"
+}

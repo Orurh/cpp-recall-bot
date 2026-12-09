@@ -1,0 +1,42 @@
+{
+  "id": "build_inline_variable_shared_identity",
+  "public_id": "CR-000388",
+  "topic": "language_core",
+  "skill_id": "build.odr",
+  "question_family_id": "build.odr.build_inline_variable_shared_identity",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "build",
+    "build_inline_variable_shared_identity"
+  ],
+  "text": "Файлы a.cpp и main.cpp компилируются отдельно и линкуются вместе. Что выведет программа?",
+  "code": "// file: shared.h\n#ifndef SHARED_H\n#define SHARED_H\ninline int count = 1;\n#endif\n// file: a.cpp\n#include \"shared.h\"\nvoid inc() { ++count; }\n// file: main.cpp\n#include \"shared.h\"\n#include <iostream>\nvoid inc();\nint main() { inc(); std::cout << count; }",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "1"
+      },
+      {
+        "id": "b",
+        "text": "2"
+      },
+      {
+        "id": "c",
+        "text": "Ошибка компиляции"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компоновки"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Допустимые определения inline-переменной с external linkage обозначают одну сущность с одним адресом. inc и main обращаются к одному count. После инкремента он равен 2.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.inline"
+}

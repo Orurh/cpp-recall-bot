@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "skill_id": "build.odr",
+  "theory": [
+    {
+      "id": "cpp08f.build_inline_variable_shared_identity.theory",
+      "title": "Inline-переменные между единицами трансляции",
+      "principle": "Inline-переменная с external linkage может иметь несколько допустимых определений одной сущности.",
+      "mechanism": "Для таких определений действуют требования ODR, включая одинаковую последовательность токенов и согласованный поиск имён с указанными стандартом исключениями. inline не разрешает произвольные несовпадающие определения. Допустимые определения inline-переменной с external linkage обозначают одну сущность с одним адресом. inc и main обращаются к одному count. После инкремента он равен 2.",
+      "example": "#include <cassert>\ninline int value = 4;\nint& alias() { return value; }\nint main() { alias() = 9; assert(value == 9); }",
+      "common_mistake": "Считать inline указанием создавать отдельный объект на каждый .cpp.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.inline",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 234
+    },
+    {
+      "id": "cpp08f.build_inline_function_local_static_identity.theory",
+      "title": "Локальный static в inline-функции",
+      "principle": "Локальная static-переменная в inline-функции с external linkage общая для её допустимых определений.",
+      "mechanism": "Static storage duration определяет время хранения. Идентичность между единицами трансляции следует из контракта inline-функции с external linkage, а не одного слова static. Допустимые определения inline-функции next с external linkage обозначают одну функцию. Static-переменная внутри неё также является одной сущностью. Первый вызов увеличивает n до 1, второй — до 2.",
+      "example": "#include <cassert>\ninline int& state() { static int n = 3; return n; }\nint main() { state() = 8; assert(state() == 8); }",
+      "common_mistake": "Ожидать отдельный локальный static для каждого файла.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.inline",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 235
+    },
+    {
+      "id": "cpp08f.build_odr_unevaluated_operand.theory",
+      "title": "ODR-use и unevaluated operands",
+      "principle": "Появление имени функции не всегда требует её определения.",
+      "mechanism": "sizeof и decltype позволяют анализировать типы без выполнения соответствующего выражения. Обычная odr-use требует определения функции, но упоминание в unevaluated operand само по себе её не odr-uses. Операнд sizeof — unevaluated operand. Вызов read не выполняется и не odr-uses функцию, поэтому определение не требуется. Размер выражения типа int равен sizeof(int).",
+      "example": "#include <type_traits>\nlong query();\nstatic_assert(std::is_same_v<decltype(query()), long>);\nint main() {}",
+      "common_mistake": "Считать любое упоминание функции обязательной ссылкой на её определение.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sizeof"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 239
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08f.build_inline_variable_shared_identity",
+      "title": "Inline-переменные между единицами трансляции",
+      "principle": "Inline-переменная с external linkage может иметь несколько допустимых определений одной сущности.",
+      "mechanism": "Для таких определений действуют требования ODR, включая одинаковую последовательность токенов и согласованный поиск имён с указанными стандартом исключениями. inline не разрешает произвольные несовпадающие определения.",
+      "example": "#include <cassert>\ninline int value = 4;\nint& alias() { return value; }\nint main() { alias() = 9; assert(value == 9); }",
+      "common_mistake": "Считать inline указанием создавать отдельный объект на каждый .cpp.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.inline",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 252
+    },
+    {
+      "id": "cpp08f.build_inline_function_local_static_identity",
+      "title": "Локальный static в inline-функции",
+      "principle": "Локальная static-переменная в inline-функции с external linkage общая для её допустимых определений.",
+      "mechanism": "Static storage duration определяет время хранения. Идентичность между единицами трансляции следует из контракта inline-функции с external linkage, а не одного слова static.",
+      "example": "#include <cassert>\ninline int& state() { static int n = 3; return n; }\nint main() { state() = 8; assert(state() == 8); }",
+      "common_mistake": "Ожидать отдельный локальный static для каждого файла.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.inline",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 253
+    },
+    {
+      "id": "cpp08f.build_odr_unevaluated_operand",
+      "title": "ODR-use и unevaluated operands",
+      "principle": "Появление имени функции не всегда требует её определения.",
+      "mechanism": "sizeof и decltype позволяют анализировать типы без выполнения соответствующего выражения. Обычная odr-use требует определения функции, но упоминание в unevaluated operand само по себе её не odr-uses.",
+      "example": "#include <type_traits>\nlong query();\nstatic_assert(std::is_same_v<decltype(query()), long>);\nint main() {}",
+      "common_mistake": "Считать любое упоминание функции обязательной ссылкой на её определение.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sizeof"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 257
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 292,
+      "question_family_id": "build.odr.build_inline_variable_shared_identity",
+      "theory_id": "cpp08f.build_inline_variable_shared_identity.theory"
+    },
+    {
+      "catalog_order": 293,
+      "question_family_id": "build.odr.build_inline_function_local_static_identity",
+      "theory_id": "cpp08f.build_inline_function_local_static_identity.theory"
+    },
+    {
+      "catalog_order": 297,
+      "question_family_id": "build.odr.build_odr_unevaluated_operand",
+      "theory_id": "cpp08f.build_odr_unevaluated_operand.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 270,
+      "question_id": "build_inline_variable_shared_identity",
+      "content_revision": "107732b0f9425c46e3f575400a42dcc78e904d03f733dd16054303cfc7037b37",
+      "reference_ids": [
+        "cpp08f.build_inline_variable_shared_identity"
+      ]
+    },
+    {
+      "catalog_order": 271,
+      "question_id": "build_inline_function_local_static_identity",
+      "content_revision": "a504266d1c95531b797e5808957604acc9f9904f462c43be58947a56d328ba25",
+      "reference_ids": [
+        "cpp08f.build_inline_function_local_static_identity"
+      ]
+    },
+    {
+      "catalog_order": 275,
+      "question_id": "build_odr_unevaluated_operand",
+      "content_revision": "37144907049d7c4584a0b2b1e73fe3701039cfff3dc8a483d7f821ae7792e20d",
+      "reference_ids": [
+        "cpp08f.build_odr_unevaluated_operand"
+      ]
+    }
+  ]
+}

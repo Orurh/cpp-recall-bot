@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "skill_id": "build.translation_units",
+  "theory": [
+    {
+      "id": "cpp08f.build_header_guard_per_translation_unit.theory",
+      "title": "Include guard и границы единицы трансляции",
+      "principle": "Защита заголовка действует в пределах отдельной preprocessing translation unit.",
+      "mechanism": "Состояние макросов не переносится между отдельно компилируемыми .cpp. Include guard предотвращает повторное включение, но идентичность сущностей определяется linkage и ODR. Include guard предотвращает повторное включение в одной единице трансляции. Препроцессор запускается отдельно для каждого .cpp. static на уровне пространства имён задаёт internal linkage, поэтому n в двух единицах трансляции — разные объекты. inc изменяет только первый.",
+      "example": "#include <cassert>\n#define PRESENT 1\n#ifndef PRESENT\n#error unexpected branch\n#endif\nint main() { assert(PRESENT == 1); }",
+      "common_mistake": "Считать include guard глобальной защитой от нескольких определений.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/cpp.include",
+        "https://timsong-cpp.github.io/cppwp/n4950/cpp.cond",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 232
+    },
+    {
+      "id": "cpp08f.build_template_definition_visible.theory",
+      "title": "Видимость определения шаблона",
+      "principle": "Необходимое определение специализации шаблона должно быть предоставлено программе.",
+      "mechanism": "Обычно определения function templates помещают в заголовок, чтобы они были доступны при неявном инстанцировании. Для известных типов можно предоставить явное инстанцирование определения в .cpp с доступным телом. В main.cpp видно объявление шаблона, но не определение. В a.cpp шаблон не используется и twice<int> явно не инстанцируется. При обычной раздельной сборке GCC не появляется определение требуемой специализации. Нужно обеспечить доступность определения либо подходящее явное инстанцирование.",
+      "example": "template<class T> T square(T x) { return x * x; }\ntemplate int square<int>(int);\nint main() { return square(3) == 9 ? 0 : 1; }",
+      "common_mistake": "Предполагать, что определение шаблона генерирует код для всех возможных типов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.pre",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.inst",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.explicit"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 240
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08f.build_header_guard_per_translation_unit",
+      "title": "Include guard и границы единицы трансляции",
+      "principle": "Защита заголовка действует в пределах отдельной preprocessing translation unit.",
+      "mechanism": "Состояние макросов не переносится между отдельно компилируемыми .cpp. Include guard предотвращает повторное включение, но идентичность сущностей определяется linkage и ODR.",
+      "example": "#include <cassert>\n#define PRESENT 1\n#ifndef PRESENT\n#error unexpected branch\n#endif\nint main() { assert(PRESENT == 1); }",
+      "common_mistake": "Считать include guard глобальной защитой от нескольких определений.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/cpp.include",
+        "https://timsong-cpp.github.io/cppwp/n4950/cpp.cond",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 250
+    },
+    {
+      "id": "cpp08f.build_template_definition_visible",
+      "title": "Видимость определения шаблона",
+      "principle": "Необходимое определение специализации шаблона должно быть предоставлено программе.",
+      "mechanism": "Обычно определения function templates помещают в заголовок, чтобы они были доступны при неявном инстанцировании. Для известных типов можно предоставить явное инстанцирование определения в .cpp с доступным телом.",
+      "example": "template<class T> T square(T x) { return x * x; }\ntemplate int square<int>(int);\nint main() { return square(3) == 9 ? 0 : 1; }",
+      "common_mistake": "Предполагать, что определение шаблона генерирует код для всех возможных типов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.pre",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.inst",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.explicit"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 258
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 290,
+      "question_family_id": "build.translation_units.build_header_guard_per_translation_unit",
+      "theory_id": "cpp08f.build_header_guard_per_translation_unit.theory"
+    },
+    {
+      "catalog_order": 298,
+      "question_family_id": "build.translation_units.build_template_definition_visible",
+      "theory_id": "cpp08f.build_template_definition_visible.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 268,
+      "question_id": "build_header_guard_per_translation_unit",
+      "content_revision": "bf71d429ecb2853a59a50ac5da8605e0f2c589d5e2c44db562add678e9da8e84",
+      "reference_ids": [
+        "cpp08f.build_header_guard_per_translation_unit"
+      ]
+    },
+    {
+      "catalog_order": 276,
+      "question_id": "build_template_definition_visible",
+      "content_revision": "e9712494d1de19a140344a1d68b80f541fde8dab7f41fa037a5b32d378529ce7",
+      "reference_ids": [
+        "cpp08f.build_template_definition_visible"
+      ]
+    }
+  ]
+}

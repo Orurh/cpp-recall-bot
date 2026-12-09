@@ -1,0 +1,42 @@
+{
+  "id": "build_duplicate_definition_link_stage",
+  "public_id": "CR-000392",
+  "topic": "language_core",
+  "skill_id": "build.compilation_linking",
+  "question_family_id": "build.compilation_linking.build_duplicate_definition_link_stage",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "build",
+    "build_duplicate_definition_link_stage"
+  ],
+  "text": "На Linux используется GCC: оба .cpp компилируются отдельно с -O0 -c, затем объектные файлы линкуются обычной командой g++. Других объектных файлов нет. На каком этапе ожидается ошибка?",
+  "code": "// file: a.cpp\nint counter = 1;\n// file: main.cpp\nint counter = 2;\nint main() { return counter; }",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Препроцессинг"
+      },
+      {
+        "id": "b",
+        "text": "Компиляция a.cpp"
+      },
+      {
+        "id": "c",
+        "text": "Компиляция main.cpp"
+      },
+      {
+        "id": "d",
+        "text": "Компоновка"
+      }
+    ],
+    "correct_option_id": "d"
+  },
+  "explanation": "Обе единицы трансляции отдельно корректны, но обе определяют одну non-inline переменную с external linkage. Это нарушает ODR. В заданной сборке обычный компоновщик сообщает multiple definition. Не все нарушения ODR обязаны диагностироваться стандартом.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+}

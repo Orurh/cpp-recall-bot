@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "skill_id": "build.linkage",
+  "theory": [
+    {
+      "id": "cpp08f.build_namespace_const_internal_identity.theory",
+      "title": "Linkage констант пространства имён",
+      "principle": "Namespace-scope non-volatile const-переменные по умолчанию имеют internal linkage с предусмотренными исключениями.",
+      "mechanism": "Одинаковые определения могут обозначать разные объекты в разных единицах трансляции. extern и inline способны изменить linkage. Равные значения не гарантируют равенство адресов. Обычная namespace-scope const-переменная имеет internal linkage, если не действует исключение вроде extern или inline. В каждой единице трансляции свой limit. Адреса разных живых полных int-объектов не равны.",
+      "example": "#include <cassert>\nnamespace A { const int n = 2; }\nnamespace B { const int n = 2; }\nint main() { assert(A::n == B::n && &A::n != &B::n); }",
+      "common_mistake": "Считать равные константы одним объектом.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.eq"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 233
+    },
+    {
+      "id": "cpp08f.build_extern_declaration_single_definition.theory",
+      "title": "Объявление extern и определение объекта",
+      "principle": "Объявление extern без инициализатора может объявлять объект, определённый в другой единице трансляции.",
+      "mechanism": "Для обычной внешней переменной удобно разместить объявление в заголовке, а одно определение в .cpp. extern с инициализатором является определением. extern int total без инициализатора является объявлением, не определением объекта. Определение в a.cpp предоставляет один объект с external linkage. main и add обращаются к нему.",
+      "example": "#include <cassert>\nextern int value;\nint value = 6;\nint main() { assert(value == 6); }",
+      "common_mistake": "Считать каждое extern-объявление выделением отдельного объекта.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 236
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08f.build_namespace_const_internal_identity",
+      "title": "Linkage констант пространства имён",
+      "principle": "Namespace-scope non-volatile const-переменные по умолчанию имеют internal linkage с предусмотренными исключениями.",
+      "mechanism": "Одинаковые определения могут обозначать разные объекты в разных единицах трансляции. extern и inline способны изменить linkage. Равные значения не гарантируют равенство адресов.",
+      "example": "#include <cassert>\nnamespace A { const int n = 2; }\nnamespace B { const int n = 2; }\nint main() { assert(A::n == B::n && &A::n != &B::n); }",
+      "common_mistake": "Считать равные константы одним объектом.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.eq"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 251
+    },
+    {
+      "id": "cpp08f.build_extern_declaration_single_definition",
+      "title": "Объявление extern и определение объекта",
+      "principle": "Объявление extern без инициализатора может объявлять объект, определённый в другой единице трансляции.",
+      "mechanism": "Для обычной внешней переменной удобно разместить объявление в заголовке, а одно определение в .cpp. extern с инициализатором является определением.",
+      "example": "#include <cassert>\nextern int value;\nint value = 6;\nint main() { assert(value == 6); }",
+      "common_mistake": "Считать каждое extern-объявление выделением отдельного объекта.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 254
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 291,
+      "question_family_id": "build.linkage.build_namespace_const_internal_identity",
+      "theory_id": "cpp08f.build_namespace_const_internal_identity.theory"
+    },
+    {
+      "catalog_order": 294,
+      "question_family_id": "build.linkage.build_extern_declaration_single_definition",
+      "theory_id": "cpp08f.build_extern_declaration_single_definition.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 269,
+      "question_id": "build_namespace_const_internal_identity",
+      "content_revision": "5222af83445da3fd62504f969b0a7ca8327ab5abe296f9ab2a59ef6e0cf56a4d",
+      "reference_ids": [
+        "cpp08f.build_namespace_const_internal_identity"
+      ]
+    },
+    {
+      "catalog_order": 272,
+      "question_id": "build_extern_declaration_single_definition",
+      "content_revision": "6fe41ede9f008dba8496bee51b1edbe943c4e11f084eca3188702c2fc2b6c854",
+      "reference_ids": [
+        "cpp08f.build_extern_declaration_single_definition"
+      ]
+    }
+  ]
+}

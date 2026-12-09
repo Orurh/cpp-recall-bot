@@ -1,0 +1,42 @@
+{
+  "id": "build_abi_layout_contract",
+  "public_id": "CR-000395",
+  "topic": "language_core",
+  "skill_id": "build.abi",
+  "question_family_id": "build.abi.build_abi_layout_contract",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "build",
+    "build_abi_layout_contract"
+  ],
+  "text": "Библиотека и клиент используют разные версии структуры. Предположим обычный Linux x86-64 ABI, sizeof(int)=4, alignof(int)=4, без packing. Почему перестановка полей требует согласованного обновления клиента?",
+  "code": "#include <cstddef>\n#include <iostream>\n// Старая версия\nstruct Message { int id; char kind; };\n// Новая версия (другое имя только для сравнения)\nstruct NewMessage { char kind; int id; };\nint main() {\n  std::cout << (offsetof(Message, id) == offsetof(NewMessage, id));\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Меняется имя исходной структуры"
+      },
+      {
+        "id": "b",
+        "text": "Меняется смещение поля id"
+      },
+      {
+        "id": "c",
+        "text": "int становится другим типом"
+      },
+      {
+        "id": "d",
+        "text": "Меняется категория значения id"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "При заданном ABI id старой структуры находится по смещению 0, новой — по смещению 4. Старый клиент может использовать прежние смещения. Совпадение общего размера не гарантирует бинарную совместимость. Пример сравнивает два разных типа и не выполняет некорректный обмен объектами.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/class.mem.general"
+}

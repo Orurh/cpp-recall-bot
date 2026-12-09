@@ -1,0 +1,42 @@
+{
+  "id": "build_odr_unevaluated_operand",
+  "public_id": "CR-000393",
+  "topic": "language_core",
+  "skill_id": "build.odr",
+  "question_family_id": "build.odr.build_odr_unevaluated_operand",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "build",
+    "build_odr_unevaluated_operand"
+  ],
+  "text": "В программе нет определения read. Что произойдёт при обычной компиляции и линковке?",
+  "code": "#include <iostream>\nint read();\nint main() {\n  std::cout << (sizeof(read()) == sizeof(int));\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Выведет 0"
+      },
+      {
+        "id": "b",
+        "text": "Выведет 1"
+      },
+      {
+        "id": "c",
+        "text": "Ошибка компиляции"
+      },
+      {
+        "id": "d",
+        "text": "Обязательно ошибка компоновки"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Операнд sizeof — unevaluated operand. Вызов read не выполняется и не odr-uses функцию, поэтому определение не требуется. Размер выражения типа int равен sizeof(int).",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+}

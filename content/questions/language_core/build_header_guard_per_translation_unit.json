@@ -1,0 +1,42 @@
+{
+  "id": "build_header_guard_per_translation_unit",
+  "public_id": "CR-000386",
+  "topic": "language_core",
+  "skill_id": "build.translation_units",
+  "question_family_id": "build.translation_units.build_header_guard_per_translation_unit",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "build",
+    "build_header_guard_per_translation_unit"
+  ],
+  "text": "Файлы a.cpp и main.cpp компилируются отдельно и линкуются вместе. Что выведет программа?",
+  "code": "// file: state.h\n#ifndef STATE_H\n#define STATE_H\nstatic int n = 0;\n#endif\n// file: a.cpp\n#include \"state.h\"\n#include \"state.h\"\nvoid inc() { ++n; }\n// file: main.cpp\n#include <iostream>\n#include \"state.h\"\nvoid inc();\nint main() { inc(); std::cout << n; }",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "0"
+      },
+      {
+        "id": "b",
+        "text": "1"
+      },
+      {
+        "id": "c",
+        "text": "Ошибка компиляции"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компоновки"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "Include guard предотвращает повторное включение в одной единице трансляции. Препроцессор запускается отдельно для каждого .cpp. static на уровне пространства имён задаёт internal linkage, поэтому n в двух единицах трансляции — разные объекты. inc изменяет только первый.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/cpp.include"
+}
