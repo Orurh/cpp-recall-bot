@@ -1,0 +1,26 @@
+{
+  "id": "debug_initializer_list_assignment_backing_lifetime",
+  "public_id": "CR-000426",
+  "topic": "lifetime",
+  "skill_id": "lifetime.objects",
+  "question_family_id": "lifetime.objects.debug_initializer_list_assignment_backing_lifetime",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "defect_diagnosis",
+    "debug_initializer_list_assignment_backing_lifetime"
+  ],
+  "text": "В какой отмеченной строке выполняется чтение элемента уже уничтоженного backing array? Введи только номер. Не запускай этот код для определения ответа.",
+  "code": "#include <initializer_list>\n#include <iostream>\nint main() {\n  std::initializer_list<int> values = {1, 2}; // 1\n  values = {3, 4};                           // 2\n  std::cout << *values.begin();              // 3\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "3"
+    ]
+  },
+  "explanation": "Инициализация values первым списком продлевает жизнь первого backing array. Присваивание второго списка копирует представление initializer_list, а не элементы. Временный backing array второго списка живёт до конца полного выражения присваивания. Чтение в строке 3 обращается к уже уничтоженному массиву.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.list"
+}

@@ -1,0 +1,26 @@
+{
+  "id": "debug_unnamed_lock_guard_full_expression",
+  "public_id": "CR-000430",
+  "topic": "concurrency",
+  "skill_id": "concurrency.primitives",
+  "question_family_id": "concurrency.primitives.debug_unnamed_lock_guard_full_expression",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "defect_diagnosis",
+    "debug_unnamed_lock_guard_full_expression"
+  ],
+  "text": "После какой отмеченной строки mutex уже разблокирован, хотя следующий инкремент предполагалось выполнять под ним? Введи только номер. Не запускай этот код для определения ответа.",
+  "code": "#include <mutex>\nint main() {\n  int n = 0;\n  std::mutex m;\n  std::lock_guard<std::mutex>{m}; // 1\n  ++n;                          // 2\n  (void)n;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "1"
+    ]
+  },
+  "explanation": "Создаётся безымянный временный lock_guard, который захватывает m и уничтожается в конце полного выражения, освобождая mutex. Инкремент выполняется без блокировки. В показанной однопоточной программе data race нет, но этот паттерн не защищает последующие обращения при многопоточном использовании.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.guard"
+}

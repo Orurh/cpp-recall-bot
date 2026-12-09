@@ -1,0 +1,26 @@
+{
+  "id": "debug_vector_cached_end_without_reallocation",
+  "public_id": "CR-000427",
+  "topic": "containers",
+  "skill_id": "containers.iterator_invalidation",
+  "question_family_id": "containers.iterator_invalidation.debug_vector_cached_end_without_reallocation",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "defect_diagnosis",
+    "debug_vector_cached_end_without_reallocation"
+  ],
+  "text": "В какой отмеченной строке используется итератор, корректность которого после push_back стандарт больше не гарантирует? Введи только номер. Не запускай этот код для определения ответа.",
+  "code": "#include <vector>\nint main() {\n  std::vector<int> v{1, 2};\n  v.reserve(8);\n  auto old_end = v.end();   // 1\n  v.push_back(3);           // 2\n  bool same = old_end == v.end(); // 3\n  (void)same;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "3"
+    ]
+  },
+  "explanation": "Reserve исключает перераспределение для показанного push_back. Но при вставке без перераспределения итераторы в точке вставки и после неё, включая прежний past-the-end iterator, инвалидируются. Нельзя полагаться на сравнение старого end в строке 3. Нужно получить end заново.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers"
+}

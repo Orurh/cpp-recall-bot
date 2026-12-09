@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-09B defect diagnosis; editorial self-review; compiler verification pending CI.",
+  "references": [
+    {
+      "id": "cpp09b.debug_shift_count_width",
+      "content_revision": "b609cd6b3510d2bf6afaa8178250b3dac657f8b8229432b97e8b393ce96855a0",
+      "example": "#include <cassert>\nint main(){unsigned n=1; assert((n<<3)==8);}"
+    },
+    {
+      "id": "cpp09b.debug_division_unrepresentable_quotient",
+      "content_revision": "5614ac452516ff9b2e83aec8f5f627b7c108a929fc5b106c3313e3e868284f7a",
+      "example": "#include <cassert>\n#include <limits>\nint main(){int n=std::numeric_limits<int>::min(); assert(n/2<0);}"
+    },
+    {
+      "id": "cpp09b.debug_escaped_lambda_reference_capture",
+      "content_revision": "69c21fb8e4cf2c8d3826c41c0fe3073b464c95de7b564b79cc85ebe9dc34ff4c",
+      "example": "#include <cassert>\nauto make(){int n=4;return [n]{return n+1;};}\nint main(){auto f=make();assert(f()==5);}"
+    },
+    {
+      "id": "cpp09b.debug_initializer_list_assignment_backing_lifetime",
+      "content_revision": "aee9997cf7bccd19d44c4359c51872d6043ffda1faf27f5adbd93ffa432e095e",
+      "example": "#include <cassert>\n#include <vector>\nint main(){std::vector<int> v={1,2};v={5,6};assert(v.front()==5);}"
+    },
+    {
+      "id": "cpp09b.debug_vector_cached_end_without_reallocation",
+      "content_revision": "b249ed50a2f8e8d6c8e56d5957e3e2e1e172eeab220823d6eb06cb7927d5b0cb",
+      "example": "#include <cassert>\n#include <vector>\nint main(){std::vector<int> v{4};v.reserve(4);auto first=v.begin();v.push_back(5);assert(*first==4);}"
+    },
+    {
+      "id": "cpp09b.debug_string_view_data_not_terminated",
+      "content_revision": "cf95bbc79d021d4013356d8ee688ea4d81140d620ffb4c54af29377b7ec84342",
+      "example": "#include <cassert>\n#include <string_view>\nint main(){const char a[]={'x','y'};std::string_view v(a,2);assert(v.size()==2);}"
+    },
+    {
+      "id": "cpp09b.debug_distinct_mutexes_shared_counter",
+      "content_revision": "2419d4f95ecc77af224fd7cf66fb0443caf9ac4f0b12510a86e5378e0a45a9f5",
+      "example": "#include <cassert>\n#include <mutex>\n#include <thread>\nint main(){int n=0;std::mutex m;auto add=[&]{std::lock_guard g(m);++n;};std::thread a(add),b(add);a.join();b.join();assert(n==2);}"
+    },
+    {
+      "id": "cpp09b.debug_unnamed_lock_guard_full_expression",
+      "content_revision": "2a5c059b52ae959fbfacd6c9a420aa155c6e01f3aa41bd8a9e41285ec7a73e3e",
+      "example": "#include <mutex>\nint main(){std::mutex m;int n=0;{std::lock_guard guard(m);++n;}(void)n;}"
+    },
+    {
+      "id": "cpp09b.debug_condition_variable_wait_without_predicate",
+      "content_revision": "5f0af1877906e623e918d0501068ef8c47f9111df5bf097ae677cb8fc755d325",
+      "example": "#include <condition_variable>\n#include <mutex>\nint main(){std::mutex m;std::condition_variable cv;bool ready=true;std::unique_lock l(m);cv.wait(l,[&]{return ready;});}"
+    },
+    {
+      "id": "cpp09b.debug_pmr_resource_destruction_order",
+      "content_revision": "6b729211497a9219b3a9d415340c15abcaae604b63aada5c6779c96c9ba9ffce",
+      "example": "#include <memory_resource>\n#include <vector>\nint main(){std::pmr::monotonic_buffer_resource r;std::pmr::vector<int> v(&r);v.push_back(1);}"
+    },
+    {
+      "id": "cpp09b.debug_promise_double_satisfaction",
+      "content_revision": "263dc923c1d69b96e7fc07dfdc1fbde6e222771e6979ba879eedb8bec17462de",
+      "example": "#include <cassert>\n#include <future>\nint main(){std::promise<int> p;auto f=p.get_future();p.set_value(9);assert(f.get()==9);}"
+    },
+    {
+      "id": "cpp09b.debug_optional_reset_stale_reference",
+      "content_revision": "38f2de5367192682ea28a670a07e979d93d640ee495064db8f49a02550500da2",
+      "example": "#include <cassert>\n#include <optional>\n#include <string>\nint main(){std::optional<std::string> v{\"abc\"};auto copy=*v;v.reset();assert(copy.size()==3);}"
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "debug_shift_count_width",
+      "public_id": "CR-000423",
+      "content_revision": "518ba1a7439908166eff12727b9b988ab19b52769413f3fa738a43f51d3e84b1",
+      "reference_ids": [
+        "cpp09b.debug_shift_count_width"
+      ],
+      "rationale": "Отдельный безопасный пример правила без указания номера строки задания."
+    },
+    {
+      "question_id": "debug_division_unrepresentable_quotient",
+      "public_id": "CR-000424",
+      "content_revision": "782fb14d8ed1d78092bd20064705f67dca355c43aff2126a0578ddc24c246913",
+      "reference_ids": [
+        "cpp09b.debug_division_unrepresentable_quotient"
+      ],
+      "rationale": "Отдельный безопасный пример правила без указания номера строки задания."
+    },
+    {
+      "question_id": "debug_escaped_lambda_reference_capture",
+      "public_id": "CR-000425",
+      "content_revision": "1aac2846cad7d2cc055a3a24f4ce9db4bbab642d8853bf20fcbc9c786ccf6d10",
+      "reference_ids": [
+        "cpp09b.debug_escaped_lambda_reference_capture"
+      ],
+      "rationale": "Отдельный безопасный пример правила без указания номера строки задания."
+    },
+    {
+      "question_id": "debug_initializer_list_assignment_backing_lifetime",
+      "public_id": "CR-000426",
+      "content_revision": "14145f1087e917b8252bde369b2915ff3ac027ce1223a8c7255b39b1a9e80d25",
+      "reference_ids": [
+        "cpp09b.debug_initializer_list_assignment_backing_lifetime"
+      ],
+      "rationale": "Отдельный безопасный пример правила без указания номера строки задания."
+    },
+    {
+      "question_id": "debug_vector_cached_end_without_reallocation",
+      "public_id": "CR-000427",
+      "content_revision": "5e885e7fd1bf76ced29c18d2381c0b64e03f94994009069bb38bcca4d6a7576c",
+      "reference_ids": [
+        "cpp09b.debug_vector_cached_end_without_reallocation"
+      ],
+      "rationale": "Отдельный безопасный пример правила без указания номера строки задания."
+    },
+    {
+      "question_id": "debug_string_view_data_not_terminated",
+      "public_id": "CR-000428",
+      "content_revision": "b26b4fc4ecc539ddd82a091d88277ad10527104e2947a834f009d17bbf56040a",
+      "reference_ids": [
+        "cpp09b.debug_string_view_data_not_terminated"
+      ],
+      "rationale": "Отдельный безопасный пример правила без указания номера строки задания."
+    },
+    {
+      "question_id": "debug_distinct_mutexes_shared_counter",
+      "public_id": "CR-000429",
+      "content_revision": "75324451c0f31981e2da0ef326839aaf7314ad7b655e9b691901452db1203b2f",
+      "reference_ids": [
+        "cpp09b.debug_distinct_mutexes_shared_counter"
+      ],
+      "rationale": "Отдельный безопасный пример правила без указания номера строки задания."
+    },
+    {
+      "question_id": "debug_unnamed_lock_guard_full_expression",
+      "public_id": "CR-000430",
+      "content_revision": "c30f8c02fbbb240b9a4fc659f070934f3276173bbc4b8cbefd72db87cc390ecc",
+      "reference_ids": [
+        "cpp09b.debug_unnamed_lock_guard_full_expression"
+      ],
+      "rationale": "Отдельный безопасный пример правила без указания номера строки задания."
+    },
+    {
+      "question_id": "debug_condition_variable_wait_without_predicate",
+      "public_id": "CR-000431",
+      "content_revision": "1b84acdcf5baecbbc4c89cde8f47538d5ec0d5d10b17fc86a9885e00fea91eda",
+      "reference_ids": [
+        "cpp09b.debug_condition_variable_wait_without_predicate"
+      ],
+      "rationale": "Отдельный безопасный пример правила без указания номера строки задания."
+    },
+    {
+      "question_id": "debug_pmr_resource_destruction_order",
+      "public_id": "CR-000432",
+      "content_revision": "8d4fdb7af53a582977caeb027ef1cf3b924a32e1cf67bb828e9480e6316e86a4",
+      "reference_ids": [
+        "cpp09b.debug_pmr_resource_destruction_order"
+      ],
+      "rationale": "Отдельный безопасный пример правила без указания номера строки задания."
+    },
+    {
+      "question_id": "debug_promise_double_satisfaction",
+      "public_id": "CR-000433",
+      "content_revision": "1988e302d100efcc48c6546917f63e0e31dfd2ba329dceaaa27d62b41b0bd2e5",
+      "reference_ids": [
+        "cpp09b.debug_promise_double_satisfaction"
+      ],
+      "rationale": "Отдельный безопасный пример правила без указания номера строки задания."
+    },
+    {
+      "question_id": "debug_optional_reset_stale_reference",
+      "public_id": "CR-000434",
+      "content_revision": "8312386589fad66d71061e427151b611dc836c77cc14eff99e8ea2f2326f06f9",
+      "reference_ids": [
+        "cpp09b.debug_optional_reset_stale_reference"
+      ],
+      "rationale": "Отдельный безопасный пример правила без указания номера строки задания."
+    }
+  ]
+}

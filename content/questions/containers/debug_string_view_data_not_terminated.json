@@ -1,0 +1,26 @@
+{
+  "id": "debug_string_view_data_not_terminated",
+  "public_id": "CR-000428",
+  "topic": "containers",
+  "skill_id": "library.non_owning_views",
+  "question_family_id": "library.non_owning_views.debug_string_view_data_not_terminated",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "defect_diagnosis",
+    "debug_string_view_data_not_terminated"
+  ],
+  "text": "В какой отмеченной строке нарушено требование C API к завершающему нулевому символу? Введи только номер. Не запускай этот код для определения ответа.",
+  "code": "#include <cstring>\n#include <string_view>\nint main() {\n  const char raw[] = {'a', 'b', 'c'};\n  std::string_view v(raw, 3);  // 1\n  auto n = v.size();           // 2\n  auto m = std::strlen(v.data()); // 3\n  (void)n; (void)m;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "3"
+    ]
+  },
+  "explanation": "string_view хранит указатель и длину; data не гарантирует наличие завершающего нуля. raw содержит три ненулевых символа и не является null-terminated byte string. strlen требует такую строку и здесь выходит за пределы массива. Используйте size либо предоставьте корректно завершённую строку.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/string.view.access"
+}

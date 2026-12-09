@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.async",
+  "theory": [
+    {
+      "id": "cpp09b.debug_promise_double_satisfaction.theory",
+      "title": "Однократное удовлетворение promise",
+      "principle": "Shared state promise не допускает повторной установки результата.",
+      "mechanism": "set_value и set_exception делают состояние готовым. Попытка повторно сохранить результат приводит к future_error с соответствующим кодом. Для серии результатов нужен другой протокол, например очередь или новое shared state. После первого set_value shared state уже готов с сохранённым результатом. Второе set_value не заменяет результат: оно бросает future_error с условием promise_already_satisfied. Это не UB; следует завершать promise ровно одним результатом или исключением.",
+      "example": "#include <cassert>\n#include <future>\nint main(){std::promise<int> p;auto f=p.get_future();p.set_value(9);assert(f.get()==9);}",
+      "common_mistake": "Использовать promise как многократно обновляемую переменную.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.promise",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.errors"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 279
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09b.debug_promise_double_satisfaction",
+      "title": "Однократное удовлетворение promise",
+      "principle": "Shared state promise не допускает повторной установки результата.",
+      "mechanism": "set_value и set_exception делают состояние готовым. Попытка повторно сохранить результат приводит к future_error с соответствующим кодом. Для серии результатов нужен другой протокол, например очередь или новое shared state.",
+      "example": "#include <cassert>\n#include <future>\nint main(){std::promise<int> p;auto f=p.get_future();p.set_value(9);assert(f.get()==9);}",
+      "common_mistake": "Использовать promise как многократно обновляемую переменную.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.promise",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.errors"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 297
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 337,
+      "question_family_id": "concurrency.async.debug_promise_double_satisfaction",
+      "theory_id": "cpp09b.debug_promise_double_satisfaction.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 315,
+      "question_id": "debug_promise_double_satisfaction",
+      "content_revision": "1988e302d100efcc48c6546917f63e0e31dfd2ba329dceaaa27d62b41b0bd2e5",
+      "reference_ids": [
+        "cpp09b.debug_promise_double_satisfaction"
+      ]
+    }
+  ]
+}

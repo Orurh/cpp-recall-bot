@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "skill_id": "lifetime.objects",
+  "theory": [
+    {
+      "id": "cpp09b.debug_initializer_list_assignment_backing_lifetime.theory",
+      "title": "Время жизни backing array initializer_list",
+      "principle": "initializer_list предоставляет доступ к элементам отдельного временного массива.",
+      "mechanism": "При инициализации initializer_list из braced-init-list время жизни backing array продлевается по специальному правилу, подобному привязке ссылки. Копирование и присваивание представления не продлевают жизнь массива заново. Для хранения независимых элементов используйте владеющий контейнер. Инициализация values первым списком продлевает жизнь первого backing array. Присваивание второго списка копирует представление initializer_list, а не элементы. Временный backing array второго списка живёт до конца полного выражения присваивания. Чтение в строке 3 обращается к уже уничтоженному массиву.",
+      "example": "#include <cassert>\n#include <vector>\nint main(){std::vector<int> v={1,2};v={5,6};assert(v.front()==5);}",
+      "common_mistake": "Считать присваивание initializer_list копированием элементов в собственное хранилище.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.list",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 272
+    },
+    {
+      "id": "cpp09b.debug_optional_reset_stale_reference.theory",
+      "title": "Ссылки на уничтоженный contained value",
+      "principle": "Время жизни вложенного объекта optional независимо от жизни оболочки.",
+      "mechanism": "reset завершает жизнь содержащегося значения. Ссылки на прежний объект нельзя использовать для доступа к нему после уничтожения. Даже если память оболочки продолжает существовать, это не означает сохранения объекта в ней. reset уничтожает contained value и делает optional пустым. Существование самого optional и ссылки ref не продлевает жизнь уничтоженного string. Вызов нестатического метода size через эту ссылку после окончания жизни объекта имеет UB. Если результат нужен после reset, следует заранее сохранить значение или нужные данные.",
+      "example": "#include <cassert>\n#include <optional>\n#include <string>\nint main(){std::optional<std::string> v{\"abc\"};auto copy=*v;v.reset();assert(copy.size()==3);}",
+      "common_mistake": "Считать живой optional гарантией существования прежнего payload.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.mod",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 280
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09b.debug_initializer_list_assignment_backing_lifetime",
+      "title": "Время жизни backing array initializer_list",
+      "principle": "initializer_list предоставляет доступ к элементам отдельного временного массива.",
+      "mechanism": "При инициализации initializer_list из braced-init-list время жизни backing array продлевается по специальному правилу, подобному привязке ссылки. Копирование и присваивание представления не продлевают жизнь массива заново. Для хранения независимых элементов используйте владеющий контейнер.",
+      "example": "#include <cassert>\n#include <vector>\nint main(){std::vector<int> v={1,2};v={5,6};assert(v.front()==5);}",
+      "common_mistake": "Считать присваивание initializer_list копированием элементов в собственное хранилище.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.list",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 290
+    },
+    {
+      "id": "cpp09b.debug_optional_reset_stale_reference",
+      "title": "Ссылки на уничтоженный contained value",
+      "principle": "Время жизни вложенного объекта optional независимо от жизни оболочки.",
+      "mechanism": "reset завершает жизнь содержащегося значения. Ссылки на прежний объект нельзя использовать для доступа к нему после уничтожения. Даже если память оболочки продолжает существовать, это не означает сохранения объекта в ней.",
+      "example": "#include <cassert>\n#include <optional>\n#include <string>\nint main(){std::optional<std::string> v{\"abc\"};auto copy=*v;v.reset();assert(copy.size()==3);}",
+      "common_mistake": "Считать живой optional гарантией существования прежнего payload.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.mod",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 298
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 330,
+      "question_family_id": "lifetime.objects.debug_initializer_list_assignment_backing_lifetime",
+      "theory_id": "cpp09b.debug_initializer_list_assignment_backing_lifetime.theory"
+    },
+    {
+      "catalog_order": 338,
+      "question_family_id": "lifetime.objects.debug_optional_reset_stale_reference",
+      "theory_id": "cpp09b.debug_optional_reset_stale_reference.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 308,
+      "question_id": "debug_initializer_list_assignment_backing_lifetime",
+      "content_revision": "14145f1087e917b8252bde369b2915ff3ac027ce1223a8c7255b39b1a9e80d25",
+      "reference_ids": [
+        "cpp09b.debug_initializer_list_assignment_backing_lifetime"
+      ]
+    },
+    {
+      "catalog_order": 316,
+      "question_id": "debug_optional_reset_stale_reference",
+      "content_revision": "8312386589fad66d71061e427151b611dc836c77cc14eff99e8ea2f2326f06f9",
+      "reference_ids": [
+        "cpp09b.debug_optional_reset_stale_reference"
+      ]
+    }
+  ]
+}

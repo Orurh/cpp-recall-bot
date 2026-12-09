@@ -420,5 +420,17 @@
   "recall_if_constexpr_reference_trait": "CR-000419",
   "recall_atomic_fetch_or_previous_bits": "CR-000420",
   "recall_atomic_flag_test_and_clear": "CR-000421",
-  "recall_promise_exception_future_get": "CR-000422"
+  "recall_promise_exception_future_get": "CR-000422",
+  "debug_shift_count_width": "CR-000423",
+  "debug_division_unrepresentable_quotient": "CR-000424",
+  "debug_escaped_lambda_reference_capture": "CR-000425",
+  "debug_initializer_list_assignment_backing_lifetime": "CR-000426",
+  "debug_vector_cached_end_without_reallocation": "CR-000427",
+  "debug_string_view_data_not_terminated": "CR-000428",
+  "debug_distinct_mutexes_shared_counter": "CR-000429",
+  "debug_unnamed_lock_guard_full_expression": "CR-000430",
+  "debug_condition_variable_wait_without_predicate": "CR-000431",
+  "debug_pmr_resource_destruction_order": "CR-000432",
+  "debug_promise_double_satisfaction": "CR-000433",
+  "debug_optional_reset_stale_reference": "CR-000434"
 }

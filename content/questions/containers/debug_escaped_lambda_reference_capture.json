@@ -1,0 +1,26 @@
+{
+  "id": "debug_escaped_lambda_reference_capture",
+  "public_id": "CR-000425",
+  "topic": "containers",
+  "skill_id": "library.callables",
+  "question_family_id": "library.callables.debug_escaped_lambda_reference_capture",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "defect_diagnosis",
+    "debug_escaped_lambda_reference_capture"
+  ],
+  "text": "В какой отмеченной строке происходит обращение к объекту, жизнь которого уже завершилась? Введи только номер. Не запускай этот код для определения ответа.",
+  "code": "#include <iostream>\nauto make_reader() {\n  int local = 8;               // 1\n  return [&local] { return local; }; // 2\n}\nint main() {\n  auto f = make_reader();      // 3\n  std::cout << f();            // 4\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "4"
+    ]
+  },
+  "explanation": "Захват ссылки не продлевает жизнь local. После выхода из make_reader локальный int уничтожен, но объект замыкания может существовать. При вызове f происходит чтение через недействительную связь. Для этого примера захват [local] сохраняет значение независимо от исходного объекта.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+}

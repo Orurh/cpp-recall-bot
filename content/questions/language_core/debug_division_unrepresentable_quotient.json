@@ -1,0 +1,26 @@
+{
+  "id": "debug_division_unrepresentable_quotient",
+  "public_id": "CR-000424",
+  "topic": "language_core",
+  "skill_id": "core.undefined_behavior",
+  "question_family_id": "core.undefined_behavior.debug_division_unrepresentable_quotient",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "defect_diagnosis",
+    "debug_division_unrepresentable_quotient"
+  ],
+  "text": "В какой отмеченной строке деление имеет UB из-за непредставимого частного? Введи только номер. Не запускай этот код для определения ответа.",
+  "code": "#include <limits>\nint main() {\n  int n = std::numeric_limits<int>::min();\n  int a = n / 1;   // 1\n  int b = n / -1;  // 2\n  (void)a; (void)b;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "2"
+    ]
+  },
+  "explanation": "В C++23 диапазон signed int асимметричен. Деление минимального int на -1 требует положительного значения, превышающего INT_MAX. Если частное непредставимо в типе результата, поведение / и % неопределено. Деление на 1 допустимо.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.mul"
+}

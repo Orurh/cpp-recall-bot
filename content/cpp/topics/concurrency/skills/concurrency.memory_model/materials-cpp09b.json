@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.memory_model",
+  "theory": [
+    {
+      "id": "cpp09b.debug_distinct_mutexes_shared_counter.theory",
+      "title": "Общий mutex и happens-before",
+      "principle": "Защита одного разделяемого состояния требует согласованного протокола синхронизации.",
+      "mechanism": "Unlock одного mutex может синхронизироваться с последующим успешным lock того же mutex. Разные mutex сами по себе не упорядочивают конфликтующие обращения. Оценивать нужно все пути доступа к данным. Два инкремента конфликтуют, поскольку обращаются к одному non-atomic int. Захват разных mutex не создаёт между ними happens-before. Join упорядочивает завершение потоков относительно main, но не друг относительно друга. Это data race и UB. Используйте общий mutex либо подходящий atomic.",
+      "example": "#include <cassert>\n#include <mutex>\n#include <thread>\nint main(){int n=0;std::mutex m;auto add=[&]{std::lock_guard g(m);++n;};std::thread a(add),b(add);a.join();b.join();assert(n==2);}",
+      "common_mistake": "Считать наличие любого lock_guard достаточной синхронизацией.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 275
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09b.debug_distinct_mutexes_shared_counter",
+      "title": "Общий mutex и happens-before",
+      "principle": "Защита одного разделяемого состояния требует согласованного протокола синхронизации.",
+      "mechanism": "Unlock одного mutex может синхронизироваться с последующим успешным lock того же mutex. Разные mutex сами по себе не упорядочивают конфликтующие обращения. Оценивать нужно все пути доступа к данным.",
+      "example": "#include <cassert>\n#include <mutex>\n#include <thread>\nint main(){int n=0;std::mutex m;auto add=[&]{std::lock_guard g(m);++n;};std::thread a(add),b(add);a.join();b.join();assert(n==2);}",
+      "common_mistake": "Считать наличие любого lock_guard достаточной синхронизацией.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 293
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 333,
+      "question_family_id": "concurrency.memory_model.debug_distinct_mutexes_shared_counter",
+      "theory_id": "cpp09b.debug_distinct_mutexes_shared_counter.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 311,
+      "question_id": "debug_distinct_mutexes_shared_counter",
+      "content_revision": "75324451c0f31981e2da0ef326839aaf7314ad7b655e9b691901452db1203b2f",
+      "reference_ids": [
+        "cpp09b.debug_distinct_mutexes_shared_counter"
+      ]
+    }
+  ]
+}

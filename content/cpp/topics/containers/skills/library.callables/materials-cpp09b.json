@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "library.callables",
+  "theory": [
+    {
+      "id": "cpp09b.debug_escaped_lambda_reference_capture.theory",
+      "title": "Уход замыкания за пределы жизни захваченного объекта",
+      "principle": "Ссылочный захват требует, чтобы объект оставался жив во время обращения к нему.",
+      "mechanism": "Замыкание можно возвращать или хранить дольше исходного блока. При захвате по значению оно содержит собственное состояние; при захвате по ссылке время жизни внешнего объекта контролируется отдельно. Особенно важно проверять callbacks. Захват ссылки не продлевает жизнь local. После выхода из make_reader локальный int уничтожен, но объект замыкания может существовать. При вызове f происходит чтение через недействительную связь. Для этого примера захват [local] сохраняет значение независимо от исходного объекта.",
+      "example": "#include <cassert>\nauto make(){int n=4;return [n]{return n+1;};}\nint main(){auto f=make();assert(f()==5);}",
+      "common_mistake": "Считать сохранённую лямбду владельцем всех захваченных объектов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 271
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09b.debug_escaped_lambda_reference_capture",
+      "title": "Уход замыкания за пределы жизни захваченного объекта",
+      "principle": "Ссылочный захват требует, чтобы объект оставался жив во время обращения к нему.",
+      "mechanism": "Замыкание можно возвращать или хранить дольше исходного блока. При захвате по значению оно содержит собственное состояние; при захвате по ссылке время жизни внешнего объекта контролируется отдельно. Особенно важно проверять callbacks.",
+      "example": "#include <cassert>\nauto make(){int n=4;return [n]{return n+1;};}\nint main(){auto f=make();assert(f()==5);}",
+      "common_mistake": "Считать сохранённую лямбду владельцем всех захваченных объектов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 289
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 329,
+      "question_family_id": "library.callables.debug_escaped_lambda_reference_capture",
+      "theory_id": "cpp09b.debug_escaped_lambda_reference_capture.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 307,
+      "question_id": "debug_escaped_lambda_reference_capture",
+      "content_revision": "1aac2846cad7d2cc055a3a24f4ce9db4bbab642d8853bf20fcbc9c786ccf6d10",
+      "reference_ids": [
+        "cpp09b.debug_escaped_lambda_reference_capture"
+      ]
+    }
+  ]
+}

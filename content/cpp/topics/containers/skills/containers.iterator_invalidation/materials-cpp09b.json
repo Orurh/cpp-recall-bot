@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "skill_id": "containers.iterator_invalidation",
+  "theory": [
+    {
+      "id": "cpp09b.debug_vector_cached_end_without_reallocation.theory",
+      "title": "Инвалидация прежнего end без reallocation",
+      "principle": "Отсутствие перераспределения не означает сохранение всех итераторов vector.",
+      "mechanism": "При вставке в vector без reallocation остаются действительными итераторы перед точкой вставки. Итераторы в точке и после неё, включая прежний end, инвалидируются. При reallocation инвалидируются все ссылки, указатели и итераторы элементов. Reserve исключает перераспределение для показанного push_back. Но при вставке без перераспределения итераторы в точке вставки и после неё, включая прежний past-the-end iterator, инвалидируются. Нельзя полагаться на сравнение старого end в строке 3. Нужно получить end заново.",
+      "example": "#include <cassert>\n#include <vector>\nint main(){std::vector<int> v{4};v.reserve(4);auto first=v.begin();v.push_back(5);assert(*first==4);}",
+      "common_mistake": "Считать reserve универсальной защитой от инвалидации итераторов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 273
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09b.debug_vector_cached_end_without_reallocation",
+      "title": "Инвалидация прежнего end без reallocation",
+      "principle": "Отсутствие перераспределения не означает сохранение всех итераторов vector.",
+      "mechanism": "При вставке в vector без reallocation остаются действительными итераторы перед точкой вставки. Итераторы в точке и после неё, включая прежний end, инвалидируются. При reallocation инвалидируются все ссылки, указатели и итераторы элементов.",
+      "example": "#include <cassert>\n#include <vector>\nint main(){std::vector<int> v{4};v.reserve(4);auto first=v.begin();v.push_back(5);assert(*first==4);}",
+      "common_mistake": "Считать reserve универсальной защитой от инвалидации итераторов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 291
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 331,
+      "question_family_id": "containers.iterator_invalidation.debug_vector_cached_end_without_reallocation",
+      "theory_id": "cpp09b.debug_vector_cached_end_without_reallocation.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 309,
+      "question_id": "debug_vector_cached_end_without_reallocation",
+      "content_revision": "5e885e7fd1bf76ced29c18d2381c0b64e03f94994009069bb38bcca4d6a7576c",
+      "reference_ids": [
+        "cpp09b.debug_vector_cached_end_without_reallocation"
+      ]
+    }
+  ]
+}

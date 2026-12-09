@@ -1,0 +1,26 @@
+{
+  "id": "debug_promise_double_satisfaction",
+  "public_id": "CR-000433",
+  "topic": "concurrency",
+  "skill_id": "concurrency.async",
+  "question_family_id": "concurrency.async.debug_promise_double_satisfaction",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "defect_diagnosis",
+    "debug_promise_double_satisfaction"
+  ],
+  "text": "Как называется перечислитель std::future_errc, соответствующий исключению в отмеченной строке 3? Введи имя без std::future_errc::. Не запускай этот код для определения ответа.",
+  "code": "#include <future>\nint main() {\n  std::promise<int> p;       // 1\n  p.set_value(4);            // 2\n  p.set_value(8);            // 3\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "promise_already_satisfied"
+    ]
+  },
+  "explanation": "После первого set_value shared state уже готов с сохранённым результатом. Второе set_value не заменяет результат: оно бросает future_error с условием promise_already_satisfied. Это не UB; следует завершать promise ровно одним результатом или исключением.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/futures.promise"
+}

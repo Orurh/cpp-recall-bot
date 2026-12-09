@@ -1,0 +1,28 @@
+{
+  "id": "debug_condition_variable_wait_without_predicate",
+  "public_id": "CR-000431",
+  "topic": "concurrency",
+  "skill_id": "concurrency.primitives",
+  "question_family_id": "concurrency.primitives.debug_condition_variable_wait_without_predicate",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "defect_diagnosis",
+    "debug_condition_variable_wait_without_predicate"
+  ],
+  "text": "Как называется пробуждение wait без соответствующего уведомления? Введи английский термин из двух слов. Предположи, что reader начал ожидать до публикации. Не запускай этот код для определения ответа.",
+  "code": "#include <condition_variable>\n#include <mutex>\n#include <thread>\nint main() {\n  std::mutex m;\n  std::condition_variable cv;\n  bool ready = false;\n  std::thread reader([&]{\n    std::unique_lock lock(m);\n    cv.wait(lock);\n    if (!ready) { /* преждевременное продолжение */ }\n  });\n  { std::lock_guard lock(m); ready = true; }\n  cv.notify_one();\n  reader.join();\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "spurious wakeup",
+      "spurious wake-up",
+      "spurious wake up"
+    ]
+  },
+  "explanation": "wait может завершиться вследствие spurious wakeup, даже без notify. Поэтому возвращение wait не доказывает ready. Корректный протокол проверяет предикат под тем же mutex, например cv.wait(lock, [&]{return ready;}); это также устраняет зависимость от того, успело ли уведомление прийти до начала ожидания.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+}

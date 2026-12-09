@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "skill_id": "library.allocators",
+  "theory": [
+    {
+      "id": "cpp09b.debug_pmr_resource_destruction_order.theory",
+      "title": "Время жизни memory_resource",
+      "principle": "polymorphic_allocator не владеет ресурсом, на который ссылается.",
+      "mechanism": "Memory resource обязан оставаться живым для всех необходимых операций контейнера, в том числе освобождения выделенных блоков. Объявление ресурса до зависимого контейнера обеспечивает нужный обратный порядок разрушения в обычном блоке. Локальные объекты уничтожаются в обратном порядке завершения их конструирования. pool уничтожится до v, хотя engaged optional хранит vector, использующий pool. При разрушении вектора обращение к уже уничтоженному ресурсу недопустимо. Нужно объявить ресурс раньше контейнера либо уничтожить вектор до ресурса.",
+      "example": "#include <memory_resource>\n#include <vector>\nint main(){std::pmr::monotonic_buffer_resource r;std::pmr::vector<int> v(&r);v.push_back(1);}",
+      "common_mistake": "Считать указатель на memory_resource механизмом совместного владения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 278
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09b.debug_pmr_resource_destruction_order",
+      "title": "Время жизни memory_resource",
+      "principle": "polymorphic_allocator не владеет ресурсом, на который ссылается.",
+      "mechanism": "Memory resource обязан оставаться живым для всех необходимых операций контейнера, в том числе освобождения выделенных блоков. Объявление ресурса до зависимого контейнера обеспечивает нужный обратный порядок разрушения в обычном блоке.",
+      "example": "#include <memory_resource>\n#include <vector>\nint main(){std::pmr::monotonic_buffer_resource r;std::pmr::vector<int> v(&r);v.push_back(1);}",
+      "common_mistake": "Считать указатель на memory_resource механизмом совместного владения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 296
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 336,
+      "question_family_id": "library.allocators.debug_pmr_resource_destruction_order",
+      "theory_id": "cpp09b.debug_pmr_resource_destruction_order.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 314,
+      "question_id": "debug_pmr_resource_destruction_order",
+      "content_revision": "8d4fdb7af53a582977caeb027ef1cf3b924a32e1cf67bb828e9480e6316e86a4",
+      "reference_ids": [
+        "cpp09b.debug_pmr_resource_destruction_order"
+      ]
+    }
+  ]
+}
