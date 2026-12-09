@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08E constraints and constant evaluation; editorial self-review; compiler verification pending CI.",
+  "reviews": [
+    {
+      "question_id": "concept_constrained_overload_fallback",
+      "public_id": "CR-000376",
+      "content_revision": "2a0564a4f2a2a9aadd2ea65bd70c5b830cf50abd7466624468a7797abace6d21",
+      "standard": "C++23",
+      "skill_id": "templates.concepts",
+      "question_family_id": "templates.concepts.concept_constrained_overload_fallback",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Для int обе перегрузки допустимы; при одинаковых типах параметров ограниченная перегрузка более специализирована. Для double ограничение integral не выполнено, поэтому остаётся общая перегрузка.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.decl",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.func.order"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 240728128fe928b69b63eff54b5b2183616fc7bc3568e979c67cd6b7879a51d1; help example SHA-256 06278b06b05330d1fc3804c21ca1c56f6e2dfd25fd6db63e647d9d64759a3c24; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "concept_named_constraint_subsumption",
+      "public_id": "CR-000377",
+      "content_revision": "b564bedb50d62201e9729a3172988bb0b367d93af134117639ad40beeb1537ed",
+      "standard": "C++23",
+      "skill_id": "templates.concepts",
+      "question_family_id": "templates.concepts.concept_named_constraint_subsumption",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "ResettableReader включает тот же атомарный constraint из именованного Readable с эквивалентным отображением параметров и дополнительное требование. Он subsumes Readable, а обратное неверно. При одинаковых параметрах функции выбирается более ограниченная перегрузка.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.atomic",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.normal"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 b559c197505cf72b1fb3f44aadc56ce535022a3354a5b8c9f4c31ee4e4aa8f18; help example SHA-256 ed20abf8c8159e26cd3ed3634bd3dfd2be6f27d45fa2c00359825d594a6fb46f; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "concept_compound_requirement_expression_category",
+      "public_id": "CR-000378",
+      "content_revision": "4aba17fbff7032b54587f6077ee498048b989088e6f2475a67f7910a5cfde484",
+      "standard": "C++23",
+      "skill_id": "templates.concepts",
+      "question_family_id": "templates.concepts.concept_compound_requirement_expression_category",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Ограничение типа результата compound requirement проверяет decltype((x.get())). У A результат prvalue типа int, у B результат lvalue типа int, поэтому decltype((x.get())) равен int&. same_as<int> выполняется только для A.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req.compound",
+        "https://timsong-cpp.github.io/cppwp/n4950/concept.same"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 b236538112cf45e1b756e028783c5af3fa4ab19a5984697565e07f1b0b5ff854; help example SHA-256 a5ac4e0bc282c7e976e97a76b465987b0c6399796ac7414cb1133ac750b3e8ae; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "concept_compound_noexcept_requirement",
+      "public_id": "CR-000379",
+      "content_revision": "c8012e77fcc1f8fcb78df45907ea158ceb3d248da4210d7a111eada3d43c8d2c",
+      "standard": "C++23",
+      "skill_id": "templates.concepts",
+      "question_family_id": "templates.concepts.concept_compound_noexcept_requirement",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Compound requirement требует корректного вызова, отсутствия потенциального исключения и типа результата int. A выполняет все условия. В B read не имеет non-throwing exception specification, поэтому noexcept-требование не выполнено, несмотря на простое тело.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req.compound",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.spec"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 97a018dbdc49b1bd9c2928cec8d1b2c963b9740e7e133160ada7db4765e2a78d; help example SHA-256 e94cc26aef86703146e0c1865d28a47551378bd7c4415246de7536a43dacec48; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "concept_constraint_short_circuit",
+      "public_id": "CR-000380",
+      "content_revision": "37ec2463e88a7f96c6ef9ad29f03245817c9be9e9035bb52d910704d3d75b579",
+      "standard": "C++23",
+      "skill_id": "templates.concepts",
+      "question_family_id": "templates.concepts.concept_constraint_short_circuit",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Для int левое ограничение ложно: вложенного value_type нет. При проверке conjunction правое ограничение не проверяется, поэтому ошибка подстановки в sizeof не требуется. Для X оба условия выполняются.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.op",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.atomic"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 9e223b30ff9706c26302d4fff86beeaf1c0a6dd73f922331099236ba50196c38; help example SHA-256 25b8ed0c9bde2daafcff317150e7a390950c7f044e2898db032061cc421be77b; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "constexpr_runtime_and_constant_calls",
+      "public_id": "CR-000381",
+      "content_revision": "85e86c1ed72228059e870f3c092b082f49ce72a45f961f301970cc7924e07baf",
+      "standard": "C++23",
+      "skill_id": "templates.constexpr",
+      "question_family_id": "templates.constexpr.constexpr_runtime_and_constant_calls",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Инициализация constexpr-переменной a требует constant expression. Обычный вызов constexpr-функции с неконстантным n допустим: контекст не требует constant expression. Оптимизатор может вычислить его заранее, но стандарт этого не требует.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constexpr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 571a6b3f633c90233741ee1a4a9414ec6bbde70b411b3bf02368f14b205ab542; help example SHA-256 df540d6f5a5677918e25f300c2aaa5c0acb0d195824b015749f62fc4d5cf9805; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "consteval_immediate_invocation",
+      "public_id": "CR-000382",
+      "content_revision": "cbee08c42ffd064bdd3a105701668efccea98216d2db1f7f71cad3ec2ecdddb2",
+      "standard": "C++23",
+      "skill_id": "templates.constexpr",
+      "question_family_id": "templates.constexpr.consteval_immediate_invocation",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Показанная программа корректна и выводит 5. При указанной замене вызов consteval-функции в main является immediate invocation и должен быть constant expression. Чтение неконстантного локального n, жизнь которого началась вне вычисления этого выражения, этому условию не удовлетворяет.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constexpr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 6e0089e2c4c936bfd23912250ccbae0f5c2856806fc08bc6a7ce36b487568330; help example SHA-256 759515995bfba8d1a3982c56d8b07829e422f84415a4d12ab7701357b88055b6; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "constinit_mutable_static_state",
+      "public_id": "CR-000383",
+      "content_revision": "54bddf034d89a6aae500c79c1487e65c9379a82d1da651994a91037969912441",
+      "standard": "C++23",
+      "skill_id": "templates.constexpr",
+      "question_family_id": "templates.constexpr.constinit_mutable_static_state",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "constinit требует статической инициализации переменной со static или thread storage duration. Он не добавляет const и не запрещает последующее изменение. counter имеет тип int, поэтому += 2 допустимо.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constinit",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.start.static"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 2986f3d2ca08720d019edbc87333fc92654857a6a8e0ebfc7faf2a6e72983c08; help example SHA-256 7a411a935e2b822403e61023ddf7923fe5e8418221e021f14167a6b208376942; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "constant_evaluation_branch_selection",
+      "public_id": "CR-000384",
+      "content_revision": "7c1269acaddf8bac9a53154774ea6ce8216d22ca2b5b871a49ae3a06319eb5c7",
+      "standard": "C++23",
+      "skill_id": "templates.constexpr",
+      "question_family_id": "templates.constexpr.constant_evaluation_branch_selection",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Инициализация a требует constant expression, поэтому is_constant_evaluated() возвращает true. Вызов непосредственно при вычислении аргумента operator<< не является manifestly constant-evaluated, поэтому возвращает false. Возможная оптимизация обычного вызова не меняет этот наблюдаемый результат.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.const.eval",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 7bca5d2c9d82bfac7982b6caa156b7017b0dc2ba4de1dd3cb817fd19d34a9bd9; help example SHA-256 9baa1e27d0cdcaf42887e4e03f14b956bdb7eac3c02be297afb2918f2ce905d9; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "if_consteval_immediate_context",
+      "public_id": "CR-000385",
+      "content_revision": "6511b6d18c5584238e7c01048be2b7446da44b371bbeef76bd731e58daf4cc29",
+      "standard": "C++23",
+      "skill_id": "templates.constexpr",
+      "question_family_id": "templates.constexpr.if_consteval_immediate_context",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "При обязательном константном вычислении выполняется первая ветвь if consteval. Она создаёт immediate function context, где вызов step(n) допустим. При обычном вызове выполняется else, поэтому получаем 4 и 5.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.if",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constexpr"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 2dd763826766e7bdaf090928d2f9c912c91ed4fcc3ab368369c8c956d32988e9; help example SHA-256 82b3eb4c6f35579a8ed83b363396c15d18fca19a156ea43a98bf9835d7a4fbda; compiler regression added, execution pending CI.",
+      "independent": false
+    }
+  ]
+}

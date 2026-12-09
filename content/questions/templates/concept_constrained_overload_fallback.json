@@ -1,0 +1,42 @@
+{
+  "id": "concept_constrained_overload_fallback",
+  "public_id": "CR-000376",
+  "topic": "templates",
+  "skill_id": "templates.concepts",
+  "question_family_id": "templates.concepts.concept_constrained_overload_fallback",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "concepts",
+    "concept_constrained_overload_fallback"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <concepts>\n#include <iostream>\ntemplate<class T>\nchar pick(T) { return 'G'; }\ntemplate<std::integral T>\nchar pick(T) { return 'I'; }\nint main() {\n  std::cout << pick(3) << pick(3.0);\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "GG"
+      },
+      {
+        "id": "b",
+        "text": "II"
+      },
+      {
+        "id": "c",
+        "text": "IG"
+      },
+      {
+        "id": "d",
+        "text": "GI"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Для int обе перегрузки допустимы; при одинаковых типах параметров ограниченная перегрузка более специализирована. Для double ограничение integral не выполнено, поэтому остаётся общая перегрузка.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.decl"
+}

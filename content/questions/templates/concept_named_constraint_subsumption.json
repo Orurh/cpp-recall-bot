@@ -1,0 +1,42 @@
+{
+  "id": "concept_named_constraint_subsumption",
+  "public_id": "CR-000377",
+  "topic": "templates",
+  "skill_id": "templates.concepts",
+  "question_family_id": "templates.concepts.concept_named_constraint_subsumption",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "concepts",
+    "concept_named_constraint_subsumption"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\ntemplate<class T>\nconcept Readable = requires(T x) { x.read(); };\ntemplate<class T>\nconcept ResettableReader = Readable<T> && requires(T x) { x.reset(); };\nstruct Device { void read() {} void reset() {} };\ntemplate<Readable T>\nchar use(T) { return 'R'; }\ntemplate<ResettableReader T>\nchar use(T) { return 'S'; }\nint main() { std::cout << use(Device{}); }",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "R"
+      },
+      {
+        "id": "b",
+        "text": "S"
+      },
+      {
+        "id": "c",
+        "text": "RS"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка: неоднозначность"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "ResettableReader включает тот же атомарный constraint из именованного Readable с эквивалентным отображением параметров и дополнительное требование. Он subsumes Readable, а обратное неверно. При одинаковых параметрах функции выбирается более ограниченная перегрузка.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.order"
+}

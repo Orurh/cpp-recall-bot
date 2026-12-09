@@ -1,0 +1,42 @@
+{
+  "id": "concept_compound_requirement_expression_category",
+  "public_id": "CR-000378",
+  "topic": "templates",
+  "skill_id": "templates.concepts",
+  "question_family_id": "templates.concepts.concept_compound_requirement_expression_category",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "concepts",
+    "concept_compound_requirement_expression_category"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <concepts>\n#include <iostream>\ntemplate<class T>\nconcept ReturnsInt = requires(T& x) {\n  { x.get() } -> std::same_as<int>;\n};\nstruct A { int get() { return 1; } };\nstruct B { int n = 1; int& get() { return n; } };\nint main() { std::cout << ReturnsInt<A> << ReturnsInt<B>; }",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "00"
+      },
+      {
+        "id": "b",
+        "text": "01"
+      },
+      {
+        "id": "c",
+        "text": "10"
+      },
+      {
+        "id": "d",
+        "text": "11"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Ограничение типа результата compound requirement проверяет decltype((x.get())). У A результат prvalue типа int, у B результат lvalue типа int, поэтому decltype((x.get())) равен int&. same_as<int> выполняется только для A.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req.compound"
+}

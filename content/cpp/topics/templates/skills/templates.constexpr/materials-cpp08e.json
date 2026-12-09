@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "skill_id": "templates.constexpr",
+  "theory": [
+    {
+      "id": "cpp08e.constexpr_runtime_and_constant_calls.theory",
+      "title": "constexpr-функция и контекст вызова",
+      "principle": "constexpr-функция может использоваться как в константных выражениях, так и в обычных вычислениях.",
+      "mechanism": "Наличие constexpr делает допустимым вычисление при выполнении условий constant expression. Обязательность такого вычисления определяется контекстом, например constexpr-инициализацией или static_assert. Инициализация constexpr-переменной a требует constant expression. Обычный вызов constexpr-функции с неконстантным n допустим: контекст не требует constant expression. Оптимизатор может вычислить его заранее, но стандарт этого не требует.",
+      "example": "#include <cassert>\nconstexpr int twice(int x) { return x + x; }\nstatic_assert(twice(5) == 10);\nint main() { int x = 6; assert(twice(x) == 12); }",
+      "common_mistake": "Считать любой вызов constexpr-функции обязательным compile-time вычислением.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constexpr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 227
+    },
+    {
+      "id": "cpp08e.consteval_immediate_invocation.theory",
+      "title": "Immediate invocation consteval-функции",
+      "principle": "Вызов immediate function вне immediate function context должен удовлетворять требованиям constant expression.",
+      "mechanism": "consteval объявляет immediate function. Обычный вызов такой функции с неконстантным аргументом недопустим, даже если оптимизатор может вывести его значение. Внутри immediate function context правила отличаются. Показанная программа корректна и выводит 5. При указанной замене вызов consteval-функции в main является immediate invocation и должен быть constant expression. Чтение неконстантного локального n, жизнь которого началась вне вычисления этого выражения, этому условию не удовлетворяет.",
+      "example": "consteval int scale(int x) { return x * 2; }\nconstexpr int n = 6;\nstatic_assert(scale(n) == 12);\nint main() {}",
+      "common_mistake": "Считать consteval просто более сильной оптимизационной подсказкой constexpr.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constexpr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 228
+    },
+    {
+      "id": "cpp08e.constinit_mutable_static_state.theory",
+      "title": "constinit и статическая инициализация",
+      "principle": "constinit контролирует способ инициализации, а не изменяемость объекта.",
+      "mechanism": "constinit запрещает динамическую инициализацию соответствующей переменной. Он применяется к static или thread storage duration и не делает переменную constexpr или const. Для использования её значения в constant expression действуют отдельные требования. constinit требует статической инициализации переменной со static или thread storage duration. Он не добавляет const и не запрещает последующее изменение. counter имеет тип int, поэтому += 2 допустимо.",
+      "example": "#include <cassert>\nconstinit unsigned requests = 0;\nint main() { ++requests; assert(requests == 1); }",
+      "common_mistake": "Путать constinit с const или constexpr.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constinit",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.start.static"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 229
+    },
+    {
+      "id": "cpp08e.constant_evaluation_branch_selection.theory",
+      "title": "std::is_constant_evaluated и обязательный константный контекст",
+      "principle": "std::is_constant_evaluated сообщает о manifestly constant-evaluated контексте, а не о фактической оптимизации компилятора.",
+      "mechanism": "В constexpr-инициализации и других обязательных константных контекстах результат true. В обычном вычислении результат false, даже если оптимизатор сворачивает выражение. Для некоторых инициализаторов возможна пробная constant evaluation; не следует переносить простой вывод на все контексты. Инициализация a требует constant expression, поэтому is_constant_evaluated() возвращает true. Вызов непосредственно при вычислении аргумента operator<< не является manifestly constant-evaluated, поэтому возвращает false. Возможная оптимизация обычного вызова не меняет этот наблюдаемый результат.",
+      "example": "#include <cassert>\n#include <type_traits>\nconstexpr bool check() { return std::is_constant_evaluated(); }\nstatic_assert(check());\nint main() { assert(!check()); }",
+      "common_mistake": "Считать результат индикатором оптимизации или наличия constexpr у функции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.const.eval",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 230
+    },
+    {
+      "id": "cpp08e.if_consteval_immediate_context.theory",
+      "title": "if consteval и immediate function context",
+      "principle": "if consteval выбирает ветвь по константному контексту и создаёт immediate function context в соответствующей ветви.",
+      "mechanism": "В C++23 истинная ветвь if consteval выполняется при manifestly constant-evaluated вычислении. В ней допускаются вызовы immediate functions с параметрами окружающей constexpr-функции. В отличие от обычного if constexpr условие не фиксирует выбор одной ветви для всей специализации. При обязательном константном вычислении выполняется первая ветвь if consteval. Она создаёт immediate function context, где вызов step(n) допустим. При обычном вызове выполняется else, поэтому получаем 4 и 5.",
+      "example": "#include <cassert>\nconstexpr int path() {\n  if consteval { return 6; }\n  else { return 7; }\n}\nstatic_assert(path() == 6);\nint main() { assert(path() == 7); }",
+      "common_mistake": "Заменять if consteval на if constexpr(std::is_constant_evaluated()) и ожидать одинакового поведения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.if",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constexpr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 231
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08e.constexpr_runtime_and_constant_calls",
+      "title": "constexpr-функция и контекст вызова",
+      "principle": "constexpr-функция может использоваться как в константных выражениях, так и в обычных вычислениях.",
+      "mechanism": "Наличие constexpr делает допустимым вычисление при выполнении условий constant expression. Обязательность такого вычисления определяется контекстом, например constexpr-инициализацией или static_assert.",
+      "example": "#include <cassert>\nconstexpr int twice(int x) { return x + x; }\nstatic_assert(twice(5) == 10);\nint main() { int x = 6; assert(twice(x) == 12); }",
+      "common_mistake": "Считать любой вызов constexpr-функции обязательным compile-time вычислением.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constexpr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 245
+    },
+    {
+      "id": "cpp08e.consteval_immediate_invocation",
+      "title": "Immediate invocation consteval-функции",
+      "principle": "Вызов immediate function вне immediate function context должен удовлетворять требованиям constant expression.",
+      "mechanism": "consteval объявляет immediate function. Обычный вызов такой функции с неконстантным аргументом недопустим, даже если оптимизатор может вывести его значение. Внутри immediate function context правила отличаются.",
+      "example": "consteval int scale(int x) { return x * 2; }\nconstexpr int n = 6;\nstatic_assert(scale(n) == 12);\nint main() {}",
+      "common_mistake": "Считать consteval просто более сильной оптимизационной подсказкой constexpr.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constexpr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 246
+    },
+    {
+      "id": "cpp08e.constinit_mutable_static_state",
+      "title": "constinit и статическая инициализация",
+      "principle": "constinit контролирует способ инициализации, а не изменяемость объекта.",
+      "mechanism": "constinit запрещает динамическую инициализацию соответствующей переменной. Он применяется к static или thread storage duration и не делает переменную constexpr или const. Для использования её значения в constant expression действуют отдельные требования.",
+      "example": "#include <cassert>\nconstinit unsigned requests = 0;\nint main() { ++requests; assert(requests == 1); }",
+      "common_mistake": "Путать constinit с const или constexpr.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constinit",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.start.static"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 247
+    },
+    {
+      "id": "cpp08e.constant_evaluation_branch_selection",
+      "title": "std::is_constant_evaluated и обязательный константный контекст",
+      "principle": "std::is_constant_evaluated сообщает о manifestly constant-evaluated контексте, а не о фактической оптимизации компилятора.",
+      "mechanism": "В constexpr-инициализации и других обязательных константных контекстах результат true. В обычном вычислении результат false, даже если оптимизатор сворачивает выражение. Для некоторых инициализаторов возможна пробная constant evaluation; не следует переносить простой вывод на все контексты.",
+      "example": "#include <cassert>\n#include <type_traits>\nconstexpr bool check() { return std::is_constant_evaluated(); }\nstatic_assert(check());\nint main() { assert(!check()); }",
+      "common_mistake": "Считать результат индикатором оптимизации или наличия constexpr у функции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.const.eval",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 248
+    },
+    {
+      "id": "cpp08e.if_consteval_immediate_context",
+      "title": "if consteval и immediate function context",
+      "principle": "if consteval выбирает ветвь по константному контексту и создаёт immediate function context в соответствующей ветви.",
+      "mechanism": "В C++23 истинная ветвь if consteval выполняется при manifestly constant-evaluated вычислении. В ней допускаются вызовы immediate functions с параметрами окружающей constexpr-функции. В отличие от обычного if constexpr условие не фиксирует выбор одной ветви для всей специализации.",
+      "example": "#include <cassert>\nconstexpr int path() {\n  if consteval { return 6; }\n  else { return 7; }\n}\nstatic_assert(path() == 6);\nint main() { assert(path() == 7); }",
+      "common_mistake": "Заменять if consteval на if constexpr(std::is_constant_evaluated()) и ожидать одинакового поведения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.if",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constexpr"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 249
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 285,
+      "question_family_id": "templates.constexpr.constexpr_runtime_and_constant_calls",
+      "theory_id": "cpp08e.constexpr_runtime_and_constant_calls.theory"
+    },
+    {
+      "catalog_order": 286,
+      "question_family_id": "templates.constexpr.consteval_immediate_invocation",
+      "theory_id": "cpp08e.consteval_immediate_invocation.theory"
+    },
+    {
+      "catalog_order": 287,
+      "question_family_id": "templates.constexpr.constinit_mutable_static_state",
+      "theory_id": "cpp08e.constinit_mutable_static_state.theory"
+    },
+    {
+      "catalog_order": 288,
+      "question_family_id": "templates.constexpr.constant_evaluation_branch_selection",
+      "theory_id": "cpp08e.constant_evaluation_branch_selection.theory"
+    },
+    {
+      "catalog_order": 289,
+      "question_family_id": "templates.constexpr.if_consteval_immediate_context",
+      "theory_id": "cpp08e.if_consteval_immediate_context.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 263,
+      "question_id": "constexpr_runtime_and_constant_calls",
+      "content_revision": "85e86c1ed72228059e870f3c092b082f49ce72a45f961f301970cc7924e07baf",
+      "reference_ids": [
+        "cpp08e.constexpr_runtime_and_constant_calls"
+      ]
+    },
+    {
+      "catalog_order": 264,
+      "question_id": "consteval_immediate_invocation",
+      "content_revision": "cbee08c42ffd064bdd3a105701668efccea98216d2db1f7f71cad3ec2ecdddb2",
+      "reference_ids": [
+        "cpp08e.consteval_immediate_invocation"
+      ]
+    },
+    {
+      "catalog_order": 265,
+      "question_id": "constinit_mutable_static_state",
+      "content_revision": "54bddf034d89a6aae500c79c1487e65c9379a82d1da651994a91037969912441",
+      "reference_ids": [
+        "cpp08e.constinit_mutable_static_state"
+      ]
+    },
+    {
+      "catalog_order": 266,
+      "question_id": "constant_evaluation_branch_selection",
+      "content_revision": "7c1269acaddf8bac9a53154774ea6ce8216d22ca2b5b871a49ae3a06319eb5c7",
+      "reference_ids": [
+        "cpp08e.constant_evaluation_branch_selection"
+      ]
+    },
+    {
+      "catalog_order": 267,
+      "question_id": "if_consteval_immediate_context",
+      "content_revision": "6511b6d18c5584238e7c01048be2b7446da44b371bbeef76bd731e58daf4cc29",
+      "reference_ids": [
+        "cpp08e.if_consteval_immediate_context"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "concept_constraint_short_circuit",
+  "public_id": "CR-000380",
+  "topic": "templates",
+  "skill_id": "templates.concepts",
+  "question_family_id": "templates.concepts.concept_constraint_short_circuit",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "concepts",
+    "concept_constraint_short_circuit"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <concepts>\n#include <iostream>\ntemplate<class T>\nconcept SizedValue = requires { typename T::value_type; }\n                     && (sizeof(typename T::value_type) >= 1);\nstruct X { using value_type = char; };\nint main() { std::cout << SizedValue<int> << SizedValue<X>; }",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "01"
+      },
+      {
+        "id": "b",
+        "text": "10"
+      },
+      {
+        "id": "c",
+        "text": "11"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компиляции"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "Для int левое ограничение ложно: вложенного value_type нет. При проверке conjunction правое ограничение не проверяется, поэтому ошибка подстановки в sizeof не требуется. Для X оба условия выполняются.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.op"
+}

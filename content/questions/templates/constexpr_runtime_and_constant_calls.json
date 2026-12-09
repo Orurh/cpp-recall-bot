@@ -1,0 +1,42 @@
+{
+  "id": "constexpr_runtime_and_constant_calls",
+  "public_id": "CR-000381",
+  "topic": "templates",
+  "skill_id": "templates.constexpr",
+  "question_family_id": "templates.constexpr.constexpr_runtime_and_constant_calls",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "constant_evaluation",
+    "constexpr_runtime_and_constant_calls"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\nconstexpr int square(int x) { return x * x; }\nint main() {\n  constexpr int a = square(3);\n  int n = 4;\n  std::cout << a << ' ' << square(n);\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "9 16"
+      },
+      {
+        "id": "b",
+        "text": "9 0"
+      },
+      {
+        "id": "c",
+        "text": "Ошибка компиляции"
+      },
+      {
+        "id": "d",
+        "text": "16 9"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "Инициализация constexpr-переменной a требует constant expression. Обычный вызов constexpr-функции с неконстантным n допустим: контекст не требует constant expression. Оптимизатор может вычислить его заранее, но стандарт этого не требует.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.constexpr"
+}

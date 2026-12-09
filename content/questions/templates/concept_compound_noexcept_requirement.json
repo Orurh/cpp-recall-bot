@@ -1,0 +1,42 @@
+{
+  "id": "concept_compound_noexcept_requirement",
+  "public_id": "CR-000379",
+  "topic": "templates",
+  "skill_id": "templates.concepts",
+  "question_family_id": "templates.concepts.concept_compound_noexcept_requirement",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "concepts",
+    "concept_compound_noexcept_requirement"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <concepts>\n#include <iostream>\ntemplate<class T>\nconcept SafeRead = requires(const T& t) {\n  { t.read() } noexcept -> std::same_as<int>;\n};\nstruct A { int read() const noexcept { return 3; } };\nstruct B { int read() const { return 3; } };\nint main() { std::cout << SafeRead<A> << SafeRead<B>; }",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "11"
+      },
+      {
+        "id": "b",
+        "text": "01"
+      },
+      {
+        "id": "c",
+        "text": "10"
+      },
+      {
+        "id": "d",
+        "text": "00"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Compound requirement требует корректного вызова, отсутствия потенциального исключения и типа результата int. A выполняет все условия. В B read не имеет non-throwing exception specification, поэтому noexcept-требование не выполнено, несмотря на простое тело.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req.compound"
+}

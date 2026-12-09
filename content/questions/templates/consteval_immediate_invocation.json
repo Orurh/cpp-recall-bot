@@ -1,0 +1,42 @@
+{
+  "id": "consteval_immediate_invocation",
+  "public_id": "CR-000382",
+  "topic": "templates",
+  "skill_id": "templates.constexpr",
+  "question_family_id": "templates.constexpr.consteval_immediate_invocation",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "constant_evaluation",
+    "consteval_immediate_invocation"
+  ],
+  "text": "Что произойдёт при замене аргумента 4 на n в вызове immediate(n) вместо immediate(4)? Остальной код не меняется.",
+  "code": "#include <iostream>\nconsteval int immediate(int x) { return x + 1; }\nint main() {\n  int n = 4;\n  (void)n;\n  std::cout << immediate(4);\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Выведет 5"
+      },
+      {
+        "id": "b",
+        "text": "Выведет 4"
+      },
+      {
+        "id": "c",
+        "text": "Ошибка компиляции"
+      },
+      {
+        "id": "d",
+        "text": "Неопределённое поведение"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "Показанная программа корректна и выводит 5. При указанной замене вызов consteval-функции в main является immediate invocation и должен быть constant expression. Чтение неконстантного локального n, жизнь которого началась вне вычисления этого выражения, этому условию не удовлетворяет.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.constexpr"
+}

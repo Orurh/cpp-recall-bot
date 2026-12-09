@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08E constraints and constant evaluation; editorial self-review; compiler verification pending CI.",
+  "references": [
+    {
+      "id": "cpp08e.concept_constrained_overload_fallback",
+      "content_revision": "3695e63bce6108abe2c9ca3fc60500fc66a1ed7eaf5c5effae5fb7447f0399ae",
+      "example": "#include <concepts>\n#include <cassert>\ntemplate<class T> int classify(T) { return 0; }\ntemplate<std::floating_point T> int classify(T) { return 1; }\nint main() { assert(classify(1.0) == 1 && classify(1) == 0); }"
+    },
+    {
+      "id": "cpp08e.concept_named_constraint_subsumption",
+      "content_revision": "2617758a865a0ac7ec64f8c308a331801aff57f6e65dc3e82bc7c4e703f91967",
+      "example": "#include <cassert>\ntemplate<class T> concept HasSize = requires(T t) { t.size(); };\ntemplate<class T> concept HasData = HasSize<T> && requires(T t) { t.data(); };\nstruct Buffer { int size() { return 0; } int* data() { return nullptr; } };\ntemplate<HasSize T> int f(T) { return 1; }\ntemplate<HasData T> int f(T) { return 2; }\nint main() { assert(f(Buffer{}) == 2); }"
+    },
+    {
+      "id": "cpp08e.concept_compound_requirement_expression_category",
+      "content_revision": "6e9ef173caae868613938cae810b25bfccc5b299773f1d6acc31789b61261600",
+      "example": "#include <concepts>\ntemplate<class T> concept Ref = requires(T& t) { { t.value } -> std::same_as<long&>; };\nstruct Data { long value; };\nstatic_assert(Ref<Data>);\nint main() {}"
+    },
+    {
+      "id": "cpp08e.concept_compound_noexcept_requirement",
+      "content_revision": "2c93840016fae2fd55bf9bf5007b7043fe6db67f5d51ee5a56b24365e38aec84",
+      "example": "#include <concepts>\ntemplate<class T> concept SafeClear = requires(T& x) { { x.clear() } noexcept -> std::same_as<void>; };\nstruct Cache { void clear() noexcept {} };\nstatic_assert(SafeClear<Cache>);\nint main() {}"
+    },
+    {
+      "id": "cpp08e.concept_constraint_short_circuit",
+      "content_revision": "f21cc306c1855d2568822cd9af9c94f4976e5f5555ba11afa7204f326e487486",
+      "example": "#include <concepts>\ntemplate<class T> concept IntegralElement = requires { typename T::element; } && std::integral<typename T::element>;\nstruct S { using element = long; };\nstatic_assert(IntegralElement<S> && !IntegralElement<int>);\nint main() {}"
+    },
+    {
+      "id": "cpp08e.constexpr_runtime_and_constant_calls",
+      "content_revision": "0a8f247d35d416d6610787e51eb0e39457f60f0d8eff49e58ad68c81d60f7dfc",
+      "example": "#include <cassert>\nconstexpr int twice(int x) { return x + x; }\nstatic_assert(twice(5) == 10);\nint main() { int x = 6; assert(twice(x) == 12); }"
+    },
+    {
+      "id": "cpp08e.consteval_immediate_invocation",
+      "content_revision": "4fb9f0c4c42a6d0af4db922fb044251b5c36c71a32297d2e6296ffdfe34014f6",
+      "example": "consteval int scale(int x) { return x * 2; }\nconstexpr int n = 6;\nstatic_assert(scale(n) == 12);\nint main() {}"
+    },
+    {
+      "id": "cpp08e.constinit_mutable_static_state",
+      "content_revision": "c998873deff913e91a7f252d590e4d8e345eb039b4aa9e9f32677b35af9bb957",
+      "example": "#include <cassert>\nconstinit unsigned requests = 0;\nint main() { ++requests; assert(requests == 1); }"
+    },
+    {
+      "id": "cpp08e.constant_evaluation_branch_selection",
+      "content_revision": "f50d27ca2d240579db965e0038336c08c15d22b89731d9c25e612ca800ae7fc7",
+      "example": "#include <cassert>\n#include <type_traits>\nconstexpr bool check() { return std::is_constant_evaluated(); }\nstatic_assert(check());\nint main() { assert(!check()); }"
+    },
+    {
+      "id": "cpp08e.if_consteval_immediate_context",
+      "content_revision": "cfb0a8709f566a65f91b3f35832b60d1dfdcc9232fb782f38949bbb34dbd2d0b",
+      "example": "#include <cassert>\nconstexpr int path() {\n  if consteval { return 6; }\n  else { return 7; }\n}\nstatic_assert(path() == 6);\nint main() { assert(path() == 7); }"
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "concept_constrained_overload_fallback",
+      "public_id": "CR-000376",
+      "content_revision": "2a0564a4f2a2a9aadd2ea65bd70c5b830cf50abd7466624468a7797abace6d21",
+      "reference_ids": [
+        "cpp08e.concept_constrained_overload_fallback"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "concept_named_constraint_subsumption",
+      "public_id": "CR-000377",
+      "content_revision": "b564bedb50d62201e9729a3172988bb0b367d93af134117639ad40beeb1537ed",
+      "reference_ids": [
+        "cpp08e.concept_named_constraint_subsumption"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "concept_compound_requirement_expression_category",
+      "public_id": "CR-000378",
+      "content_revision": "4aba17fbff7032b54587f6077ee498048b989088e6f2475a67f7910a5cfde484",
+      "reference_ids": [
+        "cpp08e.concept_compound_requirement_expression_category"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "concept_compound_noexcept_requirement",
+      "public_id": "CR-000379",
+      "content_revision": "c8012e77fcc1f8fcb78df45907ea158ceb3d248da4210d7a111eada3d43c8d2c",
+      "reference_ids": [
+        "cpp08e.concept_compound_noexcept_requirement"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "concept_constraint_short_circuit",
+      "public_id": "CR-000380",
+      "content_revision": "37ec2463e88a7f96c6ef9ad29f03245817c9be9e9035bb52d910704d3d75b579",
+      "reference_ids": [
+        "cpp08e.concept_constraint_short_circuit"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "constexpr_runtime_and_constant_calls",
+      "public_id": "CR-000381",
+      "content_revision": "85e86c1ed72228059e870f3c092b082f49ce72a45f961f301970cc7924e07baf",
+      "reference_ids": [
+        "cpp08e.constexpr_runtime_and_constant_calls"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "consteval_immediate_invocation",
+      "public_id": "CR-000382",
+      "content_revision": "cbee08c42ffd064bdd3a105701668efccea98216d2db1f7f71cad3ec2ecdddb2",
+      "reference_ids": [
+        "cpp08e.consteval_immediate_invocation"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "constinit_mutable_static_state",
+      "public_id": "CR-000383",
+      "content_revision": "54bddf034d89a6aae500c79c1487e65c9379a82d1da651994a91037969912441",
+      "reference_ids": [
+        "cpp08e.constinit_mutable_static_state"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "constant_evaluation_branch_selection",
+      "public_id": "CR-000384",
+      "content_revision": "7c1269acaddf8bac9a53154774ea6ce8216d22ca2b5b871a49ae3a06319eb5c7",
+      "reference_ids": [
+        "cpp08e.constant_evaluation_branch_selection"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "if_consteval_immediate_context",
+      "public_id": "CR-000385",
+      "content_revision": "6511b6d18c5584238e7c01048be2b7446da44b371bbeef76bd731e58daf4cc29",
+      "reference_ids": [
+        "cpp08e.if_consteval_immediate_context"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    }
+  ]
+}

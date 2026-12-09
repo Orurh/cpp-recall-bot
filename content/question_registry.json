@@ -373,5 +373,15 @@
   "optional_transform_lazy_call": "CR-000372",
   "variant_active_alternative_access": "CR-000373",
   "variant_visit_active_value": "CR-000374",
-  "expected_error_vs_success": "CR-000375"
+  "expected_error_vs_success": "CR-000375",
+  "concept_constrained_overload_fallback": "CR-000376",
+  "concept_named_constraint_subsumption": "CR-000377",
+  "concept_compound_requirement_expression_category": "CR-000378",
+  "concept_compound_noexcept_requirement": "CR-000379",
+  "concept_constraint_short_circuit": "CR-000380",
+  "constexpr_runtime_and_constant_calls": "CR-000381",
+  "consteval_immediate_invocation": "CR-000382",
+  "constinit_mutable_static_state": "CR-000383",
+  "constant_evaluation_branch_selection": "CR-000384",
+  "if_consteval_immediate_context": "CR-000385"
 }
