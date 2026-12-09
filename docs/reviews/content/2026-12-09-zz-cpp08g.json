@@ -1,0 +1,272 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08G ranges, allocators, PMR and coroutines; editorial self-review; compiler verification pending CI.",
+  "reviews": [
+    {
+      "question_id": "ranges_transform_lazy_iteration",
+      "public_id": "CR-000396",
+      "content_revision": "a082704cbc73e1e10b51f906e215f257bc1fbd86fb66317f713423217ee20764",
+      "standard": "C++23",
+      "skill_id": "ranges.fundamentals",
+      "question_family_id": "ranges.fundamentals.ranges_transform_lazy_iteration",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "transform_view над lvalue vector не создаёт заранее преобразованную копию. При разыменовании итератора функция применяется к текущему элементу v[0], равному 5, и возвращает 15.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.transform.view",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.transform.iterator"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 e1edbc136fe1e3f693f7871b10afecc38031c040d376d5ea84e741f350741700; help example SHA-256 10903b69191a3cfda1f9ac80fce158b0113f038377fa1909e590c83cf0833d6e; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "ranges_ref_view_mutates_source",
+      "public_id": "CR-000397",
+      "content_revision": "8d8d39d7f6838b8f348b07dca4efefeee77b1dcde4c4979a3c1652cb742cd754",
+      "standard": "C++23",
+      "skill_id": "ranges.fundamentals",
+      "question_family_id": "ranges.fundamentals.ranges_ref_view_mutates_source",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Представление над lvalue vector обращается к исходным элементам. take ограничивает диапазон первыми двумя элементами, но не копирует их. Ссылки x изменяют v.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.ref.view",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.take.view"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 b2bea15172329d1df6d64775e2a016979a6d470a30c41eee7dcb64bf589abace; help example SHA-256 4d76eccb9077cd04c170678134f858d4e458a6881a9a0729ef1c3b5888ae95a7; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "ranges_pipeline_order_take_filter",
+      "public_id": "CR-000398",
+      "content_revision": "05ffa29835c0d2d4940b61ea77ed51f9a86bcf9701c43a2975cdbbaf60d64055",
+      "standard": "C++23",
+      "skill_id": "ranges.fundamentals",
+      "question_family_id": "ranges.fundamentals.ranges_pipeline_order_take_filter",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "В первой цепочке take выбирает 1,2,3, после чего filter оставляет 2. Во второй filter сначала выделяет 2,4,6, а take ограничивает результат тремя элементами. Порядок адаптеров меняет смысл.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.filter.view",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.take.view"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 d2e1ef48d792c59f9d6abbbf6ec97dd3807453ba1a74ec8ab0f70a98fdb82371; help example SHA-256 2139fa41c998c012096a9d65fca9810a7371b0a6d65a05975ca340cc8326e384; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "ranges_owning_view_temporary_vector",
+      "public_id": "CR-000399",
+      "content_revision": "9f82887ef0052fa646cf67e4254fa58f70fe49061ca55092dc9089eaa6693f27",
+      "standard": "C++23",
+      "skill_id": "ranges.fundamentals",
+      "question_family_id": "ranges.fundamentals.ranges_owning_view_temporary_vector",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "В C++23 views::all для подходящего rvalue vector создаёт owning_view, который владеет перемещённым диапазоном. Временный vector не оставляет здесь висячей ссылки. v сохраняет элементы до уничтожения представления.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.all",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.owning.view"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 6300f856b0f39b6906573b3a4213e5ab409c2cae2801c44e75181580b91b6206; help example SHA-256 0e5562468a2c3d32440351cf9371eaa46b43cf51b06f66f0894bc2cbc5c8c4ce; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "ranges_borrowed_span_vs_vector",
+      "public_id": "CR-000400",
+      "content_revision": "7d9825db9e24669b917ef86b450a05b915a2b760eb5b9db9615638baf936c622",
+      "standard": "C++23",
+      "skill_id": "ranges.fundamentals",
+      "question_family_id": "ranges.fundamentals.ranges_borrowed_span_vs_vector",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "span является borrowed_range: уничтожение временного span не уничтожает массив a, поэтому возвращённый итератор остаётся пригодным здесь. Временный vector не является borrowed_range, и ranges::find возвращает dangling вместо итератора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/range.range",
+        "https://timsong-cpp.github.io/cppwp/n4950/range.dangling",
+        "https://timsong-cpp.github.io/cppwp/n4950/span.overview"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 b162459c79f4639b2a50ee2e60e330686bfee39ca30cf24d7a3f0ddfcd1c772f; help example SHA-256 d492a42c21349302da5b6dc17ce72c8eac0e5ee5c109968f3745eeb02d819131; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "allocator_raw_storage_construct_destroy",
+      "public_id": "CR-000401",
+      "content_revision": "87fa5fe6e3cac505ced0320aa8b9aee00e850dca7d803abfc20bb825de28e4b1",
+      "standard": "C++23",
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.allocator_raw_storage_construct_destroy",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "allocate предоставляет память для одного Item, но не вызывает его конструктор. После A construct_at создаёт объект и печатает C, destroy_at вызывает деструктор и печатает D. deallocate освобождает память без повторного вызова деструктора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/allocator.members",
+        "https://timsong-cpp.github.io/cppwp/n4950/allocator.traits.members",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 c48bf85ff6d876ccc97ebf77d8ee56c6e85b7035cb017299191dfac44771d05d; help example SHA-256 3288249a8ab79bd037807a729b774aae6cc1a123f4de0e05486f4255244381e6; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "pmr_vector_resource_identity",
+      "public_id": "CR-000402",
+      "content_revision": "a936c0806b8684b614aecd91d21b5c442e12ff11607118c7fcec96c8de5fc1ab",
+      "standard": "C++23",
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.pmr_vector_resource_identity",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "pmr::vector использует polymorphic_allocator, который хранит указатель на memory_resource. Вектор создан с pool, поэтому его аллокатор возвращает именно этот ресурс. Значение первого элемента равно 4.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 b59b2d2adf02eec4bd76ccc3fca75749fcd2ebbfee89a5abf41261c03863c90a; help example SHA-256 8ff570a3ff44f2a9d9173141bad456766387e373e6720bfdc5188a459cf40340; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "pmr_monotonic_upstream_exhaustion",
+      "public_id": "CR-000403",
+      "content_revision": "1e0b99ecfdd9e045a30287c912126a98578fb7d7c747b1e63e9da0191d78d533",
+      "standard": "C++23",
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.pmr_monotonic_upstream_exhaustion",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Первый запрос помещается в выровненный начальный буфер. Второй не помещается и требует upstream. null_memory_resource не предоставляет память: allocate бросает bad_alloc. Поэтому выполняется обработчик E.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.monotonic.buffer",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.global"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 bdb6d8618f94090bcd70396d3542b691a7a5d21b6ed07ae1aff3b1d7a5c11e1c; help example SHA-256 28b888a36b745432035977c35fb46195240030f8d5997520f777a7bd2bfebfc5; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "pmr_monotonic_deallocate_is_noop",
+      "public_id": "CR-000404",
+      "content_revision": "2c6c27467df0236b84f82c08a38721d8ea41cf465352e038e24d4a0d43fa7bf7",
+      "standard": "C++23",
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.pmr_monotonic_deallocate_is_noop",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "У monotonic_buffer_resource отдельный deallocate не возвращает блок для повторного использования. Первый запрос исчерпал начальный буфер; второй обращается к null upstream и бросает bad_alloc. Массовое освобождение выполняется release или деструктором ресурса.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.monotonic.buffer.mem"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 0f5247e1dda3d776fb9fbab45c908778328d28d597acaae259d115d77db19ceb; help example SHA-256 45108867cf584361c5a40a3b8bbe022b5c0561c8d6a4ae63dae74f47fb4136ce; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "pmr_copy_uses_default_resource",
+      "public_id": "CR-000405",
+      "content_revision": "0ded6049e489bff50eb90a6b89ca5032b260d723116fa807c6601b469b5f6d9c",
+      "standard": "C++23",
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.pmr_copy_uses_default_resource",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "При копирующем конструировании allocator-aware контейнера используется select_on_container_copy_construction. Для polymorphic_allocator он возвращает аллокатор с текущим default resource. Значение 6 копируется, исходный ресурс r не наследуется автоматически.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.mem",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 f13d70ddab8a6fa26cfa7bfad6e620e3544fc14b58b5976c29ad237de6a0fb57; help example SHA-256 d6b2b27afd3937589bdcb502125ace1d66826a8775519c04462b71a6e6e46445; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "coroutine_initial_suspend_lazy_start",
+      "public_id": "CR-000406",
+      "content_revision": "1152c67fe062c00f39cabf3409becd0f9c00e4d1f235470ef608adbb4ba3b6db",
+      "standard": "C++23",
+      "skill_id": "core.coroutines",
+      "question_family_id": "core.coroutines.coroutine_initial_suspend_lazy_start",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "initial_suspend возвращает suspend_always, поэтому при вызове run создаётся coroutine state, но пользовательское тело пока не выполняется. После A resume запускает тело и печатает B. co_return приводит к final suspend, после чего main печатает C.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.trivial.awaitables"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 cc8493f3c88610a13061c7ede36d706a72ffc6ca53561effc5c0bf1d003bd85a; help example SHA-256 0c5d578968a80899643d00ab19f1836d9be9a5f0c91d80c00e5053474be1451b; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "coroutine_suspend_resume_trace",
+      "public_id": "CR-000407",
+      "content_revision": "28c71eea601980ea98efe5200bdd738f6934fad2ad055a0108a828dc711ba518",
+      "standard": "C++23",
+      "skill_id": "core.coroutines",
+      "question_family_id": "core.coroutines.coroutine_suspend_resume_trace",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Первый resume продолжает выполнение от initial suspend, печатает 1 и приостанавливается на co_await suspend_always. Управление возвращается main, который печатает X. Второй resume продолжает тело после co_await, печатает 2 и достигает final suspend.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.await",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.trivial.awaitables"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 8714abb6619c0306810dec0765c722b90127d9fa65348a14cb4bd77a670e7f55; help example SHA-256 0d023e692fb1582881ef5a8c7edb97f245ca1a1ace656dd728f712ccb880867a; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "coroutine_final_suspend_done",
+      "public_id": "CR-000408",
+      "content_revision": "021be45db98de59e16a2126f2c1878a6ecf4e8b956f5c8e0562e5f92f68bb4aa",
+      "standard": "C++23",
+      "skill_id": "core.coroutines",
+      "question_family_id": "core.coroutines.coroutine_final_suspend_done",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "До первого resume корутина приостановлена на initial suspend, поэтому done() возвращает false. После co_return она приостановлена на final suspend, done() возвращает true. Handle всё ещё относится к живому состоянию, которое позже уничтожается деструктором Task.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.handle.observers",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.handle.resumption",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 1109520f84f75361a603209cdbada066de6865ea5a580799aacf50e188df366e; help example SHA-256 96fa2c9f8e351a3514b1fa066023c85a321e3accc928089e80199e4aede297af; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "coroutine_destroy_suspended_local",
+      "public_id": "CR-000409",
+      "content_revision": "cb3e9b9731cadf9240174f1bb4ffb5e50ffbe5faa51f595f753d65b0fd06173e",
+      "standard": "C++23",
+      "skill_id": "core.coroutines",
+      "question_family_id": "core.coroutines.coroutine_destroy_suspended_local",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Первый resume создаёт локальный Trace и приостанавливает корутину. main печатает X. Деструктор Task вызывает destroy() для приостановленного состояния; живой Trace уничтожается, печатая D, но тело после co_await не продолжается. Затем main печатает E.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/coroutine.handle.resumption",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 e6e06d97d35e9b58cbc8a68b7ff17f6a508f26096967c9c69f3b66123d36d788; help example SHA-256 17d140893a0a1719de30b1565300f6a719202d3b2d4212efbd73412688fb73ac; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "coroutine_parameter_copy_vs_reference",
+      "public_id": "CR-000410",
+      "content_revision": "1400b62e4a059f4670023f326087e5e9ef19629795e4da69b5070b106fd27a9b",
+      "standard": "C++23",
+      "skill_id": "core.coroutines",
+      "question_family_id": "core.coroutines.coroutine_parameter_copy_vs_reference",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Параметр по значению сохраняется в coroutine state при вызове, поэтому value равен 3. Ссылочный параметр обозначает исходный n, который остаётся живым и изменён на 8 до resume. Копирование параметра-ссылки не копирует объект, на который она ссылается.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.id"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 0589d545b8526dc7534d8bef30986de523aca717c39673f8df8f8514ba4e63df; help example SHA-256 1118a6f579ee5f5402c7c154b934144ce27b3fc97b2d3c689f414aaaa8d51c0b; compiler regression added, execution pending CI.",
+      "independent": false
+    }
+  ]
+}

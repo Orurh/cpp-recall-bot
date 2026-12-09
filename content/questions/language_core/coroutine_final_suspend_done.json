@@ -1,0 +1,42 @@
+{
+  "id": "coroutine_final_suspend_done",
+  "public_id": "CR-000408",
+  "topic": "language_core",
+  "skill_id": "core.coroutines",
+  "question_family_id": "core.coroutines.coroutine_final_suspend_done",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "coroutines",
+    "coroutine_final_suspend_done"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <coroutine>\n#include <exception>\n#include <iostream>\nstruct Task {\n  struct promise_type {\n    Task get_return_object() {\n      return Task{std::coroutine_handle<promise_type>::from_promise(*this)};\n    }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  using Handle = std::coroutine_handle<promise_type>;\n  Handle h;\n  explicit Task(Handle handle) : h(handle) {}\n  Task(const Task&) = delete;\n  ~Task() { h.destroy(); }\n};\nTask run() { co_return; }\nint main() {\n  auto t = run();\n  std::cout << t.h.done();\n  t.h.resume();\n  std::cout << t.h.done();\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "00"
+      },
+      {
+        "id": "b",
+        "text": "01"
+      },
+      {
+        "id": "c",
+        "text": "10"
+      },
+      {
+        "id": "d",
+        "text": "11"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "До первого resume корутина приостановлена на initial suspend, поэтому done() возвращает false. После co_return она приостановлена на final suspend, done() возвращает true. Handle всё ещё относится к живому состоянию, которое позже уничтожается деструктором Task.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/coroutine.handle.observers"
+}

@@ -1,0 +1,42 @@
+{
+  "id": "allocator_raw_storage_construct_destroy",
+  "public_id": "CR-000401",
+  "topic": "containers",
+  "skill_id": "library.allocators",
+  "question_family_id": "library.allocators.allocator_raw_storage_construct_destroy",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "allocators",
+    "allocator_raw_storage_construct_destroy"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <iostream>\n#include <memory>\nstruct Item {\n  Item() { std::cout << 'C'; }\n  ~Item() { std::cout << 'D'; }\n};\nint main() {\n  std::allocator<Item> a;\n  Item* p = a.allocate(1);\n  std::cout << 'A';\n  std::construct_at(p);\n  std::destroy_at(p);\n  a.deallocate(p, 1);\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "ACD"
+      },
+      {
+        "id": "b",
+        "text": "CAD"
+      },
+      {
+        "id": "c",
+        "text": "ADC"
+      },
+      {
+        "id": "d",
+        "text": "AACD"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "allocate предоставляет память для одного Item, но не вызывает его конструктор. После A construct_at создаёт объект и печатает C, destroy_at вызывает деструктор и печатает D. deallocate освобождает память без повторного вызова деструктора.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/allocator.members"
+}

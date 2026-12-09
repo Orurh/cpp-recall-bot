@@ -1,0 +1,42 @@
+{
+  "id": "ranges_transform_lazy_iteration",
+  "public_id": "CR-000396",
+  "topic": "containers",
+  "skill_id": "ranges.fundamentals",
+  "question_family_id": "ranges.fundamentals.ranges_transform_lazy_iteration",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "fundamentals",
+    "ranges_transform_lazy_iteration"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <iostream>\n#include <ranges>\n#include <vector>\nint main() {\n  std::vector<int> v{2, 4};\n  auto view = v | std::views::transform([](int x) { return x * 3; });\n  v[0] = 5;\n  std::cout << *view.begin();\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "6"
+      },
+      {
+        "id": "b",
+        "text": "15"
+      },
+      {
+        "id": "c",
+        "text": "12"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компиляции"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "transform_view над lvalue vector не создаёт заранее преобразованную копию. При разыменовании итератора функция применяется к текущему элементу v[0], равному 5, и возвращает 15.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/range.transform.view"
+}

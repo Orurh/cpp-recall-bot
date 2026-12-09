@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "skill_id": "library.allocators",
+  "theory": [
+    {
+      "id": "cpp08g.allocator_raw_storage_construct_destroy.theory",
+      "title": "Выделение памяти и жизнь объекта",
+      "principle": "Выделение хранилища и конструирование элемента — разные операции.",
+      "mechanism": "allocator::allocate предоставляет подходящее хранилище; для нетривиального элемента его жизнь начинается при корректном конструировании. destroy_at завершает жизнь объекта, а deallocate освобождает блок согласно контракту аллокатора. allocate предоставляет память для одного Item, но не вызывает его конструктор. После A construct_at создаёт объект и печатает C, destroy_at вызывает деструктор и печатает D. deallocate освобождает память без повторного вызова деструктора.",
+      "example": "#include <cassert>\n#include <memory>\nint main() { std::allocator<int> a; int* p=a.allocate(1); std::construct_at(p,17); assert(*p==17); std::destroy_at(p); a.deallocate(p,1); }",
+      "common_mistake": "Считать allocate эквивалентом new T с вызовом конструктора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/allocator.members",
+        "https://timsong-cpp.github.io/cppwp/n4950/allocator.traits.members",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 247
+    },
+    {
+      "id": "cpp08g.pmr_vector_resource_identity.theory",
+      "title": "Ресурс polymorphic_allocator",
+      "principle": "PMR отделяет тип контейнера от выбранного во время выполнения memory_resource.",
+      "mechanism": "std::pmr::vector<T> использует polymorphic_allocator<T>. Этот аллокатор делегирует выделение и освобождение памяти выбранному memory_resource. Ресурс должен оставаться живым, пока он необходим контейнеру. pmr::vector использует polymorphic_allocator, который хранит указатель на memory_resource. Вектор создан с pool, поэтому его аллокатор возвращает именно этот ресурс. Значение первого элемента равно 4.",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <vector>\nint main() { std::pmr::unsynchronized_pool_resource r; std::pmr::vector<int> v(&r); assert(v.get_allocator().resource()==&r); }",
+      "common_mistake": "Считать memory_resource владельцем объектов контейнера или продлевающим своё время жизни через аллокатор.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 248
+    },
+    {
+      "id": "cpp08g.pmr_monotonic_upstream_exhaustion.theory",
+      "title": "Ограниченный PMR-буфер",
+      "principle": "Monotonic resource запрашивает дополнительные блоки у upstream, если текущего буфера недостаточно.",
+      "mechanism": "Начальный буфер не является безусловным пределом: дальнейшее выделение определяется upstream. null_memory_resource запрещает дополнительные выделения через исключение bad_alloc. Нужно учитывать размер, alignment и фактическую последовательность запросов. Первый запрос помещается в выровненный начальный буфер. Второй не помещается и требует upstream. null_memory_resource не предоставляет память: allocate бросает bad_alloc. Поэтому выполняется обработчик E.",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <new>\nint main() { try { (void)std::pmr::null_memory_resource()->allocate(1); assert(false); } catch(const std::bad_alloc&) {} }",
+      "common_mistake": "Считать monotonic resource всегда ограниченным только начальным буфером.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.monotonic.buffer",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.global"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 249
+    },
+    {
+      "id": "cpp08g.pmr_monotonic_deallocate_is_noop.theory",
+      "title": "Monotonic allocation и массовое освобождение",
+      "principle": "Monotonic resource не освобождает отдельные блоки по deallocate.",
+      "mechanism": "Ресурс предназначен для накопления выделений с массовым release. Перед release нужно завершить использование размещённых объектов и зависимых контейнеров. Память внешнего начального буфера принадлежит вызывающему коду. У monotonic_buffer_resource отдельный deallocate не возвращает блок для повторного использования. Первый запрос исчерпал начальный буфер; второй обращается к null upstream и бросает bad_alloc. Массовое освобождение выполняется release или деструктором ресурса.",
+      "example": "#include <memory_resource>\nint main() { char data[64]; std::pmr::monotonic_buffer_resource r(data,sizeof data); (void)r.allocate(4,1); r.release(); (void)r.allocate(4,1); }",
+      "common_mistake": "Ожидать, что erase или deallocate немедленно вернёт память в monotonic resource.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.monotonic.buffer.mem"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 250
+    },
+    {
+      "id": "cpp08g.pmr_copy_uses_default_resource.theory",
+      "title": "Копирование PMR-контейнера",
+      "principle": "Копирующее конструирование PMR-контейнера по умолчанию выбирает default resource.",
+      "mechanism": "Контейнер использует allocator_traits::select_on_container_copy_construction. polymorphic_allocator возвращает default-constructed allocator. Если нужно выбрать конкретный ресурс для копии, используйте конструктор с явным аллокатором. При копирующем конструировании allocator-aware контейнера используется select_on_container_copy_construction. Для polymorphic_allocator он возвращает аллокатор с текущим default resource. Значение 6 копируется, исходный ресурс r не наследуется автоматически.",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <vector>\nint main() { std::pmr::monotonic_buffer_resource r; std::pmr::vector<int> a(&r); a.push_back(3); std::pmr::vector<int> b(a,&r); assert(b.get_allocator().resource()==&r && b[0]==3); }",
+      "common_mistake": "Предполагать, что все операции копирования PMR сохраняют ресурс исходного контейнера.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.mem",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 251
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08g.allocator_raw_storage_construct_destroy",
+      "title": "Выделение памяти и жизнь объекта",
+      "principle": "Выделение хранилища и конструирование элемента — разные операции.",
+      "mechanism": "allocator::allocate предоставляет подходящее хранилище; для нетривиального элемента его жизнь начинается при корректном конструировании. destroy_at завершает жизнь объекта, а deallocate освобождает блок согласно контракту аллокатора.",
+      "example": "#include <cassert>\n#include <memory>\nint main() { std::allocator<int> a; int* p=a.allocate(1); std::construct_at(p,17); assert(*p==17); std::destroy_at(p); a.deallocate(p,1); }",
+      "common_mistake": "Считать allocate эквивалентом new T с вызовом конструктора.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/allocator.members",
+        "https://timsong-cpp.github.io/cppwp/n4950/allocator.traits.members",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 265
+    },
+    {
+      "id": "cpp08g.pmr_vector_resource_identity",
+      "title": "Ресурс polymorphic_allocator",
+      "principle": "PMR отделяет тип контейнера от выбранного во время выполнения memory_resource.",
+      "mechanism": "std::pmr::vector<T> использует polymorphic_allocator<T>. Этот аллокатор делегирует выделение и освобождение памяти выбранному memory_resource. Ресурс должен оставаться живым, пока он необходим контейнеру.",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <vector>\nint main() { std::pmr::unsynchronized_pool_resource r; std::pmr::vector<int> v(&r); assert(v.get_allocator().resource()==&r); }",
+      "common_mistake": "Считать memory_resource владельцем объектов контейнера или продлевающим своё время жизни через аллокатор.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 266
+    },
+    {
+      "id": "cpp08g.pmr_monotonic_upstream_exhaustion",
+      "title": "Ограниченный PMR-буфер",
+      "principle": "Monotonic resource запрашивает дополнительные блоки у upstream, если текущего буфера недостаточно.",
+      "mechanism": "Начальный буфер не является безусловным пределом: дальнейшее выделение определяется upstream. null_memory_resource запрещает дополнительные выделения через исключение bad_alloc. Нужно учитывать размер, alignment и фактическую последовательность запросов.",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <new>\nint main() { try { (void)std::pmr::null_memory_resource()->allocate(1); assert(false); } catch(const std::bad_alloc&) {} }",
+      "common_mistake": "Считать monotonic resource всегда ограниченным только начальным буфером.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.monotonic.buffer",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.global"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 267
+    },
+    {
+      "id": "cpp08g.pmr_monotonic_deallocate_is_noop",
+      "title": "Monotonic allocation и массовое освобождение",
+      "principle": "Monotonic resource не освобождает отдельные блоки по deallocate.",
+      "mechanism": "Ресурс предназначен для накопления выделений с массовым release. Перед release нужно завершить использование размещённых объектов и зависимых контейнеров. Память внешнего начального буфера принадлежит вызывающему коду.",
+      "example": "#include <memory_resource>\nint main() { char data[64]; std::pmr::monotonic_buffer_resource r(data,sizeof data); (void)r.allocate(4,1); r.release(); (void)r.allocate(4,1); }",
+      "common_mistake": "Ожидать, что erase или deallocate немедленно вернёт память в monotonic resource.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.monotonic.buffer.mem"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 268
+    },
+    {
+      "id": "cpp08g.pmr_copy_uses_default_resource",
+      "title": "Копирование PMR-контейнера",
+      "principle": "Копирующее конструирование PMR-контейнера по умолчанию выбирает default resource.",
+      "mechanism": "Контейнер использует allocator_traits::select_on_container_copy_construction. polymorphic_allocator возвращает default-constructed allocator. Если нужно выбрать конкретный ресурс для копии, используйте конструктор с явным аллокатором.",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <vector>\nint main() { std::pmr::monotonic_buffer_resource r; std::pmr::vector<int> a(&r); a.push_back(3); std::pmr::vector<int> b(a,&r); assert(b.get_allocator().resource()==&r && b[0]==3); }",
+      "common_mistake": "Предполагать, что все операции копирования PMR сохраняют ресурс исходного контейнера.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.mem",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 269
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 305,
+      "question_family_id": "library.allocators.allocator_raw_storage_construct_destroy",
+      "theory_id": "cpp08g.allocator_raw_storage_construct_destroy.theory"
+    },
+    {
+      "catalog_order": 306,
+      "question_family_id": "library.allocators.pmr_vector_resource_identity",
+      "theory_id": "cpp08g.pmr_vector_resource_identity.theory"
+    },
+    {
+      "catalog_order": 307,
+      "question_family_id": "library.allocators.pmr_monotonic_upstream_exhaustion",
+      "theory_id": "cpp08g.pmr_monotonic_upstream_exhaustion.theory"
+    },
+    {
+      "catalog_order": 308,
+      "question_family_id": "library.allocators.pmr_monotonic_deallocate_is_noop",
+      "theory_id": "cpp08g.pmr_monotonic_deallocate_is_noop.theory"
+    },
+    {
+      "catalog_order": 309,
+      "question_family_id": "library.allocators.pmr_copy_uses_default_resource",
+      "theory_id": "cpp08g.pmr_copy_uses_default_resource.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 283,
+      "question_id": "allocator_raw_storage_construct_destroy",
+      "content_revision": "87fa5fe6e3cac505ced0320aa8b9aee00e850dca7d803abfc20bb825de28e4b1",
+      "reference_ids": [
+        "cpp08g.allocator_raw_storage_construct_destroy"
+      ]
+    },
+    {
+      "catalog_order": 284,
+      "question_id": "pmr_vector_resource_identity",
+      "content_revision": "a936c0806b8684b614aecd91d21b5c442e12ff11607118c7fcec96c8de5fc1ab",
+      "reference_ids": [
+        "cpp08g.pmr_vector_resource_identity"
+      ]
+    },
+    {
+      "catalog_order": 285,
+      "question_id": "pmr_monotonic_upstream_exhaustion",
+      "content_revision": "1e0b99ecfdd9e045a30287c912126a98578fb7d7c747b1e63e9da0191d78d533",
+      "reference_ids": [
+        "cpp08g.pmr_monotonic_upstream_exhaustion"
+      ]
+    },
+    {
+      "catalog_order": 286,
+      "question_id": "pmr_monotonic_deallocate_is_noop",
+      "content_revision": "2c6c27467df0236b84f82c08a38721d8ea41cf465352e038e24d4a0d43fa7bf7",
+      "reference_ids": [
+        "cpp08g.pmr_monotonic_deallocate_is_noop"
+      ]
+    },
+    {
+      "catalog_order": 287,
+      "question_id": "pmr_copy_uses_default_resource",
+      "content_revision": "0ded6049e489bff50eb90a6b89ca5032b260d723116fa807c6601b469b5f6d9c",
+      "reference_ids": [
+        "cpp08g.pmr_copy_uses_default_resource"
+      ]
+    }
+  ]
+}

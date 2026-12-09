@@ -1,0 +1,42 @@
+{
+  "id": "coroutine_parameter_copy_vs_reference",
+  "public_id": "CR-000410",
+  "topic": "language_core",
+  "skill_id": "core.coroutines",
+  "question_family_id": "core.coroutines.coroutine_parameter_copy_vs_reference",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "coroutines",
+    "coroutine_parameter_copy_vs_reference"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <coroutine>\n#include <exception>\n#include <iostream>\nstruct Task {\n  struct promise_type {\n    Task get_return_object() {\n      return Task{std::coroutine_handle<promise_type>::from_promise(*this)};\n    }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  using Handle = std::coroutine_handle<promise_type>;\n  Handle h;\n  explicit Task(Handle handle) : h(handle) {}\n  Task(const Task&) = delete;\n  ~Task() { h.destroy(); }\n};\nTask run(int value, int& ref) {\n  std::cout << value << ref;\n  co_return;\n}\nint main() {\n  int n = 3;\n  auto t = run(n, n);\n  n = 8;\n  t.h.resume();\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "33"
+      },
+      {
+        "id": "b",
+        "text": "38"
+      },
+      {
+        "id": "c",
+        "text": "83"
+      },
+      {
+        "id": "d",
+        "text": "88"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Параметр по значению сохраняется в coroutine state при вызове, поэтому value равен 3. Ссылочный параметр обозначает исходный n, который остаётся живым и изменён на 8 до resume. Копирование параметра-ссылки не копирует объект, на который она ссылается.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine"
+}

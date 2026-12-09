@@ -1,0 +1,42 @@
+{
+  "id": "pmr_monotonic_upstream_exhaustion",
+  "public_id": "CR-000403",
+  "topic": "containers",
+  "skill_id": "library.allocators",
+  "question_family_id": "library.allocators.pmr_monotonic_upstream_exhaustion",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "allocators",
+    "pmr_monotonic_upstream_exhaustion"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <iostream>\n#include <memory_resource>\n#include <new>\nint main() {\n  alignas(int) char storage[sizeof(int)];\n  std::pmr::monotonic_buffer_resource r(\n    storage, sizeof storage, std::pmr::null_memory_resource());\n  (void)r.allocate(sizeof(int), alignof(int));\n  try {\n    (void)r.allocate(sizeof(int), alignof(int));\n    std::cout << 'S';\n  } catch (const std::bad_alloc&) {\n    std::cout << 'E';\n  }\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "S"
+      },
+      {
+        "id": "b",
+        "text": "E"
+      },
+      {
+        "id": "c",
+        "text": "SE"
+      },
+      {
+        "id": "d",
+        "text": "Неопределённое поведение"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Первый запрос помещается в выровненный начальный буфер. Второй не помещается и требует upstream. null_memory_resource не предоставляет память: allocate бросает bad_alloc. Поэтому выполняется обработчик E.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/mem.res.monotonic.buffer"
+}

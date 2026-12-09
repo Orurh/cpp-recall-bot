@@ -1,0 +1,42 @@
+{
+  "id": "coroutine_destroy_suspended_local",
+  "public_id": "CR-000409",
+  "topic": "language_core",
+  "skill_id": "core.coroutines",
+  "question_family_id": "core.coroutines.coroutine_destroy_suspended_local",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "coroutines",
+    "coroutine_destroy_suspended_local"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <coroutine>\n#include <exception>\n#include <iostream>\nstruct Task {\n  struct promise_type {\n    Task get_return_object() {\n      return Task{std::coroutine_handle<promise_type>::from_promise(*this)};\n    }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() noexcept {}\n    void unhandled_exception() { std::terminate(); }\n  };\n  using Handle = std::coroutine_handle<promise_type>;\n  Handle h;\n  explicit Task(Handle handle) : h(handle) {}\n  Task(const Task&) = delete;\n  ~Task() { h.destroy(); }\n};\nstruct Trace {\n  Trace() { std::cout << 'C'; }\n  ~Trace() { std::cout << 'D'; }\n};\nTask run() {\n  Trace t;\n  co_await std::suspend_always{};\n  std::cout << 'R';\n}\nint main() {\n  {\n    auto t = run();\n    t.h.resume();\n    std::cout << 'X';\n  }\n  std::cout << 'E';\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "CXDE"
+      },
+      {
+        "id": "b",
+        "text": "CXRDE"
+      },
+      {
+        "id": "c",
+        "text": "CDXE"
+      },
+      {
+        "id": "d",
+        "text": "XCDE"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "Первый resume создаёт локальный Trace и приостанавливает корутину. main печатает X. Деструктор Task вызывает destroy() для приостановленного состояния; живой Trace уничтожается, печатая D, но тело после co_await не продолжается. Затем main печатает E.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine"
+}
