@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "skill_id": "library.allocators",
+  "theory": [
+    {
+      "id": "cpp09c.contract_pmr_swap_unequal_allocators.theory",
+      "title": "Аллокаторное предусловие swap",
+      "principle": "Для allocator-aware контейнера swap требует совместимости аллокаторов, если они не распространяются при обмене.",
+      "mechanism": "Проверяйте allocator_traits::propagate_on_container_swap и равенство экземпляров. Небросающая спецификация не отменяет предусловия. Для polymorphic_allocator безопасный обмен обычно требует одного или эквивалентного ресурса. polymorphic_allocator не распространяется при swap контейнера (propagate_on_container_swap false), а ресурсы monotonic_buffer_resource сравниваются по идентичности. Два разных ресурса неравны. При нераспространяющемся аллокаторе swap требует равенства аллокаторов; иначе UB. Нельзя считать noexcept достаточным доказательством допустимости операции.",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <vector>\nint main(){std::pmr::monotonic_buffer_resource r;std::pmr::vector<int> a(&r),b(&r);a.push_back(5);a.swap(b);assert(b.front()==5);}",
+      "common_mistake": "Обменивать PMR-контейнеры с произвольными ресурсами только потому, что типы совпадают.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/container.requirements.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.monotonic.buffer"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 288
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09c.contract_pmr_swap_unequal_allocators",
+      "title": "Аллокаторное предусловие swap",
+      "principle": "Для allocator-aware контейнера swap требует совместимости аллокаторов, если они не распространяются при обмене.",
+      "mechanism": "Проверяйте allocator_traits::propagate_on_container_swap и равенство экземпляров. Небросающая спецификация не отменяет предусловия. Для polymorphic_allocator безопасный обмен обычно требует одного или эквивалентного ресурса.",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <vector>\nint main(){std::pmr::monotonic_buffer_resource r;std::pmr::vector<int> a(&r),b(&r);a.push_back(5);a.swap(b);assert(b.front()==5);}",
+      "common_mistake": "Обменивать PMR-контейнеры с произвольными ресурсами только потому, что типы совпадают.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/container.requirements.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.monotonic.buffer"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 306
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 346,
+      "question_family_id": "library.allocators.contract_pmr_swap_unequal_allocators",
+      "theory_id": "cpp09c.contract_pmr_swap_unequal_allocators.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 324,
+      "question_id": "contract_pmr_swap_unequal_allocators",
+      "content_revision": "30c9fbcd7ba5e11305765c39302b4eb80fc86f205b8523c9427ef2b06ac90bd3",
+      "reference_ids": [
+        "cpp09c.contract_pmr_swap_unequal_allocators"
+      ]
+    }
+  ]
+}

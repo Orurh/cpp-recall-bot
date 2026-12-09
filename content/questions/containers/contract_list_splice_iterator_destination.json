@@ -1,0 +1,26 @@
+{
+  "id": "contract_list_splice_iterator_destination",
+  "public_id": "CR-000441",
+  "topic": "containers",
+  "skill_id": "containers.iterator_invalidation",
+  "question_family_id": "containers.iterator_invalidation.contract_list_splice_iterator_destination",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 6,
+  "standard": "C++23",
+  "tags": [
+    "contract_analysis",
+    "contract_list_splice_iterator_destination"
+  ],
+  "text": "После splice нужно удалить перемещённый элемент через сохранённый итератор. Имя какого списка следует поставить вместо комментария? Введи a или b. Показанный код удаление не выполняет.",
+  "code": "#include <cassert>\n#include <list>\nint main() {\n  std::list<int> a{1, 2};\n  std::list<int> b{3};\n  auto it = a.begin();\n  b.splice(b.end(), a, it);\n  // ???.erase(it);\n  assert(a.size() == 1 && b.size() == 2);\n  assert(*it == 1);\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "b"
+    ]
+  },
+  "explanation": "splice переносит элемент из a в b; стандартные аллокаторы равны. Итератор к перенесённому элементу сохраняет действительность, но теперь относится к b. erase(it) должен вызываться у b. Сохранение итератора не означает сохранение его принадлежности исходному контейнеру.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/list.ops"
+}

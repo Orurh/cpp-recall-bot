@@ -1,0 +1,26 @@
+{
+  "id": "contract_commit_after_throwing_preparation",
+  "public_id": "CR-000436",
+  "topic": "language_core",
+  "skill_id": "core.exception_safety",
+  "question_family_id": "core.exception_safety.contract_commit_after_throwing_preparation",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 6,
+  "standard": "C++23",
+  "tags": [
+    "contract_analysis",
+    "contract_commit_after_throwing_preparation"
+  ],
+  "text": "replace должен сохранить исходный vector при исключении из build. build не изменяет out; стандартный аллокатор. В какой отмеченной строке находится точка фиксации подготовленного результата? Введи номер.",
+  "code": "#include <cassert>\n#include <vector>\nstd::vector<int> build(bool fail) {\n  if (fail) throw 1;\n  return {4, 5};\n}\nvoid replace(std::vector<int>& out, bool fail) {\n  auto next = build(fail); // 1\n  out.swap(next);          // 2\n}                         // 3\nint main() {\n  std::vector<int> out{1};\n  try { replace(out, true); } catch(int) {}\n  assert(out.size() == 1 && out[0] == 1);\n  replace(out, false);\n  assert(out.size() == 2 && out[0] == 4);\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "2"
+    ]
+  },
+  "explanation": "В строке 1 создаётся отдельный результат; при исключении исходный out не изменяется. В строке 2 swap для vector со стандартным аллокатором меняет содержимое без исключения. Строка 3 уничтожает next, который теперь содержит старые элементы. Гарантия относится к состоянию out, а не произвольным внешним эффектам build.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/vector.capacity"
+}

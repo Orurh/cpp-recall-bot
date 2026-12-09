@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.primitives",
+  "theory": [
+    {
+      "id": "cpp09c.contract_unique_lock_release_responsibility.theory",
+      "title": "release не означает unlock",
+      "principle": "unique_lock::release прекращает управление mutex без снятия блокировки.",
+      "mechanism": "После release объект unique_lock больше не владеет mutex, однако состояние самого mutex не изменяется. Поток, который захватил mutex, обязан обеспечить корректный unlock или передать обязанность подходящему RAII-объекту с соблюдением его предусловий. unique_lock::release отсоединяет mutex от unique_lock и возвращает указатель, не разблокируя mutex. Обязанность разблокировки остаётся у вызывающего потока; raw->unlock() выполняет её. Без этого уничтожение всё ещё захваченного mutex нарушает контракт. Если передача ответственности не нужна, используйте lock.unlock() или обычное разрушение guard.",
+      "example": "#include <cassert>\n#include <mutex>\nint main(){std::mutex m;std::unique_lock l(m);auto* p=l.release();assert(!l.owns_lock()&&p==&m);p->unlock();}",
+      "common_mistake": "Путать освобождение ответственности RAII-объекта со снятием блокировки.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.unique.mod",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 289
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09c.contract_unique_lock_release_responsibility",
+      "title": "release не означает unlock",
+      "principle": "unique_lock::release прекращает управление mutex без снятия блокировки.",
+      "mechanism": "После release объект unique_lock больше не владеет mutex, однако состояние самого mutex не изменяется. Поток, который захватил mutex, обязан обеспечить корректный unlock или передать обязанность подходящему RAII-объекту с соблюдением его предусловий.",
+      "example": "#include <cassert>\n#include <mutex>\nint main(){std::mutex m;std::unique_lock l(m);auto* p=l.release();assert(!l.owns_lock()&&p==&m);p->unlock();}",
+      "common_mistake": "Путать освобождение ответственности RAII-объекта со снятием блокировки.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.unique.mod",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 307
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 347,
+      "question_family_id": "concurrency.primitives.contract_unique_lock_release_responsibility",
+      "theory_id": "cpp09c.contract_unique_lock_release_responsibility.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 325,
+      "question_id": "contract_unique_lock_release_responsibility",
+      "content_revision": "3a090b12e1e377704d3f10248314aa7c255c3f930640474075ac69c9bba30a83",
+      "reference_ids": [
+        "cpp09c.contract_unique_lock_release_responsibility"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-09C contracts and invariants; editorial self-review; compiler verification pending CI.",
+  "references": [
+    {
+      "id": "cpp09c.contract_two_field_partial_update",
+      "content_revision": "95f95ece9356a6ac30ef7ce3635580869672b275abd5b0bca1e7bb82dfa8815f",
+      "example": "#include <cassert>\nint compute(){throw 1;}\nint main(){int n=4;try{int next=compute();n=next;}catch(int){}assert(n==4);}"
+    },
+    {
+      "id": "cpp09c.contract_commit_after_throwing_preparation",
+      "content_revision": "ecbf273eb3514d9573f72823dadab290505eaca81cb1882769ec9f5cabf07dab",
+      "example": "#include <cassert>\n#include <string>\nint main(){std::string current=\"old\";std::string next=\"new\";current.swap(next);assert(current==\"new\" && next==\"old\");}"
+    },
+    {
+      "id": "cpp09c.contract_guard_copy_duplicate_rollback",
+      "content_revision": "210afb322cccd346ef439f13555d1f5df8bb25eaa4bccdc020eb53d232c2fc40",
+      "example": "#include <type_traits>\nstruct Guard{Guard()=default;Guard(const Guard&)=delete;};\nint main(){static_assert(!std::is_copy_constructible_v<Guard>);}"
+    },
+    {
+      "id": "cpp09c.contract_default_move_cross_member_invariant",
+      "content_revision": "0642fdcf97fe8d6c77c42cbfb2eeebaa82578f1359c118ba3374238ec2d3e3b2",
+      "example": "#include <cassert>\n#include <utility>\nstruct Counter{int n=0;Counter(int v):n(v){}Counter(Counter&& other) noexcept:n(std::exchange(other.n,0)){} };\nint main(){Counter a(5);Counter b(std::move(a));assert(a.n==0 && b.n==5);}"
+    },
+    {
+      "id": "cpp09c.contract_hash_equivalent_keys_counterexample",
+      "content_revision": "d2940773605b531a3602702a815bcffbdeb0df1f639e65cb8ba992b3e45f6975",
+      "example": "#include <cassert>\n#include <cstddef>\nint main(){auto hash=[](unsigned n){return std::size_t(n%4);};auto eq=[](unsigned a,unsigned b){return a%4==b%4;};assert(eq(1,9)&&hash(1)==hash(9));}"
+    },
+    {
+      "id": "cpp09c.contract_lower_bound_partition_not_sorted",
+      "content_revision": "32a7f5cb29c4a41f17d031a9c6c8e8b876c367c4d63eccff478c44409699dc0f",
+      "example": "#include <algorithm>\n#include <array>\n#include <cassert>\nint main(){std::array a{2,1,8,7};auto i=std::lower_bound(a.begin(),a.end(),5);assert(i==a.begin()+2);}"
+    },
+    {
+      "id": "cpp09c.contract_list_splice_iterator_destination",
+      "content_revision": "adb3d0d8cf9509736d06ab6ec0006c4daf4ed31661c53d9c7e276af7f517ff16",
+      "example": "#include <cassert>\n#include <list>\nint main(){std::list<int> src{9},dst;auto it=src.begin();dst.splice(dst.begin(),src,it);dst.erase(it);assert(src.empty()&&dst.empty());}"
+    },
+    {
+      "id": "cpp09c.contract_pmr_swap_unequal_allocators",
+      "content_revision": "f1d961ad9bb8c9d09e405eddde184d5da2720896af10f3dad29e4f964250efdc",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <vector>\nint main(){std::pmr::monotonic_buffer_resource r;std::pmr::vector<int> a(&r),b(&r);a.push_back(5);a.swap(b);assert(b.front()==5);}"
+    },
+    {
+      "id": "cpp09c.contract_unique_lock_release_responsibility",
+      "content_revision": "85a75e0aa2411cb661a54ed4457d448087f8a9936642388e8b30254e59379e65",
+      "example": "#include <cassert>\n#include <mutex>\nint main(){std::mutex m;std::unique_lock l(m);auto* p=l.release();assert(!l.owns_lock()&&p==&m);p->unlock();}"
+    },
+    {
+      "id": "cpp09c.contract_try_emplace_preserves_argument_on_hit",
+      "content_revision": "87dff41cde76313c92a37948561cab62cab65883e9ed8d2e2cc1cdf034ab36eb",
+      "example": "#include <cassert>\n#include <map>\n#include <memory>\n#include <utility>\nint main(){std::map<int,std::unique_ptr<int>> m;auto p=std::make_unique<int>(3);auto result=m.try_emplace(2,std::move(p));assert(result.second&&!p&&*result.first->second==3);}"
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "contract_two_field_partial_update",
+      "public_id": "CR-000435",
+      "content_revision": "7fabbd9a7423c0cfe98a4705e1c3455b2a85feef526f6b6d8814f40f36267240",
+      "reference_ids": [
+        "cpp09c.contract_two_field_partial_update"
+      ],
+      "rationale": "Отдельный безопасный пример общего контракта."
+    },
+    {
+      "question_id": "contract_commit_after_throwing_preparation",
+      "public_id": "CR-000436",
+      "content_revision": "f17b7cdb081294cd6f03aaa79c0756e559516ee0b5d21b32fa6e5dc63aab9002",
+      "reference_ids": [
+        "cpp09c.contract_commit_after_throwing_preparation"
+      ],
+      "rationale": "Отдельный безопасный пример общего контракта."
+    },
+    {
+      "question_id": "contract_guard_copy_duplicate_rollback",
+      "public_id": "CR-000437",
+      "content_revision": "ddd62f991be12834b7e917cdb2f5b9e1013eda6d62b2185be132cdd853233ad8",
+      "reference_ids": [
+        "cpp09c.contract_guard_copy_duplicate_rollback"
+      ],
+      "rationale": "Отдельный безопасный пример общего контракта."
+    },
+    {
+      "question_id": "contract_default_move_cross_member_invariant",
+      "public_id": "CR-000438",
+      "content_revision": "55ecfa31fee49b947c85cec539014034fefcca87c61e73ad73b6bab69d986416",
+      "reference_ids": [
+        "cpp09c.contract_default_move_cross_member_invariant"
+      ],
+      "rationale": "Отдельный безопасный пример общего контракта."
+    },
+    {
+      "question_id": "contract_hash_equivalent_keys_counterexample",
+      "public_id": "CR-000439",
+      "content_revision": "f8a11164d56d5df9b28ab5e4853102f7ab2c4c38e0598597ce5954d514c4ae69",
+      "reference_ids": [
+        "cpp09c.contract_hash_equivalent_keys_counterexample"
+      ],
+      "rationale": "Отдельный безопасный пример общего контракта."
+    },
+    {
+      "question_id": "contract_lower_bound_partition_not_sorted",
+      "public_id": "CR-000440",
+      "content_revision": "700c1338e5bee55f1dd8e0942d03a7b4b1c9bf17ed93f42953118c35525082a8",
+      "reference_ids": [
+        "cpp09c.contract_lower_bound_partition_not_sorted"
+      ],
+      "rationale": "Отдельный безопасный пример общего контракта."
+    },
+    {
+      "question_id": "contract_list_splice_iterator_destination",
+      "public_id": "CR-000441",
+      "content_revision": "3e78ed2939501c96fcb903598ad0ffe6fcb4594ef2a7957ed9f0f7ed8d8243fb",
+      "reference_ids": [
+        "cpp09c.contract_list_splice_iterator_destination"
+      ],
+      "rationale": "Отдельный безопасный пример общего контракта."
+    },
+    {
+      "question_id": "contract_pmr_swap_unequal_allocators",
+      "public_id": "CR-000442",
+      "content_revision": "30c9fbcd7ba5e11305765c39302b4eb80fc86f205b8523c9427ef2b06ac90bd3",
+      "reference_ids": [
+        "cpp09c.contract_pmr_swap_unequal_allocators"
+      ],
+      "rationale": "Отдельный безопасный пример общего контракта."
+    },
+    {
+      "question_id": "contract_unique_lock_release_responsibility",
+      "public_id": "CR-000443",
+      "content_revision": "3a090b12e1e377704d3f10248314aa7c255c3f930640474075ac69c9bba30a83",
+      "reference_ids": [
+        "cpp09c.contract_unique_lock_release_responsibility"
+      ],
+      "rationale": "Отдельный безопасный пример общего контракта."
+    },
+    {
+      "question_id": "contract_try_emplace_preserves_argument_on_hit",
+      "public_id": "CR-000444",
+      "content_revision": "7d6604405372d504959c113b5f3c9e9d044a2bd62e744d11334046d8cb922c65",
+      "reference_ids": [
+        "cpp09c.contract_try_emplace_preserves_argument_on_hit"
+      ],
+      "rationale": "Отдельный безопасный пример общего контракта."
+    }
+  ]
+}

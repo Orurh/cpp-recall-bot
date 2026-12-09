@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-09C contracts and invariants; editorial self-review; compiler verification pending CI.",
+  "reviews": [
+    {
+      "question_id": "contract_two_field_partial_update",
+      "public_id": "CR-000435",
+      "content_revision": "7fabbd9a7423c0cfe98a4705e1c3455b2a85feef526f6b6d8814f40f36267240",
+      "standard": "C++23",
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.contract_two_field_partial_update",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Присваивание x завершилось до вызова prepare. Исключение прерывает вычисление правой части второго присваивания. Поля равны 7 и 3. Сохранение инварианта здесь не означает строгую гарантию исключений: операция частично изменила состояние. Подготовить новое y до изменения x — один из способов исправления в этом примере.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.throw",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.ass",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 fd1a061c031c4e4344f28b325e35995b16433f8725a8a80d46c0f1d8edd474b2; help example SHA-256 df51ea9286a8b9c64800c6b77889090d3e0dbbf5d67e9f35c6e16b8e00f8faba; compiler regression added, execution pending CI; invalid operation not executed.",
+      "independent": false
+    },
+    {
+      "question_id": "contract_commit_after_throwing_preparation",
+      "public_id": "CR-000436",
+      "content_revision": "f17b7cdb081294cd6f03aaa79c0756e559516ee0b5d21b32fa6e5dc63aab9002",
+      "standard": "C++23",
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.contract_commit_after_throwing_preparation",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "В строке 1 создаётся отдельный результат; при исключении исходный out не изменяется. В строке 2 swap для vector со стандартным аллокатором меняет содержимое без исключения. Строка 3 уничтожает next, который теперь содержит старые элементы. Гарантия относится к состоянию out, а не произвольным внешним эффектам build.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.capacity",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.requirements.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 c81f50018940f210680933c06387def013e36ddad4834349a8a189a88b33ff27; help example SHA-256 8a06dd36576e2d4f7b0b112a1d4fcf10d63a43f98896408acf309cabcbb9a819; compiler regression added, execution pending CI; invalid operation not executed.",
+      "independent": false
+    },
+    {
+      "question_id": "contract_guard_copy_duplicate_rollback",
+      "public_id": "CR-000437",
+      "content_revision": "ddd62f991be12834b7e917cdb2f5b9e1013eda6d62b2185be132cdd853233ad8",
+      "standard": "C++23",
+      "skill_id": "raii.fundamentals",
+      "question_family_id": "raii.fundamentals.contract_guard_copy_duplicate_rollback",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Неявный copy-конструктор связывает copy.target с тем же n, копирует saved=2 и active=true. commit выключает только g. При разрушении copy первым его деструктор восстанавливает n до 2. Затем g не откатывает. Для единственной обязанности отката следует запретить копирование, а если нужен move — передавать активность с отключением источника.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor",
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.dcl"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 a3daa28d29398356cf5ab255571e81c28b1fc5fad6a8647d98048acd462c0eb4; help example SHA-256 b54696edb85b1c4063abd86494224fee0835c35312ed2e2239d96bcf6a50d7c0; compiler regression added, execution pending CI; invalid operation not executed.",
+      "independent": false
+    },
+    {
+      "question_id": "contract_default_move_cross_member_invariant",
+      "public_id": "CR-000438",
+      "content_revision": "55ecfa31fee49b947c85cec539014034fefcca87c61e73ad73b6bab69d986416",
+      "standard": "C++23",
+      "skill_id": "oop.encapsulation",
+      "question_family_id": "oop.encapsulation.contract_default_move_cross_member_invariant",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Неявный move-конструктор перемещает unique_ptr, оставляя a.ptr пустым, и копирует значение unsigned count=3. Поэтому a нарушает заявленный инвариант. b получает указатель и count=3, сохраняя инвариант. Нужен контракт moved-from состояния и, если он требует тот же инвариант, явный move с обнулением count источника.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 0f7d53db7ed85ee5f3037368565d7194f10c64bc04a9f5bda4523452ecba1c4c; help example SHA-256 47698ad90e1912b53b74d5b1e11cf2864d81790fcaff7ed3f11a38353eb1eb65; compiler regression added, execution pending CI; invalid operation not executed.",
+      "independent": false
+    },
+    {
+      "question_id": "contract_hash_equivalent_keys_counterexample",
+      "public_id": "CR-000439",
+      "content_revision": "f8a11164d56d5df9b28ab5e4853102f7ab2c4c38e0598597ce5954d514c4ae69",
+      "standard": "C++23",
+      "skill_id": "containers.unordered",
+      "question_family_id": "containers.unordered.contract_hash_equivalent_keys_counterexample",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Equal сравнивает остатки по модулю 10. Первое y > 1 с остатком 1 — 11. Hash возвращает 1 и 11, нарушая обязательное равенство хешей для эквивалентных ключей. Коллизии разных ключей допустимы; обратное требование — нет. Для этого Equal согласованный Hash мог бы хешировать x % 10.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/unord.req"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 45f3ded81c83636afc5643674029531404d95f6cf44cb1898480425c3c7d6b18; help example SHA-256 617f66d1b5052e3f0d9e7cd854b751787fddf9902aec1b515ecaefe3cc0430d1; compiler regression added, execution pending CI; invalid operation not executed.",
+      "independent": false
+    },
+    {
+      "question_id": "contract_lower_bound_partition_not_sorted",
+      "public_id": "CR-000440",
+      "content_revision": "700c1338e5bee55f1dd8e0942d03a7b4b1c9bf17ed93f42953118c35525082a8",
+      "standard": "C++23",
+      "skill_id": "algorithms.stl",
+      "question_family_id": "algorithms.stl.contract_lower_bound_partition_not_sorted",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Все элементы, для которых element < 5 истинно, находятся перед остальными: 3,1,4, затем 9,5,6. Диапазон partitioned относительно данного предиката, поэтому предусловие соблюдено. lower_bound возвращает границу, индекс 3, хотя значение там 9, а не 5. Для произвольных ключей обычно требуется глобальная сортировка.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/lower.bound",
+        "https://timsong-cpp.github.io/cppwp/n4950/alg.binary.search.general"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 a3f08c5c2c935d9d5284c721ef7041315f0befb3186ba6401d606522d2c480ad; help example SHA-256 2b837edeeea490972a0f9cded216cde93f1f81ac0e2f564de207ca764a9c3f95; compiler regression added, execution pending CI; invalid operation not executed.",
+      "independent": false
+    },
+    {
+      "question_id": "contract_list_splice_iterator_destination",
+      "public_id": "CR-000441",
+      "content_revision": "3e78ed2939501c96fcb903598ad0ffe6fcb4594ef2a7957ed9f0f7ed8d8243fb",
+      "standard": "C++23",
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.contract_list_splice_iterator_destination",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "splice переносит элемент из a в b; стандартные аллокаторы равны. Итератор к перенесённому элементу сохраняет действительность, но теперь относится к b. erase(it) должен вызываться у b. Сохранение итератора не означает сохранение его принадлежности исходному контейнеру.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 69d212819b98a8f48c5bf39658d59b2fa7b986e19bcd0b51b43c7d57c8805182; help example SHA-256 d3a66ca619df4d106dc170cba54c2f0ad23569ad5ff642e8a09f68d18b703b7b; compiler regression added, execution pending CI; invalid operation not executed.",
+      "independent": false
+    },
+    {
+      "question_id": "contract_pmr_swap_unequal_allocators",
+      "public_id": "CR-000442",
+      "content_revision": "30c9fbcd7ba5e11305765c39302b4eb80fc86f205b8523c9427ef2b06ac90bd3",
+      "standard": "C++23",
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.contract_pmr_swap_unequal_allocators",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "polymorphic_allocator не распространяется при swap контейнера (propagate_on_container_swap false), а ресурсы monotonic_buffer_resource сравниваются по идентичности. Два разных ресурса неравны. При нераспространяющемся аллокаторе swap требует равенства аллокаторов; иначе UB. Нельзя считать noexcept достаточным доказательством допустимости операции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/container.requirements.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.res.monotonic.buffer"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 d63418ca3ebe30f62524a83589ec2c9f3156baad244f010703cea2fa8ce8f0fa; help example SHA-256 a152bf2eac6d1021a172eb685af9adeac874f93ad44f303bd39139d2a61ebbc9; compiler regression added, execution pending CI; invalid operation not executed.",
+      "independent": false
+    },
+    {
+      "question_id": "contract_unique_lock_release_responsibility",
+      "public_id": "CR-000443",
+      "content_revision": "3a090b12e1e377704d3f10248314aa7c255c3f930640474075ac69c9bba30a83",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.contract_unique_lock_release_responsibility",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "unique_lock::release отсоединяет mutex от unique_lock и возвращает указатель, не разблокируя mutex. Обязанность разблокировки остаётся у вызывающего потока; raw->unlock() выполняет её. Без этого уничтожение всё ещё захваченного mutex нарушает контракт. Если передача ответственности не нужна, используйте lock.unlock() или обычное разрушение guard.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.unique.mod",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 29a4118c4ef489786d8b883eb0394c77c32b759e06bc6a1fddce572f005e6449; help example SHA-256 8ce8e454651b8a3d10a98d00c6f6e178f12db1e1192eda47920e58adc62d64b0; compiler regression added, execution pending CI; invalid operation not executed.",
+      "independent": false
+    },
+    {
+      "question_id": "contract_try_emplace_preserves_argument_on_hit",
+      "public_id": "CR-000444",
+      "content_revision": "7d6604405372d504959c113b5f3c9e9d044a2bd62e744d11334046d8cb922c65",
+      "standard": "C++23",
+      "skill_id": "containers.map_lookup",
+      "question_family_id": "containers.map_lookup.contract_try_emplace_preserves_argument_on_hit",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Ключ 1 уже существует, try_emplace не вставляет и не конструирует новый mapped object. std::move(p) сам не переносит владение; поскольку аргумент не используется для конструирования, p остаётся непустым. result.second=false. Это важное отличие от API, где создание временного mapped объекта происходит до поиска ключа.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/map.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 c2192d03d2c47e87686d2a9a9e40439ecff361632a055e8fb3cf1f3f194cb791; help example SHA-256 9853a9c5e292fd9b58f8ec5becee1e4c1cf4e009f4cde448a7ce1dfbf8cfb3f5; compiler regression added, execution pending CI; invalid operation not executed.",
+      "independent": false
+    }
+  ]
+}

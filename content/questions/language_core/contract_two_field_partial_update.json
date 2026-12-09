@@ -1,0 +1,26 @@
+{
+  "id": "contract_two_field_partial_update",
+  "public_id": "CR-000435",
+  "topic": "language_core",
+  "skill_id": "core.exception_safety",
+  "question_family_id": "core.exception_safety.contract_two_field_partial_update",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "contract_analysis",
+    "contract_two_field_partial_update"
+  ],
+  "text": "Инвариант State: оба поля неотрицательны. update должен либо поменять оба поля, либо сохранить оба прежних. Внешних эффектов нет. При показанном исключении инвариант сохраняется, но какой будет пара полей после catch? Введи два числа через пробел.",
+  "code": "#include <iostream>\nstruct State { int x; int y; };\nint prepare() { throw 1; }\nvoid update(State& s) {\n  s.x = 7;\n  s.y = prepare();\n}\nint main() {\n  State s{2, 3};\n  try { update(s); } catch (int) {}\n  std::cout << s.x << ' ' << s.y;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "7 3"
+    ]
+  },
+  "explanation": "Присваивание x завершилось до вызова prepare. Исключение прерывает вычисление правой части второго присваивания. Поля равны 7 и 3. Сохранение инварианта здесь не означает строгую гарантию исключений: операция частично изменила состояние. Подготовить новое y до изменения x — один из способов исправления в этом примере.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.throw"
+}
