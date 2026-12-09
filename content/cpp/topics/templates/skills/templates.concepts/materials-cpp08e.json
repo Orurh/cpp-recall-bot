@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "skill_id": "templates.concepts",
+  "theory": [
+    {
+      "id": "cpp08e.concept_constrained_overload_fallback.theory",
+      "title": "Ограниченные перегрузки",
+      "principle": "Ограничения участвуют в выборе допустимой и более специализированной перегрузки.",
+      "mechanism": "Сначала проверяются ограничения кандидатов. При соответствующих условиях частичного упорядочивания более ограниченный шаблон предпочтительнее. Невыполненное ограничение не требует инстанцировать тело неподходящей функции. Для int обе перегрузки допустимы; при одинаковых типах параметров ограниченная перегрузка более специализирована. Для double ограничение integral не выполнено, поэтому остаётся общая перегрузка.",
+      "example": "#include <concepts>\n#include <cassert>\ntemplate<class T> int classify(T) { return 0; }\ntemplate<std::floating_point T> int classify(T) { return 1; }\nint main() { assert(classify(1.0) == 1 && classify(1) == 0); }",
+      "common_mistake": "Считать, что requires проверяется только после выбора функции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.decl",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.func.order"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 222
+    },
+    {
+      "id": "cpp08e.concept_named_constraint_subsumption.theory",
+      "title": "Subsumption и повторное использование concept",
+      "principle": "Частичное упорядочивание ограничений основано на нормализации и идентичности атомарных constraints.",
+      "mechanism": "Повторное использование именованного concept помогает сохранить идентичность его атомарных constraints. Компилятор не обязан доказывать произвольную логическую эквивалентность независимо написанных выражений. ResettableReader включает тот же атомарный constraint из именованного Readable с эквивалентным отображением параметров и дополнительное требование. Он subsumes Readable, а обратное неверно. При одинаковых параметрах функции выбирается более ограниченная перегрузка.",
+      "example": "#include <cassert>\ntemplate<class T> concept HasSize = requires(T t) { t.size(); };\ntemplate<class T> concept HasData = HasSize<T> && requires(T t) { t.data(); };\nstruct Buffer { int size() { return 0; } int* data() { return nullptr; } };\ntemplate<HasSize T> int f(T) { return 1; }\ntemplate<HasData T> int f(T) { return 2; }\nint main() { assert(f(Buffer{}) == 2); }",
+      "common_mistake": "Ожидать, что текстуально одинаковые независимые выражения всегда дают идентичные атомы.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.atomic",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.normal"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 223
+    },
+    {
+      "id": "cpp08e.concept_compound_requirement_expression_category.theory",
+      "title": "Compound requirement и категория значения",
+      "principle": "Требование { expression } -> Concept проверяет concept для decltype((expression)).",
+      "mechanism": "Compound requirement сначала проверяет корректность выражения, затем при наличии noexcept — non-throwing, затем ограничение типа результата. Ссылка в decltype отражает категорию значения выражения, поэтому same_as отличается от convertible_to. Ограничение типа результата compound requirement проверяет decltype((x.get())). У A результат prvalue типа int, у B результат lvalue типа int, поэтому decltype((x.get())) равен int&. same_as<int> выполняется только для A.",
+      "example": "#include <concepts>\ntemplate<class T> concept Ref = requires(T& t) { { t.value } -> std::same_as<long&>; };\nstruct Data { long value; };\nstatic_assert(Ref<Data>);\nint main() {}",
+      "common_mistake": "Игнорировать ссылку в типе результата compound requirement.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req.compound",
+        "https://timsong-cpp.github.io/cppwp/n4950/concept.same"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 224
+    },
+    {
+      "id": "cpp08e.concept_compound_noexcept_requirement.theory",
+      "title": "Проверка non-throwing выражения в requires",
+      "principle": "Модификатор noexcept в compound requirement требует, чтобы выражение не было potentially throwing.",
+      "mechanism": "Оператор вызова проверяется по правилам exception specification, а не путём запуска функции. Наличие ограничения на тип результата не заменяет проверку noexcept. Compound requirement требует корректного вызова, отсутствия потенциального исключения и типа результата int. A выполняет все условия. В B read не имеет non-throwing exception specification, поэтому noexcept-требование не выполнено, несмотря на простое тело.",
+      "example": "#include <concepts>\ntemplate<class T> concept SafeClear = requires(T& x) { { x.clear() } noexcept -> std::same_as<void>; };\nstruct Cache { void clear() noexcept {} };\nstatic_assert(SafeClear<Cache>);\nint main() {}",
+      "common_mistake": "Считать функцию non-throwing только потому, что в её теле нет throw.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req.compound",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.spec"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 225
+    },
+    {
+      "id": "cpp08e.concept_constraint_short_circuit.theory",
+      "title": "Короткое замыкание ограничений",
+      "principle": "Для conjunction constraints правая часть проверяется только при удовлетворении левой.",
+      "mechanism": "Проверка satisfaction следует структуре нормализованного ограничения. Защитное требование может проверить наличие зависимого типа или выражения перед следующим условием. Это не делает произвольный ошибочный код внутри тела шаблона допустимым. Для int левое ограничение ложно: вложенного value_type нет. При проверке conjunction правое ограничение не проверяется, поэтому ошибка подстановки в sizeof не требуется. Для X оба условия выполняются.",
+      "example": "#include <concepts>\ntemplate<class T> concept IntegralElement = requires { typename T::element; } && std::integral<typename T::element>;\nstruct S { using element = long; };\nstatic_assert(IntegralElement<S> && !IntegralElement<int>);\nint main() {}",
+      "common_mistake": "Считать constraints обычным безусловным инстанцированием всех частей выражения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.op",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.atomic"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 226
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08e.concept_constrained_overload_fallback",
+      "title": "Ограниченные перегрузки",
+      "principle": "Ограничения участвуют в выборе допустимой и более специализированной перегрузки.",
+      "mechanism": "Сначала проверяются ограничения кандидатов. При соответствующих условиях частичного упорядочивания более ограниченный шаблон предпочтительнее. Невыполненное ограничение не требует инстанцировать тело неподходящей функции.",
+      "example": "#include <concepts>\n#include <cassert>\ntemplate<class T> int classify(T) { return 0; }\ntemplate<std::floating_point T> int classify(T) { return 1; }\nint main() { assert(classify(1.0) == 1 && classify(1) == 0); }",
+      "common_mistake": "Считать, что requires проверяется только после выбора функции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.decl",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.func.order"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 240
+    },
+    {
+      "id": "cpp08e.concept_named_constraint_subsumption",
+      "title": "Subsumption и повторное использование concept",
+      "principle": "Частичное упорядочивание ограничений основано на нормализации и идентичности атомарных constraints.",
+      "mechanism": "Повторное использование именованного concept помогает сохранить идентичность его атомарных constraints. Компилятор не обязан доказывать произвольную логическую эквивалентность независимо написанных выражений.",
+      "example": "#include <cassert>\ntemplate<class T> concept HasSize = requires(T t) { t.size(); };\ntemplate<class T> concept HasData = HasSize<T> && requires(T t) { t.data(); };\nstruct Buffer { int size() { return 0; } int* data() { return nullptr; } };\ntemplate<HasSize T> int f(T) { return 1; }\ntemplate<HasData T> int f(T) { return 2; }\nint main() { assert(f(Buffer{}) == 2); }",
+      "common_mistake": "Ожидать, что текстуально одинаковые независимые выражения всегда дают идентичные атомы.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.atomic",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.normal"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 241
+    },
+    {
+      "id": "cpp08e.concept_compound_requirement_expression_category",
+      "title": "Compound requirement и категория значения",
+      "principle": "Требование { expression } -> Concept проверяет concept для decltype((expression)).",
+      "mechanism": "Compound requirement сначала проверяет корректность выражения, затем при наличии noexcept — non-throwing, затем ограничение типа результата. Ссылка в decltype отражает категорию значения выражения, поэтому same_as отличается от convertible_to.",
+      "example": "#include <concepts>\ntemplate<class T> concept Ref = requires(T& t) { { t.value } -> std::same_as<long&>; };\nstruct Data { long value; };\nstatic_assert(Ref<Data>);\nint main() {}",
+      "common_mistake": "Игнорировать ссылку в типе результата compound requirement.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req.compound",
+        "https://timsong-cpp.github.io/cppwp/n4950/concept.same"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 242
+    },
+    {
+      "id": "cpp08e.concept_compound_noexcept_requirement",
+      "title": "Проверка non-throwing выражения в requires",
+      "principle": "Модификатор noexcept в compound requirement требует, чтобы выражение не было potentially throwing.",
+      "mechanism": "Оператор вызова проверяется по правилам exception specification, а не путём запуска функции. Наличие ограничения на тип результата не заменяет проверку noexcept.",
+      "example": "#include <concepts>\ntemplate<class T> concept SafeClear = requires(T& x) { { x.clear() } noexcept -> std::same_as<void>; };\nstruct Cache { void clear() noexcept {} };\nstatic_assert(SafeClear<Cache>);\nint main() {}",
+      "common_mistake": "Считать функцию non-throwing только потому, что в её теле нет throw.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req.compound",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.spec"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 243
+    },
+    {
+      "id": "cpp08e.concept_constraint_short_circuit",
+      "title": "Короткое замыкание ограничений",
+      "principle": "Для conjunction constraints правая часть проверяется только при удовлетворении левой.",
+      "mechanism": "Проверка satisfaction следует структуре нормализованного ограничения. Защитное требование может проверить наличие зависимого типа или выражения перед следующим условием. Это не делает произвольный ошибочный код внутри тела шаблона допустимым.",
+      "example": "#include <concepts>\ntemplate<class T> concept IntegralElement = requires { typename T::element; } && std::integral<typename T::element>;\nstruct S { using element = long; };\nstatic_assert(IntegralElement<S> && !IntegralElement<int>);\nint main() {}",
+      "common_mistake": "Считать constraints обычным безусловным инстанцированием всех частей выражения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.op",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.atomic"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 244
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 280,
+      "question_family_id": "templates.concepts.concept_constrained_overload_fallback",
+      "theory_id": "cpp08e.concept_constrained_overload_fallback.theory"
+    },
+    {
+      "catalog_order": 281,
+      "question_family_id": "templates.concepts.concept_named_constraint_subsumption",
+      "theory_id": "cpp08e.concept_named_constraint_subsumption.theory"
+    },
+    {
+      "catalog_order": 282,
+      "question_family_id": "templates.concepts.concept_compound_requirement_expression_category",
+      "theory_id": "cpp08e.concept_compound_requirement_expression_category.theory"
+    },
+    {
+      "catalog_order": 283,
+      "question_family_id": "templates.concepts.concept_compound_noexcept_requirement",
+      "theory_id": "cpp08e.concept_compound_noexcept_requirement.theory"
+    },
+    {
+      "catalog_order": 284,
+      "question_family_id": "templates.concepts.concept_constraint_short_circuit",
+      "theory_id": "cpp08e.concept_constraint_short_circuit.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 258,
+      "question_id": "concept_constrained_overload_fallback",
+      "content_revision": "2a0564a4f2a2a9aadd2ea65bd70c5b830cf50abd7466624468a7797abace6d21",
+      "reference_ids": [
+        "cpp08e.concept_constrained_overload_fallback"
+      ]
+    },
+    {
+      "catalog_order": 259,
+      "question_id": "concept_named_constraint_subsumption",
+      "content_revision": "b564bedb50d62201e9729a3172988bb0b367d93af134117639ad40beeb1537ed",
+      "reference_ids": [
+        "cpp08e.concept_named_constraint_subsumption"
+      ]
+    },
+    {
+      "catalog_order": 260,
+      "question_id": "concept_compound_requirement_expression_category",
+      "content_revision": "4aba17fbff7032b54587f6077ee498048b989088e6f2475a67f7910a5cfde484",
+      "reference_ids": [
+        "cpp08e.concept_compound_requirement_expression_category"
+      ]
+    },
+    {
+      "catalog_order": 261,
+      "question_id": "concept_compound_noexcept_requirement",
+      "content_revision": "c8012e77fcc1f8fcb78df45907ea158ceb3d248da4210d7a111eada3d43c8d2c",
+      "reference_ids": [
+        "cpp08e.concept_compound_noexcept_requirement"
+      ]
+    },
+    {
+      "catalog_order": 262,
+      "question_id": "concept_constraint_short_circuit",
+      "content_revision": "37ec2463e88a7f96c6ef9ad29f03245817c9be9e9035bb52d910704d3d75b579",
+      "reference_ids": [
+        "cpp08e.concept_constraint_short_circuit"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "constant_evaluation_branch_selection",
+  "public_id": "CR-000384",
+  "topic": "templates",
+  "skill_id": "templates.constexpr",
+  "question_family_id": "templates.constexpr.constant_evaluation_branch_selection",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "constant_evaluation",
+    "constant_evaluation_branch_selection"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <type_traits>\nconstexpr int mode() {\n  return std::is_constant_evaluated() ? 1 : 2;\n}\nint main() {\n  constexpr int a = mode();\n  std::cout << a << mode();\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "11"
+      },
+      {
+        "id": "b",
+        "text": "12"
+      },
+      {
+        "id": "c",
+        "text": "21"
+      },
+      {
+        "id": "d",
+        "text": "22"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Инициализация a требует constant expression, поэтому is_constant_evaluated() возвращает true. Вызов непосредственно при вычислении аргумента operator<< не является manifestly constant-evaluated, поэтому возвращает false. Возможная оптимизация обычного вызова не меняет этот наблюдаемый результат.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/meta.const.eval"
+}

@@ -1,0 +1,42 @@
+{
+  "id": "constinit_mutable_static_state",
+  "public_id": "CR-000383",
+  "topic": "templates",
+  "skill_id": "templates.constexpr",
+  "question_family_id": "templates.constexpr.constinit_mutable_static_state",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "constant_evaluation",
+    "constinit_mutable_static_state"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <iostream>\nconstinit int counter = 3;\nint main() {\n  counter += 2;\n  std::cout << counter;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "3"
+      },
+      {
+        "id": "b",
+        "text": "5"
+      },
+      {
+        "id": "c",
+        "text": "0"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компиляции"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "constinit требует статической инициализации переменной со static или thread storage duration. Он не добавляет const и не запрещает последующее изменение. counter имеет тип int, поэтому += 2 допустимо.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.constinit"
+}

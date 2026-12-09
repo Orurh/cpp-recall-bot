@@ -2266,6 +2266,50 @@ static_assert(!Drawable<Point>);
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assertEqual(result.stdout, expected if kind == 'card' else '')
 
+    def test_cpp08e_constraints_constant_evaluation(self):
+        cases = {
+            'concept_constrained_overload_fallback': "IG",
+            'concept_named_constraint_subsumption': "S",
+            'concept_compound_requirement_expression_category': "10",
+            'concept_compound_noexcept_requirement': "10",
+            'concept_constraint_short_circuit': "01",
+            'constexpr_runtime_and_constant_calls': "9 16",
+            'consteval_immediate_invocation': "5",
+            'constinit_mutable_static_state': "5",
+            'constant_evaluation_branch_selection': "12",
+            'if_consteval_immediate_context': "45",
+        }
+        bank = ROOT / 'content/questions/templates'
+        references = {}
+        for path in (ROOT / 'content/cpp/topics/templates/skills').glob('*/materials-cpp08e.json'):
+            for ref in json.loads(path.read_text(encoding='utf-8'))['references']:
+                references[ref['id']] = ref['example']
+        self.assertEqual(len(references), len(cases))
+        with tempfile.TemporaryDirectory(prefix='cpp08e-') as directory:
+            for question_id, expected in cases.items():
+                with self.subTest(question_id=question_id):
+                    card = json.loads((bank / (question_id + '.json')).read_text(encoding='utf-8'))
+                    for kind, code in [('card', card['code']), ('help', references['cpp08e.' + question_id])]:
+                        source = Path(directory) / (kind + '.cc')
+                        binary = Path(directory) / kind
+                        source.write_text(code, encoding='utf-8')
+                        compiled = subprocess.run(
+                            [COMPILER, '-std=c++23', '-Wall', '-Wextra', '-pedantic-errors',
+                             str(source), '-o', str(binary)], capture_output=True, text=True, timeout=40)
+                        self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                        result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(result.stdout, expected if kind == 'card' else '')
+                    if question_id == 'consteval_immediate_invocation':
+                        # Check the precise hypothetical change asked in the card.
+                        invalid = card['code'].replace('immediate(4)', 'immediate(n)')
+                        self.assertNotEqual(invalid, card['code'])
+                        source.write_text(invalid, encoding='utf-8')
+                        rejected = subprocess.run(
+                            [COMPILER, '-std=c++23', '-pedantic-errors', '-fsyntax-only', str(source)],
+                            capture_output=True, text=True, timeout=40)
+                        self.assertNotEqual(rejected.returncode, 0, 'nonconstant immediate call accepted')
+
     def test_actual_card_programs(self):
         # Expected results are independently recorded by the source review, not read from the answer key.
         cases = {

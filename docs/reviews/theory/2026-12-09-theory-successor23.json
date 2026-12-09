@@ -1,0 +1,297 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08E constraints and constant evaluation; editorial self-review; compiler verification pending CI.",
+  "articles": [
+    {
+      "id": "cpp08e.concept_constrained_overload_fallback.theory",
+      "title": "Ограниченные перегрузки",
+      "principle": "Ограничения участвуют в выборе допустимой и более специализированной перегрузки.",
+      "mechanism": "Сначала проверяются ограничения кандидатов. При соответствующих условиях частичного упорядочивания более ограниченный шаблон предпочтительнее. Невыполненное ограничение не требует инстанцировать тело неподходящей функции. Для int обе перегрузки допустимы; при одинаковых типах параметров ограниченная перегрузка более специализирована. Для double ограничение integral не выполнено, поэтому остаётся общая перегрузка.",
+      "example": "#include <concepts>\n#include <cassert>\ntemplate<class T> int classify(T) { return 0; }\ntemplate<std::floating_point T> int classify(T) { return 1; }\nint main() { assert(classify(1.0) == 1 && classify(1) == 0); }",
+      "common_mistake": "Считать, что requires проверяется только после выбора функции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.decl",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.func.order"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.concepts"
+    },
+    {
+      "id": "cpp08e.concept_named_constraint_subsumption.theory",
+      "title": "Subsumption и повторное использование concept",
+      "principle": "Частичное упорядочивание ограничений основано на нормализации и идентичности атомарных constraints.",
+      "mechanism": "Повторное использование именованного concept помогает сохранить идентичность его атомарных constraints. Компилятор не обязан доказывать произвольную логическую эквивалентность независимо написанных выражений. ResettableReader включает тот же атомарный constraint из именованного Readable с эквивалентным отображением параметров и дополнительное требование. Он subsumes Readable, а обратное неверно. При одинаковых параметрах функции выбирается более ограниченная перегрузка.",
+      "example": "#include <cassert>\ntemplate<class T> concept HasSize = requires(T t) { t.size(); };\ntemplate<class T> concept HasData = HasSize<T> && requires(T t) { t.data(); };\nstruct Buffer { int size() { return 0; } int* data() { return nullptr; } };\ntemplate<HasSize T> int f(T) { return 1; }\ntemplate<HasData T> int f(T) { return 2; }\nint main() { assert(f(Buffer{}) == 2); }",
+      "common_mistake": "Ожидать, что текстуально одинаковые независимые выражения всегда дают идентичные атомы.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.atomic",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.normal"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.concepts"
+    },
+    {
+      "id": "cpp08e.concept_compound_requirement_expression_category.theory",
+      "title": "Compound requirement и категория значения",
+      "principle": "Требование { expression } -> Concept проверяет concept для decltype((expression)).",
+      "mechanism": "Compound requirement сначала проверяет корректность выражения, затем при наличии noexcept — non-throwing, затем ограничение типа результата. Ссылка в decltype отражает категорию значения выражения, поэтому same_as отличается от convertible_to. Ограничение типа результата compound requirement проверяет decltype((x.get())). У A результат prvalue типа int, у B результат lvalue типа int, поэтому decltype((x.get())) равен int&. same_as<int> выполняется только для A.",
+      "example": "#include <concepts>\ntemplate<class T> concept Ref = requires(T& t) { { t.value } -> std::same_as<long&>; };\nstruct Data { long value; };\nstatic_assert(Ref<Data>);\nint main() {}",
+      "common_mistake": "Игнорировать ссылку в типе результата compound requirement.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req.compound",
+        "https://timsong-cpp.github.io/cppwp/n4950/concept.same"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.concepts"
+    },
+    {
+      "id": "cpp08e.concept_compound_noexcept_requirement.theory",
+      "title": "Проверка non-throwing выражения в requires",
+      "principle": "Модификатор noexcept в compound requirement требует, чтобы выражение не было potentially throwing.",
+      "mechanism": "Оператор вызова проверяется по правилам exception specification, а не путём запуска функции. Наличие ограничения на тип результата не заменяет проверку noexcept. Compound requirement требует корректного вызова, отсутствия потенциального исключения и типа результата int. A выполняет все условия. В B read не имеет non-throwing exception specification, поэтому noexcept-требование не выполнено, несмотря на простое тело.",
+      "example": "#include <concepts>\ntemplate<class T> concept SafeClear = requires(T& x) { { x.clear() } noexcept -> std::same_as<void>; };\nstruct Cache { void clear() noexcept {} };\nstatic_assert(SafeClear<Cache>);\nint main() {}",
+      "common_mistake": "Считать функцию non-throwing только потому, что в её теле нет throw.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.req.compound",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.spec"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.concepts"
+    },
+    {
+      "id": "cpp08e.concept_constraint_short_circuit.theory",
+      "title": "Короткое замыкание ограничений",
+      "principle": "Для conjunction constraints правая часть проверяется только при удовлетворении левой.",
+      "mechanism": "Проверка satisfaction следует структуре нормализованного ограничения. Защитное требование может проверить наличие зависимого типа или выражения перед следующим условием. Это не делает произвольный ошибочный код внутри тела шаблона допустимым. Для int левое ограничение ложно: вложенного value_type нет. При проверке conjunction правое ограничение не проверяется, поэтому ошибка подстановки в sizeof не требуется. Для X оба условия выполняются.",
+      "example": "#include <concepts>\ntemplate<class T> concept IntegralElement = requires { typename T::element; } && std::integral<typename T::element>;\nstruct S { using element = long; };\nstatic_assert(IntegralElement<S> && !IntegralElement<int>);\nint main() {}",
+      "common_mistake": "Считать constraints обычным безусловным инстанцированием всех частей выражения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.op",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.constr.atomic"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.concepts"
+    },
+    {
+      "id": "cpp08e.constexpr_runtime_and_constant_calls.theory",
+      "title": "constexpr-функция и контекст вызова",
+      "principle": "constexpr-функция может использоваться как в константных выражениях, так и в обычных вычислениях.",
+      "mechanism": "Наличие constexpr делает допустимым вычисление при выполнении условий constant expression. Обязательность такого вычисления определяется контекстом, например constexpr-инициализацией или static_assert. Инициализация constexpr-переменной a требует constant expression. Обычный вызов constexpr-функции с неконстантным n допустим: контекст не требует constant expression. Оптимизатор может вычислить его заранее, но стандарт этого не требует.",
+      "example": "#include <cassert>\nconstexpr int twice(int x) { return x + x; }\nstatic_assert(twice(5) == 10);\nint main() { int x = 6; assert(twice(x) == 12); }",
+      "common_mistake": "Считать любой вызов constexpr-функции обязательным compile-time вычислением.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constexpr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.constexpr"
+    },
+    {
+      "id": "cpp08e.consteval_immediate_invocation.theory",
+      "title": "Immediate invocation consteval-функции",
+      "principle": "Вызов immediate function вне immediate function context должен удовлетворять требованиям constant expression.",
+      "mechanism": "consteval объявляет immediate function. Обычный вызов такой функции с неконстантным аргументом недопустим, даже если оптимизатор может вывести его значение. Внутри immediate function context правила отличаются. Показанная программа корректна и выводит 5. При указанной замене вызов consteval-функции в main является immediate invocation и должен быть constant expression. Чтение неконстантного локального n, жизнь которого началась вне вычисления этого выражения, этому условию не удовлетворяет.",
+      "example": "consteval int scale(int x) { return x * 2; }\nconstexpr int n = 6;\nstatic_assert(scale(n) == 12);\nint main() {}",
+      "common_mistake": "Считать consteval просто более сильной оптимизационной подсказкой constexpr.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constexpr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.constexpr"
+    },
+    {
+      "id": "cpp08e.constinit_mutable_static_state.theory",
+      "title": "constinit и статическая инициализация",
+      "principle": "constinit контролирует способ инициализации, а не изменяемость объекта.",
+      "mechanism": "constinit запрещает динамическую инициализацию соответствующей переменной. Он применяется к static или thread storage duration и не делает переменную constexpr или const. Для использования её значения в constant expression действуют отдельные требования. constinit требует статической инициализации переменной со static или thread storage duration. Он не добавляет const и не запрещает последующее изменение. counter имеет тип int, поэтому += 2 допустимо.",
+      "example": "#include <cassert>\nconstinit unsigned requests = 0;\nint main() { ++requests; assert(requests == 1); }",
+      "common_mistake": "Путать constinit с const или constexpr.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constinit",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.start.static"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.constexpr"
+    },
+    {
+      "id": "cpp08e.constant_evaluation_branch_selection.theory",
+      "title": "std::is_constant_evaluated и обязательный константный контекст",
+      "principle": "std::is_constant_evaluated сообщает о manifestly constant-evaluated контексте, а не о фактической оптимизации компилятора.",
+      "mechanism": "В constexpr-инициализации и других обязательных константных контекстах результат true. В обычном вычислении результат false, даже если оптимизатор сворачивает выражение. Для некоторых инициализаторов возможна пробная constant evaluation; не следует переносить простой вывод на все контексты. Инициализация a требует constant expression, поэтому is_constant_evaluated() возвращает true. Вызов непосредственно при вычислении аргумента operator<< не является manifestly constant-evaluated, поэтому возвращает false. Возможная оптимизация обычного вызова не меняет этот наблюдаемый результат.",
+      "example": "#include <cassert>\n#include <type_traits>\nconstexpr bool check() { return std::is_constant_evaluated(); }\nstatic_assert(check());\nint main() { assert(!check()); }",
+      "common_mistake": "Считать результат индикатором оптимизации или наличия constexpr у функции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.const.eval",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.constexpr"
+    },
+    {
+      "id": "cpp08e.if_consteval_immediate_context.theory",
+      "title": "if consteval и immediate function context",
+      "principle": "if consteval выбирает ветвь по константному контексту и создаёт immediate function context в соответствующей ветви.",
+      "mechanism": "В C++23 истинная ветвь if consteval выполняется при manifestly constant-evaluated вычислении. В ней допускаются вызовы immediate functions с параметрами окружающей constexpr-функции. В отличие от обычного if constexpr условие не фиксирует выбор одной ветви для всей специализации. При обязательном константном вычислении выполняется первая ветвь if consteval. Она создаёт immediate function context, где вызов step(n) допустим. При обычном вызове выполняется else, поэтому получаем 4 и 5.",
+      "example": "#include <cassert>\nconstexpr int path() {\n  if consteval { return 6; }\n  else { return 7; }\n}\nstatic_assert(path() == 6);\nint main() { assert(path() == 7); }",
+      "common_mistake": "Заменять if consteval на if constexpr(std::is_constant_evaluated()) и ожидать одинакового поведения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.if",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.const",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.constexpr"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.constexpr"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "templates.concepts",
+      "question_family_id": "templates.concepts.concept_constrained_overload_fallback",
+      "previous_theory_id": null,
+      "theory_id": "cpp08e.concept_constrained_overload_fallback.theory",
+      "questions": [
+        {
+          "id": "concept_constrained_overload_fallback",
+          "content_revision": "2a0564a4f2a2a9aadd2ea65bd70c5b830cf50abd7466624468a7797abace6d21"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "templates.concepts",
+      "question_family_id": "templates.concepts.concept_named_constraint_subsumption",
+      "previous_theory_id": null,
+      "theory_id": "cpp08e.concept_named_constraint_subsumption.theory",
+      "questions": [
+        {
+          "id": "concept_named_constraint_subsumption",
+          "content_revision": "b564bedb50d62201e9729a3172988bb0b367d93af134117639ad40beeb1537ed"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "templates.concepts",
+      "question_family_id": "templates.concepts.concept_compound_requirement_expression_category",
+      "previous_theory_id": null,
+      "theory_id": "cpp08e.concept_compound_requirement_expression_category.theory",
+      "questions": [
+        {
+          "id": "concept_compound_requirement_expression_category",
+          "content_revision": "4aba17fbff7032b54587f6077ee498048b989088e6f2475a67f7910a5cfde484"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "templates.concepts",
+      "question_family_id": "templates.concepts.concept_compound_noexcept_requirement",
+      "previous_theory_id": null,
+      "theory_id": "cpp08e.concept_compound_noexcept_requirement.theory",
+      "questions": [
+        {
+          "id": "concept_compound_noexcept_requirement",
+          "content_revision": "c8012e77fcc1f8fcb78df45907ea158ceb3d248da4210d7a111eada3d43c8d2c"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "templates.concepts",
+      "question_family_id": "templates.concepts.concept_constraint_short_circuit",
+      "previous_theory_id": null,
+      "theory_id": "cpp08e.concept_constraint_short_circuit.theory",
+      "questions": [
+        {
+          "id": "concept_constraint_short_circuit",
+          "content_revision": "37ec2463e88a7f96c6ef9ad29f03245817c9be9e9035bb52d910704d3d75b579"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "templates.constexpr",
+      "question_family_id": "templates.constexpr.constexpr_runtime_and_constant_calls",
+      "previous_theory_id": null,
+      "theory_id": "cpp08e.constexpr_runtime_and_constant_calls.theory",
+      "questions": [
+        {
+          "id": "constexpr_runtime_and_constant_calls",
+          "content_revision": "85e86c1ed72228059e870f3c092b082f49ce72a45f961f301970cc7924e07baf"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "templates.constexpr",
+      "question_family_id": "templates.constexpr.consteval_immediate_invocation",
+      "previous_theory_id": null,
+      "theory_id": "cpp08e.consteval_immediate_invocation.theory",
+      "questions": [
+        {
+          "id": "consteval_immediate_invocation",
+          "content_revision": "cbee08c42ffd064bdd3a105701668efccea98216d2db1f7f71cad3ec2ecdddb2"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "templates.constexpr",
+      "question_family_id": "templates.constexpr.constinit_mutable_static_state",
+      "previous_theory_id": null,
+      "theory_id": "cpp08e.constinit_mutable_static_state.theory",
+      "questions": [
+        {
+          "id": "constinit_mutable_static_state",
+          "content_revision": "54bddf034d89a6aae500c79c1487e65c9379a82d1da651994a91037969912441"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "templates.constexpr",
+      "question_family_id": "templates.constexpr.constant_evaluation_branch_selection",
+      "previous_theory_id": null,
+      "theory_id": "cpp08e.constant_evaluation_branch_selection.theory",
+      "questions": [
+        {
+          "id": "constant_evaluation_branch_selection",
+          "content_revision": "7c1269acaddf8bac9a53154774ea6ce8216d22ca2b5b871a49ae3a06319eb5c7"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "templates.constexpr",
+      "question_family_id": "templates.constexpr.if_consteval_immediate_context",
+      "previous_theory_id": null,
+      "theory_id": "cpp08e.if_consteval_immediate_context.theory",
+      "questions": [
+        {
+          "id": "if_consteval_immediate_context",
+          "content_revision": "6511b6d18c5584238e7c01048be2b7446da44b371bbeef76bd731e58daf4cc29"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    }
+  ]
+}

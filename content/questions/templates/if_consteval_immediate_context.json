@@ -1,0 +1,42 @@
+{
+  "id": "if_consteval_immediate_context",
+  "public_id": "CR-000385",
+  "topic": "templates",
+  "skill_id": "templates.constexpr",
+  "question_family_id": "templates.constexpr.if_consteval_immediate_context",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "constant_evaluation",
+    "if_consteval_immediate_context"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <iostream>\nconsteval int step(int n) { return n + 1; }\nconstexpr int run(int n) {\n  if consteval {\n    return step(n);\n  } else {\n    return n + 2;\n  }\n}\nint main() {\n  constexpr int a = run(3);\n  std::cout << a << run(3);\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "44"
+      },
+      {
+        "id": "b",
+        "text": "45"
+      },
+      {
+        "id": "c",
+        "text": "54"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компиляции"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "При обязательном константном вычислении выполняется первая ветвь if consteval. Она создаёт immediate function context, где вызов step(n) допустим. При обычном вызове выполняется else, поэтому получаем 4 и 5.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/stmt.if"
+}
