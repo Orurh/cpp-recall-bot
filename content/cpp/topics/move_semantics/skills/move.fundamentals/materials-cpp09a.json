@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "move.fundamentals",
+  "theory": [
+    {
+      "id": "cpp09a.recall_exchange_move_only_owner.theory",
+      "title": "std::exchange и передача прежнего состояния",
+      "principle": "std::exchange заменяет значение объекта и возвращает его прежнее состояние.",
+      "mechanism": "Операция создаёт старое значение через перемещение из объекта, затем присваивает объекту новый аргумент с forwarding. Для move-only типов это позволяет одновременно сохранить старое владение и установить новое. Это не атомарная операция. std::exchange сначала перемещает прежнее значение p в возвращаемое состояние, затем присваивает p новое значение. Два unique_ptr теперь владеют разными int: old — 4, p — 7. Старый ресурс не уничтожается при замене, поскольку его владение уже перенесено.",
+      "example": "#include <cassert>\n#include <utility>\nint main() { int state=8; int previous=std::exchange(state,0); assert(previous==8 && state==0); }",
+      "common_mistake": "Путать std::exchange со swap или атомарным exchange.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/utility.exchange",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 259
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09a.recall_exchange_move_only_owner",
+      "title": "std::exchange и передача прежнего состояния",
+      "principle": "std::exchange заменяет значение объекта и возвращает его прежнее состояние.",
+      "mechanism": "Операция создаёт старое значение через перемещение из объекта, затем присваивает объекту новый аргумент с forwarding. Для move-only типов это позволяет одновременно сохранить старое владение и установить новое. Это не атомарная операция.",
+      "example": "#include <cassert>\n#include <utility>\nint main() { int state=8; int previous=std::exchange(state,0); assert(previous==8 && state==0); }",
+      "common_mistake": "Путать std::exchange со swap или атомарным exchange.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/utility.exchange",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 277
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 317,
+      "question_family_id": "move.fundamentals.recall_exchange_move_only_owner",
+      "theory_id": "cpp09a.recall_exchange_move_only_owner.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 295,
+      "question_id": "recall_exchange_move_only_owner",
+      "content_revision": "57c150272697301e68adaf47d9dcb45b2ebb07ee2696b81d859731264f11c4c7",
+      "reference_ids": [
+        "cpp09a.recall_exchange_move_only_owner"
+      ]
+    }
+  ]
+}

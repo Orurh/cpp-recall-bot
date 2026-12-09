@@ -1,0 +1,26 @@
+{
+  "id": "recall_pointer_to_member_category",
+  "public_id": "CR-000412",
+  "topic": "language_core",
+  "skill_id": "core.value_categories",
+  "question_family_id": "core.value_categories.recall_pointer_to_member_category",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "free_recall",
+    "recall_pointer_to_member_category"
+  ],
+  "text": "Что выведет программа в C++23? Введи только вывод, без пояснений.",
+  "code": "#include <iostream>\n#include <type_traits>\n#include <utility>\nstruct X { int n; };\nint main() {\n  X x{3};\n  auto member = &X::n;\n  std::cout << std::is_lvalue_reference_v<decltype((x.*member))>\n            << std::is_rvalue_reference_v<decltype((std::move(x).*member))>;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "11"
+    ]
+  },
+  "explanation": "Встроенный оператор .* с указателем на нестатический член данных даёт lvalue, когда объектный операнд является lvalue; в показанном xvalue-случае результат xvalue. decltype с дополнительными скобками отражает категорию выражения: int& и int&&.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.mptr.oper"
+}

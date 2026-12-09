@@ -1,0 +1,26 @@
+{
+  "id": "recall_raii_return_expression_before_cleanup",
+  "public_id": "CR-000415",
+  "topic": "language_core",
+  "skill_id": "raii.fundamentals",
+  "question_family_id": "raii.fundamentals.recall_raii_return_expression_before_cleanup",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "free_recall",
+    "recall_raii_return_expression_before_cleanup"
+  ],
+  "text": "Что выведет программа в C++23? Введи только вывод, без пояснений.",
+  "code": "#include <iostream>\nstruct Guard {\n  int& value;\n  ~Guard() { value += 5; }\n};\nint compute(int& n) {\n  Guard g{n};\n  n += 2;\n  return n;\n}\nint main() {\n  int n = 1;\n  int result = compute(n);\n  std::cout << result << n;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "38"
+    ]
+  },
+  "explanation": "Сначала вычисляется return n и инициализируется результат типа int со значением 3. Затем уничтожаются локальные объекты compute, в том числе g, который изменяет n до 8. Сохранённый результат уже отдельное значение 3.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/stmt.return"
+}

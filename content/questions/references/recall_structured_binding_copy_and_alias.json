@@ -1,0 +1,26 @@
+{
+  "id": "recall_structured_binding_copy_and_alias",
+  "public_id": "CR-000411",
+  "topic": "references",
+  "skill_id": "references.fundamentals",
+  "question_family_id": "references.fundamentals.recall_structured_binding_copy_and_alias",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "free_recall",
+    "recall_structured_binding_copy_and_alias"
+  ],
+  "text": "Что выведет программа в C++23? Введи только вывод, без пояснений.",
+  "code": "#include <iostream>\nstruct Pair { int x; int y; };\nint main() {\n  Pair p{2, 5};\n  auto [a, b] = p;\n  auto& [c, d] = p;\n  a += 3;\n  d += 2;\n  std::cout << a << b << c << d;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "5527"
+    ]
+  },
+  "explanation": "Первая structured binding создаёт скрытый объект-копию Pair; a и b обозначают его поля. Вторая связывает скрытую ссылку с p; c и d обозначают поля p. Изменение a не затрагивает p.x, а d изменяет p.y до 7. Значения a,b,c,d — 5,5,2,7.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.struct.bind"
+}

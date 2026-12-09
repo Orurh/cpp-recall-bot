@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "skill_id": "references.fundamentals",
+  "theory": [
+    {
+      "id": "cpp09a.recall_structured_binding_copy_and_alias.theory",
+      "title": "Structured bindings и скрытый объект",
+      "principle": "Спецификаторы auto и auto& у structured binding определяют способ создания скрытой сущности, через которую доступны компоненты.",
+      "mechanism": "При разложении класса без tuple-протокола имена обозначают соответствующие члены скрытого объекта. Если скрытая сущность является ссылкой, изменение компонентов может менять исходный объект. Отдельно проверяйте способ инициализации и время жизни. Первая structured binding создаёт скрытый объект-копию Pair; a и b обозначают его поля. Вторая связывает скрытую ссылку с p; c и d обозначают поля p. Изменение a не затрагивает p.x, а d изменяет p.y до 7. Значения a,b,c,d — 5,5,2,7.",
+      "example": "#include <cassert>\nint main() { int data[]{1,2}; auto& [x,y]=data; x=9; assert(data[0]==9 && y==2); }",
+      "common_mistake": "Считать, что каждое имя structured binding всегда является копией исходного элемента.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.struct.bind"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 257
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09a.recall_structured_binding_copy_and_alias",
+      "title": "Structured bindings и скрытый объект",
+      "principle": "Спецификаторы auto и auto& у structured binding определяют способ создания скрытой сущности, через которую доступны компоненты.",
+      "mechanism": "При разложении класса без tuple-протокола имена обозначают соответствующие члены скрытого объекта. Если скрытая сущность является ссылкой, изменение компонентов может менять исходный объект. Отдельно проверяйте способ инициализации и время жизни.",
+      "example": "#include <cassert>\nint main() { int data[]{1,2}; auto& [x,y]=data; x=9; assert(data[0]==9 && y==2); }",
+      "common_mistake": "Считать, что каждое имя structured binding всегда является копией исходного элемента.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.struct.bind"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 275
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 315,
+      "question_family_id": "references.fundamentals.recall_structured_binding_copy_and_alias",
+      "theory_id": "cpp09a.recall_structured_binding_copy_and_alias.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 293,
+      "question_id": "recall_structured_binding_copy_and_alias",
+      "content_revision": "c1b95a5c7965616776c830909f245a7e3ddb98fd7f35ae4d2ec2657763acf89e",
+      "reference_ids": [
+        "cpp09a.recall_structured_binding_copy_and_alias"
+      ]
+    }
+  ]
+}

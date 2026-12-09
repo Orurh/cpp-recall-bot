@@ -1,0 +1,26 @@
+{
+  "id": "recall_unique_ptr_release_adopt",
+  "public_id": "CR-000414",
+  "topic": "lifetime",
+  "skill_id": "lifetime.smart_pointers",
+  "question_family_id": "lifetime.smart_pointers.recall_unique_ptr_release_adopt",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "free_recall",
+    "recall_unique_ptr_release_adopt"
+  ],
+  "text": "Что выведет программа в C++23? Введи только вывод, без пояснений.",
+  "code": "#include <iostream>\n#include <memory>\nstruct Trace { ~Trace() { std::cout << 'D'; } };\nint main() {\n  auto p = std::make_unique<Trace>();\n  Trace* raw = p.release();\n  std::cout << (p == nullptr);\n  {\n    std::unique_ptr<Trace> q(raw);\n    std::cout << 'A';\n  }\n  std::cout << 'B';\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "1ADB"
+    ]
+  },
+  "explanation": "release возвращает указатель и прекращает владение p, не уничтожая объект. p становится пустым. q принимает единственное владение, печатается A, при выходе из блока q удаляет Trace (D), затем печатается B.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.modifiers"
+}

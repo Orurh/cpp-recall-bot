@@ -408,5 +408,17 @@
   "coroutine_suspend_resume_trace": "CR-000407",
   "coroutine_final_suspend_done": "CR-000408",
   "coroutine_destroy_suspended_local": "CR-000409",
-  "coroutine_parameter_copy_vs_reference": "CR-000410"
+  "coroutine_parameter_copy_vs_reference": "CR-000410",
+  "recall_structured_binding_copy_and_alias": "CR-000411",
+  "recall_pointer_to_member_category": "CR-000412",
+  "recall_exchange_move_only_owner": "CR-000413",
+  "recall_unique_ptr_release_adopt": "CR-000414",
+  "recall_raii_return_expression_before_cleanup": "CR-000415",
+  "recall_exception_mutated_object_rethrow": "CR-000416",
+  "recall_noexcept_operand_not_evaluated": "CR-000417",
+  "recall_array_reference_template_deduction": "CR-000418",
+  "recall_if_constexpr_reference_trait": "CR-000419",
+  "recall_atomic_fetch_or_previous_bits": "CR-000420",
+  "recall_atomic_flag_test_and_clear": "CR-000421",
+  "recall_promise_exception_future_get": "CR-000422"
 }

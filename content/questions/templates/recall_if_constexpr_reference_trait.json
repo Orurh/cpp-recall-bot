@@ -1,0 +1,26 @@
+{
+  "id": "recall_if_constexpr_reference_trait",
+  "public_id": "CR-000419",
+  "topic": "templates",
+  "skill_id": "templates.constexpr",
+  "question_family_id": "templates.constexpr.recall_if_constexpr_reference_trait",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "free_recall",
+    "recall_if_constexpr_reference_trait"
+  ],
+  "text": "Что выведет программа в C++23? Введи только вывод, без пояснений.",
+  "code": "#include <iostream>\n#include <type_traits>\ntemplate<class T>\nchar classify(T&&) {\n  if constexpr (std::is_lvalue_reference_v<T>)\n    return 'L';\n  else if constexpr (std::is_const_v<std::remove_reference_t<T>>)\n    return 'C';\n  else\n    return 'R';\n}\nint main() {\n  const int c = 1;\n  std::cout << classify(c) << classify(2) << classify(static_cast<const int&&>(c));\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "LRC"
+    ]
+  },
+  "explanation": "Для const lvalue T=const int&, первая ветвь истинна. Для prvalue 2 T=int, обе проверки ложны. Для const int xvalue T=const int, T не ссылка, но const-квалификация сохранена. Получается LRC.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/stmt.if"
+}

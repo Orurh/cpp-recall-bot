@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.async",
+  "theory": [
+    {
+      "id": "cpp09a.recall_promise_exception_future_get.theory",
+      "title": "Исключение как результат future",
+      "principle": "Общее состояние promise/future может содержать значение или исключение.",
+      "mechanism": "set_exception делает состояние готовым с сохранённым exception_ptr. future::get извлекает результат и при наличии исключения выбрасывает его. Для обычного future после get состояние больше не доступно через этот объект; shared_future имеет иной контракт. set_exception помещает исключение в shared state, а не бросает сохранённый int непосредственно в main. future::get получает готовый результат и повторно выбрасывает исключение. Вызов get освобождает shared state у future, поэтому после обработчика valid() равно false.",
+      "example": "#include <cassert>\n#include <future>\nint main(){std::promise<int> p; auto f=p.get_future(); p.set_value(9); assert(f.get()==9); assert(!f.valid());}",
+      "common_mistake": "Ожидать, что исключение из shared state будет брошено в момент set_exception.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.promise",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.unique.future"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 268
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09a.recall_promise_exception_future_get",
+      "title": "Исключение как результат future",
+      "principle": "Общее состояние promise/future может содержать значение или исключение.",
+      "mechanism": "set_exception делает состояние готовым с сохранённым exception_ptr. future::get извлекает результат и при наличии исключения выбрасывает его. Для обычного future после get состояние больше не доступно через этот объект; shared_future имеет иной контракт.",
+      "example": "#include <cassert>\n#include <future>\nint main(){std::promise<int> p; auto f=p.get_future(); p.set_value(9); assert(f.get()==9); assert(!f.valid());}",
+      "common_mistake": "Ожидать, что исключение из shared state будет брошено в момент set_exception.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.promise",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.unique.future"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 286
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 326,
+      "question_family_id": "concurrency.async.recall_promise_exception_future_get",
+      "theory_id": "cpp09a.recall_promise_exception_future_get.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 304,
+      "question_id": "recall_promise_exception_future_get",
+      "content_revision": "bf1ccd1063bcb6d69723d69fc175952243b45aea5ead74d764519f7214d6ed86",
+      "reference_ids": [
+        "cpp09a.recall_promise_exception_future_get"
+      ]
+    }
+  ]
+}

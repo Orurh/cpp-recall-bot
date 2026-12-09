@@ -2409,6 +2409,48 @@ static_assert(!Drawable<Point>);
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assertEqual(result.stdout, expected if kind == 'card' else '')
 
+    def test_cpp09a_free_recall(self):
+        cases = {
+            'recall_structured_binding_copy_and_alias': "5527",
+            'recall_pointer_to_member_category': "11",
+            'recall_exchange_move_only_owner': "47",
+            'recall_unique_ptr_release_adopt': "1ADB",
+            'recall_raii_return_expression_before_cleanup': "38",
+            'recall_exception_mutated_object_rethrow': "5",
+            'recall_noexcept_operand_not_evaluated': "123",
+            'recall_array_reference_template_deduction': "31",
+            'recall_if_constexpr_reference_trait': "LRC",
+            'recall_atomic_fetch_or_previous_bits': "132",
+            'recall_atomic_flag_test_and_clear': "010",
+            'recall_promise_exception_future_get': "70",
+        }
+        references = {}
+        for path in (ROOT / 'content/cpp/topics').glob('*/skills/*/materials-cpp09a.json'):
+            for ref in json.loads(path.read_text(encoding='utf-8'))['references']:
+                references[ref['id']] = ref['example']
+        self.assertEqual(len(references), len(cases))
+        for question_id, expected in cases.items():
+            with self.subTest(question_id=question_id):
+                matches = list((ROOT / 'content/questions').glob('*/' + question_id + '.json'))
+                self.assertEqual(len(matches), 1)
+                card = json.loads(matches[0].read_text(encoding='utf-8'))
+                self.assertEqual(card['task']['type'], 'short_answer')
+                self.assertEqual(card['task']['accepted_answers'], [expected])
+                self.assertNotIn('options', card['task'])
+                for kind, code in [('card', card['code']), ('help', references['cpp09a.' + question_id])]:
+                    with tempfile.TemporaryDirectory(prefix='cpp09a-') as directory:
+                        root = Path(directory)
+                        source, binary = root / 'main.cpp', root / 'program'
+                        source.write_text(code, encoding='utf-8')
+                        compiled = subprocess.run(
+                            [COMPILER, '-std=c++23', '-O0', '-pthread', '-Wall', '-Wextra',
+                             '-pedantic-errors', str(source), '-o', str(binary)],
+                            capture_output=True, text=True, timeout=40)
+                        self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                        result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(result.stdout, expected if kind == 'card' else '')
+
     def test_actual_card_programs(self):
         # Expected results are independently recorded by the source review, not read from the answer key.
         cases = {

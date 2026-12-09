@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-09A free-response output prediction; editorial self-review; compiler verification pending CI.",
+  "reviews": [
+    {
+      "question_id": "recall_structured_binding_copy_and_alias",
+      "public_id": "CR-000411",
+      "content_revision": "c1b95a5c7965616776c830909f245a7e3ddb98fd7f35ae4d2ec2657763acf89e",
+      "standard": "C++23",
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.recall_structured_binding_copy_and_alias",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Первая structured binding создаёт скрытый объект-копию Pair; a и b обозначают его поля. Вторая связывает скрытую ссылку с p; c и d обозначают поля p. Изменение a не затрагивает p.x, а d изменяет p.y до 7. Значения a,b,c,d — 5,5,2,7.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.struct.bind"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 78fc18ec7e5794abb762d53756504b8520b64e1eae96dd0a2bb274cd4ceccd8c; help example SHA-256 8cd2cc2217c1a3da63e948d24661eaf55f7330f0a4adcba1fee96f739bdd1a7a; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "recall_pointer_to_member_category",
+      "public_id": "CR-000412",
+      "content_revision": "86404cc5da2ea4264953b79d2e301aacdac27249dad625beab1af86b4b091e67",
+      "standard": "C++23",
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.recall_pointer_to_member_category",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Встроенный оператор .* с указателем на нестатический член данных даёт lvalue, когда объектный операнд является lvalue; в показанном xvalue-случае результат xvalue. decltype с дополнительными скобками отражает категорию выражения: int& и int&&.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.mptr.oper",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 efd66e849a105fa49d540d90685378da5dd15321e984948553f90047506baf14; help example SHA-256 ee8e83370320735a8cc4bcc95b41aea64aa325214540a4273fc587e3e80f5cd3; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "recall_exchange_move_only_owner",
+      "public_id": "CR-000413",
+      "content_revision": "57c150272697301e68adaf47d9dcb45b2ebb07ee2696b81d859731264f11c4c7",
+      "standard": "C++23",
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.recall_exchange_move_only_owner",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "std::exchange сначала перемещает прежнее значение p в возвращаемое состояние, затем присваивает p новое значение. Два unique_ptr теперь владеют разными int: old — 4, p — 7. Старый ресурс не уничтожается при замене, поскольку его владение уже перенесено.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/utility.exchange",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 1685a43c3552b007921c806488227b018620ba34b5565be8a4f095e8d48fa126; help example SHA-256 6791ca0978ffc177eee466693009f4d7e51b180651ff87a56a6366fe1cdf0619; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "recall_unique_ptr_release_adopt",
+      "public_id": "CR-000414",
+      "content_revision": "3d336cd50a411259ff9acb75bf2ca3cb7ec1b6985ef41cd0400023f49ebff956",
+      "standard": "C++23",
+      "skill_id": "lifetime.smart_pointers",
+      "question_family_id": "lifetime.smart_pointers.recall_unique_ptr_release_adopt",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "release возвращает указатель и прекращает владение p, не уничтожая объект. p становится пустым. q принимает единственное владение, печатается A, при выходе из блока q удаляет Trace (D), затем печатается B.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 5367da4132b16201bd3c34b0b526da1194f0be3cf06b547afd1e26913d0688da; help example SHA-256 8380c48c6158019476d1c03552d98c96dddb5a8e6f6352151f9d8bb13b177b83; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "recall_raii_return_expression_before_cleanup",
+      "public_id": "CR-000415",
+      "content_revision": "414d5b8f7cd27c3c4822ca9d6cb74ea77fea27e52b20a70cc0a70ab813c8920e",
+      "standard": "C++23",
+      "skill_id": "raii.fundamentals",
+      "question_family_id": "raii.fundamentals.recall_raii_return_expression_before_cleanup",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Сначала вычисляется return n и инициализируется результат типа int со значением 3. Затем уничтожаются локальные объекты compute, в том числе g, который изменяет n до 8. Сохранённый результат уже отдельное значение 3.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.return",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 01f7be724d8fe983f568567d19dfe22cd014f740ebdda414a10bb0b21b4bd3bd; help example SHA-256 caee5287eef4c5b765afe00f10b16e112f83b979b999d2536b47e026aa92b2e5; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "recall_exception_mutated_object_rethrow",
+      "public_id": "CR-000416",
+      "content_revision": "8ac52ced56b57f6d7c169e65e6459d3e106cd15aa0efbbe709c06509defcfaa5",
+      "standard": "C++23",
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.recall_exception_mutated_object_rethrow",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Неконстантная ссылка обработчика обозначает объект исключения, а не отдельную копию. Изменение code относится к самому исключению. throw; реактивирует то же исключение, поэтому внешний обработчик видит 5.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.throw"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 a235b3f002059816839eb465c7a3fb0d0e0a4c8570c19df824e5883c45ee7e40; help example SHA-256 e6592d76425f5dc3513f1fcbeef59da44daa2592d0e25726b802bb1a86d2103c; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "recall_noexcept_operand_not_evaluated",
+      "public_id": "CR-000417",
+      "content_revision": "88fc93254f0c8b7bdfadeed59f1523c4bb4e1c644e8d88d81e7fe1c05b798462",
+      "standard": "C++23",
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.recall_noexcept_operand_not_evaluated",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Операнд noexcept не вычисляется, поэтому f(n) в проверке не увеличивает n. Функция имеет non-throwing specification, оператор возвращает true, печатается 1, затем исходное n=2. Реальный вызов f(n) увеличивает n до 3.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.unary.noexcept",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.spec"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 56632e0fcfe878989566622524d4fe4f3ac493f39af1979d3377ff0a8a714471; help example SHA-256 0ca908efaf8a928bfae02e2dd36f5c4d4e6689cc7774c5349a2fbb07fdb04442; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "recall_array_reference_template_deduction",
+      "public_id": "CR-000418",
+      "content_revision": "232d75c3c75280b477a16bb9f3212fadc166153323ae636fc53aba18006bf9fe",
+      "standard": "C++23",
+      "skill_id": "templates.deduction",
+      "question_family_id": "templates.deduction.recall_array_reference_template_deduction",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Для T(&)[N] выводятся T=int и N=3, поскольку параметр — ссылка на массив. При выводе T для параметра по значению в pointer массив преобразуется в указатель, T=int*. Поэтому count возвращает 3, а pointer — true.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.array"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 2f4d9a4e30d7d7a23587d2c9cd5061d459e5defc32a7a933e87637898e5fbb4c; help example SHA-256 df5d37e23baf1cd54c7bdd1d9d75517d2318bb984887ec240e25efe04b5ae3ca; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "recall_if_constexpr_reference_trait",
+      "public_id": "CR-000419",
+      "content_revision": "fbc840a044873628807e728a04e6b59e56a00bce8335b66427536c9133d0f4de",
+      "standard": "C++23",
+      "skill_id": "templates.constexpr",
+      "question_family_id": "templates.constexpr.recall_if_constexpr_reference_trait",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Для const lvalue T=const int&, первая ветвь истинна. Для prvalue 2 T=int, обе проверки ложны. Для const int xvalue T=const int, T не ссылка, но const-квалификация сохранена. Получается LRC.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.if",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.cat"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 1b41b1fbeb5d0fa6613e2d4f574bd42418edad9695a07a28b1d9297a2175cb4a; help example SHA-256 c1f0ab0048e870d74f2f1803503f518a2721827560ae7b71309d38ea00a50fee; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "recall_atomic_fetch_or_previous_bits",
+      "public_id": "CR-000420",
+      "content_revision": "c71ceba1565ab2833e3977da2ce30f025566584083e9890e6f54d49d7c3e304a",
+      "standard": "C++23",
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.recall_atomic_fetch_or_previous_bits",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "fetch_or возвращает прежнее 1, атомарно устанавливая 1|2=3. fetch_and возвращает прежнее 3, записывая 3&2=2. Других потоков нет. Итоговые значения 1,3,2.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.int"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 9fe1b8d22848d84170974995b6bc6af2d3b357e5f82b20a14387bbbf305e29e0; help example SHA-256 f1d7b26873af928afd23f987cab65e876570c9e22189a0604e5369ae005e9cc4; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "recall_atomic_flag_test_and_clear",
+      "public_id": "CR-000421",
+      "content_revision": "4cbf24762d4e16db243b0d7a47c848d2e6cec04221b43eb27460e90ed428b19c",
+      "standard": "C++23",
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.recall_atomic_flag_test_and_clear",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "В C++23 default construction инициализирует atomic_flag в cleared state. Первый test_and_set возвращает прежнее false и устанавливает флаг. Второй возвращает true. clear сбрасывает флаг, test читает false.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.flag"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 81c89fc6945aba6f4ac20c4003bb62675f51ba654f94b3c650cff23142f1bc2c; help example SHA-256 1127f81757b36679e23a14a27e871261268ad304553756b53c176a4a64ae43c2; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "recall_promise_exception_future_get",
+      "public_id": "CR-000422",
+      "content_revision": "bf1ccd1063bcb6d69723d69fc175952243b45aea5ead74d764519f7214d6ed86",
+      "standard": "C++23",
+      "skill_id": "concurrency.async",
+      "question_family_id": "concurrency.async.recall_promise_exception_future_get",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "set_exception помещает исключение в shared state, а не бросает сохранённый int непосредственно в main. future::get получает готовый результат и повторно выбрасывает исключение. Вызов get освобождает shared state у future, поэтому после обработчика valid() равно false.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.promise",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.unique.future"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 2045d24015d450da14cbb439389683104d25c64ea13641ae6df9480e71b6fda4; help example SHA-256 a9c8ee893c41cbad1ecbcc5827bc6d005eed3e3ab5b4804a5b18e51b50f2451c; compiler regression added, execution pending CI.",
+      "independent": false
+    }
+  ]
+}

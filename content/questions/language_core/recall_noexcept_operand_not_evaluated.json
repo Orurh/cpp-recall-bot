@@ -1,0 +1,26 @@
+{
+  "id": "recall_noexcept_operand_not_evaluated",
+  "public_id": "CR-000417",
+  "topic": "language_core",
+  "skill_id": "core.exception_safety",
+  "question_family_id": "core.exception_safety.recall_noexcept_operand_not_evaluated",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "free_recall",
+    "recall_noexcept_operand_not_evaluated"
+  ],
+  "text": "Что выведет программа в C++23? Введи только вывод, без пояснений.",
+  "code": "#include <iostream>\nint f(int& n) noexcept { return ++n; }\nint main() {\n  int n = 2;\n  std::cout << noexcept(f(n)) << n;\n  std::cout << f(n);\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "123"
+    ]
+  },
+  "explanation": "Операнд noexcept не вычисляется, поэтому f(n) в проверке не увеличивает n. Функция имеет non-throwing specification, оператор возвращает true, печатается 1, затем исходное n=2. Реальный вызов f(n) увеличивает n до 3.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.unary.noexcept"
+}

@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "templates.deduction",
+  "theory": [
+    {
+      "id": "cpp09a.recall_array_reference_template_deduction.theory",
+      "title": "Вывод параметра массива",
+      "principle": "Параметр-ссылка на массив позволяет вывести его размер без array-to-pointer преобразования при выводе.",
+      "mechanism": "При выводе шаблонного параметра по значению аргумент-массив преобразуется к указателю. Для ссылочного параметра действуют другие правила; форма T(&)[N] позволяет вывести тип элемента и размер. Для T(&)[N] выводятся T=int и N=3, поскольку параметр — ссылка на массив. При выводе T для параметра по значению в pointer массив преобразуется в указатель, T=int*. Поэтому count возвращает 3, а pointer — true.",
+      "example": "#include <cstddef>\ntemplate<class T,std::size_t N> constexpr std::size_t extent(T(&)[N]){return N;}\nint main(){char a[5]{}; static_assert(extent(a)==5);}",
+      "common_mistake": "Считать массив и указатель одним типом на всех этапах вывода.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.array"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 264
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09a.recall_array_reference_template_deduction",
+      "title": "Вывод параметра массива",
+      "principle": "Параметр-ссылка на массив позволяет вывести его размер без array-to-pointer преобразования при выводе.",
+      "mechanism": "При выводе шаблонного параметра по значению аргумент-массив преобразуется к указателю. Для ссылочного параметра действуют другие правила; форма T(&)[N] позволяет вывести тип элемента и размер.",
+      "example": "#include <cstddef>\ntemplate<class T,std::size_t N> constexpr std::size_t extent(T(&)[N]){return N;}\nint main(){char a[5]{}; static_assert(extent(a)==5);}",
+      "common_mistake": "Считать массив и указатель одним типом на всех этапах вывода.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.array"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 282
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 322,
+      "question_family_id": "templates.deduction.recall_array_reference_template_deduction",
+      "theory_id": "cpp09a.recall_array_reference_template_deduction.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 300,
+      "question_id": "recall_array_reference_template_deduction",
+      "content_revision": "232d75c3c75280b477a16bb9f3212fadc166153323ae636fc53aba18006bf9fe",
+      "reference_ids": [
+        "cpp09a.recall_array_reference_template_deduction"
+      ]
+    }
+  ]
+}
