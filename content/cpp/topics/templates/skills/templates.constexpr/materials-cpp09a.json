@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "skill_id": "templates.constexpr",
+  "theory": [
+    {
+      "id": "cpp09a.recall_if_constexpr_reference_trait.theory",
+      "title": "if constexpr и свойства выведенного типа",
+      "principle": "Ветвь if constexpr выбирается отдельно для каждой специализации по значению константного условия.",
+      "mechanism": "При forwarding reference lvalue-аргумент приводит к выводу T как lvalue-ссылки, а rvalue — к нессылочному T с соответствующей cv-квалификацией. remove_reference не снимает const. Порядок проверок в цепочке влияет на выбранную ветвь. Для const lvalue T=const int&, первая ветвь истинна. Для prvalue 2 T=int, обе проверки ложны. Для const int xvalue T=const int, T не ссылка, но const-квалификация сохранена. Получается LRC.",
+      "example": "#include <type_traits>\ntemplate<class T> constexpr int category(T&&){if constexpr(std::is_lvalue_reference_v<T>)return 1;else return 2;}\nint main(){int n=0; static_assert(category(n)==1); static_assert(category(3)==2);}",
+      "common_mistake": "Проверять const у ссылочного типа без учёта remove_reference.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.if",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.cat"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 265
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09a.recall_if_constexpr_reference_trait",
+      "title": "if constexpr и свойства выведенного типа",
+      "principle": "Ветвь if constexpr выбирается отдельно для каждой специализации по значению константного условия.",
+      "mechanism": "При forwarding reference lvalue-аргумент приводит к выводу T как lvalue-ссылки, а rvalue — к нессылочному T с соответствующей cv-квалификацией. remove_reference не снимает const. Порядок проверок в цепочке влияет на выбранную ветвь.",
+      "example": "#include <type_traits>\ntemplate<class T> constexpr int category(T&&){if constexpr(std::is_lvalue_reference_v<T>)return 1;else return 2;}\nint main(){int n=0; static_assert(category(n)==1); static_assert(category(3)==2);}",
+      "common_mistake": "Проверять const у ссылочного типа без учёта remove_reference.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.if",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.cat"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 283
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 323,
+      "question_family_id": "templates.constexpr.recall_if_constexpr_reference_trait",
+      "theory_id": "cpp09a.recall_if_constexpr_reference_trait.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 301,
+      "question_id": "recall_if_constexpr_reference_trait",
+      "content_revision": "fbc840a044873628807e728a04e6b59e56a00bce8335b66427536c9133d0f4de",
+      "reference_ids": [
+        "cpp09a.recall_if_constexpr_reference_trait"
+      ]
+    }
+  ]
+}

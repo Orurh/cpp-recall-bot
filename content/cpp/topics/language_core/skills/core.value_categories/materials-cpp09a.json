@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.value_categories",
+  "theory": [
+    {
+      "id": "cpp09a.recall_pointer_to_member_category.theory",
+      "title": "Категория результата оператора .*",
+      "principle": "Указатель на член данных применяется к конкретному объекту; категория результата зависит от категории объектного операнда.",
+      "mechanism": "Для встроенного .* с указателем на член данных результат является lvalue при lvalue-объекте и xvalue в остальных допустимых случаях. Это доступ к подобъекту, а не само по себе копирование или перемещение. Встроенный оператор .* с указателем на нестатический член данных даёт lvalue, когда объектный операнд является lvalue; в показанном xvalue-случае результат xvalue. decltype с дополнительными скобками отражает категорию выражения: int& и int&&.",
+      "example": "#include <cassert>\nstruct Box { int value; };\nint main() { Box b{1}; int Box::* p=&Box::value; b.*p=7; assert(b.value==7); }",
+      "common_mistake": "Считать указатель на член обычным указателем на отдельный int.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.mptr.oper",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 258
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09a.recall_pointer_to_member_category",
+      "title": "Категория результата оператора .*",
+      "principle": "Указатель на член данных применяется к конкретному объекту; категория результата зависит от категории объектного операнда.",
+      "mechanism": "Для встроенного .* с указателем на член данных результат является lvalue при lvalue-объекте и xvalue в остальных допустимых случаях. Это доступ к подобъекту, а не само по себе копирование или перемещение.",
+      "example": "#include <cassert>\nstruct Box { int value; };\nint main() { Box b{1}; int Box::* p=&Box::value; b.*p=7; assert(b.value==7); }",
+      "common_mistake": "Считать указатель на член обычным указателем на отдельный int.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.mptr.oper",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 276
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 316,
+      "question_family_id": "core.value_categories.recall_pointer_to_member_category",
+      "theory_id": "cpp09a.recall_pointer_to_member_category.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 294,
+      "question_id": "recall_pointer_to_member_category",
+      "content_revision": "86404cc5da2ea4264953b79d2e301aacdac27249dad625beab1af86b4b091e67",
+      "reference_ids": [
+        "cpp09a.recall_pointer_to_member_category"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-09A free-response output prediction; editorial self-review; compiler verification pending CI.",
+  "references": [
+    {
+      "id": "cpp09a.recall_structured_binding_copy_and_alias",
+      "content_revision": "becc7c4655cd6c825416d47732a31b50e92833593a62990e7a47e04733d012ea",
+      "example": "#include <cassert>\nint main() { int data[]{1,2}; auto& [x,y]=data; x=9; assert(data[0]==9 && y==2); }"
+    },
+    {
+      "id": "cpp09a.recall_pointer_to_member_category",
+      "content_revision": "d5c1d7cb5e5a8d636afc60099d421a2cbcb987d10a9f5bcd518dc46b0ced9806",
+      "example": "#include <cassert>\nstruct Box { int value; };\nint main() { Box b{1}; int Box::* p=&Box::value; b.*p=7; assert(b.value==7); }"
+    },
+    {
+      "id": "cpp09a.recall_exchange_move_only_owner",
+      "content_revision": "9e7ef31b9810ff2856317122ac58cc90b7f8dd53d539b114da95de92b83f880e",
+      "example": "#include <cassert>\n#include <utility>\nint main() { int state=8; int previous=std::exchange(state,0); assert(previous==8 && state==0); }"
+    },
+    {
+      "id": "cpp09a.recall_unique_ptr_release_adopt",
+      "content_revision": "f00d3cabb67f115926d2a4b7417f092a99bce56bdc9002820033f0b2a1665615",
+      "example": "#include <cassert>\n#include <memory>\nint main() { auto p=std::make_unique<int>(6); int* raw=p.release(); std::unique_ptr<int> owner(raw); assert(!p && *owner==6); }"
+    },
+    {
+      "id": "cpp09a.recall_raii_return_expression_before_cleanup",
+      "content_revision": "6c4738f664c1fe6c61b9e58cbd5bb102cca7baf3db02f85d541c4fdef474c869",
+      "example": "#include <cassert>\nstruct Cleanup { bool& done; ~Cleanup(){done=true;} };\nint f(bool& done){ Cleanup c{done}; return done?1:0; }\nint main(){bool done=false; int result=f(done); assert(result==0 && done);}"
+    },
+    {
+      "id": "cpp09a.recall_exception_mutated_object_rethrow",
+      "content_revision": "72136bf09a8d5a1c2db6ce1a929c8be154070214ca57d862580e094f3c9cef0a",
+      "example": "#include <cassert>\nstruct Error { int n; };\nint main(){try{throw Error{7};}catch(Error& e){++e.n; assert(e.n==8);}}"
+    },
+    {
+      "id": "cpp09a.recall_noexcept_operand_not_evaluated",
+      "content_revision": "b2610ac9829a9bebfa4197c2e1aa4ccabf2c1265264fee570705c603081c253b",
+      "example": "#include <cassert>\nint main(){int n=0; static_assert(noexcept(++n)); assert(n==0);}"
+    },
+    {
+      "id": "cpp09a.recall_array_reference_template_deduction",
+      "content_revision": "045cc9b9c897c9948fb0fbfa7ceef9da82590f752488e2fb5370cb740c7aa2fd",
+      "example": "#include <cstddef>\ntemplate<class T,std::size_t N> constexpr std::size_t extent(T(&)[N]){return N;}\nint main(){char a[5]{}; static_assert(extent(a)==5);}"
+    },
+    {
+      "id": "cpp09a.recall_if_constexpr_reference_trait",
+      "content_revision": "621f986da63cfd2c5194ecd4a33f92df60543af4348c2958b4a644177be0241d",
+      "example": "#include <type_traits>\ntemplate<class T> constexpr int category(T&&){if constexpr(std::is_lvalue_reference_v<T>)return 1;else return 2;}\nint main(){int n=0; static_assert(category(n)==1); static_assert(category(3)==2);}"
+    },
+    {
+      "id": "cpp09a.recall_atomic_fetch_or_previous_bits",
+      "content_revision": "7cb87be5d406bf796fb567f0e31830befd252dd65d54e2149c6d12d1ce494d3d",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<unsigned> mask{4}; auto old=mask.fetch_or(1); assert(old==4 && mask.load()==5);}"
+    },
+    {
+      "id": "cpp09a.recall_atomic_flag_test_and_clear",
+      "content_revision": "a8b84130e70955ac33791b92bc82bc11ef6e1c74d5a84bf2ac486689461c9d3d",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic_flag flag{}; assert(!flag.test()); flag.test_and_set(); assert(flag.test());}"
+    },
+    {
+      "id": "cpp09a.recall_promise_exception_future_get",
+      "content_revision": "77a9dedd97e30c24e324cea5bdf4055501f0b60722a376b4e69f2be4dcbef11e",
+      "example": "#include <cassert>\n#include <future>\nint main(){std::promise<int> p; auto f=p.get_future(); p.set_value(9); assert(f.get()==9); assert(!f.valid());}"
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "recall_structured_binding_copy_and_alias",
+      "public_id": "CR-000411",
+      "content_revision": "c1b95a5c7965616776c830909f245a7e3ddb98fd7f35ae4d2ec2657763acf89e",
+      "reference_ids": [
+        "cpp09a.recall_structured_binding_copy_and_alias"
+      ],
+      "rationale": "Отдельный пример механизма, не повторяющий точный вывод задания."
+    },
+    {
+      "question_id": "recall_pointer_to_member_category",
+      "public_id": "CR-000412",
+      "content_revision": "86404cc5da2ea4264953b79d2e301aacdac27249dad625beab1af86b4b091e67",
+      "reference_ids": [
+        "cpp09a.recall_pointer_to_member_category"
+      ],
+      "rationale": "Отдельный пример механизма, не повторяющий точный вывод задания."
+    },
+    {
+      "question_id": "recall_exchange_move_only_owner",
+      "public_id": "CR-000413",
+      "content_revision": "57c150272697301e68adaf47d9dcb45b2ebb07ee2696b81d859731264f11c4c7",
+      "reference_ids": [
+        "cpp09a.recall_exchange_move_only_owner"
+      ],
+      "rationale": "Отдельный пример механизма, не повторяющий точный вывод задания."
+    },
+    {
+      "question_id": "recall_unique_ptr_release_adopt",
+      "public_id": "CR-000414",
+      "content_revision": "3d336cd50a411259ff9acb75bf2ca3cb7ec1b6985ef41cd0400023f49ebff956",
+      "reference_ids": [
+        "cpp09a.recall_unique_ptr_release_adopt"
+      ],
+      "rationale": "Отдельный пример механизма, не повторяющий точный вывод задания."
+    },
+    {
+      "question_id": "recall_raii_return_expression_before_cleanup",
+      "public_id": "CR-000415",
+      "content_revision": "414d5b8f7cd27c3c4822ca9d6cb74ea77fea27e52b20a70cc0a70ab813c8920e",
+      "reference_ids": [
+        "cpp09a.recall_raii_return_expression_before_cleanup"
+      ],
+      "rationale": "Отдельный пример механизма, не повторяющий точный вывод задания."
+    },
+    {
+      "question_id": "recall_exception_mutated_object_rethrow",
+      "public_id": "CR-000416",
+      "content_revision": "8ac52ced56b57f6d7c169e65e6459d3e106cd15aa0efbbe709c06509defcfaa5",
+      "reference_ids": [
+        "cpp09a.recall_exception_mutated_object_rethrow"
+      ],
+      "rationale": "Отдельный пример механизма, не повторяющий точный вывод задания."
+    },
+    {
+      "question_id": "recall_noexcept_operand_not_evaluated",
+      "public_id": "CR-000417",
+      "content_revision": "88fc93254f0c8b7bdfadeed59f1523c4bb4e1c644e8d88d81e7fe1c05b798462",
+      "reference_ids": [
+        "cpp09a.recall_noexcept_operand_not_evaluated"
+      ],
+      "rationale": "Отдельный пример механизма, не повторяющий точный вывод задания."
+    },
+    {
+      "question_id": "recall_array_reference_template_deduction",
+      "public_id": "CR-000418",
+      "content_revision": "232d75c3c75280b477a16bb9f3212fadc166153323ae636fc53aba18006bf9fe",
+      "reference_ids": [
+        "cpp09a.recall_array_reference_template_deduction"
+      ],
+      "rationale": "Отдельный пример механизма, не повторяющий точный вывод задания."
+    },
+    {
+      "question_id": "recall_if_constexpr_reference_trait",
+      "public_id": "CR-000419",
+      "content_revision": "fbc840a044873628807e728a04e6b59e56a00bce8335b66427536c9133d0f4de",
+      "reference_ids": [
+        "cpp09a.recall_if_constexpr_reference_trait"
+      ],
+      "rationale": "Отдельный пример механизма, не повторяющий точный вывод задания."
+    },
+    {
+      "question_id": "recall_atomic_fetch_or_previous_bits",
+      "public_id": "CR-000420",
+      "content_revision": "c71ceba1565ab2833e3977da2ce30f025566584083e9890e6f54d49d7c3e304a",
+      "reference_ids": [
+        "cpp09a.recall_atomic_fetch_or_previous_bits"
+      ],
+      "rationale": "Отдельный пример механизма, не повторяющий точный вывод задания."
+    },
+    {
+      "question_id": "recall_atomic_flag_test_and_clear",
+      "public_id": "CR-000421",
+      "content_revision": "4cbf24762d4e16db243b0d7a47c848d2e6cec04221b43eb27460e90ed428b19c",
+      "reference_ids": [
+        "cpp09a.recall_atomic_flag_test_and_clear"
+      ],
+      "rationale": "Отдельный пример механизма, не повторяющий точный вывод задания."
+    },
+    {
+      "question_id": "recall_promise_exception_future_get",
+      "public_id": "CR-000422",
+      "content_revision": "bf1ccd1063bcb6d69723d69fc175952243b45aea5ead74d764519f7214d6ed86",
+      "reference_ids": [
+        "cpp09a.recall_promise_exception_future_get"
+      ],
+      "rationale": "Отдельный пример механизма, не повторяющий точный вывод задания."
+    }
+  ]
+}

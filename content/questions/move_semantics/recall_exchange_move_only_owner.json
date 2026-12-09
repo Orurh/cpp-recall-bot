@@ -1,0 +1,26 @@
+{
+  "id": "recall_exchange_move_only_owner",
+  "public_id": "CR-000413",
+  "topic": "move_semantics",
+  "skill_id": "move.fundamentals",
+  "question_family_id": "move.fundamentals.recall_exchange_move_only_owner",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "free_recall",
+    "recall_exchange_move_only_owner"
+  ],
+  "text": "Что выведет программа в C++23? Введи только вывод, без пояснений.",
+  "code": "#include <iostream>\n#include <memory>\n#include <utility>\nint main() {\n  auto p = std::make_unique<int>(4);\n  auto old = std::exchange(p, std::make_unique<int>(7));\n  std::cout << *old << *p;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "47"
+    ]
+  },
+  "explanation": "std::exchange сначала перемещает прежнее значение p в возвращаемое состояние, затем присваивает p новое значение. Два unique_ptr теперь владеют разными int: old — 4, p — 7. Старый ресурс не уничтожается при замене, поскольку его владение уже перенесено.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/utility.exchange"
+}

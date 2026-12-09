@@ -1,0 +1,26 @@
+{
+  "id": "recall_array_reference_template_deduction",
+  "public_id": "CR-000418",
+  "topic": "templates",
+  "skill_id": "templates.deduction",
+  "question_family_id": "templates.deduction.recall_array_reference_template_deduction",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "free_recall",
+    "recall_array_reference_template_deduction"
+  ],
+  "text": "Что выведет программа в C++23? Введи только вывод, без пояснений.",
+  "code": "#include <cstddef>\n#include <iostream>\n#include <type_traits>\ntemplate<class T, std::size_t N>\nstd::size_t count(T (&)[N]) { return N; }\ntemplate<class T>\nbool pointer(T) { return std::is_pointer_v<T>; }\nint main() {\n  int a[3]{};\n  std::cout << count(a) << pointer(a);\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "31"
+    ]
+  },
+  "explanation": "Для T(&)[N] выводятся T=int и N=3, поскольку параметр — ссылка на массив. При выводе T для параметра по значению в pointer массив преобразуется в указатель, T=int*. Поэтому count возвращает 3, а pointer — true.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call"
+}

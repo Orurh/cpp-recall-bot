@@ -1,0 +1,349 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-09A free-response output prediction; editorial self-review; compiler verification pending CI.",
+  "articles": [
+    {
+      "id": "cpp09a.recall_structured_binding_copy_and_alias.theory",
+      "title": "Structured bindings и скрытый объект",
+      "principle": "Спецификаторы auto и auto& у structured binding определяют способ создания скрытой сущности, через которую доступны компоненты.",
+      "mechanism": "При разложении класса без tuple-протокола имена обозначают соответствующие члены скрытого объекта. Если скрытая сущность является ссылкой, изменение компонентов может менять исходный объект. Отдельно проверяйте способ инициализации и время жизни. Первая structured binding создаёт скрытый объект-копию Pair; a и b обозначают его поля. Вторая связывает скрытую ссылку с p; c и d обозначают поля p. Изменение a не затрагивает p.x, а d изменяет p.y до 7. Значения a,b,c,d — 5,5,2,7.",
+      "example": "#include <cassert>\nint main() { int data[]{1,2}; auto& [x,y]=data; x=9; assert(data[0]==9 && y==2); }",
+      "common_mistake": "Считать, что каждое имя structured binding всегда является копией исходного элемента.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.struct.bind"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "references.fundamentals"
+    },
+    {
+      "id": "cpp09a.recall_pointer_to_member_category.theory",
+      "title": "Категория результата оператора .*",
+      "principle": "Указатель на член данных применяется к конкретному объекту; категория результата зависит от категории объектного операнда.",
+      "mechanism": "Для встроенного .* с указателем на член данных результат является lvalue при lvalue-объекте и xvalue в остальных допустимых случаях. Это доступ к подобъекту, а не само по себе копирование или перемещение. Встроенный оператор .* с указателем на нестатический член данных даёт lvalue, когда объектный операнд является lvalue; в показанном xvalue-случае результат xvalue. decltype с дополнительными скобками отражает категорию выражения: int& и int&&.",
+      "example": "#include <cassert>\nstruct Box { int value; };\nint main() { Box b{1}; int Box::* p=&Box::value; b.*p=7; assert(b.value==7); }",
+      "common_mistake": "Считать указатель на член обычным указателем на отдельный int.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.mptr.oper",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.value_categories"
+    },
+    {
+      "id": "cpp09a.recall_exchange_move_only_owner.theory",
+      "title": "std::exchange и передача прежнего состояния",
+      "principle": "std::exchange заменяет значение объекта и возвращает его прежнее состояние.",
+      "mechanism": "Операция создаёт старое значение через перемещение из объекта, затем присваивает объекту новый аргумент с forwarding. Для move-only типов это позволяет одновременно сохранить старое владение и установить новое. Это не атомарная операция. std::exchange сначала перемещает прежнее значение p в возвращаемое состояние, затем присваивает p новое значение. Два unique_ptr теперь владеют разными int: old — 4, p — 7. Старый ресурс не уничтожается при замене, поскольку его владение уже перенесено.",
+      "example": "#include <cassert>\n#include <utility>\nint main() { int state=8; int previous=std::exchange(state,0); assert(previous==8 && state==0); }",
+      "common_mistake": "Путать std::exchange со swap или атомарным exchange.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/utility.exchange",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "move.fundamentals"
+    },
+    {
+      "id": "cpp09a.recall_unique_ptr_release_adopt.theory",
+      "title": "release и повторное принятие владения",
+      "principle": "unique_ptr::release отделяет указатель от владельца без уничтожения объекта.",
+      "mechanism": "После release вызывающий обязан обеспечить дальнейшее владение или корректное освобождение с подходящим deleter. reset, напротив, освобождает прежний ресурс. Передавать released-указатель новому владельцу можно только при соблюдении его контракта. release возвращает указатель и прекращает владение p, не уничтожая объект. p становится пустым. q принимает единственное владение, печатается A, при выходе из блока q удаляет Trace (D), затем печатается B.",
+      "example": "#include <cassert>\n#include <memory>\nint main() { auto p=std::make_unique<int>(6); int* raw=p.release(); std::unique_ptr<int> owner(raw); assert(!p && *owner==6); }",
+      "common_mistake": "Считать release синонимом reset или забывать восстановить владение.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "lifetime.smart_pointers"
+    },
+    {
+      "id": "cpp09a.recall_raii_return_expression_before_cleanup.theory",
+      "title": "Return и уничтожение локальных объектов",
+      "principle": "Инициализация результата функции предшествует уничтожению локальных объектов покидаемого блока.",
+      "mechanism": "При возврате значения результат инициализируется до уничтожения временных объектов return-выражения и локальных объектов функции. Деструктор может менять внешнее состояние, но это не изменяет ранее скопированное скалярное значение результата. Сначала вычисляется return n и инициализируется результат типа int со значением 3. Затем уничтожаются локальные объекты compute, в том числе g, который изменяет n до 8. Сохранённый результат уже отдельное значение 3.",
+      "example": "#include <cassert>\nstruct Cleanup { bool& done; ~Cleanup(){done=true;} };\nint f(bool& done){ Cleanup c{done}; return done?1:0; }\nint main(){bool done=false; int result=f(done); assert(result==0 && done);}",
+      "common_mistake": "Предполагать, что деструкторы локальных объектов выполняются до вычисления return.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.return",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "raii.fundamentals"
+    },
+    {
+      "id": "cpp09a.recall_exception_mutated_object_rethrow.theory",
+      "title": "Изменение объекта исключения через ссылку",
+      "principle": "Ссылочный параметр обработчика может обозначать исходный объект исключения.",
+      "mechanism": "При перехвате по неконстантной ссылке можно менять доступные поля объекта исключения. Повторный throw без операнда реактивирует текущее исключение. Перехват по значению и throw с операндом имеют отдельные правила инициализации и могут менять идентичность или тип объекта. Неконстантная ссылка обработчика обозначает объект исключения, а не отдельную копию. Изменение code относится к самому исключению. throw; реактивирует то же исключение, поэтому внешний обработчик видит 5.",
+      "example": "#include <cassert>\nstruct Error { int n; };\nint main(){try{throw Error{7};}catch(Error& e){++e.n; assert(e.n==8);}}",
+      "common_mistake": "Считать throw; созданием нового исключения из первоначального значения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.throw"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.exception_safety"
+    },
+    {
+      "id": "cpp09a.recall_noexcept_operand_not_evaluated.theory",
+      "title": "Unevaluated operand noexcept",
+      "principle": "Оператор noexcept проверяет выражение, не выполняя его.",
+      "mechanism": "Результат noexcept определяется потенциальной возможностью исключения при вычислении выражения. Побочные эффекты внутри операнда не происходят. Обычный вызов того же выражения остаётся исполняемым. Операнд noexcept не вычисляется, поэтому f(n) в проверке не увеличивает n. Функция имеет non-throwing specification, оператор возвращает true, печатается 1, затем исходное n=2. Реальный вызов f(n) увеличивает n до 3.",
+      "example": "#include <cassert>\nint main(){int n=0; static_assert(noexcept(++n)); assert(n==0);}",
+      "common_mistake": "Ожидать выполнения выражения во время проверки noexcept.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.unary.noexcept",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.spec"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.exception_safety"
+    },
+    {
+      "id": "cpp09a.recall_array_reference_template_deduction.theory",
+      "title": "Вывод параметра массива",
+      "principle": "Параметр-ссылка на массив позволяет вывести его размер без array-to-pointer преобразования при выводе.",
+      "mechanism": "При выводе шаблонного параметра по значению аргумент-массив преобразуется к указателю. Для ссылочного параметра действуют другие правила; форма T(&)[N] позволяет вывести тип элемента и размер. Для T(&)[N] выводятся T=int и N=3, поскольку параметр — ссылка на массив. При выводе T для параметра по значению в pointer массив преобразуется в указатель, T=int*. Поэтому count возвращает 3, а pointer — true.",
+      "example": "#include <cstddef>\ntemplate<class T,std::size_t N> constexpr std::size_t extent(T(&)[N]){return N;}\nint main(){char a[5]{}; static_assert(extent(a)==5);}",
+      "common_mistake": "Считать массив и указатель одним типом на всех этапах вывода.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.array"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.deduction"
+    },
+    {
+      "id": "cpp09a.recall_if_constexpr_reference_trait.theory",
+      "title": "if constexpr и свойства выведенного типа",
+      "principle": "Ветвь if constexpr выбирается отдельно для каждой специализации по значению константного условия.",
+      "mechanism": "При forwarding reference lvalue-аргумент приводит к выводу T как lvalue-ссылки, а rvalue — к нессылочному T с соответствующей cv-квалификацией. remove_reference не снимает const. Порядок проверок в цепочке влияет на выбранную ветвь. Для const lvalue T=const int&, первая ветвь истинна. Для prvalue 2 T=int, обе проверки ложны. Для const int xvalue T=const int, T не ссылка, но const-квалификация сохранена. Получается LRC.",
+      "example": "#include <type_traits>\ntemplate<class T> constexpr int category(T&&){if constexpr(std::is_lvalue_reference_v<T>)return 1;else return 2;}\nint main(){int n=0; static_assert(category(n)==1); static_assert(category(3)==2);}",
+      "common_mistake": "Проверять const у ссылочного типа без учёта remove_reference.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.if",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call",
+        "https://timsong-cpp.github.io/cppwp/n4950/meta.unary.cat"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "templates.constexpr"
+    },
+    {
+      "id": "cpp09a.recall_atomic_fetch_or_previous_bits.theory",
+      "title": "Атомарные побитовые read-modify-write",
+      "principle": "fetch_or и fetch_and изменяют atomic-объект и возвращают прежнее значение.",
+      "mechanism": "Операции над интегральными atomic выполняют неделимое чтение-модификацию-запись. Возвращаемый результат относится к состоянию перед операцией, а load читает состояние отдельно. memory_order регулирует упорядочивание, не меняя арифметический смысл операции. fetch_or возвращает прежнее 1, атомарно устанавливая 1|2=3. fetch_and возвращает прежнее 3, записывая 3&2=2. Других потоков нет. Итоговые значения 1,3,2.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<unsigned> mask{4}; auto old=mask.fetch_or(1); assert(old==4 && mask.load()==5);}",
+      "common_mistake": "Принимать возвращаемое значение fetch_* за новое состояние.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.int"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.atomics"
+    },
+    {
+      "id": "cpp09a.recall_atomic_flag_test_and_clear.theory",
+      "title": "Состояние atomic_flag",
+      "principle": "test_and_set атомарно устанавливает флаг и сообщает его прежнее состояние.",
+      "mechanism": "clear переводит флаг в false, test читает его без изменения. test_and_set является read-modify-write. Для настоящего spinlock также необходим корректный порядок памяти и продуманная стратегия ожидания. В C++23 default construction инициализирует atomic_flag в cleared state. Первый test_and_set возвращает прежнее false и устанавливает флаг. Второй возвращает true. clear сбрасывает флаг, test читает false.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic_flag flag{}; assert(!flag.test()); flag.test_and_set(); assert(flag.test());}",
+      "common_mistake": "Считать test_and_set операцией, возвращающей новое значение true.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.flag"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.atomics"
+    },
+    {
+      "id": "cpp09a.recall_promise_exception_future_get.theory",
+      "title": "Исключение как результат future",
+      "principle": "Общее состояние promise/future может содержать значение или исключение.",
+      "mechanism": "set_exception делает состояние готовым с сохранённым exception_ptr. future::get извлекает результат и при наличии исключения выбрасывает его. Для обычного future после get состояние больше не доступно через этот объект; shared_future имеет иной контракт. set_exception помещает исключение в shared state, а не бросает сохранённый int непосредственно в main. future::get получает готовый результат и повторно выбрасывает исключение. Вызов get освобождает shared state у future, поэтому после обработчика valid() равно false.",
+      "example": "#include <cassert>\n#include <future>\nint main(){std::promise<int> p; auto f=p.get_future(); p.set_value(9); assert(f.get()==9); assert(!f.valid());}",
+      "common_mistake": "Ожидать, что исключение из shared state будет брошено в момент set_exception.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.promise",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.unique.future"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.async"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "references.fundamentals",
+      "question_family_id": "references.fundamentals.recall_structured_binding_copy_and_alias",
+      "previous_theory_id": null,
+      "theory_id": "cpp09a.recall_structured_binding_copy_and_alias.theory",
+      "questions": [
+        {
+          "id": "recall_structured_binding_copy_and_alias",
+          "content_revision": "c1b95a5c7965616776c830909f245a7e3ddb98fd7f35ae4d2ec2657763acf89e"
+        }
+      ],
+      "rationale": "Новый сценарий самостоятельного применения."
+    },
+    {
+      "skill_id": "core.value_categories",
+      "question_family_id": "core.value_categories.recall_pointer_to_member_category",
+      "previous_theory_id": null,
+      "theory_id": "cpp09a.recall_pointer_to_member_category.theory",
+      "questions": [
+        {
+          "id": "recall_pointer_to_member_category",
+          "content_revision": "86404cc5da2ea4264953b79d2e301aacdac27249dad625beab1af86b4b091e67"
+        }
+      ],
+      "rationale": "Новый сценарий самостоятельного применения."
+    },
+    {
+      "skill_id": "move.fundamentals",
+      "question_family_id": "move.fundamentals.recall_exchange_move_only_owner",
+      "previous_theory_id": null,
+      "theory_id": "cpp09a.recall_exchange_move_only_owner.theory",
+      "questions": [
+        {
+          "id": "recall_exchange_move_only_owner",
+          "content_revision": "57c150272697301e68adaf47d9dcb45b2ebb07ee2696b81d859731264f11c4c7"
+        }
+      ],
+      "rationale": "Новый сценарий самостоятельного применения."
+    },
+    {
+      "skill_id": "lifetime.smart_pointers",
+      "question_family_id": "lifetime.smart_pointers.recall_unique_ptr_release_adopt",
+      "previous_theory_id": null,
+      "theory_id": "cpp09a.recall_unique_ptr_release_adopt.theory",
+      "questions": [
+        {
+          "id": "recall_unique_ptr_release_adopt",
+          "content_revision": "3d336cd50a411259ff9acb75bf2ca3cb7ec1b6985ef41cd0400023f49ebff956"
+        }
+      ],
+      "rationale": "Новый сценарий самостоятельного применения."
+    },
+    {
+      "skill_id": "raii.fundamentals",
+      "question_family_id": "raii.fundamentals.recall_raii_return_expression_before_cleanup",
+      "previous_theory_id": null,
+      "theory_id": "cpp09a.recall_raii_return_expression_before_cleanup.theory",
+      "questions": [
+        {
+          "id": "recall_raii_return_expression_before_cleanup",
+          "content_revision": "414d5b8f7cd27c3c4822ca9d6cb74ea77fea27e52b20a70cc0a70ab813c8920e"
+        }
+      ],
+      "rationale": "Новый сценарий самостоятельного применения."
+    },
+    {
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.recall_exception_mutated_object_rethrow",
+      "previous_theory_id": null,
+      "theory_id": "cpp09a.recall_exception_mutated_object_rethrow.theory",
+      "questions": [
+        {
+          "id": "recall_exception_mutated_object_rethrow",
+          "content_revision": "8ac52ced56b57f6d7c169e65e6459d3e106cd15aa0efbbe709c06509defcfaa5"
+        }
+      ],
+      "rationale": "Новый сценарий самостоятельного применения."
+    },
+    {
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.recall_noexcept_operand_not_evaluated",
+      "previous_theory_id": null,
+      "theory_id": "cpp09a.recall_noexcept_operand_not_evaluated.theory",
+      "questions": [
+        {
+          "id": "recall_noexcept_operand_not_evaluated",
+          "content_revision": "88fc93254f0c8b7bdfadeed59f1523c4bb4e1c644e8d88d81e7fe1c05b798462"
+        }
+      ],
+      "rationale": "Новый сценарий самостоятельного применения."
+    },
+    {
+      "skill_id": "templates.deduction",
+      "question_family_id": "templates.deduction.recall_array_reference_template_deduction",
+      "previous_theory_id": null,
+      "theory_id": "cpp09a.recall_array_reference_template_deduction.theory",
+      "questions": [
+        {
+          "id": "recall_array_reference_template_deduction",
+          "content_revision": "232d75c3c75280b477a16bb9f3212fadc166153323ae636fc53aba18006bf9fe"
+        }
+      ],
+      "rationale": "Новый сценарий самостоятельного применения."
+    },
+    {
+      "skill_id": "templates.constexpr",
+      "question_family_id": "templates.constexpr.recall_if_constexpr_reference_trait",
+      "previous_theory_id": null,
+      "theory_id": "cpp09a.recall_if_constexpr_reference_trait.theory",
+      "questions": [
+        {
+          "id": "recall_if_constexpr_reference_trait",
+          "content_revision": "fbc840a044873628807e728a04e6b59e56a00bce8335b66427536c9133d0f4de"
+        }
+      ],
+      "rationale": "Новый сценарий самостоятельного применения."
+    },
+    {
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.recall_atomic_fetch_or_previous_bits",
+      "previous_theory_id": null,
+      "theory_id": "cpp09a.recall_atomic_fetch_or_previous_bits.theory",
+      "questions": [
+        {
+          "id": "recall_atomic_fetch_or_previous_bits",
+          "content_revision": "c71ceba1565ab2833e3977da2ce30f025566584083e9890e6f54d49d7c3e304a"
+        }
+      ],
+      "rationale": "Новый сценарий самостоятельного применения."
+    },
+    {
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.recall_atomic_flag_test_and_clear",
+      "previous_theory_id": null,
+      "theory_id": "cpp09a.recall_atomic_flag_test_and_clear.theory",
+      "questions": [
+        {
+          "id": "recall_atomic_flag_test_and_clear",
+          "content_revision": "4cbf24762d4e16db243b0d7a47c848d2e6cec04221b43eb27460e90ed428b19c"
+        }
+      ],
+      "rationale": "Новый сценарий самостоятельного применения."
+    },
+    {
+      "skill_id": "concurrency.async",
+      "question_family_id": "concurrency.async.recall_promise_exception_future_get",
+      "previous_theory_id": null,
+      "theory_id": "cpp09a.recall_promise_exception_future_get.theory",
+      "questions": [
+        {
+          "id": "recall_promise_exception_future_get",
+          "content_revision": "bf1ccd1063bcb6d69723d69fc175952243b45aea5ead74d764519f7214d6ed86"
+        }
+      ],
+      "rationale": "Новый сценарий самостоятельного применения."
+    }
+  ]
+}

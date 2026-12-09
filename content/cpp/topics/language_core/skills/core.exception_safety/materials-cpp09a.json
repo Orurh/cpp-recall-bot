@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.exception_safety",
+  "theory": [
+    {
+      "id": "cpp09a.recall_exception_mutated_object_rethrow.theory",
+      "title": "Изменение объекта исключения через ссылку",
+      "principle": "Ссылочный параметр обработчика может обозначать исходный объект исключения.",
+      "mechanism": "При перехвате по неконстантной ссылке можно менять доступные поля объекта исключения. Повторный throw без операнда реактивирует текущее исключение. Перехват по значению и throw с операндом имеют отдельные правила инициализации и могут менять идентичность или тип объекта. Неконстантная ссылка обработчика обозначает объект исключения, а не отдельную копию. Изменение code относится к самому исключению. throw; реактивирует то же исключение, поэтому внешний обработчик видит 5.",
+      "example": "#include <cassert>\nstruct Error { int n; };\nint main(){try{throw Error{7};}catch(Error& e){++e.n; assert(e.n==8);}}",
+      "common_mistake": "Считать throw; созданием нового исключения из первоначального значения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.throw"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 262
+    },
+    {
+      "id": "cpp09a.recall_noexcept_operand_not_evaluated.theory",
+      "title": "Unevaluated operand noexcept",
+      "principle": "Оператор noexcept проверяет выражение, не выполняя его.",
+      "mechanism": "Результат noexcept определяется потенциальной возможностью исключения при вычислении выражения. Побочные эффекты внутри операнда не происходят. Обычный вызов того же выражения остаётся исполняемым. Операнд noexcept не вычисляется, поэтому f(n) в проверке не увеличивает n. Функция имеет non-throwing specification, оператор возвращает true, печатается 1, затем исходное n=2. Реальный вызов f(n) увеличивает n до 3.",
+      "example": "#include <cassert>\nint main(){int n=0; static_assert(noexcept(++n)); assert(n==0);}",
+      "common_mistake": "Ожидать выполнения выражения во время проверки noexcept.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.unary.noexcept",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.spec"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 263
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09a.recall_exception_mutated_object_rethrow",
+      "title": "Изменение объекта исключения через ссылку",
+      "principle": "Ссылочный параметр обработчика может обозначать исходный объект исключения.",
+      "mechanism": "При перехвате по неконстантной ссылке можно менять доступные поля объекта исключения. Повторный throw без операнда реактивирует текущее исключение. Перехват по значению и throw с операндом имеют отдельные правила инициализации и могут менять идентичность или тип объекта.",
+      "example": "#include <cassert>\nstruct Error { int n; };\nint main(){try{throw Error{7};}catch(Error& e){++e.n; assert(e.n==8);}}",
+      "common_mistake": "Считать throw; созданием нового исключения из первоначального значения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.throw"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 280
+    },
+    {
+      "id": "cpp09a.recall_noexcept_operand_not_evaluated",
+      "title": "Unevaluated operand noexcept",
+      "principle": "Оператор noexcept проверяет выражение, не выполняя его.",
+      "mechanism": "Результат noexcept определяется потенциальной возможностью исключения при вычислении выражения. Побочные эффекты внутри операнда не происходят. Обычный вызов того же выражения остаётся исполняемым.",
+      "example": "#include <cassert>\nint main(){int n=0; static_assert(noexcept(++n)); assert(n==0);}",
+      "common_mistake": "Ожидать выполнения выражения во время проверки noexcept.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.unary.noexcept",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.spec"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 281
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 320,
+      "question_family_id": "core.exception_safety.recall_exception_mutated_object_rethrow",
+      "theory_id": "cpp09a.recall_exception_mutated_object_rethrow.theory"
+    },
+    {
+      "catalog_order": 321,
+      "question_family_id": "core.exception_safety.recall_noexcept_operand_not_evaluated",
+      "theory_id": "cpp09a.recall_noexcept_operand_not_evaluated.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 298,
+      "question_id": "recall_exception_mutated_object_rethrow",
+      "content_revision": "8ac52ced56b57f6d7c169e65e6459d3e106cd15aa0efbbe709c06509defcfaa5",
+      "reference_ids": [
+        "cpp09a.recall_exception_mutated_object_rethrow"
+      ]
+    },
+    {
+      "catalog_order": 299,
+      "question_id": "recall_noexcept_operand_not_evaluated",
+      "content_revision": "88fc93254f0c8b7bdfadeed59f1523c4bb4e1c644e8d88d81e7fe1c05b798462",
+      "reference_ids": [
+        "cpp09a.recall_noexcept_operand_not_evaluated"
+      ]
+    }
+  ]
+}

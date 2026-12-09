@@ -1,0 +1,26 @@
+{
+  "id": "recall_atomic_fetch_or_previous_bits",
+  "public_id": "CR-000420",
+  "topic": "concurrency",
+  "skill_id": "concurrency.atomics",
+  "question_family_id": "concurrency.atomics.recall_atomic_fetch_or_previous_bits",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "free_recall",
+    "recall_atomic_fetch_or_previous_bits"
+  ],
+  "text": "Что выведет программа в C++23? Введи только вывод, без пояснений.",
+  "code": "#include <atomic>\n#include <iostream>\nint main() {\n  std::atomic<unsigned> flags{1};\n  unsigned a = flags.fetch_or(2);\n  unsigned b = flags.fetch_and(2);\n  std::cout << a << b << flags.load();\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "132"
+    ]
+  },
+  "explanation": "fetch_or возвращает прежнее 1, атомарно устанавливая 1|2=3. fetch_and возвращает прежнее 3, записывая 3&2=2. Других потоков нет. Итоговые значения 1,3,2.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.int"
+}

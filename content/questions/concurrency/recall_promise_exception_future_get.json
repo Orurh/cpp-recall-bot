@@ -1,0 +1,26 @@
+{
+  "id": "recall_promise_exception_future_get",
+  "public_id": "CR-000422",
+  "topic": "concurrency",
+  "skill_id": "concurrency.async",
+  "question_family_id": "concurrency.async.recall_promise_exception_future_get",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "free_recall",
+    "recall_promise_exception_future_get"
+  ],
+  "text": "Что выведет программа в C++23? Введи только вывод, без пояснений.",
+  "code": "#include <exception>\n#include <future>\n#include <iostream>\nint main() {\n  std::promise<int> p;\n  auto f = p.get_future();\n  p.set_exception(std::make_exception_ptr(7));\n  try {\n    (void)f.get();\n  } catch (int n) {\n    std::cout << n;\n  }\n  std::cout << f.valid();\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "70"
+    ]
+  },
+  "explanation": "set_exception помещает исключение в shared state, а не бросает сохранённый int непосредственно в main. future::get получает готовый результат и повторно выбрасывает исключение. Вызов get освобождает shared state у future, поэтому после обработчика valid() равно false.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/futures.promise"
+}

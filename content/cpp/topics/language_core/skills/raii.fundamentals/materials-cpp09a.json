@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "raii.fundamentals",
+  "theory": [
+    {
+      "id": "cpp09a.recall_raii_return_expression_before_cleanup.theory",
+      "title": "Return и уничтожение локальных объектов",
+      "principle": "Инициализация результата функции предшествует уничтожению локальных объектов покидаемого блока.",
+      "mechanism": "При возврате значения результат инициализируется до уничтожения временных объектов return-выражения и локальных объектов функции. Деструктор может менять внешнее состояние, но это не изменяет ранее скопированное скалярное значение результата. Сначала вычисляется return n и инициализируется результат типа int со значением 3. Затем уничтожаются локальные объекты compute, в том числе g, который изменяет n до 8. Сохранённый результат уже отдельное значение 3.",
+      "example": "#include <cassert>\nstruct Cleanup { bool& done; ~Cleanup(){done=true;} };\nint f(bool& done){ Cleanup c{done}; return done?1:0; }\nint main(){bool done=false; int result=f(done); assert(result==0 && done);}",
+      "common_mistake": "Предполагать, что деструкторы локальных объектов выполняются до вычисления return.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.return",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 261
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09a.recall_raii_return_expression_before_cleanup",
+      "title": "Return и уничтожение локальных объектов",
+      "principle": "Инициализация результата функции предшествует уничтожению локальных объектов покидаемого блока.",
+      "mechanism": "При возврате значения результат инициализируется до уничтожения временных объектов return-выражения и локальных объектов функции. Деструктор может менять внешнее состояние, но это не изменяет ранее скопированное скалярное значение результата.",
+      "example": "#include <cassert>\nstruct Cleanup { bool& done; ~Cleanup(){done=true;} };\nint f(bool& done){ Cleanup c{done}; return done?1:0; }\nint main(){bool done=false; int result=f(done); assert(result==0 && done);}",
+      "common_mistake": "Предполагать, что деструкторы локальных объектов выполняются до вычисления return.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/stmt.return",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 279
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 319,
+      "question_family_id": "raii.fundamentals.recall_raii_return_expression_before_cleanup",
+      "theory_id": "cpp09a.recall_raii_return_expression_before_cleanup.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 297,
+      "question_id": "recall_raii_return_expression_before_cleanup",
+      "content_revision": "414d5b8f7cd27c3c4822ca9d6cb74ea77fea27e52b20a70cc0a70ab813c8920e",
+      "reference_ids": [
+        "cpp09a.recall_raii_return_expression_before_cleanup"
+      ]
+    }
+  ]
+}

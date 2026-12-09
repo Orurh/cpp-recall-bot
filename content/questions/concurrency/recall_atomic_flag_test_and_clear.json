@@ -1,0 +1,26 @@
+{
+  "id": "recall_atomic_flag_test_and_clear",
+  "public_id": "CR-000421",
+  "topic": "concurrency",
+  "skill_id": "concurrency.atomics",
+  "question_family_id": "concurrency.atomics.recall_atomic_flag_test_and_clear",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "free_recall",
+    "recall_atomic_flag_test_and_clear"
+  ],
+  "text": "Что выведет программа в C++23? Введи только вывод, без пояснений.",
+  "code": "#include <atomic>\n#include <iostream>\nint main() {\n  std::atomic_flag f{};\n  std::cout << f.test_and_set();\n  std::cout << f.test_and_set();\n  f.clear();\n  std::cout << f.test();\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "010"
+    ]
+  },
+  "explanation": "В C++23 default construction инициализирует atomic_flag в cleared state. Первый test_and_set возвращает прежнее false и устанавливает флаг. Второй возвращает true. clear сбрасывает флаг, test читает false.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/atomics.flag"
+}

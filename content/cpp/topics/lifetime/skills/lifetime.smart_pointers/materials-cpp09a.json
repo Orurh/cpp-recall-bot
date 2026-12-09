@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "lifetime.smart_pointers",
+  "theory": [
+    {
+      "id": "cpp09a.recall_unique_ptr_release_adopt.theory",
+      "title": "release и повторное принятие владения",
+      "principle": "unique_ptr::release отделяет указатель от владельца без уничтожения объекта.",
+      "mechanism": "После release вызывающий обязан обеспечить дальнейшее владение или корректное освобождение с подходящим deleter. reset, напротив, освобождает прежний ресурс. Передавать released-указатель новому владельцу можно только при соблюдении его контракта. release возвращает указатель и прекращает владение p, не уничтожая объект. p становится пустым. q принимает единственное владение, печатается A, при выходе из блока q удаляет Trace (D), затем печатается B.",
+      "example": "#include <cassert>\n#include <memory>\nint main() { auto p=std::make_unique<int>(6); int* raw=p.release(); std::unique_ptr<int> owner(raw); assert(!p && *owner==6); }",
+      "common_mistake": "Считать release синонимом reset или забывать восстановить владение.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 260
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09a.recall_unique_ptr_release_adopt",
+      "title": "release и повторное принятие владения",
+      "principle": "unique_ptr::release отделяет указатель от владельца без уничтожения объекта.",
+      "mechanism": "После release вызывающий обязан обеспечить дальнейшее владение или корректное освобождение с подходящим deleter. reset, напротив, освобождает прежний ресурс. Передавать released-указатель новому владельцу можно только при соблюдении его контракта.",
+      "example": "#include <cassert>\n#include <memory>\nint main() { auto p=std::make_unique<int>(6); int* raw=p.release(); std::unique_ptr<int> owner(raw); assert(!p && *owner==6); }",
+      "common_mistake": "Считать release синонимом reset или забывать восстановить владение.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/unique.ptr.single.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 278
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 318,
+      "question_family_id": "lifetime.smart_pointers.recall_unique_ptr_release_adopt",
+      "theory_id": "cpp09a.recall_unique_ptr_release_adopt.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 296,
+      "question_id": "recall_unique_ptr_release_adopt",
+      "content_revision": "3d336cd50a411259ff9acb75bf2ca3cb7ec1b6985ef41cd0400023f49ebff956",
+      "reference_ids": [
+        "cpp09a.recall_unique_ptr_release_adopt"
+      ]
+    }
+  ]
+}
