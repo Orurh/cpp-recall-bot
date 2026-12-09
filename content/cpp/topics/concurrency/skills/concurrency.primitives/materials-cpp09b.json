@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.primitives",
+  "theory": [
+    {
+      "id": "cpp09b.debug_unnamed_lock_guard_full_expression.theory",
+      "title": "Временный RAII-объект блокировки",
+      "principle": "Время владения mutex определяется временем жизни lock_guard.",
+      "mechanism": "Временный lock_guard обычно уничтожается в конце полного выражения. Именованный guard живёт до конца соответствующей области видимости и удерживает блокировку на протяжении этого интервала. Создаётся безымянный временный lock_guard, который захватывает m и уничтожается в конце полного выражения, освобождая mutex. Инкремент выполняется без блокировки. В показанной однопоточной программе data race нет, но этот паттерн не защищает последующие обращения при многопоточном использовании.",
+      "example": "#include <mutex>\nint main(){std::mutex m;int n=0;{std::lock_guard guard(m);++n;}(void)n;}",
+      "common_mistake": "Забывать имя RAII-объекта и считать последующий код защищённым.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.guard",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 276
+    },
+    {
+      "id": "cpp09b.debug_condition_variable_wait_without_predicate.theory",
+      "title": "Предикат condition_variable",
+      "principle": "Возврат wait не является доказательством выполнения условия ожидания.",
+      "mechanism": "wait может пробудиться без уведомления, а уведомление не хранится как состояние условия. Предикат проверяют под mutex до и после ожидания. Перегрузка wait(lock,pred) реализует соответствующий цикл. wait может завершиться вследствие spurious wakeup, даже без notify. Поэтому возвращение wait не доказывает ready. Корректный протокол проверяет предикат под тем же mutex, например cv.wait(lock, [&]{return ready;}); это также устраняет зависимость от того, успело ли уведомление прийти до начала ожидания.",
+      "example": "#include <condition_variable>\n#include <mutex>\nint main(){std::mutex m;std::condition_variable cv;bool ready=true;std::unique_lock l(m);cv.wait(l,[&]{return ready;});}",
+      "common_mistake": "Использовать возвращение wait как единственный признак готовности.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 277
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09b.debug_unnamed_lock_guard_full_expression",
+      "title": "Временный RAII-объект блокировки",
+      "principle": "Время владения mutex определяется временем жизни lock_guard.",
+      "mechanism": "Временный lock_guard обычно уничтожается в конце полного выражения. Именованный guard живёт до конца соответствующей области видимости и удерживает блокировку на протяжении этого интервала.",
+      "example": "#include <mutex>\nint main(){std::mutex m;int n=0;{std::lock_guard guard(m);++n;}(void)n;}",
+      "common_mistake": "Забывать имя RAII-объекта и считать последующий код защищённым.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.guard",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 294
+    },
+    {
+      "id": "cpp09b.debug_condition_variable_wait_without_predicate",
+      "title": "Предикат condition_variable",
+      "principle": "Возврат wait не является доказательством выполнения условия ожидания.",
+      "mechanism": "wait может пробудиться без уведомления, а уведомление не хранится как состояние условия. Предикат проверяют под mutex до и после ожидания. Перегрузка wait(lock,pred) реализует соответствующий цикл.",
+      "example": "#include <condition_variable>\n#include <mutex>\nint main(){std::mutex m;std::condition_variable cv;bool ready=true;std::unique_lock l(m);cv.wait(l,[&]{return ready;});}",
+      "common_mistake": "Использовать возвращение wait как единственный признак готовности.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 295
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 334,
+      "question_family_id": "concurrency.primitives.debug_unnamed_lock_guard_full_expression",
+      "theory_id": "cpp09b.debug_unnamed_lock_guard_full_expression.theory"
+    },
+    {
+      "catalog_order": 335,
+      "question_family_id": "concurrency.primitives.debug_condition_variable_wait_without_predicate",
+      "theory_id": "cpp09b.debug_condition_variable_wait_without_predicate.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 312,
+      "question_id": "debug_unnamed_lock_guard_full_expression",
+      "content_revision": "c30f8c02fbbb240b9a4fc659f070934f3276173bbc4b8cbefd72db87cc390ecc",
+      "reference_ids": [
+        "cpp09b.debug_unnamed_lock_guard_full_expression"
+      ]
+    },
+    {
+      "catalog_order": 313,
+      "question_id": "debug_condition_variable_wait_without_predicate",
+      "content_revision": "1b84acdcf5baecbbc4c89cde8f47538d5ec0d5d10b17fc86a9885e00fea91eda",
+      "reference_ids": [
+        "cpp09b.debug_condition_variable_wait_without_predicate"
+      ]
+    }
+  ]
+}

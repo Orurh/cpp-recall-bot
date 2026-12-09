@@ -2451,6 +2451,55 @@ static_assert(!Drawable<Point>);
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assertEqual(result.stdout, expected if kind == 'card' else '')
 
+    def test_cpp09b_defect_diagnosis(self):
+        cases = {
+            'debug_shift_count_width': "2",
+            'debug_division_unrepresentable_quotient': "2",
+            'debug_escaped_lambda_reference_capture': "4",
+            'debug_initializer_list_assignment_backing_lifetime': "3",
+            'debug_vector_cached_end_without_reallocation': "3",
+            'debug_string_view_data_not_terminated': "3",
+            'debug_distinct_mutexes_shared_counter': "data race",
+            'debug_unnamed_lock_guard_full_expression': "1",
+            'debug_condition_variable_wait_without_predicate': "spurious wakeup",
+            'debug_pmr_resource_destruction_order': "2",
+            'debug_promise_double_satisfaction': "promise_already_satisfied",
+            'debug_optional_reset_stale_reference': "3",
+        }
+        references = {}
+        for path in (ROOT / 'content/cpp/topics').glob('*/skills/*/materials-cpp09b.json'):
+            for ref in json.loads(path.read_text(encoding='utf-8'))['references']:
+                references[ref['id']] = ref['example']
+        self.assertEqual(len(references), len(cases))
+        for question_id, answer in cases.items():
+            with self.subTest(question_id=question_id):
+                matches = list((ROOT / 'content/questions').glob('*/' + question_id + '.json'))
+                self.assertEqual(len(matches), 1)
+                card = json.loads(matches[0].read_text(encoding='utf-8'))
+                self.assertEqual(card['task']['type'], 'short_answer')
+                self.assertEqual(card['task']['accepted_answers'][0], answer)
+                self.assertNotIn('options', card['task'])
+                if answer.isdigit():
+                    self.assertIn('// ' + answer, card['code'])
+                with tempfile.TemporaryDirectory(prefix='cpp09b-') as directory:
+                    root = Path(directory)
+                    source, binary = root / 'main.cpp', root / 'program'
+                    flags = [COMPILER, '-std=c++23', '-O0', '-pthread', '-Wall',
+                             '-Wextra', '-pedantic-errors']
+                    # Never execute the defective snippets; a successful compile is
+                    # not a proof of defined behavior or of the diagnosis.
+                    source.write_text(card['code'], encoding='utf-8')
+                    checked = subprocess.run(flags + ['-fsyntax-only', str(source)],
+                                             capture_output=True, text=True, timeout=40)
+                    self.assertEqual(checked.returncode, 0, checked.stderr)
+                    source.write_text(references['cpp09b.' + question_id], encoding='utf-8')
+                    compiled = subprocess.run(flags + [str(source), '-o', str(binary)],
+                                              capture_output=True, text=True, timeout=40)
+                    self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                    result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, '')
+
     def test_actual_card_programs(self):
         # Expected results are independently recorded by the source review, not read from the answer key.
         cases = {

@@ -1,0 +1,27 @@
+{
+  "id": "debug_distinct_mutexes_shared_counter",
+  "public_id": "CR-000429",
+  "topic": "concurrency",
+  "skill_id": "concurrency.memory_model",
+  "question_family_id": "concurrency.memory_model.debug_distinct_mutexes_shared_counter",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 5,
+  "standard": "C++23",
+  "tags": [
+    "defect_diagnosis",
+    "debug_distinct_mutexes_shared_counter"
+  ],
+  "text": "Предположи, что оба потока успешно выполняют инкремент. Назови нарушение модели памяти английским термином (два слова). Не запускай этот код для определения ответа.",
+  "code": "#include <mutex>\n#include <thread>\nint main() {\n  int n = 0;\n  std::mutex a, b;\n  std::thread t1([&]{std::lock_guard lock(a); ++n;});\n  std::thread t2([&]{std::lock_guard lock(b); ++n;});\n  t1.join();\n  t2.join();\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "data race",
+      "data_race"
+    ]
+  },
+  "explanation": "Два инкремента конфликтуют, поскольку обращаются к одному non-atomic int. Захват разных mutex не создаёт между ними happens-before. Join упорядочивает завершение потоков относительно main, но не друг относительно друга. Это data race и UB. Используйте общий mutex либо подходящий atomic.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+}

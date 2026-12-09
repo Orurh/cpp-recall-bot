@@ -1,0 +1,26 @@
+{
+  "id": "debug_shift_count_width",
+  "public_id": "CR-000423",
+  "topic": "language_core",
+  "skill_id": "core.undefined_behavior",
+  "question_family_id": "core.undefined_behavior.debug_shift_count_width",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "defect_diagnosis",
+    "debug_shift_count_width"
+  ],
+  "text": "В какой отмеченной строке нарушено требование к числу позиций сдвига? Введи только номер. Не запускай этот код для определения ответа.",
+  "code": "#include <limits>\nint main() {\n  unsigned n = 1;\n  int width = std::numeric_limits<unsigned>::digits;\n  unsigned a = n << (width - 1); // 1\n  unsigned b = n << width;       // 2\n  (void)a; (void)b;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "2"
+    ]
+  },
+  "explanation": "Для unsigned число значащих битов равно ширине типа. Сдвиг допустим при неотрицательном количестве позиций строго меньше ширины promoted left operand. Во второй строке количество равно ширине, что означает UB. Беззнаковость не отменяет это ограничение.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.shift"
+}

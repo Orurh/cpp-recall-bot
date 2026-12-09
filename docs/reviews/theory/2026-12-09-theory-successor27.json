@@ -1,0 +1,349 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-09B defect diagnosis; editorial self-review; compiler verification pending CI.",
+  "articles": [
+    {
+      "id": "cpp09b.debug_shift_count_width.theory",
+      "title": "Границы оператора сдвига",
+      "principle": "Число позиций сдвига должно быть меньше ширины продвинутого левого операнда.",
+      "mechanism": "Сначала учитывают integral promotions, затем проверяют правый операнд. Нельзя рассчитывать на аппаратное маскирование числа позиций. Для unsigned допустимое значение результата определяется отдельно от допустимости самого сдвига. Для unsigned число значащих битов равно ширине типа. Сдвиг допустим при неотрицательном количестве позиций строго меньше ширины promoted left operand. Во второй строке количество равно ширине, что означает UB. Беззнаковость не отменяет это ограничение.",
+      "example": "#include <cassert>\nint main(){unsigned n=1; assert((n<<3)==8);}",
+      "common_mistake": "Считать все сдвиги unsigned определёнными.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.shift"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.undefined_behavior"
+    },
+    {
+      "id": "cpp09b.debug_division_unrepresentable_quotient.theory",
+      "title": "Представимость результата целочисленного деления",
+      "principle": "Ненулевой делитель сам по себе не гарантирует корректное signed division.",
+      "mechanism": "Для целочисленного деления требуется ненулевой делитель и представимое частное. Операция остатка тоже имеет UB при непредставимом частном. В C++23 диапазон signed int асимметричен. Деление минимального int на -1 требует положительного значения, превышающего INT_MAX. Если частное непредставимо в типе результата, поведение / и % неопределено. Деление на 1 допустимо.",
+      "example": "#include <cassert>\n#include <limits>\nint main(){int n=std::numeric_limits<int>::min(); assert(n/2<0);}",
+      "common_mistake": "Проверять только деление на ноль.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.mul",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.fundamental"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.undefined_behavior"
+    },
+    {
+      "id": "cpp09b.debug_escaped_lambda_reference_capture.theory",
+      "title": "Уход замыкания за пределы жизни захваченного объекта",
+      "principle": "Ссылочный захват требует, чтобы объект оставался жив во время обращения к нему.",
+      "mechanism": "Замыкание можно возвращать или хранить дольше исходного блока. При захвате по значению оно содержит собственное состояние; при захвате по ссылке время жизни внешнего объекта контролируется отдельно. Особенно важно проверять callbacks. Захват ссылки не продлевает жизнь local. После выхода из make_reader локальный int уничтожен, но объект замыкания может существовать. При вызове f происходит чтение через недействительную связь. Для этого примера захват [local] сохраняет значение независимо от исходного объекта.",
+      "example": "#include <cassert>\nauto make(){int n=4;return [n]{return n+1;};}\nint main(){auto f=make();assert(f()==5);}",
+      "common_mistake": "Считать сохранённую лямбду владельцем всех захваченных объектов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.callables"
+    },
+    {
+      "id": "cpp09b.debug_initializer_list_assignment_backing_lifetime.theory",
+      "title": "Время жизни backing array initializer_list",
+      "principle": "initializer_list предоставляет доступ к элементам отдельного временного массива.",
+      "mechanism": "При инициализации initializer_list из braced-init-list время жизни backing array продлевается по специальному правилу, подобному привязке ссылки. Копирование и присваивание представления не продлевают жизнь массива заново. Для хранения независимых элементов используйте владеющий контейнер. Инициализация values первым списком продлевает жизнь первого backing array. Присваивание второго списка копирует представление initializer_list, а не элементы. Временный backing array второго списка живёт до конца полного выражения присваивания. Чтение в строке 3 обращается к уже уничтоженному массиву.",
+      "example": "#include <cassert>\n#include <vector>\nint main(){std::vector<int> v={1,2};v={5,6};assert(v.front()==5);}",
+      "common_mistake": "Считать присваивание initializer_list копированием элементов в собственное хранилище.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.list",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "lifetime.objects"
+    },
+    {
+      "id": "cpp09b.debug_vector_cached_end_without_reallocation.theory",
+      "title": "Инвалидация прежнего end без reallocation",
+      "principle": "Отсутствие перераспределения не означает сохранение всех итераторов vector.",
+      "mechanism": "При вставке в vector без reallocation остаются действительными итераторы перед точкой вставки. Итераторы в точке и после неё, включая прежний end, инвалидируются. При reallocation инвалидируются все ссылки, указатели и итераторы элементов. Reserve исключает перераспределение для показанного push_back. Но при вставке без перераспределения итераторы в точке вставки и после неё, включая прежний past-the-end iterator, инвалидируются. Нельзя полагаться на сравнение старого end в строке 3. Нужно получить end заново.",
+      "example": "#include <cassert>\n#include <vector>\nint main(){std::vector<int> v{4};v.reserve(4);auto first=v.begin();v.push_back(5);assert(*first==4);}",
+      "common_mistake": "Считать reserve универсальной защитой от инвалидации итераторов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "containers.iterator_invalidation"
+    },
+    {
+      "id": "cpp09b.debug_string_view_data_not_terminated.theory",
+      "title": "string_view на границе C API",
+      "principle": "data() представления не гарантирует нуль в конце диапазона.",
+      "mechanism": "Представление может описывать произвольный поддиапазон символов, включая массив без терминатора. Функции, принимающие пару указатель-длина, используют size; функции с контрактом null-terminated требуют отдельной гарантии наличия терминатора. string_view хранит указатель и длину; data не гарантирует наличие завершающего нуля. raw содержит три ненулевых символа и не является null-terminated byte string. strlen требует такую строку и здесь выходит за пределы массива. Используйте size либо предоставьте корректно завершённую строку.",
+      "example": "#include <cassert>\n#include <string_view>\nint main(){const char a[]={'x','y'};std::string_view v(a,2);assert(v.size()==2);}",
+      "common_mistake": "Передавать произвольный string_view::data в strlen.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/string.view.access",
+        "https://timsong-cpp.github.io/cppwp/n4950/cstring.syn"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.non_owning_views"
+    },
+    {
+      "id": "cpp09b.debug_distinct_mutexes_shared_counter.theory",
+      "title": "Общий mutex и happens-before",
+      "principle": "Защита одного разделяемого состояния требует согласованного протокола синхронизации.",
+      "mechanism": "Unlock одного mutex может синхронизироваться с последующим успешным lock того же mutex. Разные mutex сами по себе не упорядочивают конфликтующие обращения. Оценивать нужно все пути доступа к данным. Два инкремента конфликтуют, поскольку обращаются к одному non-atomic int. Захват разных mutex не создаёт между ними happens-before. Join упорядочивает завершение потоков относительно main, но не друг относительно друга. Это data race и UB. Используйте общий mutex либо подходящий atomic.",
+      "example": "#include <cassert>\n#include <mutex>\n#include <thread>\nint main(){int n=0;std::mutex m;auto add=[&]{std::lock_guard g(m);++n;};std::thread a(add),b(add);a.join();b.join();assert(n==2);}",
+      "common_mistake": "Считать наличие любого lock_guard достаточной синхронизацией.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.memory_model"
+    },
+    {
+      "id": "cpp09b.debug_unnamed_lock_guard_full_expression.theory",
+      "title": "Временный RAII-объект блокировки",
+      "principle": "Время владения mutex определяется временем жизни lock_guard.",
+      "mechanism": "Временный lock_guard обычно уничтожается в конце полного выражения. Именованный guard живёт до конца соответствующей области видимости и удерживает блокировку на протяжении этого интервала. Создаётся безымянный временный lock_guard, который захватывает m и уничтожается в конце полного выражения, освобождая mutex. Инкремент выполняется без блокировки. В показанной однопоточной программе data race нет, но этот паттерн не защищает последующие обращения при многопоточном использовании.",
+      "example": "#include <mutex>\nint main(){std::mutex m;int n=0;{std::lock_guard guard(m);++n;}(void)n;}",
+      "common_mistake": "Забывать имя RAII-объекта и считать последующий код защищённым.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.guard",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.primitives"
+    },
+    {
+      "id": "cpp09b.debug_condition_variable_wait_without_predicate.theory",
+      "title": "Предикат condition_variable",
+      "principle": "Возврат wait не является доказательством выполнения условия ожидания.",
+      "mechanism": "wait может пробудиться без уведомления, а уведомление не хранится как состояние условия. Предикат проверяют под mutex до и после ожидания. Перегрузка wait(lock,pred) реализует соответствующий цикл. wait может завершиться вследствие spurious wakeup, даже без notify. Поэтому возвращение wait не доказывает ready. Корректный протокол проверяет предикат под тем же mutex, например cv.wait(lock, [&]{return ready;}); это также устраняет зависимость от того, успело ли уведомление прийти до начала ожидания.",
+      "example": "#include <condition_variable>\n#include <mutex>\nint main(){std::mutex m;std::condition_variable cv;bool ready=true;std::unique_lock l(m);cv.wait(l,[&]{return ready;});}",
+      "common_mistake": "Использовать возвращение wait как единственный признак готовности.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.primitives"
+    },
+    {
+      "id": "cpp09b.debug_pmr_resource_destruction_order.theory",
+      "title": "Время жизни memory_resource",
+      "principle": "polymorphic_allocator не владеет ресурсом, на который ссылается.",
+      "mechanism": "Memory resource обязан оставаться живым для всех необходимых операций контейнера, в том числе освобождения выделенных блоков. Объявление ресурса до зависимого контейнера обеспечивает нужный обратный порядок разрушения в обычном блоке. Локальные объекты уничтожаются в обратном порядке завершения их конструирования. pool уничтожится до v, хотя engaged optional хранит vector, использующий pool. При разрушении вектора обращение к уже уничтоженному ресурсу недопустимо. Нужно объявить ресурс раньше контейнера либо уничтожить вектор до ресурса.",
+      "example": "#include <memory_resource>\n#include <vector>\nint main(){std::pmr::monotonic_buffer_resource r;std::pmr::vector<int> v(&r);v.push_back(1);}",
+      "common_mistake": "Считать указатель на memory_resource механизмом совместного владения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.allocators"
+    },
+    {
+      "id": "cpp09b.debug_promise_double_satisfaction.theory",
+      "title": "Однократное удовлетворение promise",
+      "principle": "Shared state promise не допускает повторной установки результата.",
+      "mechanism": "set_value и set_exception делают состояние готовым. Попытка повторно сохранить результат приводит к future_error с соответствующим кодом. Для серии результатов нужен другой протокол, например очередь или новое shared state. После первого set_value shared state уже готов с сохранённым результатом. Второе set_value не заменяет результат: оно бросает future_error с условием promise_already_satisfied. Это не UB; следует завершать promise ровно одним результатом или исключением.",
+      "example": "#include <cassert>\n#include <future>\nint main(){std::promise<int> p;auto f=p.get_future();p.set_value(9);assert(f.get()==9);}",
+      "common_mistake": "Использовать promise как многократно обновляемую переменную.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.promise",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.errors"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.async"
+    },
+    {
+      "id": "cpp09b.debug_optional_reset_stale_reference.theory",
+      "title": "Ссылки на уничтоженный contained value",
+      "principle": "Время жизни вложенного объекта optional независимо от жизни оболочки.",
+      "mechanism": "reset завершает жизнь содержащегося значения. Ссылки на прежний объект нельзя использовать для доступа к нему после уничтожения. Даже если память оболочки продолжает существовать, это не означает сохранения объекта в ней. reset уничтожает contained value и делает optional пустым. Существование самого optional и ссылки ref не продлевает жизнь уничтоженного string. Вызов нестатического метода size через эту ссылку после окончания жизни объекта имеет UB. Если результат нужен после reset, следует заранее сохранить значение или нужные данные.",
+      "example": "#include <cassert>\n#include <optional>\n#include <string>\nint main(){std::optional<std::string> v{\"abc\"};auto copy=*v;v.reset();assert(copy.size()==3);}",
+      "common_mistake": "Считать живой optional гарантией существования прежнего payload.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.mod",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "lifetime.objects"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "core.undefined_behavior",
+      "question_family_id": "core.undefined_behavior.debug_shift_count_width",
+      "previous_theory_id": null,
+      "theory_id": "cpp09b.debug_shift_count_width.theory",
+      "questions": [
+        {
+          "id": "debug_shift_count_width",
+          "content_revision": "518ba1a7439908166eff12727b9b988ab19b52769413f3fa738a43f51d3e84b1"
+        }
+      ],
+      "rationale": "Новый сценарий диагностики дефекта."
+    },
+    {
+      "skill_id": "core.undefined_behavior",
+      "question_family_id": "core.undefined_behavior.debug_division_unrepresentable_quotient",
+      "previous_theory_id": null,
+      "theory_id": "cpp09b.debug_division_unrepresentable_quotient.theory",
+      "questions": [
+        {
+          "id": "debug_division_unrepresentable_quotient",
+          "content_revision": "782fb14d8ed1d78092bd20064705f67dca355c43aff2126a0578ddc24c246913"
+        }
+      ],
+      "rationale": "Новый сценарий диагностики дефекта."
+    },
+    {
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.debug_escaped_lambda_reference_capture",
+      "previous_theory_id": null,
+      "theory_id": "cpp09b.debug_escaped_lambda_reference_capture.theory",
+      "questions": [
+        {
+          "id": "debug_escaped_lambda_reference_capture",
+          "content_revision": "1aac2846cad7d2cc055a3a24f4ce9db4bbab642d8853bf20fcbc9c786ccf6d10"
+        }
+      ],
+      "rationale": "Новый сценарий диагностики дефекта."
+    },
+    {
+      "skill_id": "lifetime.objects",
+      "question_family_id": "lifetime.objects.debug_initializer_list_assignment_backing_lifetime",
+      "previous_theory_id": null,
+      "theory_id": "cpp09b.debug_initializer_list_assignment_backing_lifetime.theory",
+      "questions": [
+        {
+          "id": "debug_initializer_list_assignment_backing_lifetime",
+          "content_revision": "14145f1087e917b8252bde369b2915ff3ac027ce1223a8c7255b39b1a9e80d25"
+        }
+      ],
+      "rationale": "Новый сценарий диагностики дефекта."
+    },
+    {
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.debug_vector_cached_end_without_reallocation",
+      "previous_theory_id": null,
+      "theory_id": "cpp09b.debug_vector_cached_end_without_reallocation.theory",
+      "questions": [
+        {
+          "id": "debug_vector_cached_end_without_reallocation",
+          "content_revision": "5e885e7fd1bf76ced29c18d2381c0b64e03f94994009069bb38bcca4d6a7576c"
+        }
+      ],
+      "rationale": "Новый сценарий диагностики дефекта."
+    },
+    {
+      "skill_id": "library.non_owning_views",
+      "question_family_id": "library.non_owning_views.debug_string_view_data_not_terminated",
+      "previous_theory_id": null,
+      "theory_id": "cpp09b.debug_string_view_data_not_terminated.theory",
+      "questions": [
+        {
+          "id": "debug_string_view_data_not_terminated",
+          "content_revision": "b26b4fc4ecc539ddd82a091d88277ad10527104e2947a834f009d17bbf56040a"
+        }
+      ],
+      "rationale": "Новый сценарий диагностики дефекта."
+    },
+    {
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.debug_distinct_mutexes_shared_counter",
+      "previous_theory_id": null,
+      "theory_id": "cpp09b.debug_distinct_mutexes_shared_counter.theory",
+      "questions": [
+        {
+          "id": "debug_distinct_mutexes_shared_counter",
+          "content_revision": "75324451c0f31981e2da0ef326839aaf7314ad7b655e9b691901452db1203b2f"
+        }
+      ],
+      "rationale": "Новый сценарий диагностики дефекта."
+    },
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.debug_unnamed_lock_guard_full_expression",
+      "previous_theory_id": null,
+      "theory_id": "cpp09b.debug_unnamed_lock_guard_full_expression.theory",
+      "questions": [
+        {
+          "id": "debug_unnamed_lock_guard_full_expression",
+          "content_revision": "c30f8c02fbbb240b9a4fc659f070934f3276173bbc4b8cbefd72db87cc390ecc"
+        }
+      ],
+      "rationale": "Новый сценарий диагностики дефекта."
+    },
+    {
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.debug_condition_variable_wait_without_predicate",
+      "previous_theory_id": null,
+      "theory_id": "cpp09b.debug_condition_variable_wait_without_predicate.theory",
+      "questions": [
+        {
+          "id": "debug_condition_variable_wait_without_predicate",
+          "content_revision": "1b84acdcf5baecbbc4c89cde8f47538d5ec0d5d10b17fc86a9885e00fea91eda"
+        }
+      ],
+      "rationale": "Новый сценарий диагностики дефекта."
+    },
+    {
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.debug_pmr_resource_destruction_order",
+      "previous_theory_id": null,
+      "theory_id": "cpp09b.debug_pmr_resource_destruction_order.theory",
+      "questions": [
+        {
+          "id": "debug_pmr_resource_destruction_order",
+          "content_revision": "8d4fdb7af53a582977caeb027ef1cf3b924a32e1cf67bb828e9480e6316e86a4"
+        }
+      ],
+      "rationale": "Новый сценарий диагностики дефекта."
+    },
+    {
+      "skill_id": "concurrency.async",
+      "question_family_id": "concurrency.async.debug_promise_double_satisfaction",
+      "previous_theory_id": null,
+      "theory_id": "cpp09b.debug_promise_double_satisfaction.theory",
+      "questions": [
+        {
+          "id": "debug_promise_double_satisfaction",
+          "content_revision": "1988e302d100efcc48c6546917f63e0e31dfd2ba329dceaaa27d62b41b0bd2e5"
+        }
+      ],
+      "rationale": "Новый сценарий диагностики дефекта."
+    },
+    {
+      "skill_id": "lifetime.objects",
+      "question_family_id": "lifetime.objects.debug_optional_reset_stale_reference",
+      "previous_theory_id": null,
+      "theory_id": "cpp09b.debug_optional_reset_stale_reference.theory",
+      "questions": [
+        {
+          "id": "debug_optional_reset_stale_reference",
+          "content_revision": "8312386589fad66d71061e427151b611dc836c77cc14eff99e8ea2f2326f06f9"
+        }
+      ],
+      "rationale": "Новый сценарий диагностики дефекта."
+    }
+  ]
+}

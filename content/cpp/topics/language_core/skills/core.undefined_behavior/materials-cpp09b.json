@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.undefined_behavior",
+  "theory": [
+    {
+      "id": "cpp09b.debug_shift_count_width.theory",
+      "title": "Границы оператора сдвига",
+      "principle": "Число позиций сдвига должно быть меньше ширины продвинутого левого операнда.",
+      "mechanism": "Сначала учитывают integral promotions, затем проверяют правый операнд. Нельзя рассчитывать на аппаратное маскирование числа позиций. Для unsigned допустимое значение результата определяется отдельно от допустимости самого сдвига. Для unsigned число значащих битов равно ширине типа. Сдвиг допустим при неотрицательном количестве позиций строго меньше ширины promoted left operand. Во второй строке количество равно ширине, что означает UB. Беззнаковость не отменяет это ограничение.",
+      "example": "#include <cassert>\nint main(){unsigned n=1; assert((n<<3)==8);}",
+      "common_mistake": "Считать все сдвиги unsigned определёнными.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.shift"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 269
+    },
+    {
+      "id": "cpp09b.debug_division_unrepresentable_quotient.theory",
+      "title": "Представимость результата целочисленного деления",
+      "principle": "Ненулевой делитель сам по себе не гарантирует корректное signed division.",
+      "mechanism": "Для целочисленного деления требуется ненулевой делитель и представимое частное. Операция остатка тоже имеет UB при непредставимом частном. В C++23 диапазон signed int асимметричен. Деление минимального int на -1 требует положительного значения, превышающего INT_MAX. Если частное непредставимо в типе результата, поведение / и % неопределено. Деление на 1 допустимо.",
+      "example": "#include <cassert>\n#include <limits>\nint main(){int n=std::numeric_limits<int>::min(); assert(n/2<0);}",
+      "common_mistake": "Проверять только деление на ноль.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.mul",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.fundamental"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 270
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09b.debug_shift_count_width",
+      "title": "Границы оператора сдвига",
+      "principle": "Число позиций сдвига должно быть меньше ширины продвинутого левого операнда.",
+      "mechanism": "Сначала учитывают integral promotions, затем проверяют правый операнд. Нельзя рассчитывать на аппаратное маскирование числа позиций. Для unsigned допустимое значение результата определяется отдельно от допустимости самого сдвига.",
+      "example": "#include <cassert>\nint main(){unsigned n=1; assert((n<<3)==8);}",
+      "common_mistake": "Считать все сдвиги unsigned определёнными.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.shift"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 287
+    },
+    {
+      "id": "cpp09b.debug_division_unrepresentable_quotient",
+      "title": "Представимость результата целочисленного деления",
+      "principle": "Ненулевой делитель сам по себе не гарантирует корректное signed division.",
+      "mechanism": "Для целочисленного деления требуется ненулевой делитель и представимое частное. Операция остатка тоже имеет UB при непредставимом частном.",
+      "example": "#include <cassert>\n#include <limits>\nint main(){int n=std::numeric_limits<int>::min(); assert(n/2<0);}",
+      "common_mistake": "Проверять только деление на ноль.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.mul",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.fundamental"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 288
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 327,
+      "question_family_id": "core.undefined_behavior.debug_shift_count_width",
+      "theory_id": "cpp09b.debug_shift_count_width.theory"
+    },
+    {
+      "catalog_order": 328,
+      "question_family_id": "core.undefined_behavior.debug_division_unrepresentable_quotient",
+      "theory_id": "cpp09b.debug_division_unrepresentable_quotient.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 305,
+      "question_id": "debug_shift_count_width",
+      "content_revision": "518ba1a7439908166eff12727b9b988ab19b52769413f3fa738a43f51d3e84b1",
+      "reference_ids": [
+        "cpp09b.debug_shift_count_width"
+      ]
+    },
+    {
+      "catalog_order": 306,
+      "question_id": "debug_division_unrepresentable_quotient",
+      "content_revision": "782fb14d8ed1d78092bd20064705f67dca355c43aff2126a0578ddc24c246913",
+      "reference_ids": [
+        "cpp09b.debug_division_unrepresentable_quotient"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "skill_id": "library.non_owning_views",
+  "theory": [
+    {
+      "id": "cpp09b.debug_string_view_data_not_terminated.theory",
+      "title": "string_view на границе C API",
+      "principle": "data() представления не гарантирует нуль в конце диапазона.",
+      "mechanism": "Представление может описывать произвольный поддиапазон символов, включая массив без терминатора. Функции, принимающие пару указатель-длина, используют size; функции с контрактом null-terminated требуют отдельной гарантии наличия терминатора. string_view хранит указатель и длину; data не гарантирует наличие завершающего нуля. raw содержит три ненулевых символа и не является null-terminated byte string. strlen требует такую строку и здесь выходит за пределы массива. Используйте size либо предоставьте корректно завершённую строку.",
+      "example": "#include <cassert>\n#include <string_view>\nint main(){const char a[]={'x','y'};std::string_view v(a,2);assert(v.size()==2);}",
+      "common_mistake": "Передавать произвольный string_view::data в strlen.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/string.view.access",
+        "https://timsong-cpp.github.io/cppwp/n4950/cstring.syn"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 274
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09b.debug_string_view_data_not_terminated",
+      "title": "string_view на границе C API",
+      "principle": "data() представления не гарантирует нуль в конце диапазона.",
+      "mechanism": "Представление может описывать произвольный поддиапазон символов, включая массив без терминатора. Функции, принимающие пару указатель-длина, используют size; функции с контрактом null-terminated требуют отдельной гарантии наличия терминатора.",
+      "example": "#include <cassert>\n#include <string_view>\nint main(){const char a[]={'x','y'};std::string_view v(a,2);assert(v.size()==2);}",
+      "common_mistake": "Передавать произвольный string_view::data в strlen.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/string.view.access",
+        "https://timsong-cpp.github.io/cppwp/n4950/cstring.syn"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 292
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 332,
+      "question_family_id": "library.non_owning_views.debug_string_view_data_not_terminated",
+      "theory_id": "cpp09b.debug_string_view_data_not_terminated.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 310,
+      "question_id": "debug_string_view_data_not_terminated",
+      "content_revision": "b26b4fc4ecc539ddd82a091d88277ad10527104e2947a834f009d17bbf56040a",
+      "reference_ids": [
+        "cpp09b.debug_string_view_data_not_terminated"
+      ]
+    }
+  ]
+}

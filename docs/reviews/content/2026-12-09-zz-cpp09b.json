@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-09B defect diagnosis; editorial self-review; compiler verification pending CI.",
+  "reviews": [
+    {
+      "question_id": "debug_shift_count_width",
+      "public_id": "CR-000423",
+      "content_revision": "518ba1a7439908166eff12727b9b988ab19b52769413f3fa738a43f51d3e84b1",
+      "standard": "C++23",
+      "skill_id": "core.undefined_behavior",
+      "question_family_id": "core.undefined_behavior.debug_shift_count_width",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Для unsigned число значащих битов равно ширине типа. Сдвиг допустим при неотрицательном количестве позиций строго меньше ширины promoted left operand. Во второй строке количество равно ширине, что означает UB. Беззнаковость не отменяет это ограничение.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.shift"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 1cf57674aca0c5e587e63a5ebf2d2be1528ace5bb2a95b1e4a37e788bba7cb8d; help example SHA-256 34b936b886bd6ef6326109e10d2d8c31732991d85e94d6e1e247f2f28d261bb3; syntax-only check for defective code, executable safe help regression added, CI pending.",
+      "independent": false
+    },
+    {
+      "question_id": "debug_division_unrepresentable_quotient",
+      "public_id": "CR-000424",
+      "content_revision": "782fb14d8ed1d78092bd20064705f67dca355c43aff2126a0578ddc24c246913",
+      "standard": "C++23",
+      "skill_id": "core.undefined_behavior",
+      "question_family_id": "core.undefined_behavior.debug_division_unrepresentable_quotient",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "В C++23 диапазон signed int асимметричен. Деление минимального int на -1 требует положительного значения, превышающего INT_MAX. Если частное непредставимо в типе результата, поведение / и % неопределено. Деление на 1 допустимо.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.mul",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.fundamental"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 570832d5222c1acc55037c82cf5f0364d1d590aaebc1288d85ddcc6737c3d1f9; help example SHA-256 c80aa251c0c86aacbc44065621148ed313ed5afe3452edafc64d379744ee1af8; syntax-only check for defective code, executable safe help regression added, CI pending.",
+      "independent": false
+    },
+    {
+      "question_id": "debug_escaped_lambda_reference_capture",
+      "public_id": "CR-000425",
+      "content_revision": "1aac2846cad7d2cc055a3a24f4ce9db4bbab642d8853bf20fcbc9c786ccf6d10",
+      "standard": "C++23",
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.debug_escaped_lambda_reference_capture",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Захват ссылки не продлевает жизнь local. После выхода из make_reader локальный int уничтожен, но объект замыкания может существовать. При вызове f происходит чтение через недействительную связь. Для этого примера захват [local] сохраняет значение независимо от исходного объекта.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 6de9204cb1e5e4938aa1663a71f163fccfbe13fb6f64f03fce2b4165234ca00d; help example SHA-256 5dc8e6543ead96c954aec0d4a2bd310382a1d7729c087c0ab63029ff05c29b21; syntax-only check for defective code, executable safe help regression added, CI pending.",
+      "independent": false
+    },
+    {
+      "question_id": "debug_initializer_list_assignment_backing_lifetime",
+      "public_id": "CR-000426",
+      "content_revision": "14145f1087e917b8252bde369b2915ff3ac027ce1223a8c7255b39b1a9e80d25",
+      "standard": "C++23",
+      "skill_id": "lifetime.objects",
+      "question_family_id": "lifetime.objects.debug_initializer_list_assignment_backing_lifetime",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Инициализация values первым списком продлевает жизнь первого backing array. Присваивание второго списка копирует представление initializer_list, а не элементы. Временный backing array второго списка живёт до конца полного выражения присваивания. Чтение в строке 3 обращается к уже уничтоженному массиву.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.init.list",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 40e6d3ca5a1a7cb6765c90b00056ce5e4fc3edf6f9a17577f585581ceea4bfee; help example SHA-256 b9998eb9cf9cc6ec60c52d5708e17d3b31afdc8d531193018eb5ea4591826f1f; syntax-only check for defective code, executable safe help regression added, CI pending.",
+      "independent": false
+    },
+    {
+      "question_id": "debug_vector_cached_end_without_reallocation",
+      "public_id": "CR-000427",
+      "content_revision": "5e885e7fd1bf76ced29c18d2381c0b64e03f94994009069bb38bcca4d6a7576c",
+      "standard": "C++23",
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.debug_vector_cached_end_without_reallocation",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Reserve исключает перераспределение для показанного push_back. Но при вставке без перераспределения итераторы в точке вставки и после неё, включая прежний past-the-end iterator, инвалидируются. Нельзя полагаться на сравнение старого end в строке 3. Нужно получить end заново.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 692e2847117f44995da4d02c935381867335a3da1ad9c7df9fb05cb38b2ed348; help example SHA-256 506471b210d5fadfd741968e62aa1d95acec3ac110547e44885ea813e3dc9d17; syntax-only check for defective code, executable safe help regression added, CI pending.",
+      "independent": false
+    },
+    {
+      "question_id": "debug_string_view_data_not_terminated",
+      "public_id": "CR-000428",
+      "content_revision": "b26b4fc4ecc539ddd82a091d88277ad10527104e2947a834f009d17bbf56040a",
+      "standard": "C++23",
+      "skill_id": "library.non_owning_views",
+      "question_family_id": "library.non_owning_views.debug_string_view_data_not_terminated",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "string_view хранит указатель и длину; data не гарантирует наличие завершающего нуля. raw содержит три ненулевых символа и не является null-terminated byte string. strlen требует такую строку и здесь выходит за пределы массива. Используйте size либо предоставьте корректно завершённую строку.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/string.view.access",
+        "https://timsong-cpp.github.io/cppwp/n4950/cstring.syn"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 8a3bd69015041fe56fe9553c8c6e0f3c859898e125ad77c4d4eb51bc6af9caaf; help example SHA-256 adb2c691087bf4896150fcf8f705b78ec0d39e28d1dc507b284d3b5e5f056cd0; syntax-only check for defective code, executable safe help regression added, CI pending.",
+      "independent": false
+    },
+    {
+      "question_id": "debug_distinct_mutexes_shared_counter",
+      "public_id": "CR-000429",
+      "content_revision": "75324451c0f31981e2da0ef326839aaf7314ad7b655e9b691901452db1203b2f",
+      "standard": "C++23",
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.debug_distinct_mutexes_shared_counter",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Два инкремента конфликтуют, поскольку обращаются к одному non-atomic int. Захват разных mutex не создаёт между ними happens-before. Join упорядочивает завершение потоков относительно main, но не друг относительно друга. Это data race и UB. Используйте общий mutex либо подходящий atomic.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races",
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.mutex.requirements"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 6c643cea38af06a8da9aa12cfcddf37103e02d8e83f13f1a37dc027faf83ac1c; help example SHA-256 49920b12b16801a09e36013d2d3f820031dcedcd21ac00a4d846eee059eecf2a; syntax-only check for defective code, executable safe help regression added, CI pending.",
+      "independent": false
+    },
+    {
+      "question_id": "debug_unnamed_lock_guard_full_expression",
+      "public_id": "CR-000430",
+      "content_revision": "c30f8c02fbbb240b9a4fc659f070934f3276173bbc4b8cbefd72db87cc390ecc",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.debug_unnamed_lock_guard_full_expression",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Создаётся безымянный временный lock_guard, который захватывает m и уничтожается в конце полного выражения, освобождая mutex. Инкремент выполняется без блокировки. В показанной однопоточной программе data race нет, но этот паттерн не защищает последующие обращения при многопоточном использовании.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.lock.guard",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.temporary"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 9ffab304757413f488f508ac67c5f5cb04bed9752475b8498482be2eaa1ad57e; help example SHA-256 8fd2ebe7d1d1a86f1f78a6e3fca2460950507acc2568e0e386e2e791bf1344a0; syntax-only check for defective code, executable safe help regression added, CI pending.",
+      "independent": false
+    },
+    {
+      "question_id": "debug_condition_variable_wait_without_predicate",
+      "public_id": "CR-000431",
+      "content_revision": "1b84acdcf5baecbbc4c89cde8f47538d5ec0d5d10b17fc86a9885e00fea91eda",
+      "standard": "C++23",
+      "skill_id": "concurrency.primitives",
+      "question_family_id": "concurrency.primitives.debug_condition_variable_wait_without_predicate",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "wait может завершиться вследствие spurious wakeup, даже без notify. Поэтому возвращение wait не доказывает ready. Корректный протокол проверяет предикат под тем же mutex, например cv.wait(lock, [&]{return ready;}); это также устраняет зависимость от того, успело ли уведомление прийти до начала ожидания.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/thread.condition.condvar"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 de9caa4f6cd529416993ca4b5adb3adce760c6423f7f6a87ea825271f08989d5; help example SHA-256 ad114bd46a1a1dafe287ad55488ae778f2883e8c86a3fe4fe06fdee225548d6d; syntax-only check for defective code, executable safe help regression added, CI pending.",
+      "independent": false
+    },
+    {
+      "question_id": "debug_pmr_resource_destruction_order",
+      "public_id": "CR-000432",
+      "content_revision": "8d4fdb7af53a582977caeb027ef1cf3b924a32e1cf67bb828e9480e6316e86a4",
+      "standard": "C++23",
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.debug_pmr_resource_destruction_order",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Локальные объекты уничтожаются в обратном порядке завершения их конструирования. pool уничтожится до v, хотя engaged optional хранит vector, использующий pool. При разрушении вектора обращение к уже уничтоженному ресурсу недопустимо. Нужно объявить ресурс раньше контейнера либо уничтожить вектор до ресурса.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.dtor"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 c5efe028cdb47935d2db9fe11c76d289a0ee8f3ca65c93437d52fa82b963c702; help example SHA-256 27c9cdf895d036c4cfe0bafe980fd378430883d66671c4d08ba3c21611db910d; syntax-only check for defective code, executable safe help regression added, CI pending.",
+      "independent": false
+    },
+    {
+      "question_id": "debug_promise_double_satisfaction",
+      "public_id": "CR-000433",
+      "content_revision": "1988e302d100efcc48c6546917f63e0e31dfd2ba329dceaaa27d62b41b0bd2e5",
+      "standard": "C++23",
+      "skill_id": "concurrency.async",
+      "question_family_id": "concurrency.async.debug_promise_double_satisfaction",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "После первого set_value shared state уже готов с сохранённым результатом. Второе set_value не заменяет результат: оно бросает future_error с условием promise_already_satisfied. Это не UB; следует завершать promise ровно одним результатом или исключением.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.promise",
+        "https://timsong-cpp.github.io/cppwp/n4950/futures.errors"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 6bbcd71635e95a158fe4f444cb439043fbe500211b20a7a2427bb71cb05d05c1; help example SHA-256 abc6153dde08466c986c2210e05fd7eab3cb7281a02018cf0204b6dfdf8dd87d; syntax-only check for defective code, executable safe help regression added, CI pending.",
+      "independent": false
+    },
+    {
+      "question_id": "debug_optional_reset_stale_reference",
+      "public_id": "CR-000434",
+      "content_revision": "8312386589fad66d71061e427151b611dc836c77cc14eff99e8ea2f2326f06f9",
+      "standard": "C++23",
+      "skill_id": "lifetime.objects",
+      "question_family_id": "lifetime.objects.debug_optional_reset_stale_reference",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "reset уничтожает contained value и делает optional пустым. Существование самого optional и ссылки ref не продлевает жизнь уничтоженного string. Вызов нестатического метода size через эту ссылку после окончания жизни объекта имеет UB. Если результат нужен после reset, следует заранее сохранить значение или нужные данные.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.mod",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 802d38e90f23be583145624a4720fd0fbc530788e035463de25c6d93b298575c; help example SHA-256 de6de979f77a7dee973b4e74c4cae2ad6c8e26ce39794bbc46975bf9b01225c8; syntax-only check for defective code, executable safe help regression added, CI pending.",
+      "independent": false
+    }
+  ]
+}
