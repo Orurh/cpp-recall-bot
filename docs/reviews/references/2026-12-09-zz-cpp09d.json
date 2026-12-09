@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-09D complex reasoning; editorial self-review; compiler verification pending CI.",
+  "references": [
+    {
+      "id": "cpp09d.advanced_release_sequence_relay_comparison",
+      "content_revision": "5da06b7a4ca451020889ddfe01c15e5a0d1cf675fbe0d0f42e55f54056b5a656",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> x{0};x.store(3,std::memory_order_release);assert(x.fetch_add(1,std::memory_order_relaxed)==3);assert(x.load(std::memory_order_acquire)==4);}"
+    },
+    {
+      "id": "cpp09d.advanced_release_acquire_fence_pair",
+      "content_revision": "791409d3c22ba8e80bc3577c1679b3c58dc93649cf64fbab8b9cfc31b665ec26",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> x{0};std::atomic_thread_fence(std::memory_order_release);x.store(4,std::memory_order_relaxed);int n=x.load(std::memory_order_relaxed);std::atomic_thread_fence(std::memory_order_acquire);assert(n==4);}"
+    },
+    {
+      "id": "cpp09d.advanced_cas_stale_desired_lost_increment",
+      "content_revision": "aafcf2af7926e97dce5675d95791427e11bdecd706a2c8840c40ce2a9de5e476",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> x{6};int expected=5;bool ok=x.compare_exchange_strong(expected,9);assert(!ok&&expected==6);ok=x.compare_exchange_strong(expected,expected+2);assert(ok&&x.load()==8);}"
+    },
+    {
+      "id": "cpp09d.advanced_aba_live_node_stale_successor",
+      "content_revision": "ab60dd0f354eacf254ff15c624cac722cdaa57852599ff6363e52b142af52bdd",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){int a=1,b=2;std::atomic<int*> x{&a};int* old=x.load();x.store(&b);x.store(&a);assert(x.load()==old);}"
+    },
+    {
+      "id": "cpp09d.advanced_atomic_shared_ptr_snapshot_lifetime",
+      "content_revision": "3e84b8fe2a1dfb4e8dd575f855c2230cd9dc9b483772fb55fdb7f94ed24bde9b",
+      "example": "#include <atomic>\n#include <cassert>\n#include <memory>\nint main(){std::atomic<std::shared_ptr<int>> p{std::make_shared<int>(8)};auto snapshot=p.load();p.store(nullptr);assert(*snapshot==8);}"
+    },
+    {
+      "id": "cpp09d.advanced_transitive_publication_two_flags",
+      "content_revision": "8c088dbf21d1a612cb84f9b977f0ecc1ec7599b5751069c319fbe73433730745",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> a{0},b{0};a.store(1,std::memory_order_release);if(a.load(std::memory_order_acquire)==1)b.store(2,std::memory_order_release);assert(b.load(std::memory_order_acquire)==2);}"
+    },
+    {
+      "id": "cpp09d.advanced_coroutine_frame_borrowed_argument",
+      "content_revision": "3805c819aae2cb2fce0138b8ed630a380e36dde177bb6f0af045937064a27506",
+      "example": "#include <cassert>\n#include <string>\n#include <string_view>\nint main(){std::string owner=\"abc\";std::string copy=owner;std::string_view view=owner;assert(copy[0]==view[0]);owner[0]='x';assert(copy[0]=='a'&&view[0]=='x');}"
+    },
+    {
+      "id": "cpp09d.advanced_transaction_two_indexes_rollback_trace",
+      "content_revision": "c75a2b0dc53aa334af3a7d60e18e9a4afeadae1a1ddf84289453ed43a370f66b",
+      "example": "#include <cassert>\n#include <map>\nint main(){std::map<int,int> m{{1,2}};auto r=m.emplace(1,3);if(r.second)m.erase(r.first);assert(m.at(1)==2);}"
+    },
+    {
+      "id": "cpp09d.advanced_transaction_existing_keys_counterexamples",
+      "content_revision": "9b9eedb3cebbb158d78e3e49deea91959a0bbbc134c4fa09deb42a9af6a1d93e",
+      "example": "#include <cassert>\n#include <map>\nint main(){std::map<int,int> m{{3,4}};auto [i,added]=m.emplace(3,9);assert(!added && i->second==4);}"
+    },
+    {
+      "id": "cpp09d.advanced_pmr_move_assignment_resource_lifetime",
+      "content_revision": "f45d75b80ff86b1bb8dc724d1ab9a7f0b1ae314974800d605b4220f16bc4a47b",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <utility>\n#include <vector>\nint main(){std::pmr::monotonic_buffer_resource a,b;std::pmr::vector<int> src(&a),dst(&b);src.push_back(4);dst=std::move(src);assert(dst.get_allocator().resource()==&b&&dst.front()==4);}"
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "advanced_release_sequence_relay_comparison",
+      "public_id": "CR-000445",
+      "content_revision": "ca89007ac65af764bcc1c2c96979f06b0fa99b339a6e7502eb79e6932886b8e7",
+      "reference_ids": [
+        "cpp09d.advanced_release_sequence_relay_comparison"
+      ],
+      "rationale": "Отдельный безопасный пример общего механизма."
+    },
+    {
+      "question_id": "advanced_release_acquire_fence_pair",
+      "public_id": "CR-000446",
+      "content_revision": "7358fb258dadcf4c2f679def9fe4872c7d77ea59cf038542c463c7965737b092",
+      "reference_ids": [
+        "cpp09d.advanced_release_acquire_fence_pair"
+      ],
+      "rationale": "Отдельный безопасный пример общего механизма."
+    },
+    {
+      "question_id": "advanced_cas_stale_desired_lost_increment",
+      "public_id": "CR-000447",
+      "content_revision": "94f60653973195725d21411d915028d19aa03079f3b4b7d1ed908feaded9ab12",
+      "reference_ids": [
+        "cpp09d.advanced_cas_stale_desired_lost_increment"
+      ],
+      "rationale": "Отдельный безопасный пример общего механизма."
+    },
+    {
+      "question_id": "advanced_aba_live_node_stale_successor",
+      "public_id": "CR-000448",
+      "content_revision": "11c043be873ec0c09a196262328ecd4eb9aa136eeba9fef542b0747542549c28",
+      "reference_ids": [
+        "cpp09d.advanced_aba_live_node_stale_successor"
+      ],
+      "rationale": "Отдельный безопасный пример общего механизма."
+    },
+    {
+      "question_id": "advanced_atomic_shared_ptr_snapshot_lifetime",
+      "public_id": "CR-000449",
+      "content_revision": "c23d38a3bce9fd10128237a1bd3c55146f40bd827ef94afd46286ebff9200566",
+      "reference_ids": [
+        "cpp09d.advanced_atomic_shared_ptr_snapshot_lifetime"
+      ],
+      "rationale": "Отдельный безопасный пример общего механизма."
+    },
+    {
+      "question_id": "advanced_transitive_publication_two_flags",
+      "public_id": "CR-000450",
+      "content_revision": "3259a07f03c756356bdd70fe3291221c8b57ee4302f38bcd38b5d6be7d5b3897",
+      "reference_ids": [
+        "cpp09d.advanced_transitive_publication_two_flags"
+      ],
+      "rationale": "Отдельный безопасный пример общего механизма."
+    },
+    {
+      "question_id": "advanced_coroutine_frame_borrowed_argument",
+      "public_id": "CR-000451",
+      "content_revision": "134e8de64d8bef76b4af8448367bd22825fdda209d6fbb9d5dbfc9cc2c46cd8e",
+      "reference_ids": [
+        "cpp09d.advanced_coroutine_frame_borrowed_argument"
+      ],
+      "rationale": "Отдельный безопасный пример общего механизма."
+    },
+    {
+      "question_id": "advanced_transaction_two_indexes_rollback_trace",
+      "public_id": "CR-000452",
+      "content_revision": "6d1d84f67c286987247dd0119170e6d831f1bcde87df6822a1221551c65d03bd",
+      "reference_ids": [
+        "cpp09d.advanced_transaction_two_indexes_rollback_trace"
+      ],
+      "rationale": "Отдельный безопасный пример общего механизма."
+    },
+    {
+      "question_id": "advanced_transaction_existing_keys_counterexamples",
+      "public_id": "CR-000453",
+      "content_revision": "24073433992642c9903310743365a6cb3fe449f229311131cdd5924a9f4dd5af",
+      "reference_ids": [
+        "cpp09d.advanced_transaction_existing_keys_counterexamples"
+      ],
+      "rationale": "Отдельный безопасный пример общего механизма."
+    },
+    {
+      "question_id": "advanced_pmr_move_assignment_resource_lifetime",
+      "public_id": "CR-000454",
+      "content_revision": "5c2dfb7dbd1f1be54798defea9ff5aebf1dc194702f34714d4ec859f16cd725e",
+      "reference_ids": [
+        "cpp09d.advanced_pmr_move_assignment_resource_lifetime"
+      ],
+      "rationale": "Отдельный безопасный пример общего механизма."
+    }
+  ]
+}

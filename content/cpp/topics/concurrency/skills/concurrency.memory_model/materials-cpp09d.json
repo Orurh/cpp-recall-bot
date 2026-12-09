@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.memory_model",
+  "theory": [
+    {
+      "id": "cpp09d.advanced_release_sequence_relay_comparison.theory",
+      "title": "Release sequence через read-modify-write",
+      "principle": "Acquire, читающий значение от операции в release sequence, может синхронизироваться с release-операцией, которая начала последовательность.",
+      "mechanism": "В C++23 после release-головы release sequence продолжают последовательные RMW в modification order того же atomic. Обычная store не является RMW. Проверяйте конкретный источник прочитанного значения, отсутствие разрыва последовательности и транзитивную цепочку happens-before для обычных данных. В A успешный CAS является RMW непосредственно после release-store в modification order. Он входит в release sequence, начатую publish. Acquire-load, прочитавший 2 от CAS, синхронизируется с исходным release-store. Запись data happens-before чтения data, несмотря на relaxed CAS. В B relaxed-store другого потока не является RMW, поэтому последовательность release обрывается. Ни relaxed-load relay, ни relaxed-store не устанавливают необходимого synchronizes-with. Чтение data конфликтует с записью без happens-before; это data race. Само числовое значение 2 не доказывает синхронизацию.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> x{0};x.store(3,std::memory_order_release);assert(x.fetch_add(1,std::memory_order_relaxed)==3);assert(x.load(std::memory_order_acquire)==4);}",
+      "common_mistake": "Считать всякий relaxed доступ неспособным участвовать в release sequence. Пример иллюстрирует RMW, а не доказывает межпоточное упорядочивание.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 291
+    },
+    {
+      "id": "cpp09d.advanced_release_acquire_fence_pair.theory",
+      "title": "Fence-fence synchronization",
+      "principle": "Release/acquire fences синхронизируются при выполнении условий о связанных атомарных операциях и наблюдаемом значении.",
+      "mechanism": "Для простейшей пары fences release-fence предшествует atomic store, соответствующий atomic load наблюдает эту запись и предшествует acquire-fence. Упорядочивание обычных обращений следует из sequenced-before и synchronizes-with. Положение fences существенно. В A release-fence sequenced-before atomic store, relaxed-load читает её значение, а load sequenced-before acquire-fence. Условия fence-fence synchronization выполнены: release-fence synchronizes-with acquire-fence. Запись data происходит до первой fence, чтение после второй. В B release-fence больше не предшествует публикации; в C load больше не предшествует acquire-fence. Требуемая цепочка не образуется, поэтому при соответствующем чтении возникает data race. Fence сама по себе не является универсальной синхронизацией.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> x{0};std::atomic_thread_fence(std::memory_order_release);x.store(4,std::memory_order_relaxed);int n=x.load(std::memory_order_relaxed);std::atomic_thread_fence(std::memory_order_acquire);assert(n==4);}",
+      "common_mistake": "Ставить fence в произвольное место и считать любые обычные обращения защищёнными. Однопоточный пример не является тестом модели памяти.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.fences",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 292
+    },
+    {
+      "id": "cpp09d.advanced_transitive_publication_two_flags.theory",
+      "title": "Транзитивная публикация через разные atomic",
+      "principle": "Happens-before может соединять цепочку синхронизации через несколько объектов.",
+      "mechanism": "Каждую пару release/acquire нужно обосновать отдельно, включая источник значения. Внутрипоточные sequenced-before связывают эти пары в общую цепь. Отсутствие одного необходимого ребра нельзя компенсировать наличием другого atomic. A: запись payload sequenced-before release first; release first synchronizes-with acquire first; acquire first sequenced-before release second; release second synchronizes-with acquire second; acquire second sequenced-before чтения payload. Транзитивность даёт happens-before. B обрывает первое ребро; C и D обрывают второе. Флаги различны, поэтому release sequence на одном из них не заменяет отсутствующее ребро другого. В каждом изменённом варианте возможна data race.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> a{0},b{0};a.store(1,std::memory_order_release);if(a.load(std::memory_order_acquire)==1)b.store(2,std::memory_order_release);assert(b.load(std::memory_order_acquire)==2);}",
+      "common_mistake": "Считать наблюдение второго флага доказательством порядка любых действий в третьих потоках.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 296
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09d.advanced_release_sequence_relay_comparison",
+      "title": "Release sequence через read-modify-write",
+      "principle": "Acquire, читающий значение от операции в release sequence, может синхронизироваться с release-операцией, которая начала последовательность.",
+      "mechanism": "В C++23 после release-головы release sequence продолжают последовательные RMW в modification order того же atomic. Обычная store не является RMW. Проверяйте конкретный источник прочитанного значения, отсутствие разрыва последовательности и транзитивную цепочку happens-before для обычных данных.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> x{0};x.store(3,std::memory_order_release);assert(x.fetch_add(1,std::memory_order_relaxed)==3);assert(x.load(std::memory_order_acquire)==4);}",
+      "common_mistake": "Считать всякий relaxed доступ неспособным участвовать в release sequence. Пример иллюстрирует RMW, а не доказывает межпоточное упорядочивание.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 309
+    },
+    {
+      "id": "cpp09d.advanced_release_acquire_fence_pair",
+      "title": "Fence-fence synchronization",
+      "principle": "Release/acquire fences синхронизируются при выполнении условий о связанных атомарных операциях и наблюдаемом значении.",
+      "mechanism": "Для простейшей пары fences release-fence предшествует atomic store, соответствующий atomic load наблюдает эту запись и предшествует acquire-fence. Упорядочивание обычных обращений следует из sequenced-before и synchronizes-with. Положение fences существенно.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> x{0};std::atomic_thread_fence(std::memory_order_release);x.store(4,std::memory_order_relaxed);int n=x.load(std::memory_order_relaxed);std::atomic_thread_fence(std::memory_order_acquire);assert(n==4);}",
+      "common_mistake": "Ставить fence в произвольное место и считать любые обычные обращения защищёнными. Однопоточный пример не является тестом модели памяти.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.fences",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 310
+    },
+    {
+      "id": "cpp09d.advanced_transitive_publication_two_flags",
+      "title": "Транзитивная публикация через разные atomic",
+      "principle": "Happens-before может соединять цепочку синхронизации через несколько объектов.",
+      "mechanism": "Каждую пару release/acquire нужно обосновать отдельно, включая источник значения. Внутрипоточные sequenced-before связывают эти пары в общую цепь. Отсутствие одного необходимого ребра нельзя компенсировать наличием другого atomic.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> a{0},b{0};a.store(1,std::memory_order_release);if(a.load(std::memory_order_acquire)==1)b.store(2,std::memory_order_release);assert(b.load(std::memory_order_acquire)==2);}",
+      "common_mistake": "Считать наблюдение второго флага доказательством порядка любых действий в третьих потоках.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 314
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 349,
+      "question_family_id": "concurrency.memory_model.advanced_release_sequence_relay_comparison",
+      "theory_id": "cpp09d.advanced_release_sequence_relay_comparison.theory"
+    },
+    {
+      "catalog_order": 350,
+      "question_family_id": "concurrency.memory_model.advanced_release_acquire_fence_pair",
+      "theory_id": "cpp09d.advanced_release_acquire_fence_pair.theory"
+    },
+    {
+      "catalog_order": 354,
+      "question_family_id": "concurrency.memory_model.advanced_transitive_publication_two_flags",
+      "theory_id": "cpp09d.advanced_transitive_publication_two_flags.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 327,
+      "question_id": "advanced_release_sequence_relay_comparison",
+      "content_revision": "ca89007ac65af764bcc1c2c96979f06b0fa99b339a6e7502eb79e6932886b8e7",
+      "reference_ids": [
+        "cpp09d.advanced_release_sequence_relay_comparison"
+      ]
+    },
+    {
+      "catalog_order": 328,
+      "question_id": "advanced_release_acquire_fence_pair",
+      "content_revision": "7358fb258dadcf4c2f679def9fe4872c7d77ea59cf038542c463c7965737b092",
+      "reference_ids": [
+        "cpp09d.advanced_release_acquire_fence_pair"
+      ]
+    },
+    {
+      "catalog_order": 332,
+      "question_id": "advanced_transitive_publication_two_flags",
+      "content_revision": "3259a07f03c756356bdd70fe3291221c8b57ee4302f38bcd38b5d6be7d5b3897",
+      "reference_ids": [
+        "cpp09d.advanced_transitive_publication_two_flags"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "advanced_cas_stale_desired_lost_increment",
+  "public_id": "CR-000447",
+  "topic": "concurrency",
+  "skill_id": "concurrency.atomics",
+  "question_family_id": "concurrency.atomics.advanced_cas_stale_desired_lost_increment",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 8,
+  "standard": "C++23",
+  "tags": [
+    "complex_reasoning",
+    "advanced_cas_stale_desired_lost_increment"
+  ],
+  "text": "Операция должна атомарно прибавить 1, но desired вычисляется только один раз. Начальное значение 4. Поток A читает 4 и вычисляет desired. Поток B полностью выполняет один fetch_add(1). Затем A выполняет первый CAS и следующий CAS, других изменений нет. Введи три числа через пробел: expected после отказа, значение после успешного CAS, значение, которое требовалось получить по контракту. Не запускай неполный или потенциально некорректный сценарий для проверки.",
+  "code": "#include <atomic>\n#include <cassert>\nstd::atomic<int> counter{4};\nvoid increment() {\n  int expected = counter.load(std::memory_order_relaxed);\n  const int desired = expected + 1;\n  while (!counter.compare_exchange_strong(\n      expected, desired, std::memory_order_relaxed)) {}\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "5 5 6"
+    ]
+  },
+  "explanation": "После B counter=5. Первый CAS A сравнивает expected=4 с 5 и возвращает false, записывая в expected=5. Но desired остаётся 5. Следующий CAS сравнивает 5 с 5, успешно записывает 5, и инкремент A потерян. По контракту два инкремента должны дать 6. Требуется вычислять desired заново из актуального expected на каждой попытке или использовать fetch_add. Более сильный memory_order не исправляет устаревшие входные данные.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+}

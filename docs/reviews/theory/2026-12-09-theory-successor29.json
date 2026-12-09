@@ -1,0 +1,276 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-09D complex reasoning; editorial self-review; compiler verification pending CI.",
+  "articles": [
+    {
+      "id": "cpp09d.advanced_release_sequence_relay_comparison.theory",
+      "title": "Release sequence через read-modify-write",
+      "principle": "Acquire, читающий значение от операции в release sequence, может синхронизироваться с release-операцией, которая начала последовательность.",
+      "mechanism": "В C++23 после release-головы release sequence продолжают последовательные RMW в modification order того же atomic. Обычная store не является RMW. Проверяйте конкретный источник прочитанного значения, отсутствие разрыва последовательности и транзитивную цепочку happens-before для обычных данных. В A успешный CAS является RMW непосредственно после release-store в modification order. Он входит в release sequence, начатую publish. Acquire-load, прочитавший 2 от CAS, синхронизируется с исходным release-store. Запись data happens-before чтения data, несмотря на relaxed CAS. В B relaxed-store другого потока не является RMW, поэтому последовательность release обрывается. Ни relaxed-load relay, ни relaxed-store не устанавливают необходимого synchronizes-with. Чтение data конфликтует с записью без happens-before; это data race. Само числовое значение 2 не доказывает синхронизацию.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> x{0};x.store(3,std::memory_order_release);assert(x.fetch_add(1,std::memory_order_relaxed)==3);assert(x.load(std::memory_order_acquire)==4);}",
+      "common_mistake": "Считать всякий relaxed доступ неспособным участвовать в release sequence. Пример иллюстрирует RMW, а не доказывает межпоточное упорядочивание.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.memory_model"
+    },
+    {
+      "id": "cpp09d.advanced_release_acquire_fence_pair.theory",
+      "title": "Fence-fence synchronization",
+      "principle": "Release/acquire fences синхронизируются при выполнении условий о связанных атомарных операциях и наблюдаемом значении.",
+      "mechanism": "Для простейшей пары fences release-fence предшествует atomic store, соответствующий atomic load наблюдает эту запись и предшествует acquire-fence. Упорядочивание обычных обращений следует из sequenced-before и synchronizes-with. Положение fences существенно. В A release-fence sequenced-before atomic store, relaxed-load читает её значение, а load sequenced-before acquire-fence. Условия fence-fence synchronization выполнены: release-fence synchronizes-with acquire-fence. Запись data происходит до первой fence, чтение после второй. В B release-fence больше не предшествует публикации; в C load больше не предшествует acquire-fence. Требуемая цепочка не образуется, поэтому при соответствующем чтении возникает data race. Fence сама по себе не является универсальной синхронизацией.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> x{0};std::atomic_thread_fence(std::memory_order_release);x.store(4,std::memory_order_relaxed);int n=x.load(std::memory_order_relaxed);std::atomic_thread_fence(std::memory_order_acquire);assert(n==4);}",
+      "common_mistake": "Ставить fence в произвольное место и считать любые обычные обращения защищёнными. Однопоточный пример не является тестом модели памяти.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.fences",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.memory_model"
+    },
+    {
+      "id": "cpp09d.advanced_cas_stale_desired_lost_increment.theory",
+      "title": "Повторное вычисление desired в CAS-цикле",
+      "principle": "При отказе CAS обновляет expected; вычисления, зависящие от прежнего expected, нужно пересчитать.",
+      "mechanism": "Успешная атомарная замена не гарантирует корректность вычисляемой операции. При конкуренции цикл должен пересчитывать новое состояние из состояния, которое сравнивает CAS. Для простого сложения обычно предпочтителен fetch_add. Учитывайте также представимость вычислений. После B counter=5. Первый CAS A сравнивает expected=4 с 5 и возвращает false, записывая в expected=5. Но desired остаётся 5. Следующий CAS сравнивает 5 с 5, успешно записывает 5, и инкремент A потерян. По контракту два инкремента должны дать 6. Требуется вычислять desired заново из актуального expected на каждой попытке или использовать fetch_add. Более сильный memory_order не исправляет устаревшие входные данные.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> x{6};int expected=5;bool ok=x.compare_exchange_strong(expected,9);assert(!ok&&expected==6);ok=x.compare_exchange_strong(expected,expected+2);assert(ok&&x.load()==8);}",
+      "common_mistake": "Исправлять алгоритмическую ошибку CAS-цикла заменой relaxed на seq_cst.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.atomics"
+    },
+    {
+      "id": "cpp09d.advanced_aba_live_node_stale_successor.theory",
+      "title": "ABA независимо от освобождения памяти",
+      "principle": "CAS проверяет равенство сравниваемого состояния, но не его историю.",
+      "mechanism": "Если состояние изменилось и вернулось к прежнему представлению, CAS может успешно использовать устаревшие производные данные. Различайте ABA, гонку доступа к памяти и reclamation. Возможные решения — версия вместе с указателем или протокол, запрещающий опасное повторное использование; необходим анализ их условий. До паузы P запомнил expected=A, successor=B. После Q head снова A, но A.next=C, а B снят. CAS сравнивает только указатель head, видит A и записывает устаревший B. Корректное снятие текущего A должно оставить C. Это ABA: одинаковое значение head не доказывает неизменность состояния стека. Все узлы живы, а next атомарны, поэтому данный контрпример не опирается на use-after-free или data race. Для реального стека необходим отдельно доказанный протокол предотвращения ABA и reclamation; счётчик версии требует анализа переполнения, а защита времени жизни сама по себе не запрещает повторную вставку живого узла.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){int a=1,b=2;std::atomic<int*> x{&a};int* old=x.load();x.store(&b);x.store(&a);assert(x.load()==old);}",
+      "common_mistake": "Считать strong CAS или seq_cst достаточными для исключения ABA.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.atomics"
+    },
+    {
+      "id": "cpp09d.advanced_atomic_shared_ptr_snapshot_lifetime.theory",
+      "title": "Atomic shared_ptr и владеющий snapshot",
+      "principle": "Атомарная загрузка shared_ptr защищает время жизни объекта только пока сохраняется полученный владелец.",
+      "mechanism": "Atomic shared_ptr обеспечивает атомарность изменения владельца и корректное участие в подсчёте ссылок. Сырой указатель от get не продлевает lifetime. Снимок должен удерживаться через весь интервал обращения; отдельно нужен протокол защиты изменяемого payload. Atomic load получает shared_ptr с собственной долей владения. В borrow временный shared_ptr уничтожается при выходе из функции, а get возвращает лишь сырой указатель. После clear и освобождения последнего владельца Node уничтожается, такой указатель не защищает чтение. В snapshot возвращённый shared_ptr удерживается R и продолжает владеть Node даже после clear. Атомарность публикации и lifetime payload — самостоятельные свойства; payload const и не изменяется по условиям.",
+      "example": "#include <atomic>\n#include <cassert>\n#include <memory>\nint main(){std::atomic<std::shared_ptr<int>> p{std::make_shared<int>(8)};auto snapshot=p.load();p.store(nullptr);assert(*snapshot==8);}",
+      "common_mistake": "Извлекать raw pointer из временного atomic shared_ptr и считать atomic достаточной защитой lifetime.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/util.smartptr.atomic.shared",
+        "https://timsong-cpp.github.io/cppwp/n4950/util.smartptr.shared.dest",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.atomics"
+    },
+    {
+      "id": "cpp09d.advanced_transitive_publication_two_flags.theory",
+      "title": "Транзитивная публикация через разные atomic",
+      "principle": "Happens-before может соединять цепочку синхронизации через несколько объектов.",
+      "mechanism": "Каждую пару release/acquire нужно обосновать отдельно, включая источник значения. Внутрипоточные sequenced-before связывают эти пары в общую цепь. Отсутствие одного необходимого ребра нельзя компенсировать наличием другого atomic. A: запись payload sequenced-before release first; release first synchronizes-with acquire first; acquire first sequenced-before release second; release second synchronizes-with acquire second; acquire second sequenced-before чтения payload. Транзитивность даёт happens-before. B обрывает первое ребро; C и D обрывают второе. Флаги различны, поэтому release sequence на одном из них не заменяет отсутствующее ребро другого. В каждом изменённом варианте возможна data race.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> a{0},b{0};a.store(1,std::memory_order_release);if(a.load(std::memory_order_acquire)==1)b.store(2,std::memory_order_release);assert(b.load(std::memory_order_acquire)==2);}",
+      "common_mistake": "Считать наблюдение второго флага доказательством порядка любых действий в третьих потоках.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.memory_model"
+    },
+    {
+      "id": "cpp09d.advanced_coroutine_frame_borrowed_argument.theory",
+      "title": "Владеющие и невладеющие параметры coroutine",
+      "principle": "Параметр coroutine может храниться в frame, но это не продлевает жизнь объектов, на которые он ссылается.",
+      "mechanism": "Копирование string_view или span в frame сохраняет только представление диапазона. Для отложенного выполнения проверяйте владение underlying storage. Копия владеющего объекта или явно поддерживаемый внешний lifetime обеспечивает необходимые условия. Копии параметров помещаются в coroutine state до initial_suspend. В A параметр std::string владеет собственной строкой, так как создаётся из живого lvalue owner; время жизни frame охватывает resume. В B копируется лишь string_view, не владеющий символами. Уничтожение owner делает обращение к его символам недопустимым. Передача view по значению защищает само представление, а не данные. Исправление — хранить владеющий параметр или гарантировать жизнь внешнего буфера до последнего обращения.",
+      "example": "#include <cassert>\n#include <string>\n#include <string_view>\nint main(){std::string owner=\"abc\";std::string copy=owner;std::string_view view=owner;assert(copy[0]==view[0]);owner[0]='x';assert(copy[0]=='a'&&view[0]=='x');}",
+      "common_mistake": "Считать любой параметр, переданный в coroutine по значению, владеющим копией всех данных.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.elision"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.coroutines"
+    },
+    {
+      "id": "cpp09d.advanced_transaction_two_indexes_rollback_trace.theory",
+      "title": "Транзакция из двух контейнерных операций",
+      "principle": "Строгие гарантии отдельных операций не автоматически составляются в строгую гарантию всей транзакции.",
+      "mechanism": "Определите единый инвариант, все точки отказа и операции отката. При rollback удаляйте только реально созданный узел. Отдельно проверяйте обычные неуспешные результаты, например false от emplace, и обеспечьте небросающее восстановление. Ограничения на типы и callbacks существенны. В A forward.emplace создал новый узел, после чего возникло исключение; catch удаляет именно этот узел через итератор. reverse не изменялся. В B оба узла успешно созданы. Для заданных int, std::map и новых ключей одиночный emplace либо успешно вставляет, либо не имеет эффектов при исключении; erase(iterator) не бросает. Поэтому при исключении первой или второй вставки инвариант восстанавливается. Существенны предусловия: если ключ уже существовал, result.second=false и rollback мог бы удалить прежнюю запись; если значение занято, reverse.emplace мог бы вернуть false без исключения. Универсальный add должен обработать оба случая до фиксации.",
+      "example": "#include <cassert>\n#include <map>\nint main(){std::map<int,int> m{{1,2}};auto r=m.emplace(1,3);if(r.second)m.erase(r.first);assert(m.at(1)==2);}",
+      "common_mistake": "Удалять узел из rollback без проверки, был ли он создан данной операцией.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/map.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts.except",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "containers.map_lookup"
+    },
+    {
+      "id": "cpp09d.advanced_pmr_move_assignment_resource_lifetime.theory",
+      "title": "PMR: move construction и move assignment",
+      "principle": "Аллокаторный контракт move construction отличается от move assignment.",
+      "mechanism": "При обычном move construction allocator получается из источника. Move assignment зависит от propagate_on_container_move_assignment и равенства allocator. polymorphic_allocator не распространяется при assignment, поэтому destination сохраняет свой resource. Учитывайте lifetime ресурса и возможность выделения памяти при неравных аллокаторах. Обычный move-конструктор контейнера получает аллокатор move-конструированием из аллокатора src. У polymorphic_allocator это тот же resource. A сохраняет зависимость от short_lived, который уничтожается раньше результата. Для move-assignment polymorphic_allocator не распространяется: dst сохраняет long_lived. При неравных ресурсах нельзя просто перенести выделенную src память как собственное хранилище; контейнер переносит элементы в своё хранилище по правилам move-assignment. Для int и успешного присваивания B не зависит от short_lived. Это не обещание noexcept: при выделении памяти возможны исключения. Для произвольного T также следует анализировать внутренние зависимости элементов.",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <utility>\n#include <vector>\nint main(){std::pmr::monotonic_buffer_resource a,b;std::pmr::vector<int> src(&a),dst(&b);src.push_back(4);dst=std::move(src);assert(dst.get_allocator().resource()==&b&&dst.front()==4);}",
+      "common_mistake": "Предполагать, что все операции move контейнера всегда переносят allocator и выделенные блоки.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.cons",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.allocators"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.advanced_release_sequence_relay_comparison",
+      "previous_theory_id": null,
+      "theory_id": "cpp09d.advanced_release_sequence_relay_comparison.theory",
+      "questions": [
+        {
+          "id": "advanced_release_sequence_relay_comparison",
+          "content_revision": "ca89007ac65af764bcc1c2c96979f06b0fa99b339a6e7502eb79e6932886b8e7"
+        }
+      ],
+      "rationale": "Новый сценарий составного анализа."
+    },
+    {
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.advanced_release_acquire_fence_pair",
+      "previous_theory_id": null,
+      "theory_id": "cpp09d.advanced_release_acquire_fence_pair.theory",
+      "questions": [
+        {
+          "id": "advanced_release_acquire_fence_pair",
+          "content_revision": "7358fb258dadcf4c2f679def9fe4872c7d77ea59cf038542c463c7965737b092"
+        }
+      ],
+      "rationale": "Новый сценарий составного анализа."
+    },
+    {
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.advanced_cas_stale_desired_lost_increment",
+      "previous_theory_id": null,
+      "theory_id": "cpp09d.advanced_cas_stale_desired_lost_increment.theory",
+      "questions": [
+        {
+          "id": "advanced_cas_stale_desired_lost_increment",
+          "content_revision": "94f60653973195725d21411d915028d19aa03079f3b4b7d1ed908feaded9ab12"
+        }
+      ],
+      "rationale": "Новый сценарий составного анализа."
+    },
+    {
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.advanced_aba_live_node_stale_successor",
+      "previous_theory_id": null,
+      "theory_id": "cpp09d.advanced_aba_live_node_stale_successor.theory",
+      "questions": [
+        {
+          "id": "advanced_aba_live_node_stale_successor",
+          "content_revision": "11c043be873ec0c09a196262328ecd4eb9aa136eeba9fef542b0747542549c28"
+        }
+      ],
+      "rationale": "Новый сценарий составного анализа."
+    },
+    {
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.advanced_atomic_shared_ptr_snapshot_lifetime",
+      "previous_theory_id": null,
+      "theory_id": "cpp09d.advanced_atomic_shared_ptr_snapshot_lifetime.theory",
+      "questions": [
+        {
+          "id": "advanced_atomic_shared_ptr_snapshot_lifetime",
+          "content_revision": "c23d38a3bce9fd10128237a1bd3c55146f40bd827ef94afd46286ebff9200566"
+        }
+      ],
+      "rationale": "Новый сценарий составного анализа."
+    },
+    {
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.advanced_transitive_publication_two_flags",
+      "previous_theory_id": null,
+      "theory_id": "cpp09d.advanced_transitive_publication_two_flags.theory",
+      "questions": [
+        {
+          "id": "advanced_transitive_publication_two_flags",
+          "content_revision": "3259a07f03c756356bdd70fe3291221c8b57ee4302f38bcd38b5d6be7d5b3897"
+        }
+      ],
+      "rationale": "Новый сценарий составного анализа."
+    },
+    {
+      "skill_id": "core.coroutines",
+      "question_family_id": "core.coroutines.advanced_coroutine_frame_borrowed_argument",
+      "previous_theory_id": null,
+      "theory_id": "cpp09d.advanced_coroutine_frame_borrowed_argument.theory",
+      "questions": [
+        {
+          "id": "advanced_coroutine_frame_borrowed_argument",
+          "content_revision": "134e8de64d8bef76b4af8448367bd22825fdda209d6fbb9d5dbfc9cc2c46cd8e"
+        }
+      ],
+      "rationale": "Новый сценарий составного анализа."
+    },
+    {
+      "skill_id": "containers.map_lookup",
+      "question_family_id": "containers.map_lookup.advanced_transaction_two_indexes_rollback_trace",
+      "previous_theory_id": null,
+      "theory_id": "cpp09d.advanced_transaction_two_indexes_rollback_trace.theory",
+      "questions": [
+        {
+          "id": "advanced_transaction_two_indexes_rollback_trace",
+          "content_revision": "6d1d84f67c286987247dd0119170e6d831f1bcde87df6822a1221551c65d03bd"
+        },
+        {
+          "id": "advanced_transaction_existing_keys_counterexamples",
+          "content_revision": "24073433992642c9903310743365a6cb3fe449f229311131cdd5924a9f4dd5af"
+        }
+      ],
+      "rationale": "Новый сценарий составного анализа."
+    },
+    {
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.advanced_pmr_move_assignment_resource_lifetime",
+      "previous_theory_id": null,
+      "theory_id": "cpp09d.advanced_pmr_move_assignment_resource_lifetime.theory",
+      "questions": [
+        {
+          "id": "advanced_pmr_move_assignment_resource_lifetime",
+          "content_revision": "5c2dfb7dbd1f1be54798defea9ff5aebf1dc194702f34714d4ec859f16cd725e"
+        }
+      ],
+      "rationale": "Новый сценарий составного анализа."
+    }
+  ]
+}

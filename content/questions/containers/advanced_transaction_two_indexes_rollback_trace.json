@@ -1,0 +1,26 @@
+{
+  "id": "advanced_transaction_two_indexes_rollback_trace",
+  "public_id": "CR-000452",
+  "topic": "containers",
+  "skill_id": "containers.map_lookup",
+  "question_family_id": "containers.map_lookup.advanced_transaction_two_indexes_rollback_trace",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 10,
+  "standard": "C++23",
+  "tags": [
+    "complex_reasoning",
+    "advanced_transaction_two_indexes_rollback_trace"
+  ],
+  "text": "Два индекса хранят одни и те же записи в разных направлениях. Инвариант: forward[k]=v тогда и только тогда, когда reverse[v]=k. Входные ключ и значение новые; один поток, наблюдение только после завершения. Сценарий A — перед добавлением reverse выброшено исключение (fail=true). Сценарий B — обе вставки успешны. Контракт: при исключении оба индекса остаются прежними. Введи четыре числа через пробел: размеры forward и reverse после A, затем после B; каждый сценарий начинается с пустых индексов.",
+  "code": "#include <map>\n#include <iostream>\nstruct Index {\n  std::map<int,int> forward, reverse;\n  void add(int k,int v,bool fail) {\n    auto result = forward.emplace(k,v);\n    try {\n      if (fail) throw 1;\n      reverse.emplace(v,k);\n    } catch (...) {\n      forward.erase(result.first);\n      throw;\n    }\n  }\n};\nint main(){\n  Index a,b;\n  try { a.add(1,2,true); } catch(int) {}\n  b.add(1,2,false);\n  std::cout << a.forward.size() << ' ' << a.reverse.size()\n            << ' ' << b.forward.size() << ' ' << b.reverse.size();\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "0 0 1 1"
+    ]
+  },
+  "explanation": "В A forward.emplace создал новый узел, после чего возникло исключение; catch удаляет именно этот узел через итератор. reverse не изменялся. В B оба узла успешно созданы. Для заданных int, std::map и новых ключей одиночный emplace либо успешно вставляет, либо не имеет эффектов при исключении; erase(iterator) не бросает. Поэтому при исключении первой или второй вставки инвариант восстанавливается. Существенны предусловия: если ключ уже существовал, result.second=false и rollback мог бы удалить прежнюю запись; если значение занято, reverse.emplace мог бы вернуть false без исключения. Универсальный add должен обработать оба случая до фиксации.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/map.modifiers"
+}
