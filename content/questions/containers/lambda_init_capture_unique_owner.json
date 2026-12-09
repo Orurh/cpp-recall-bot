@@ -1,0 +1,42 @@
+{
+  "id": "lambda_init_capture_unique_owner",
+  "public_id": "CR-000366",
+  "topic": "containers",
+  "skill_id": "library.callables",
+  "question_family_id": "library.callables.lambda_init_capture_unique_owner",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "callables",
+    "lambda_init_capture_unique_owner"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <memory>\n#include <type_traits>\n#include <utility>\nint main() {\n  auto p = std::make_unique<int>(9);\n  auto f = [owner = std::move(p)] { return *owner; };\n  std::cout << (p == nullptr) << f()\n            << std::is_copy_constructible_v<decltype(f)>;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "190"
+      },
+      {
+        "id": "b",
+        "text": "191"
+      },
+      {
+        "id": "c",
+        "text": "090"
+      },
+      {
+        "id": "d",
+        "text": "091"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "Init-capture перемещает unique_ptr в замыкание. Исходный p становится пустым, f владеет объектом со значением 9. Копирующий конструктор замыкания удалён, поскольку unique_ptr некопируем.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+}

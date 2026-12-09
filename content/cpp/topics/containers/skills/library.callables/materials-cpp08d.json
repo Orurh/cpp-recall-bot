@@ -1,0 +1,302 @@
+{
+  "schema_version": 1,
+  "skill_id": "library.callables",
+  "theory": [
+    {
+      "id": "cpp08d.lambda_capture_snapshot_vs_reference.theory",
+      "title": "Захват значения и ссылки",
+      "principle": "Способ захвата определяет связь состояния замыкания с исходным объектом.",
+      "mechanism": "При захвате по значению замыкание хранит собственное состояние. При захвате по ссылке обращение идёт к исходному объекту, поэтому необходимо контролировать его время жизни. Захват n по значению создаёт в замыкании отдельное состояние, инициализированное при создании лямбды. Захват по ссылке обращается к исходному n, который ещё жив и уже равен 8.",
+      "example": "#include <cassert>\nint main() {\n  int x = 4;\n  auto read = [&x] { return x; };\n  ++x;\n  assert(read() == 5);\n}",
+      "common_mistake": "Считать, что любой захват сохраняет снимок значения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 210
+    },
+    {
+      "id": "cpp08d.lambda_mutable_closure_copy_state.theory",
+      "title": "Изменяемое состояние замыкания",
+      "principle": "mutable снимает const-квалификацию обычного оператора вызова лямбды, но не превращает захват по значению в ссылку.",
+      "mechanism": "Обычная лямбда без mutable имеет const-оператор вызова. mutable позволяет менять её собственные захваченные значения. Копирование замыкания копирует его поля согласно их типам. mutable разрешает изменять захваченное по значению состояние. f и g — разные объекты замыкания, копирование g произошло до вызовов f. Два вызова f дают 2 и 3, вызов g — 2, исходный n остаётся 1.",
+      "example": "#include <cassert>\nint main() {\n  auto count = [n = 0]() mutable { return ++n; };\n  assert(count() == 1);\n  assert(count() == 2);\n}",
+      "common_mistake": "Ожидать общего изменяемого счётчика у всех копий замыкания.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 211
+    },
+    {
+      "id": "cpp08d.lambda_init_capture_unique_owner.theory",
+      "title": "Init-capture и владение ресурсом",
+      "principle": "Init-capture позволяет создать поле замыкания из выражения, в том числе переместить ресурс.",
+      "mechanism": "Захват [x = expression] инициализирует состояние замыкания при его создании. Специальные функции замыкания зависят от типов его полей; move-only ресурс делает копирование такого замыкания невозможным. Init-capture перемещает unique_ptr в замыкание. Исходный p становится пустым, f владеет объектом со значением 9. Копирующий конструктор замыкания удалён, поскольку unique_ptr некопируем.",
+      "example": "#include <cassert>\n#include <memory>\nint main() {\n  auto f = [p = std::make_unique<int>(4)] { return *p; };\n  assert(f() == 4);\n}",
+      "common_mistake": "Предполагать, что все лямбды копируемы независимо от захватов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 212
+    },
+    {
+      "id": "cpp08d.lambda_this_vs_object_copy.theory",
+      "title": "Захват this и *this",
+      "principle": "Захват указателя this отличается от копирования объекта, на который он указывает.",
+      "mechanism": "[this] не продлевает жизнь объекта. [*this] создаёт копию объекта внутри замыкания, причём копирование его полей подчиняется обычным правилам. Копирование объекта не гарантирует глубокого копирования внешних ресурсов. [this] сохраняет указатель на исходный объект; при вызове читается обновлённый s.n. [*this] копирует сам объект State в замыкание, поэтому b читает прежнее значение 2.",
+      "example": "#include <cassert>\nstruct Box {\n  int value;\n  auto reader() const { return [*this] { return value; }; }\n};\nint main() { auto read = Box{6}.reader(); assert(read() == 6); }",
+      "common_mistake": "Считать [this] владеющим захватом, безопасным после уничтожения объекта.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 213
+    },
+    {
+      "id": "cpp08d.lambda_generic_distinct_specializations.theory",
+      "title": "Шаблонный оператор вызова",
+      "principle": "Параметр auto у generic lambda приводит к шаблонному оператору вызова.",
+      "mechanism": "Тип каждого auto-параметра выводится при конкретном вызове. Для параметра по значению и параметра по ссылке действуют разные правила вывода; generic lambda не стирает тип аргумента во время выполнения. Generic lambda имеет шаблонный оператор вызова. При выводе типа параметра по значению верхнеуровневая const-квалификация аргумента отбрасывается. Первый вызов выводит int, второй — double.",
+      "example": "#include <type_traits>\nint main() {\n  auto f = [](auto x) { return x; };\n  static_assert(std::is_same_v<decltype(f('a')), char>);\n  static_assert(std::is_same_v<decltype(f(1.0)), double>);\n}",
+      "common_mistake": "Считать auto-параметр единым динамическим типом.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 214
+    },
+    {
+      "id": "cpp08d.function_empty_invocation_contract.theory",
+      "title": "Пустой std::function",
+      "principle": "std::function может не содержать целевого вызываемого объекта.",
+      "mechanism": "Явное преобразование в bool показывает наличие цели. Вызов пустого std::function бросает bad_function_call. Наличие цели не означает, что сама цель не бросает исключений. Пустой std::function не содержит вызываемого объекта и преобразуется в false. Попытка вызова пустого std::function бросает std::bad_function_call, поэтому выполняется catch.",
+      "example": "#include <cassert>\n#include <functional>\nint main() {\n  std::function<int()> f = [] { return 7; };\n  assert(f && f() == 7);\n  f = nullptr;\n  assert(!f);\n}",
+      "common_mistake": "Считать пустой std::function функцией, возвращающей значение по умолчанию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.inv",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.cap"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 215
+    },
+    {
+      "id": "cpp08d.function_copy_stateful_target.theory",
+      "title": "Копирование цели std::function",
+      "principle": "Копирование std::function копирует хранимую цель согласно её семантике копирования.",
+      "mechanism": "Type erasure скрывает конкретный тип callable за общей сигнатурой. Копия wrapper создаёт копию цели, а не обязательно разделяет один объект. Если сама цель содержит ссылку или shared_ptr, их копии могут разделять внешнее состояние. Копирование std::function копирует его целевой объект. В момент копирования состояние лямбды равно 1. Дальнейшие вызовы f увеличивают её счётчик до 2 и 3, g имеет отдельную копию счётчика и возвращает 2.",
+      "example": "#include <cassert>\n#include <functional>\nint main() {\n  int n = 0;\n  std::function<void()> f = [&n] { ++n; };\n  auto g = f;\n  f(); g();\n  assert(n == 2);\n}",
+      "common_mistake": "Выводить независимость внешнего состояния только из копирования wrapper.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.con",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.inv"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 216
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08d.lambda_capture_snapshot_vs_reference",
+      "title": "Захват значения и ссылки",
+      "principle": "Способ захвата определяет связь состояния замыкания с исходным объектом.",
+      "mechanism": "При захвате по значению замыкание хранит собственное состояние. При захвате по ссылке обращение идёт к исходному объекту, поэтому необходимо контролировать его время жизни.",
+      "example": "#include <cassert>\nint main() {\n  int x = 4;\n  auto read = [&x] { return x; };\n  ++x;\n  assert(read() == 5);\n}",
+      "common_mistake": "Считать, что любой захват сохраняет снимок значения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 228
+    },
+    {
+      "id": "cpp08d.lambda_mutable_closure_copy_state",
+      "title": "Изменяемое состояние замыкания",
+      "principle": "mutable снимает const-квалификацию обычного оператора вызова лямбды, но не превращает захват по значению в ссылку.",
+      "mechanism": "Обычная лямбда без mutable имеет const-оператор вызова. mutable позволяет менять её собственные захваченные значения. Копирование замыкания копирует его поля согласно их типам.",
+      "example": "#include <cassert>\nint main() {\n  auto count = [n = 0]() mutable { return ++n; };\n  assert(count() == 1);\n  assert(count() == 2);\n}",
+      "common_mistake": "Ожидать общего изменяемого счётчика у всех копий замыкания.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 229
+    },
+    {
+      "id": "cpp08d.lambda_init_capture_unique_owner",
+      "title": "Init-capture и владение ресурсом",
+      "principle": "Init-capture позволяет создать поле замыкания из выражения, в том числе переместить ресурс.",
+      "mechanism": "Захват [x = expression] инициализирует состояние замыкания при его создании. Специальные функции замыкания зависят от типов его полей; move-only ресурс делает копирование такого замыкания невозможным.",
+      "example": "#include <cassert>\n#include <memory>\nint main() {\n  auto f = [p = std::make_unique<int>(4)] { return *p; };\n  assert(f() == 4);\n}",
+      "common_mistake": "Предполагать, что все лямбды копируемы независимо от захватов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 230
+    },
+    {
+      "id": "cpp08d.lambda_this_vs_object_copy",
+      "title": "Захват this и *this",
+      "principle": "Захват указателя this отличается от копирования объекта, на который он указывает.",
+      "mechanism": "[this] не продлевает жизнь объекта. [*this] создаёт копию объекта внутри замыкания, причём копирование его полей подчиняется обычным правилам. Копирование объекта не гарантирует глубокого копирования внешних ресурсов.",
+      "example": "#include <cassert>\nstruct Box {\n  int value;\n  auto reader() const { return [*this] { return value; }; }\n};\nint main() { auto read = Box{6}.reader(); assert(read() == 6); }",
+      "common_mistake": "Считать [this] владеющим захватом, безопасным после уничтожения объекта.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 231
+    },
+    {
+      "id": "cpp08d.lambda_generic_distinct_specializations",
+      "title": "Шаблонный оператор вызова",
+      "principle": "Параметр auto у generic lambda приводит к шаблонному оператору вызова.",
+      "mechanism": "Тип каждого auto-параметра выводится при конкретном вызове. Для параметра по значению и параметра по ссылке действуют разные правила вывода; generic lambda не стирает тип аргумента во время выполнения.",
+      "example": "#include <type_traits>\nint main() {\n  auto f = [](auto x) { return x; };\n  static_assert(std::is_same_v<decltype(f('a')), char>);\n  static_assert(std::is_same_v<decltype(f(1.0)), double>);\n}",
+      "common_mistake": "Считать auto-параметр единым динамическим типом.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 232
+    },
+    {
+      "id": "cpp08d.function_empty_invocation_contract",
+      "title": "Пустой std::function",
+      "principle": "std::function может не содержать целевого вызываемого объекта.",
+      "mechanism": "Явное преобразование в bool показывает наличие цели. Вызов пустого std::function бросает bad_function_call. Наличие цели не означает, что сама цель не бросает исключений.",
+      "example": "#include <cassert>\n#include <functional>\nint main() {\n  std::function<int()> f = [] { return 7; };\n  assert(f && f() == 7);\n  f = nullptr;\n  assert(!f);\n}",
+      "common_mistake": "Считать пустой std::function функцией, возвращающей значение по умолчанию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.inv",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.cap"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 233
+    },
+    {
+      "id": "cpp08d.function_copy_stateful_target",
+      "title": "Копирование цели std::function",
+      "principle": "Копирование std::function копирует хранимую цель согласно её семантике копирования.",
+      "mechanism": "Type erasure скрывает конкретный тип callable за общей сигнатурой. Копия wrapper создаёт копию цели, а не обязательно разделяет один объект. Если сама цель содержит ссылку или shared_ptr, их копии могут разделять внешнее состояние.",
+      "example": "#include <cassert>\n#include <functional>\nint main() {\n  int n = 0;\n  std::function<void()> f = [&n] { ++n; };\n  auto g = f;\n  f(); g();\n  assert(n == 2);\n}",
+      "common_mistake": "Выводить независимость внешнего состояния только из копирования wrapper.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.con",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.inv"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 234
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 268,
+      "question_family_id": "library.callables.lambda_capture_snapshot_vs_reference",
+      "theory_id": "cpp08d.lambda_capture_snapshot_vs_reference.theory"
+    },
+    {
+      "catalog_order": 269,
+      "question_family_id": "library.callables.lambda_mutable_closure_copy_state",
+      "theory_id": "cpp08d.lambda_mutable_closure_copy_state.theory"
+    },
+    {
+      "catalog_order": 270,
+      "question_family_id": "library.callables.lambda_init_capture_unique_owner",
+      "theory_id": "cpp08d.lambda_init_capture_unique_owner.theory"
+    },
+    {
+      "catalog_order": 271,
+      "question_family_id": "library.callables.lambda_this_vs_object_copy",
+      "theory_id": "cpp08d.lambda_this_vs_object_copy.theory"
+    },
+    {
+      "catalog_order": 272,
+      "question_family_id": "library.callables.lambda_generic_distinct_specializations",
+      "theory_id": "cpp08d.lambda_generic_distinct_specializations.theory"
+    },
+    {
+      "catalog_order": 273,
+      "question_family_id": "library.callables.function_empty_invocation_contract",
+      "theory_id": "cpp08d.function_empty_invocation_contract.theory"
+    },
+    {
+      "catalog_order": 274,
+      "question_family_id": "library.callables.function_copy_stateful_target",
+      "theory_id": "cpp08d.function_copy_stateful_target.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 246,
+      "question_id": "lambda_capture_snapshot_vs_reference",
+      "content_revision": "12eca7ab9c2fdadf3b1f0e096c296e942e0e71577ec7cf3770a85729a083a146",
+      "reference_ids": [
+        "cpp08d.lambda_capture_snapshot_vs_reference"
+      ]
+    },
+    {
+      "catalog_order": 247,
+      "question_id": "lambda_mutable_closure_copy_state",
+      "content_revision": "a891c9862bd76684cae98b52324b9536ec2cdbec00ce49aa0296a5d20b701e2f",
+      "reference_ids": [
+        "cpp08d.lambda_mutable_closure_copy_state"
+      ]
+    },
+    {
+      "catalog_order": 248,
+      "question_id": "lambda_init_capture_unique_owner",
+      "content_revision": "9cc8fb799f94f6be8365362fc43c02cead2023b6c2f930de217e9e98c8ab5049",
+      "reference_ids": [
+        "cpp08d.lambda_init_capture_unique_owner"
+      ]
+    },
+    {
+      "catalog_order": 249,
+      "question_id": "lambda_this_vs_object_copy",
+      "content_revision": "3654e8524b7bc23c85f4425fa2b0f4fbb222fb47ca62559f723b085d7009bff3",
+      "reference_ids": [
+        "cpp08d.lambda_this_vs_object_copy"
+      ]
+    },
+    {
+      "catalog_order": 250,
+      "question_id": "lambda_generic_distinct_specializations",
+      "content_revision": "389da76f654a37b5e98da78ceea6d919baed03ee8035dd437f7cf8a31cbbccb9",
+      "reference_ids": [
+        "cpp08d.lambda_generic_distinct_specializations"
+      ]
+    },
+    {
+      "catalog_order": 251,
+      "question_id": "function_empty_invocation_contract",
+      "content_revision": "382005f9cab0530c8c2bfb06152db8e70117777f94112b9ea56f1689231241a0",
+      "reference_ids": [
+        "cpp08d.function_empty_invocation_contract"
+      ]
+    },
+    {
+      "catalog_order": 252,
+      "question_id": "function_copy_stateful_target",
+      "content_revision": "3f0d54a57b367677f5db42e366b78c1aec5dd70aaf1b4534400656a26553ce6a",
+      "reference_ids": [
+        "cpp08d.function_copy_stateful_target"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "optional_transform_lazy_call",
+  "public_id": "CR-000372",
+  "topic": "containers",
+  "skill_id": "library.vocabulary_types",
+  "question_family_id": "library.vocabulary_types.optional_transform_lazy_call",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "vocabulary_types",
+    "optional_transform_lazy_call"
+  ],
+  "text": "Что выведет программа в C++23?",
+  "code": "#include <iostream>\n#include <optional>\nint main() {\n  int calls = 0;\n  auto twice = [&](int x) { ++calls; return x * 2; };\n  std::optional<int> a;\n  std::optional<int> b = 3;\n  auto x = a.transform(twice);\n  auto y = b.transform(twice);\n  std::cout << x.has_value() << *y << calls;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "062"
+      },
+      {
+        "id": "b",
+        "text": "161"
+      },
+      {
+        "id": "c",
+        "text": "061"
+      },
+      {
+        "id": "d",
+        "text": "060"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "transform вызывает callable только для engaged optional и оборачивает результат в новый optional. a пуст, поэтому x пуст и вызова нет. b содержит 3, поэтому y содержит 6 и calls равен 1.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/optional.monadic"
+}

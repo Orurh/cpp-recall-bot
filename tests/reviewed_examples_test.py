@@ -2229,6 +2229,43 @@ static_assert(!Drawable<Point>);
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assertEqual(result.stdout, expected if kind == 'card' else '')
 
+    def test_cpp08d_callables_vocabulary(self):
+        cases = {
+            'lambda_capture_snapshot_vs_reference': "38",
+            'lambda_mutable_closure_copy_state': "2321",
+            'lambda_init_capture_unique_owner': "190",
+            'lambda_this_vs_object_copy': "72",
+            'lambda_generic_distinct_specializations': "10",
+            'function_empty_invocation_contract': "0E",
+            'function_copy_stateful_target': "232",
+            'optional_checked_access': "0E",
+            'optional_transform_lazy_call': "061",
+            'variant_active_alternative_access': "1E",
+            'variant_visit_active_value': "53",
+            'expected_error_vs_success': "1704",
+        }
+        bank = ROOT / 'content/questions/containers'
+        references = {}
+        for path in (ROOT / 'content/cpp/topics/containers/skills').glob('*/materials-cpp08d.json'):
+            for ref in json.loads(path.read_text(encoding='utf-8'))['references']:
+                references[ref['id']] = ref['example']
+        self.assertEqual(len(references), len(cases))
+        with tempfile.TemporaryDirectory(prefix='cpp08d-') as directory:
+            for question_id, expected in cases.items():
+                with self.subTest(question_id=question_id):
+                    card = json.loads((bank / (question_id + '.json')).read_text(encoding='utf-8'))
+                    for kind, code in [('card', card['code']), ('help', references['cpp08d.' + question_id])]:
+                        source = Path(directory) / (kind + '.cc')
+                        binary = Path(directory) / kind
+                        source.write_text(code, encoding='utf-8')
+                        compiled = subprocess.run(
+                            [COMPILER, '-std=c++23', '-Wall', '-Wextra', '-pedantic-errors',
+                             str(source), '-o', str(binary)], capture_output=True, text=True, timeout=40)
+                        self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                        result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(result.stdout, expected if kind == 'card' else '')
+
     def test_actual_card_programs(self):
         # Expected results are independently recorded by the source review, not read from the answer key.
         cases = {

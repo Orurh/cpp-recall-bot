@@ -1,0 +1,346 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08D callables and vocabulary types; editorial self-review; compiler verification pending CI.",
+  "articles": [
+    {
+      "id": "cpp08d.lambda_capture_snapshot_vs_reference.theory",
+      "title": "Захват значения и ссылки",
+      "principle": "Способ захвата определяет связь состояния замыкания с исходным объектом.",
+      "mechanism": "При захвате по значению замыкание хранит собственное состояние. При захвате по ссылке обращение идёт к исходному объекту, поэтому необходимо контролировать его время жизни. Захват n по значению создаёт в замыкании отдельное состояние, инициализированное при создании лямбды. Захват по ссылке обращается к исходному n, который ещё жив и уже равен 8.",
+      "example": "#include <cassert>\nint main() {\n  int x = 4;\n  auto read = [&x] { return x; };\n  ++x;\n  assert(read() == 5);\n}",
+      "common_mistake": "Считать, что любой захват сохраняет снимок значения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.callables"
+    },
+    {
+      "id": "cpp08d.lambda_mutable_closure_copy_state.theory",
+      "title": "Изменяемое состояние замыкания",
+      "principle": "mutable снимает const-квалификацию обычного оператора вызова лямбды, но не превращает захват по значению в ссылку.",
+      "mechanism": "Обычная лямбда без mutable имеет const-оператор вызова. mutable позволяет менять её собственные захваченные значения. Копирование замыкания копирует его поля согласно их типам. mutable разрешает изменять захваченное по значению состояние. f и g — разные объекты замыкания, копирование g произошло до вызовов f. Два вызова f дают 2 и 3, вызов g — 2, исходный n остаётся 1.",
+      "example": "#include <cassert>\nint main() {\n  auto count = [n = 0]() mutable { return ++n; };\n  assert(count() == 1);\n  assert(count() == 2);\n}",
+      "common_mistake": "Ожидать общего изменяемого счётчика у всех копий замыкания.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.callables"
+    },
+    {
+      "id": "cpp08d.lambda_init_capture_unique_owner.theory",
+      "title": "Init-capture и владение ресурсом",
+      "principle": "Init-capture позволяет создать поле замыкания из выражения, в том числе переместить ресурс.",
+      "mechanism": "Захват [x = expression] инициализирует состояние замыкания при его создании. Специальные функции замыкания зависят от типов его полей; move-only ресурс делает копирование такого замыкания невозможным. Init-capture перемещает unique_ptr в замыкание. Исходный p становится пустым, f владеет объектом со значением 9. Копирующий конструктор замыкания удалён, поскольку unique_ptr некопируем.",
+      "example": "#include <cassert>\n#include <memory>\nint main() {\n  auto f = [p = std::make_unique<int>(4)] { return *p; };\n  assert(f() == 4);\n}",
+      "common_mistake": "Предполагать, что все лямбды копируемы независимо от захватов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.callables"
+    },
+    {
+      "id": "cpp08d.lambda_this_vs_object_copy.theory",
+      "title": "Захват this и *this",
+      "principle": "Захват указателя this отличается от копирования объекта, на который он указывает.",
+      "mechanism": "[this] не продлевает жизнь объекта. [*this] создаёт копию объекта внутри замыкания, причём копирование его полей подчиняется обычным правилам. Копирование объекта не гарантирует глубокого копирования внешних ресурсов. [this] сохраняет указатель на исходный объект; при вызове читается обновлённый s.n. [*this] копирует сам объект State в замыкание, поэтому b читает прежнее значение 2.",
+      "example": "#include <cassert>\nstruct Box {\n  int value;\n  auto reader() const { return [*this] { return value; }; }\n};\nint main() { auto read = Box{6}.reader(); assert(read() == 6); }",
+      "common_mistake": "Считать [this] владеющим захватом, безопасным после уничтожения объекта.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.callables"
+    },
+    {
+      "id": "cpp08d.lambda_generic_distinct_specializations.theory",
+      "title": "Шаблонный оператор вызова",
+      "principle": "Параметр auto у generic lambda приводит к шаблонному оператору вызова.",
+      "mechanism": "Тип каждого auto-параметра выводится при конкретном вызове. Для параметра по значению и параметра по ссылке действуют разные правила вывода; generic lambda не стирает тип аргумента во время выполнения. Generic lambda имеет шаблонный оператор вызова. При выводе типа параметра по значению верхнеуровневая const-квалификация аргумента отбрасывается. Первый вызов выводит int, второй — double.",
+      "example": "#include <type_traits>\nint main() {\n  auto f = [](auto x) { return x; };\n  static_assert(std::is_same_v<decltype(f('a')), char>);\n  static_assert(std::is_same_v<decltype(f(1.0)), double>);\n}",
+      "common_mistake": "Считать auto-параметр единым динамическим типом.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.callables"
+    },
+    {
+      "id": "cpp08d.function_empty_invocation_contract.theory",
+      "title": "Пустой std::function",
+      "principle": "std::function может не содержать целевого вызываемого объекта.",
+      "mechanism": "Явное преобразование в bool показывает наличие цели. Вызов пустого std::function бросает bad_function_call. Наличие цели не означает, что сама цель не бросает исключений. Пустой std::function не содержит вызываемого объекта и преобразуется в false. Попытка вызова пустого std::function бросает std::bad_function_call, поэтому выполняется catch.",
+      "example": "#include <cassert>\n#include <functional>\nint main() {\n  std::function<int()> f = [] { return 7; };\n  assert(f && f() == 7);\n  f = nullptr;\n  assert(!f);\n}",
+      "common_mistake": "Считать пустой std::function функцией, возвращающей значение по умолчанию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.inv",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.cap"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.callables"
+    },
+    {
+      "id": "cpp08d.function_copy_stateful_target.theory",
+      "title": "Копирование цели std::function",
+      "principle": "Копирование std::function копирует хранимую цель согласно её семантике копирования.",
+      "mechanism": "Type erasure скрывает конкретный тип callable за общей сигнатурой. Копия wrapper создаёт копию цели, а не обязательно разделяет один объект. Если сама цель содержит ссылку или shared_ptr, их копии могут разделять внешнее состояние. Копирование std::function копирует его целевой объект. В момент копирования состояние лямбды равно 1. Дальнейшие вызовы f увеличивают её счётчик до 2 и 3, g имеет отдельную копию счётчика и возвращает 2.",
+      "example": "#include <cassert>\n#include <functional>\nint main() {\n  int n = 0;\n  std::function<void()> f = [&n] { ++n; };\n  auto g = f;\n  f(); g();\n  assert(n == 2);\n}",
+      "common_mistake": "Выводить независимость внешнего состояния только из копирования wrapper.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.con",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.inv"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.callables"
+    },
+    {
+      "id": "cpp08d.optional_checked_access.theory",
+      "title": "Проверенный доступ к optional",
+      "principle": "Наличие значения и способ доступа к нему — отдельные части контракта optional.",
+      "mechanism": "has_value() и явный bool проверяют engagement. value() при отсутствии значения бросает bad_optional_access. Для operator* требуется предварительно обеспечить наличие значения; это не эквивалент проверенного value(). Default-constructed optional не содержит значения. value() проверяет engagement и бросает bad_optional_access, если значения нет. Разыменование operator* имеет предусловие наличия значения и не предоставляет такую проверку.",
+      "example": "#include <cassert>\n#include <optional>\nint main() {\n  std::optional<int> value = 5;\n  if (value) assert(*value == 5);\n}",
+      "common_mistake": "Полагаться на исключение при разыменовании пустого optional.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.observe",
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.bad.access"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.vocabulary_types"
+    },
+    {
+      "id": "cpp08d.optional_transform_lazy_call.theory",
+      "title": "Условное преобразование optional",
+      "principle": "Монадическая операция optional::transform применяет функцию только при наличии значения.",
+      "mechanism": "Для engaged optional transform создаёт optional результата вызова. Для disengaged optional возвращается пустой optional результирующего типа. Callable для пустого optional не выполняется. transform вызывает callable только для engaged optional и оборачивает результат в новый optional. a пуст, поэтому x пуст и вызова нет. b содержит 3, поэтому y содержит 6 и calls равен 1.",
+      "example": "#include <cassert>\n#include <optional>\nint main() {\n  std::optional<int> n = 4;\n  auto result = n.transform([](int v) { return v + 1; });\n  assert(result.value() == 5);\n}",
+      "common_mistake": "Считать transform безусловным вызовом функции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.monadic"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.vocabulary_types"
+    },
+    {
+      "id": "cpp08d.variant_active_alternative_access.theory",
+      "title": "Активная альтернатива variant",
+      "principle": "std::variant хранит значение одной активной альтернативы либо находится в состоянии valueless_by_exception.",
+      "mechanism": "get<T> требует, чтобы T встречался среди альтернатив ровно один раз, и проверяет активный тип во время выполнения. get_if<T> возвращает указатель при совпадении или nullptr в противном случае. Активная альтернатива — std::string, а не int. get_if<int> возвращает nullptr, поскольку тип не активен. get<int> при таком несовпадении бросает bad_variant_access.",
+      "example": "#include <cassert>\n#include <variant>\nint main() {\n  std::variant<int, double> v = 2.5;\n  auto p = std::get_if<double>(&v);\n  assert(p && *p == 2.5);\n}",
+      "common_mistake": "Считать get числовым преобразованием между альтернативами.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/variant.get"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.vocabulary_types"
+    },
+    {
+      "id": "cpp08d.variant_visit_active_value.theory",
+      "title": "Посещение альтернатив variant",
+      "principle": "std::visit диспетчеризует вызов по активным альтернативам variant.",
+      "mechanism": "Для обычного visit visitor должен быть вызываем для всех комбинаций типов альтернатив, с совместимым единым типом и категорией результата согласно контракту перегрузки. Во время выполнения вызывается только выбранная комбинация. std::visit вызывает visitor для активной альтернативы. Первый вызов использует int и возвращает 5, второй — string и возвращает длину 3. Generic lambda должна быть допустима для всех альтернатив; if constexpr выбирает подходящую ветку при инстанцировании.",
+      "example": "#include <cassert>\n#include <variant>\nint main() {\n  std::variant<int, long> v = 8L;\n  int result = std::visit([](auto x) -> int { return static_cast<int>(x) + 1; }, v);\n  assert(result == 9);\n}",
+      "common_mistake": "Считать, что достаточно поддержать только альтернативу, активную в текущем запуске.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/variant.visit"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.vocabulary_types"
+    },
+    {
+      "id": "cpp08d.expected_error_vs_success.theory",
+      "title": "Явное состояние ошибки expected",
+      "principle": "std::expected<T, E> представляет либо успешное значение, либо ошибку типа E.",
+      "mechanism": "Успешное значение и ошибка различаются состоянием, а не только типами. unexpected<E> явно выбирает ошибку. has_value() проверяет успех; error() требует состояния ошибки, а operator* — состояния успеха. expected различает успешное значение и ошибку даже при одинаковых типах T и E. Обычный return 7 создаёт успешное значение. std::unexpected(4) создаёт состояние ошибки. a содержит 7, b — ошибку 4.",
+      "example": "#include <cassert>\n#include <expected>\nint main() {\n  std::expected<int, char> result = std::unexpected('X');\n  assert(!result && result.error() == 'X');\n}",
+      "common_mistake": "Принимать ошибку за особое числовое значение успешного результата.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expected.object.obs",
+        "https://timsong-cpp.github.io/cppwp/n4950/expected.unexpected"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.vocabulary_types"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.lambda_capture_snapshot_vs_reference",
+      "previous_theory_id": null,
+      "theory_id": "cpp08d.lambda_capture_snapshot_vs_reference.theory",
+      "questions": [
+        {
+          "id": "lambda_capture_snapshot_vs_reference",
+          "content_revision": "12eca7ab9c2fdadf3b1f0e096c296e942e0e71577ec7cf3770a85729a083a146"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.lambda_mutable_closure_copy_state",
+      "previous_theory_id": null,
+      "theory_id": "cpp08d.lambda_mutable_closure_copy_state.theory",
+      "questions": [
+        {
+          "id": "lambda_mutable_closure_copy_state",
+          "content_revision": "a891c9862bd76684cae98b52324b9536ec2cdbec00ce49aa0296a5d20b701e2f"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.lambda_init_capture_unique_owner",
+      "previous_theory_id": null,
+      "theory_id": "cpp08d.lambda_init_capture_unique_owner.theory",
+      "questions": [
+        {
+          "id": "lambda_init_capture_unique_owner",
+          "content_revision": "9cc8fb799f94f6be8365362fc43c02cead2023b6c2f930de217e9e98c8ab5049"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.lambda_this_vs_object_copy",
+      "previous_theory_id": null,
+      "theory_id": "cpp08d.lambda_this_vs_object_copy.theory",
+      "questions": [
+        {
+          "id": "lambda_this_vs_object_copy",
+          "content_revision": "3654e8524b7bc23c85f4425fa2b0f4fbb222fb47ca62559f723b085d7009bff3"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.lambda_generic_distinct_specializations",
+      "previous_theory_id": null,
+      "theory_id": "cpp08d.lambda_generic_distinct_specializations.theory",
+      "questions": [
+        {
+          "id": "lambda_generic_distinct_specializations",
+          "content_revision": "389da76f654a37b5e98da78ceea6d919baed03ee8035dd437f7cf8a31cbbccb9"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.function_empty_invocation_contract",
+      "previous_theory_id": null,
+      "theory_id": "cpp08d.function_empty_invocation_contract.theory",
+      "questions": [
+        {
+          "id": "function_empty_invocation_contract",
+          "content_revision": "382005f9cab0530c8c2bfb06152db8e70117777f94112b9ea56f1689231241a0"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.function_copy_stateful_target",
+      "previous_theory_id": null,
+      "theory_id": "cpp08d.function_copy_stateful_target.theory",
+      "questions": [
+        {
+          "id": "function_copy_stateful_target",
+          "content_revision": "3f0d54a57b367677f5db42e366b78c1aec5dd70aaf1b4534400656a26553ce6a"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.vocabulary_types",
+      "question_family_id": "library.vocabulary_types.optional_checked_access",
+      "previous_theory_id": null,
+      "theory_id": "cpp08d.optional_checked_access.theory",
+      "questions": [
+        {
+          "id": "optional_checked_access",
+          "content_revision": "86da5f9d887695615b03a9382430d535947a0138341ccc3b313ef402a0d8d39b"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.vocabulary_types",
+      "question_family_id": "library.vocabulary_types.optional_transform_lazy_call",
+      "previous_theory_id": null,
+      "theory_id": "cpp08d.optional_transform_lazy_call.theory",
+      "questions": [
+        {
+          "id": "optional_transform_lazy_call",
+          "content_revision": "424d44fa2abd7f6622ca8861537e21fb98d136bc0d6ddf1f15f39eab1a6a9762"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.vocabulary_types",
+      "question_family_id": "library.vocabulary_types.variant_active_alternative_access",
+      "previous_theory_id": null,
+      "theory_id": "cpp08d.variant_active_alternative_access.theory",
+      "questions": [
+        {
+          "id": "variant_active_alternative_access",
+          "content_revision": "abb08b226e49cda7ae8a25ce18764998d9e670cab193f6c49d07b2928c6fce97"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.vocabulary_types",
+      "question_family_id": "library.vocabulary_types.variant_visit_active_value",
+      "previous_theory_id": null,
+      "theory_id": "cpp08d.variant_visit_active_value.theory",
+      "questions": [
+        {
+          "id": "variant_visit_active_value",
+          "content_revision": "8ec8a45f96f2a727245fc206ce62cfe1e5e41b92dfa0b14794c1d601ccd9f4da"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    },
+    {
+      "skill_id": "library.vocabulary_types",
+      "question_family_id": "library.vocabulary_types.expected_error_vs_success",
+      "previous_theory_id": null,
+      "theory_id": "cpp08d.expected_error_vs_success.theory",
+      "questions": [
+        {
+          "id": "expected_error_vs_success",
+          "content_revision": "d307222a1fb1a6a6f81d674b88e09ddcece267832a98075f455e188999aa0844"
+        }
+      ],
+      "rationale": "Новый отдельный контракт."
+    }
+  ]
+}

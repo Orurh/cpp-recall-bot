@@ -1,0 +1,42 @@
+{
+  "id": "variant_visit_active_value",
+  "public_id": "CR-000374",
+  "topic": "containers",
+  "skill_id": "library.vocabulary_types",
+  "question_family_id": "library.vocabulary_types.variant_visit_active_value",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "vocabulary_types",
+    "variant_visit_active_value"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\n#include <string>\n#include <type_traits>\n#include <variant>\nint main() {\n  std::variant<int, std::string> v = 5;\n  auto size = [](const auto& x) -> int {\n    if constexpr (std::is_same_v<std::decay_t<decltype(x)>, int>)\n      return x;\n    else\n      return static_cast<int>(x.size());\n  };\n  std::cout << std::visit(size, v);\n  v = std::string(\"abc\");\n  std::cout << std::visit(size, v);\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "55"
+      },
+      {
+        "id": "b",
+        "text": "35"
+      },
+      {
+        "id": "c",
+        "text": "53"
+      },
+      {
+        "id": "d",
+        "text": "33"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "std::visit вызывает visitor для активной альтернативы. Первый вызов использует int и возвращает 5, второй — string и возвращает длину 3. Generic lambda должна быть допустима для всех альтернатив; if constexpr выбирает подходящую ветку при инстанцировании.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/variant.visit"
+}

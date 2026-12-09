@@ -1,0 +1,42 @@
+{
+  "id": "lambda_capture_snapshot_vs_reference",
+  "public_id": "CR-000364",
+  "topic": "containers",
+  "skill_id": "library.callables",
+  "question_family_id": "library.callables.lambda_capture_snapshot_vs_reference",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "callables",
+    "lambda_capture_snapshot_vs_reference"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\nint main() {\n  int n = 3;\n  auto a = [n] { return n; };\n  auto b = [&n] { return n; };\n  n = 8;\n  std::cout << a() << b();\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "33"
+      },
+      {
+        "id": "b",
+        "text": "38"
+      },
+      {
+        "id": "c",
+        "text": "83"
+      },
+      {
+        "id": "d",
+        "text": "88"
+      }
+    ],
+    "correct_option_id": "b"
+  },
+  "explanation": "Захват n по значению создаёт в замыкании отдельное состояние, инициализированное при создании лямбды. Захват по ссылке обращается к исходному n, который ещё жив и уже равен 8.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+}

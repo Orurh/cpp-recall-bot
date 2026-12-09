@@ -1,0 +1,42 @@
+{
+  "id": "lambda_mutable_closure_copy_state",
+  "public_id": "CR-000365",
+  "topic": "containers",
+  "skill_id": "library.callables",
+  "question_family_id": "library.callables.lambda_mutable_closure_copy_state",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "callables",
+    "lambda_mutable_closure_copy_state"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <iostream>\nint main() {\n  int n = 1;\n  auto f = [n]() mutable { return ++n; };\n  auto g = f;\n  std::cout << f() << f() << g() << n;\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "2321"
+      },
+      {
+        "id": "b",
+        "text": "2344"
+      },
+      {
+        "id": "c",
+        "text": "2323"
+      },
+      {
+        "id": "d",
+        "text": "2331"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "mutable разрешает изменять захваченное по значению состояние. f и g — разные объекты замыкания, копирование g произошло до вызовов f. Два вызова f дают 2 и 3, вызов g — 2, исходный n остаётся 1.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure"
+}

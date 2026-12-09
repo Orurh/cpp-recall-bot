@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08D callables and vocabulary types; editorial self-review; compiler verification pending CI.",
+  "reviews": [
+    {
+      "question_id": "lambda_capture_snapshot_vs_reference",
+      "public_id": "CR-000364",
+      "content_revision": "12eca7ab9c2fdadf3b1f0e096c296e942e0e71577ec7cf3770a85729a083a146",
+      "standard": "C++23",
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.lambda_capture_snapshot_vs_reference",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Захват n по значению создаёт в замыкании отдельное состояние, инициализированное при создании лямбды. Захват по ссылке обращается к исходному n, который ещё жив и уже равен 8.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 50d0308834109aa711785f773242214c4a1fdb938a5d4fd9d7ae11e64c6c6d5c; help example SHA-256 62d0340c0006a57885bd24e9b3a67dea5ba546caa78281c5515c24b4ef1a191b; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "lambda_mutable_closure_copy_state",
+      "public_id": "CR-000365",
+      "content_revision": "a891c9862bd76684cae98b52324b9536ec2cdbec00ce49aa0296a5d20b701e2f",
+      "standard": "C++23",
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.lambda_mutable_closure_copy_state",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "mutable разрешает изменять захваченное по значению состояние. f и g — разные объекты замыкания, копирование g произошло до вызовов f. Два вызова f дают 2 и 3, вызов g — 2, исходный n остаётся 1.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 760e0bc793c3f0f23f2c0a5c8db4bcf10b563dc9f75ab10a99c4dac443a44a78; help example SHA-256 e9e0c5427da665b42e1b7e813bade6177f278d1b24782633accc329d1342d739; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "lambda_init_capture_unique_owner",
+      "public_id": "CR-000366",
+      "content_revision": "9cc8fb799f94f6be8365362fc43c02cead2023b6c2f930de217e9e98c8ab5049",
+      "standard": "C++23",
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.lambda_init_capture_unique_owner",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Init-capture перемещает unique_ptr в замыкание. Исходный p становится пустым, f владеет объектом со значением 9. Копирующий конструктор замыкания удалён, поскольку unique_ptr некопируем.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 9c4488a53cf98c6049bfd2fce9c3b446c003458292d020e2e139896f683decb8; help example SHA-256 f549137f872f934b4bd1f6b341363b1af8976c3e6ca1d3a88687f226846415c2; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "lambda_this_vs_object_copy",
+      "public_id": "CR-000367",
+      "content_revision": "3654e8524b7bc23c85f4425fa2b0f4fbb222fb47ca62559f723b085d7009bff3",
+      "standard": "C++23",
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.lambda_this_vs_object_copy",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "[this] сохраняет указатель на исходный объект; при вызове читается обновлённый s.n. [*this] копирует сам объект State в замыкание, поэтому b читает прежнее значение 2.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 675f45b1cab1b5464a68c06ed084e8328b99efeb0f799601908938b6c9c6818a; help example SHA-256 ace063bf87c7692dbdc3f8614bcbc496ec26b88fb820df3d6d21114b63b47369; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "lambda_generic_distinct_specializations",
+      "public_id": "CR-000368",
+      "content_revision": "389da76f654a37b5e98da78ceea6d919baed03ee8035dd437f7cf8a31cbbccb9",
+      "standard": "C++23",
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.lambda_generic_distinct_specializations",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Generic lambda имеет шаблонный оператор вызова. При выводе типа параметра по значению верхнеуровневая const-квалификация аргумента отбрасывается. Первый вызов выводит int, второй — double.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.closure",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 f31166e7af5dba59435b1c2191c2cbf45d2f76da4cbea91944bf238c7f2d9629; help example SHA-256 bcc34e308993573c1115a48e31c1e294adbc401d61f8bd7095c032d013a650cd; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "function_empty_invocation_contract",
+      "public_id": "CR-000369",
+      "content_revision": "382005f9cab0530c8c2bfb06152db8e70117777f94112b9ea56f1689231241a0",
+      "standard": "C++23",
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.function_empty_invocation_contract",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Пустой std::function не содержит вызываемого объекта и преобразуется в false. Попытка вызова пустого std::function бросает std::bad_function_call, поэтому выполняется catch.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.inv",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.cap"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 8b5fe21302d197c3b010554db1529ff348d0fedbe5a0affc761245b556494d9b; help example SHA-256 c73c36df8c9c94690bfa60f873d2d5084b646b4b31b989aa8ee7e6f3df7d83c9; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "function_copy_stateful_target",
+      "public_id": "CR-000370",
+      "content_revision": "3f0d54a57b367677f5db42e366b78c1aec5dd70aaf1b4534400656a26553ce6a",
+      "standard": "C++23",
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.function_copy_stateful_target",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Копирование std::function копирует его целевой объект. В момент копирования состояние лямбды равно 1. Дальнейшие вызовы f увеличивают её счётчик до 2 и 3, g имеет отдельную копию счётчика и возвращает 2.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.con",
+        "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.inv"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 c2d3aa705646b886ff6abf3d8a108fe03345a351937f7448e97a9319ff73f800; help example SHA-256 bac50536e5d540bd9202c2bfc8228e5818b68e62c19fa88e39500691abf1e8d6; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "optional_checked_access",
+      "public_id": "CR-000371",
+      "content_revision": "86da5f9d887695615b03a9382430d535947a0138341ccc3b313ef402a0d8d39b",
+      "standard": "C++23",
+      "skill_id": "library.vocabulary_types",
+      "question_family_id": "library.vocabulary_types.optional_checked_access",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Default-constructed optional не содержит значения. value() проверяет engagement и бросает bad_optional_access, если значения нет. Разыменование operator* имеет предусловие наличия значения и не предоставляет такую проверку.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.observe",
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.bad.access"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 cd285a3124c61337da442e0cc6f2a3ae2c7cbdac6311dfc8729ea7db4b2c8083; help example SHA-256 cb327716429d316d96292b0871be05c9e3d7b97776124f3edf3974dda2846085; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "optional_transform_lazy_call",
+      "public_id": "CR-000372",
+      "content_revision": "424d44fa2abd7f6622ca8861537e21fb98d136bc0d6ddf1f15f39eab1a6a9762",
+      "standard": "C++23",
+      "skill_id": "library.vocabulary_types",
+      "question_family_id": "library.vocabulary_types.optional_transform_lazy_call",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "transform вызывает callable только для engaged optional и оборачивает результат в новый optional. a пуст, поэтому x пуст и вызова нет. b содержит 3, поэтому y содержит 6 и calls равен 1.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/optional.monadic"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 ddad3d539d9aca31489fe56729e3d9ec7059ed2d8881ae87445395e48c1d11ae; help example SHA-256 4abc4906d3b3452b3b562b032a06ab1aa8cc9910701acbc906234763dae3b7c2; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "variant_active_alternative_access",
+      "public_id": "CR-000373",
+      "content_revision": "abb08b226e49cda7ae8a25ce18764998d9e670cab193f6c49d07b2928c6fce97",
+      "standard": "C++23",
+      "skill_id": "library.vocabulary_types",
+      "question_family_id": "library.vocabulary_types.variant_active_alternative_access",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Активная альтернатива — std::string, а не int. get_if<int> возвращает nullptr, поскольку тип не активен. get<int> при таком несовпадении бросает bad_variant_access.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/variant.get"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 3cc9bf029f827b8fd007e40ad95c9679f636298394b285d0fdbb49181c7c73ba; help example SHA-256 06d058eaaaf5a0f61264ccda8aa8ad05ad5e4e98be6e0f715508d4ed07b94cb1; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "variant_visit_active_value",
+      "public_id": "CR-000374",
+      "content_revision": "8ec8a45f96f2a727245fc206ce62cfe1e5e41b92dfa0b14794c1d601ccd9f4da",
+      "standard": "C++23",
+      "skill_id": "library.vocabulary_types",
+      "question_family_id": "library.vocabulary_types.variant_visit_active_value",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "std::visit вызывает visitor для активной альтернативы. Первый вызов использует int и возвращает 5, второй — string и возвращает длину 3. Generic lambda должна быть допустима для всех альтернатив; if constexpr выбирает подходящую ветку при инстанцировании.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/variant.visit"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 787c08aff83499bc8ab8c2f68e899659c8087e954596c9a69af43f5c83adc68a; help example SHA-256 6acad400f3b6c19a59502c3d8289780c8eabf3d59105313c322c08c2920a53d5; compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "expected_error_vs_success",
+      "public_id": "CR-000375",
+      "content_revision": "d307222a1fb1a6a6f81d674b88e09ddcece267832a98075f455e188999aa0844",
+      "standard": "C++23",
+      "skill_id": "library.vocabulary_types",
+      "question_family_id": "library.vocabulary_types.expected_error_vs_success",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "expected различает успешное значение и ошибку даже при одинаковых типах T и E. Обычный return 7 создаёт успешное значение. std::unexpected(4) создаёт состояние ошибки. a содержит 7, b — ошибку 4.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expected.object.obs",
+        "https://timsong-cpp.github.io/cppwp/n4950/expected.unexpected"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 05e32ad8bbd9a542f097a58229f655507ca067530cd22c06ec0d5e3d4da8f78d; help example SHA-256 5603126f5b427202e67698edd2a9dd4ff276d553950e8db581001fe541af8160; compiler regression added, execution pending CI.",
+      "independent": false
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "function_copy_stateful_target",
+  "public_id": "CR-000370",
+  "topic": "containers",
+  "skill_id": "library.callables",
+  "question_family_id": "library.callables.function_copy_stateful_target",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "callables",
+    "function_copy_stateful_target"
+  ],
+  "text": "Что выведет программа?",
+  "code": "#include <functional>\n#include <iostream>\nint main() {\n  std::function<int()> f = [n = 0]() mutable { return ++n; };\n  (void)f();\n  auto g = f;\n  std::cout << f() << f() << g();\n}",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "232"
+      },
+      {
+        "id": "b",
+        "text": "234"
+      },
+      {
+        "id": "c",
+        "text": "123"
+      },
+      {
+        "id": "d",
+        "text": "233"
+      }
+    ],
+    "correct_option_id": "a"
+  },
+  "explanation": "Копирование std::function копирует его целевой объект. В момент копирования состояние лямбды равно 1. Дальнейшие вызовы f увеличивают её счётчик до 2 и 3, g имеет отдельную копию счётчика и возвращает 2.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.func.con"
+}
