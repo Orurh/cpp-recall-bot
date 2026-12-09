@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "skill_id": "build.abi",
+  "theory": [
+    {
+      "id": "cpp08f.build_abi_layout_contract.theory",
+      "title": "Совместимость layout на бинарной границе",
+      "principle": "Двоичный контракт структуры включает размещение полей, а не только их типы и имена.",
+      "mechanism": "Код доступа к полям компилируется с учётом ABI и определения типа. Изменения порядка полей, alignment и padding могут менять смещения. На границах библиотек нужно согласовывать layout или скрывать представление за непрозрачным интерфейсом. C++ не устанавливает один универсальный ABI. При заданном ABI id старой структуры находится по смещению 0, новой — по смещению 4. Старый клиент может использовать прежние смещения. Совпадение общего размера не гарантирует бинарную совместимость. Пример сравнивает два разных типа и не выполняет некорректный обмен объектами.",
+      "example": "#include <cstddef>\nstruct Header { int id; char kind; };\nstatic_assert(offsetof(Header, id) == 0);\nint main() {}",
+      "common_mistake": "Считать одинаковый sizeof достаточным для бинарной совместимости.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.mem.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sizeof",
+        "https://timsong-cpp.github.io/cppwp/n4950/support.types.layout"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 241
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp08f.build_abi_layout_contract",
+      "title": "Совместимость layout на бинарной границе",
+      "principle": "Двоичный контракт структуры включает размещение полей, а не только их типы и имена.",
+      "mechanism": "Код доступа к полям компилируется с учётом ABI и определения типа. Изменения порядка полей, alignment и padding могут менять смещения. На границах библиотек нужно согласовывать layout или скрывать представление за непрозрачным интерфейсом. C++ не устанавливает один универсальный ABI.",
+      "example": "#include <cstddef>\nstruct Header { int id; char kind; };\nstatic_assert(offsetof(Header, id) == 0);\nint main() {}",
+      "common_mistake": "Считать одинаковый sizeof достаточным для бинарной совместимости.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.mem.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sizeof",
+        "https://timsong-cpp.github.io/cppwp/n4950/support.types.layout"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 259
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 299,
+      "question_family_id": "build.abi.build_abi_layout_contract",
+      "theory_id": "cpp08f.build_abi_layout_contract.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 277,
+      "question_id": "build_abi_layout_contract",
+      "content_revision": "34f70705d500af3db43c09d2c7408ded15ec195402c2d546773de3dc627f52bf",
+      "reference_ids": [
+        "cpp08f.build_abi_layout_contract"
+      ]
+    }
+  ]
+}

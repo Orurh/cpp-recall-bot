@@ -2310,6 +2310,64 @@ static_assert(!Drawable<Point>);
                             capture_output=True, text=True, timeout=40)
                         self.assertNotEqual(rejected.returncode, 0, 'nonconstant immediate call accepted')
 
+    def test_cpp08f_build_linkage_abi(self):
+        import re
+        cases = {
+            'build_header_guard_per_translation_unit': "0",
+            'build_namespace_const_internal_identity': "0",
+            'build_inline_variable_shared_identity': "2",
+            'build_inline_function_local_static_identity': "12",
+            'build_extern_declaration_single_definition': "7",
+            'build_undefined_external_link_stage': None,
+            'build_duplicate_definition_link_stage': None,
+            'build_odr_unevaluated_operand': "1",
+            'build_template_definition_visible': None,
+            'build_abi_layout_contract': "0",
+        }
+        bank = ROOT / 'content/questions/language_core'
+        references = {}
+        for path in (ROOT / 'content/cpp/topics/language_core/skills').glob('*/materials-cpp08f.json'):
+            for ref in json.loads(path.read_text(encoding='utf-8'))['references']:
+                references[ref['id']] = ref['example']
+        self.assertEqual(len(references), len(cases))
+        for question_id, expected in cases.items():
+            with self.subTest(question_id=question_id):
+                card = json.loads((bank / (question_id + '.json')).read_text(encoding='utf-8'))
+                for kind, code in [('card', card['code']), ('help', references['cpp08f.' + question_id])]:
+                    with tempfile.TemporaryDirectory(prefix='cpp08f-') as directory:
+                        root = Path(directory)
+                        parts = re.split(r'^// file: ([a-zA-Z0-9_]+\.(?:cpp|h))\n', code, flags=re.MULTILINE)
+                        if len(parts) == 1:
+                            units = {'main.cpp': code}
+                        else:
+                            self.assertEqual(parts[0], '')
+                            units = dict(zip(parts[1::2], parts[2::2]))
+                            self.assertEqual(len(units), len(parts[1::2]))
+                        for name, body in units.items():
+                            (root / name).write_text(body, encoding='utf-8')
+                        objects = []
+                        for name in units:
+                            if not name.endswith('.cpp'):
+                                continue
+                            obj = root / (name + '.o')
+                            compiled = subprocess.run(
+                                [COMPILER, '-std=c++23', '-O0', '-Wall', '-Wextra', '-pedantic-errors',
+                                 '-c', str(root / name), '-o', str(obj)],
+                                capture_output=True, text=True, timeout=40)
+                            self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                            objects.append(str(obj))
+                        self.assertTrue(objects)
+                        binary = root / 'program'
+                        linked = subprocess.run([COMPILER, *objects, '-o', str(binary)],
+                                                capture_output=True, text=True, timeout=40)
+                        if kind == 'card' and expected is None:
+                            self.assertNotEqual(linked.returncode, 0, 'expected link failure')
+                            continue
+                        self.assertEqual(linked.returncode, 0, linked.stderr)
+                        result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(result.stdout, expected if kind == 'card' else '')
+
     def test_actual_card_programs(self):
         # Expected results are independently recorded by the source review, not read from the answer key.
         cases = {

@@ -1,0 +1,42 @@
+{
+  "id": "build_undefined_external_link_stage",
+  "public_id": "CR-000391",
+  "topic": "language_core",
+  "skill_id": "build.compilation_linking",
+  "question_family_id": "build.compilation_linking.build_undefined_external_link_stage",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 4,
+  "standard": "C++23",
+  "tags": [
+    "build",
+    "build_undefined_external_link_stage"
+  ],
+  "text": "На Linux используется GCC: оба .cpp компилируются отдельно с -O0 -c, затем объектные файлы линкуются обычной командой g++. Других объектных файлов нет. На каком этапе ожидается ошибка?",
+  "code": "// file: a.cpp\nvoid helper() {}\n// file: main.cpp\nint read();\nint main() { return read(); }",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "Препроцессинг"
+      },
+      {
+        "id": "b",
+        "text": "Компиляция a.cpp"
+      },
+      {
+        "id": "c",
+        "text": "Компиляция main.cpp"
+      },
+      {
+        "id": "d",
+        "text": "Компоновка"
+      }
+    ],
+    "correct_option_id": "d"
+  },
+  "explanation": "Объявления read достаточно для компиляции вызова. Odr-used функция должна иметь определение. В заданной сборке отсутствует требуемый символ, обычный Linux linker сообщает undefined reference. Стандарт требует определение, но не гарантирует диагностику любого нарушения ODR.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+}

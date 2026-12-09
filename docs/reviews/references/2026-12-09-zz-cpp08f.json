@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08F build, linkage, ODR and ABI; editorial self-review; compiler verification pending CI.",
+  "references": [
+    {
+      "id": "cpp08f.build_header_guard_per_translation_unit",
+      "content_revision": "722399f0039026f2b86e03c80144013f0924a79c867804858db444dbd556f3de",
+      "example": "#include <cassert>\n#define PRESENT 1\n#ifndef PRESENT\n#error unexpected branch\n#endif\nint main() { assert(PRESENT == 1); }"
+    },
+    {
+      "id": "cpp08f.build_namespace_const_internal_identity",
+      "content_revision": "a4ab1623f7f2243f1ef65bc3ac6c1b48f5e7c76aa64b3cd4e3b90edbf0b071f7",
+      "example": "#include <cassert>\nnamespace A { const int n = 2; }\nnamespace B { const int n = 2; }\nint main() { assert(A::n == B::n && &A::n != &B::n); }"
+    },
+    {
+      "id": "cpp08f.build_inline_variable_shared_identity",
+      "content_revision": "93f8ffe9a8ac856d6894faf80b4640ce105adfcf66eaddd748ee3e9c3f0c8af3",
+      "example": "#include <cassert>\ninline int value = 4;\nint& alias() { return value; }\nint main() { alias() = 9; assert(value == 9); }"
+    },
+    {
+      "id": "cpp08f.build_inline_function_local_static_identity",
+      "content_revision": "c12f3e4cbb784f4bbc6625c52db58eb0beb35eff3b31aabdd926ea2f6df4fce6",
+      "example": "#include <cassert>\ninline int& state() { static int n = 3; return n; }\nint main() { state() = 8; assert(state() == 8); }"
+    },
+    {
+      "id": "cpp08f.build_extern_declaration_single_definition",
+      "content_revision": "8421071859c443722e2613234885454273a38c154f195ed76f2999ea1b907c50",
+      "example": "#include <cassert>\nextern int value;\nint value = 6;\nint main() { assert(value == 6); }"
+    },
+    {
+      "id": "cpp08f.build_undefined_external_link_stage",
+      "content_revision": "38c85f430ee57c40f26ac923969cf426b51e3b4837eb27e2448754e3151da789",
+      "example": "int compute();\nint compute() { return 0; }\nint main() { return compute(); }"
+    },
+    {
+      "id": "cpp08f.build_duplicate_definition_link_stage",
+      "content_revision": "8e74c2f8397c367f0a697dbb2922b8220846ef03741477e61917f18d01b2e467",
+      "example": "extern int n;\nint n = 0;\nint main() { return n; }"
+    },
+    {
+      "id": "cpp08f.build_odr_unevaluated_operand",
+      "content_revision": "bd6f8d13cd21e795b8aa04a187595e1eddd27993cb2a09936fb38b489efa4b8c",
+      "example": "#include <type_traits>\nlong query();\nstatic_assert(std::is_same_v<decltype(query()), long>);\nint main() {}"
+    },
+    {
+      "id": "cpp08f.build_template_definition_visible",
+      "content_revision": "f4d54f1b8162dff57b346804352f1b2e9824aba485f0a44aa373b272ea167150",
+      "example": "template<class T> T square(T x) { return x * x; }\ntemplate int square<int>(int);\nint main() { return square(3) == 9 ? 0 : 1; }"
+    },
+    {
+      "id": "cpp08f.build_abi_layout_contract",
+      "content_revision": "72813443bb2fa469171e2bd7911981df23352abf8e3c95a12b2d8703238f7de2",
+      "example": "#include <cstddef>\nstruct Header { int id; char kind; };\nstatic_assert(offsetof(Header, id) == 0);\nint main() {}"
+    }
+  ],
+  "cards": [
+    {
+      "question_id": "build_header_guard_per_translation_unit",
+      "public_id": "CR-000386",
+      "content_revision": "bf71d429ecb2853a59a50ac5da8605e0f2c589d5e2c44db562add678e9da8e84",
+      "reference_ids": [
+        "cpp08f.build_header_guard_per_translation_unit"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "build_namespace_const_internal_identity",
+      "public_id": "CR-000387",
+      "content_revision": "5222af83445da3fd62504f969b0a7ca8327ab5abe296f9ab2a59ef6e0cf56a4d",
+      "reference_ids": [
+        "cpp08f.build_namespace_const_internal_identity"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "build_inline_variable_shared_identity",
+      "public_id": "CR-000388",
+      "content_revision": "107732b0f9425c46e3f575400a42dcc78e904d03f733dd16054303cfc7037b37",
+      "reference_ids": [
+        "cpp08f.build_inline_variable_shared_identity"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "build_inline_function_local_static_identity",
+      "public_id": "CR-000389",
+      "content_revision": "a504266d1c95531b797e5808957604acc9f9904f462c43be58947a56d328ba25",
+      "reference_ids": [
+        "cpp08f.build_inline_function_local_static_identity"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "build_extern_declaration_single_definition",
+      "public_id": "CR-000390",
+      "content_revision": "6fe41ede9f008dba8496bee51b1edbe943c4e11f084eca3188702c2fc2b6c854",
+      "reference_ids": [
+        "cpp08f.build_extern_declaration_single_definition"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "build_undefined_external_link_stage",
+      "public_id": "CR-000391",
+      "content_revision": "2fbe6567ef9c6d67987d583d56fc3c1c68094a5d3071ed63845625c0ac82e019",
+      "reference_ids": [
+        "cpp08f.build_undefined_external_link_stage"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "build_duplicate_definition_link_stage",
+      "public_id": "CR-000392",
+      "content_revision": "c8327424c1b372f51bcdab7061c3f66ac79ec6db2f606db7844f765215692af2",
+      "reference_ids": [
+        "cpp08f.build_duplicate_definition_link_stage"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "build_odr_unevaluated_operand",
+      "public_id": "CR-000393",
+      "content_revision": "37144907049d7c4584a0b2b1e73fe3701039cfff3dc8a483d7f821ae7792e20d",
+      "reference_ids": [
+        "cpp08f.build_odr_unevaluated_operand"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "build_template_definition_visible",
+      "public_id": "CR-000394",
+      "content_revision": "e9712494d1de19a140344a1d68b80f541fde8dab7f41fa037a5b32d378529ce7",
+      "reference_ids": [
+        "cpp08f.build_template_definition_visible"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    },
+    {
+      "question_id": "build_abi_layout_contract",
+      "public_id": "CR-000395",
+      "content_revision": "34f70705d500af3db43c09d2c7408ded15ec195402c2d546773de3dc627f52bf",
+      "reference_ids": [
+        "cpp08f.build_abi_layout_contract"
+      ],
+      "rationale": "Отдельный пример механизма без точного ответа на карточку."
+    }
+  ]
+}

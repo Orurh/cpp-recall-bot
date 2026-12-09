@@ -1,0 +1,42 @@
+{
+  "id": "build_extern_declaration_single_definition",
+  "public_id": "CR-000390",
+  "topic": "language_core",
+  "skill_id": "build.linkage",
+  "question_family_id": "build.linkage.build_extern_declaration_single_definition",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "code_reading",
+  "level": 3,
+  "standard": "C++23",
+  "tags": [
+    "build",
+    "build_extern_declaration_single_definition"
+  ],
+  "text": "Файлы a.cpp и main.cpp компилируются отдельно и линкуются вместе. Что выведет программа?",
+  "code": "// file: shared.h\n#ifndef SHARED_H\n#define SHARED_H\nextern int total;\n#endif\n// file: a.cpp\n#include \"shared.h\"\nint total = 3;\nvoid add() { total += 4; }\n// file: main.cpp\n#include <iostream>\n#include \"shared.h\"\nvoid add();\nint main() { add(); std::cout << total; }",
+  "task": {
+    "type": "single_choice",
+    "options": [
+      {
+        "id": "a",
+        "text": "3"
+      },
+      {
+        "id": "b",
+        "text": "4"
+      },
+      {
+        "id": "c",
+        "text": "7"
+      },
+      {
+        "id": "d",
+        "text": "Ошибка компоновки"
+      }
+    ],
+    "correct_option_id": "c"
+  },
+  "explanation": "extern int total без инициализатора является объявлением, не определением объекта. Определение в a.cpp предоставляет один объект с external linkage. main и add обращаются к нему.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/basic.def"
+}

@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-08F build, linkage, ODR and ABI; editorial self-review; compiler verification pending CI.",
+  "reviews": [
+    {
+      "question_id": "build_header_guard_per_translation_unit",
+      "public_id": "CR-000386",
+      "content_revision": "bf71d429ecb2853a59a50ac5da8605e0f2c589d5e2c44db562add678e9da8e84",
+      "standard": "C++23",
+      "skill_id": "build.translation_units",
+      "question_family_id": "build.translation_units.build_header_guard_per_translation_unit",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Include guard предотвращает повторное включение в одной единице трансляции. Препроцессор запускается отдельно для каждого .cpp. static на уровне пространства имён задаёт internal linkage, поэтому n в двух единицах трансляции — разные объекты. inc изменяет только первый.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/cpp.include",
+        "https://timsong-cpp.github.io/cppwp/n4950/cpp.cond",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 a34cc573a477cb79d03a7f17b25bb6595c344f13f7a97fc7c0696bdcb100316c; help example SHA-256 85214000b25c0fcf8d8cbe431e113ceedfde422151bcad275fa6bba54e9b52c6; multi-TU compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "build_namespace_const_internal_identity",
+      "public_id": "CR-000387",
+      "content_revision": "5222af83445da3fd62504f969b0a7ca8327ab5abe296f9ab2a59ef6e0cf56a4d",
+      "standard": "C++23",
+      "skill_id": "build.linkage",
+      "question_family_id": "build.linkage.build_namespace_const_internal_identity",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Обычная namespace-scope const-переменная имеет internal linkage, если не действует исключение вроде extern или inline. В каждой единице трансляции свой limit. Адреса разных живых полных int-объектов не равны.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.eq"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 8ec1ad6bc6d75af4490ee8d57210d7514b43aa1954076401a91c0b34a34a9d81; help example SHA-256 c6c1da3936aa45b198b73e68ad8484f191421365c5ffe329eb397229492030b4; multi-TU compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "build_inline_variable_shared_identity",
+      "public_id": "CR-000388",
+      "content_revision": "107732b0f9425c46e3f575400a42dcc78e904d03f733dd16054303cfc7037b37",
+      "standard": "C++23",
+      "skill_id": "build.odr",
+      "question_family_id": "build.odr.build_inline_variable_shared_identity",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Допустимые определения inline-переменной с external linkage обозначают одну сущность с одним адресом. inc и main обращаются к одному count. После инкремента он равен 2.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.inline",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 724cb5ea573f95e95cd0db76f379c61829d7f607bc8cf8b172661c62f6ba1c35; help example SHA-256 96167fe38af0431a2cdccf4201259058f24d244568507f3d1d0ae4fda02aad0a; multi-TU compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "build_inline_function_local_static_identity",
+      "public_id": "CR-000389",
+      "content_revision": "a504266d1c95531b797e5808957604acc9f9904f462c43be58947a56d328ba25",
+      "standard": "C++23",
+      "skill_id": "build.odr",
+      "question_family_id": "build.odr.build_inline_function_local_static_identity",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Допустимые определения inline-функции next с external linkage обозначают одну функцию. Static-переменная внутри неё также является одной сущностью. Первый вызов увеличивает n до 1, второй — до 2.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.inline",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 4cc7d5122042bff31793b07fced586ac75648e70ad88ae6edc077fc24ae3575a; help example SHA-256 329929647a14a0bb61efe10aaee41cfc2d8948324185c5158c1be97b1e2b1206; multi-TU compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "build_extern_declaration_single_definition",
+      "public_id": "CR-000390",
+      "content_revision": "6fe41ede9f008dba8496bee51b1edbe943c4e11f084eca3188702c2fc2b6c854",
+      "standard": "C++23",
+      "skill_id": "build.linkage",
+      "question_family_id": "build.linkage.build_extern_declaration_single_definition",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "extern int total без инициализатора является объявлением, не определением объекта. Определение в a.cpp предоставляет один объект с external linkage. main и add обращаются к нему.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 3a76fcee64a929db76414dec475bdb2748e941443f05c81af4cb2a134de5c42e; help example SHA-256 2e6db5c0d9483aac74ec7ff598dfacba9e324c9fd4ed4ddeed6d1de591f2ae35; multi-TU compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "build_undefined_external_link_stage",
+      "public_id": "CR-000391",
+      "content_revision": "2fbe6567ef9c6d67987d583d56fc3c1c68094a5d3071ed63845625c0ac82e019",
+      "standard": "C++23",
+      "skill_id": "build.compilation_linking",
+      "question_family_id": "build.compilation_linking.build_undefined_external_link_stage",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Объявления read достаточно для компиляции вызова. Odr-used функция должна иметь определение. В заданной сборке отсутствует требуемый символ, обычный Linux linker сообщает undefined reference. Стандарт требует определение, но не гарантирует диагностику любого нарушения ODR.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 2cac5741f0da8def8ea7ac2fae854841b68a76933ee0acfec62c60f6f463a4b5; help example SHA-256 d4cfccc77d1063fcc5ff8c155e2aed747b2035cd515152edc919b72d925c8d21; multi-TU compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "build_duplicate_definition_link_stage",
+      "public_id": "CR-000392",
+      "content_revision": "c8327424c1b372f51bcdab7061c3f66ac79ec6db2f606db7844f765215692af2",
+      "standard": "C++23",
+      "skill_id": "build.compilation_linking",
+      "question_family_id": "build.compilation_linking.build_duplicate_definition_link_stage",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Обе единицы трансляции отдельно корректны, но обе определяют одну non-inline переменную с external linkage. Это нарушает ODR. В заданной сборке обычный компоновщик сообщает multiple definition. Не все нарушения ODR обязаны диагностироваться стандартом.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.link"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 7d7264a9c4a246de294268c4ba21760d697b67df66773c5a2c54f217965c936e; help example SHA-256 8ea319f5410063512f2554ef83aef73b91aaddec5830528d5dd3e789ccf81fc7; multi-TU compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "build_odr_unevaluated_operand",
+      "public_id": "CR-000393",
+      "content_revision": "37144907049d7c4584a0b2b1e73fe3701039cfff3dc8a483d7f821ae7792e20d",
+      "standard": "C++23",
+      "skill_id": "build.odr",
+      "question_family_id": "build.odr.build_odr_unevaluated_operand",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Операнд sizeof — unevaluated operand. Вызов read не выполняется и не odr-uses функцию, поэтому определение не требуется. Размер выражения типа int равен sizeof(int).",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sizeof"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 6c3ea92cd559956f72b22094ffa54f62fddbcb1f9453033a7d624978b2cd1d79; help example SHA-256 dfa68be517a62494d2abd17100ab0ce0a7aa0c2303342b802f9cfa13c18110c0; multi-TU compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "build_template_definition_visible",
+      "public_id": "CR-000394",
+      "content_revision": "e9712494d1de19a140344a1d68b80f541fde8dab7f41fa037a5b32d378529ce7",
+      "standard": "C++23",
+      "skill_id": "build.translation_units",
+      "question_family_id": "build.translation_units.build_template_definition_visible",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "В main.cpp видно объявление шаблона, но не определение. В a.cpp шаблон не используется и twice<int> явно не инстанцируется. При обычной раздельной сборке GCC не появляется определение требуемой специализации. Нужно обеспечить доступность определения либо подходящее явное инстанцирование.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.pre",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.inst",
+        "https://timsong-cpp.github.io/cppwp/n4950/temp.explicit"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 cfb0a53b907e0c030199fdc051f1a4c962204189dd568348325f0e1f33e40a0a; help example SHA-256 7efebda1506a235bfb8c4fa031a4791dd6c973d198686e77e99a7ae0db435048; multi-TU compiler regression added, execution pending CI.",
+      "independent": false
+    },
+    {
+      "question_id": "build_abi_layout_contract",
+      "public_id": "CR-000395",
+      "content_revision": "34f70705d500af3db43c09d2c7408ded15ec195402c2d546773de3dc627f52bf",
+      "standard": "C++23",
+      "skill_id": "build.abi",
+      "question_family_id": "build.abi.build_abi_layout_contract",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "При заданном ABI id старой структуры находится по смещению 0, новой — по смещению 4. Старый клиент может использовать прежние смещения. Совпадение общего размера не гарантирует бинарную совместимость. Пример сравнивает два разных типа и не выполняет некорректный обмен объектами.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/class.mem.general",
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sizeof",
+        "https://timsong-cpp.github.io/cppwp/n4950/support.types.layout"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 5d88ac788a87835b479bf59f0c1132428c9870832bb7a600031a908462cb56ea; help example SHA-256 f7bf9ee5c98def245267127820573524124763ca2a8f65949ef351fae5901a22; multi-TU compiler regression added, execution pending CI.",
+      "independent": false
+    }
+  ]
+}

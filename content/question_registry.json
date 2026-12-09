@@ -383,5 +383,15 @@
   "consteval_immediate_invocation": "CR-000382",
   "constinit_mutable_static_state": "CR-000383",
   "constant_evaluation_branch_selection": "CR-000384",
-  "if_consteval_immediate_context": "CR-000385"
+  "if_consteval_immediate_context": "CR-000385",
+  "build_header_guard_per_translation_unit": "CR-000386",
+  "build_namespace_const_internal_identity": "CR-000387",
+  "build_inline_variable_shared_identity": "CR-000388",
+  "build_inline_function_local_static_identity": "CR-000389",
+  "build_extern_declaration_single_definition": "CR-000390",
+  "build_undefined_external_link_stage": "CR-000391",
+  "build_duplicate_definition_link_stage": "CR-000392",
+  "build_odr_unevaluated_operand": "CR-000393",
+  "build_template_definition_visible": "CR-000394",
+  "build_abi_layout_contract": "CR-000395"
 }
