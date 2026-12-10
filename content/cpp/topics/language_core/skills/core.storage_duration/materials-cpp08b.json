@@ -83,9 +83,9 @@
     {
       "catalog_order": 235,
       "question_id": "object_padding_size_bound",
-      "content_revision": "e9bf028ca931294009fa501840d440369b36cb89ddf5cd33dbaa7809e671497a",
+      "content_revision": "8dfccc6b13a4ef0b8e074ae3f5e38f5996097ee205c23824a662cc7187bef465",
       "reference_ids": [
-        "cpp08b.object_padding_size_bound"
+        "cpp08b.object_alignment_array_stride"
       ]
     }
   ]

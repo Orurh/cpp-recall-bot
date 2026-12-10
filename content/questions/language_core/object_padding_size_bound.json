@@ -14,7 +14,7 @@
     "padding_size_bound"
   ],
   "text": "Какое утверждение о sizeof(S) гарантировано стандартом C++23?",
-  "code": "#include <cstddef>\nstruct S { char c; int n; };\nint main() { static_assert(sizeof(S) >= sizeof(char) + sizeof(int)); }",
+  "code": "#include <cstddef>\nstruct S { char c; int n; };\nint main() {}",
   "task": {
     "type": "single_choice",
     "options": [
