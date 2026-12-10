@@ -331,7 +331,7 @@
     {
       "catalog_order": 244,
       "question_id": "exception_strong_guarantee_commit",
-      "content_revision": "0aa7f89bd213daa648ba2c5470acf632ffe0fde41b995586c14c4e35471afcd8",
+      "content_revision": "3b583da6b1f088ff8f62f8b42c83961d8bde6d689c60ce27d06cf51a2fd195e1",
       "reference_ids": [
         "cpp08c.exception_strong_guarantee_commit"
       ]
