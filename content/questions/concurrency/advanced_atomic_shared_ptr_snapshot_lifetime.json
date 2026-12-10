@@ -1,0 +1,26 @@
+{
+  "id": "advanced_atomic_shared_ptr_snapshot_lifetime",
+  "public_id": "CR-000449",
+  "topic": "concurrency",
+  "skill_id": "concurrency.atomics",
+  "question_family_id": "concurrency.atomics.advanced_atomic_shared_ptr_snapshot_lifetime",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 8,
+  "standard": "C++23",
+  "tags": [
+    "complex_reasoning",
+    "advanced_atomic_shared_ptr_snapshot_lifetime"
+  ],
+  "text": "Поток R получает результат одной из двух функций, затем делает паузу. Поток W выполняет current.store(nullptr), завершает store, и других владельцев прежнего Node нет. В R после паузы нужно прочитать value. Введи два бита: 1 — результат функции сам удерживает жизнь Node до чтения, 0 — не удерживает. Порядок borrow, snapshot. Не запускай неполный или потенциально некорректный сценарий для проверки.",
+  "code": "#include <atomic>\n#include <memory>\nstruct Node { int value; };\nstd::atomic<std::shared_ptr<const Node>> current{\n    std::make_shared<const Node>(Node{7})};\nconst Node* borrow() {\n  return current.load().get();\n}\nstd::shared_ptr<const Node> snapshot() {\n  return current.load();\n}\nvoid clear() { current.store(nullptr); }",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "01"
+    ]
+  },
+  "explanation": "Atomic load получает shared_ptr с собственной долей владения. В borrow временный shared_ptr уничтожается при выходе из функции, а get возвращает лишь сырой указатель. После clear и освобождения последнего владельца Node уничтожается, такой указатель не защищает чтение. В snapshot возвращённый shared_ptr удерживается R и продолжает владеть Node даже после clear. Атомарность публикации и lifetime payload — самостоятельные свойства; payload const и не изменяется по условиям.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/util.smartptr.atomic.shared"
+}

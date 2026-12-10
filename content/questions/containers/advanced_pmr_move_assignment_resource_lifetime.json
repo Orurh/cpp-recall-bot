@@ -1,0 +1,26 @@
+{
+  "id": "advanced_pmr_move_assignment_resource_lifetime",
+  "public_id": "CR-000454",
+  "topic": "containers",
+  "skill_id": "library.allocators",
+  "question_family_id": "library.allocators.advanced_pmr_move_assignment_resource_lifetime",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 9,
+  "standard": "C++23",
+  "tags": [
+    "complex_reasoning",
+    "advanced_pmr_move_assignment_resource_lifetime"
+  ],
+  "text": "src использует локальный ресурс short_lived, dst — long_lived, который живёт до конца использования результата. Оба ресурса различны и неравны. Рассматриваются независимые варианты: A result конструируется как std::pmr::vector<int>(std::move(src)); B выполняется dst = std::move(src), затем используется dst. В обоих вариантах исходный src уничтожается до short_lived, и результат должен пережить short_lived. Введи два бита: 1 — результат сохраняет корректный ресурс после уничтожения short_lived, 0 — не сохраняет. Порядок A, B. Не запускай неполный или потенциально некорректный сценарий для проверки.",
+  "code": "#include <memory_resource>\n#include <utility>\n#include <vector>\nusing Vec = std::pmr::vector<int>;\nVec make_a(Vec& src) {\n  return Vec(std::move(src));\n}\nvoid make_b(Vec& dst,Vec& src) {\n  dst = std::move(src);\n}\n// Пример условий: long_lived объявлен во внешнем блоке;\n// short_lived и src — во внутреннем блоке;\n// dst использует long_lived, src использует short_lived.\n// Результаты не уничтожаются до выхода из внутреннего блока.",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "01"
+    ]
+  },
+  "explanation": "Обычный move-конструктор контейнера получает аллокатор move-конструированием из аллокатора src. У polymorphic_allocator это тот же resource. A сохраняет зависимость от short_lived, который уничтожается раньше результата. Для move-assignment polymorphic_allocator не распространяется: dst сохраняет long_lived. При неравных ресурсах нельзя просто перенести выделенную src память как собственное хранилище; контейнер переносит элементы в своё хранилище по правилам move-assignment. Для int и успешного присваивания B не зависит от short_lived. Это не обещание noexcept: при выделении памяти возможны исключения. Для произвольного T также следует анализировать внутренние зависимости элементов.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts"
+}

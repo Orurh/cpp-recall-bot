@@ -1,0 +1,26 @@
+{
+  "id": "advanced_aba_live_node_stale_successor",
+  "public_id": "CR-000448",
+  "topic": "concurrency",
+  "skill_id": "concurrency.atomics",
+  "question_family_id": "concurrency.atomics.advanced_aba_live_node_stale_successor",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 10,
+  "standard": "C++23",
+  "tags": [
+    "complex_reasoning",
+    "advanced_aba_live_node_stale_successor"
+  ],
+  "text": "Упрощённая модель стека: все Node живы до конца программы, поля next атомарны, другие действия отсутствуют. Исходный стек A→B→C. Поток P читает head и successor. Поток Q снимает A, снимает B и снова помещает A поверх C. Затем P выполняет показанный strong CAS. Введи два имени подряд: новое значение head после успешного CAS и значение, которым должен был стать head при корректном снятии A в этот момент. Используй заглавные A, B, C. Не запускай неполный или потенциально некорректный сценарий для проверки.",
+  "code": "#include <atomic>\nstruct Node {\n  char name;\n  std::atomic<Node*> next;\n};\nstd::atomic<Node*> head{nullptr};\n// P: один шаг pop, без освобождения памяти.\nbool step(Node*& expected, Node* successor) {\n  return head.compare_exchange_strong(expected, successor);\n}\n// До паузы P:\n// expected = head.load();\n// successor = expected->next.load();\n// После описанных действий Q: step(expected, successor);",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "BC"
+    ]
+  },
+  "explanation": "До паузы P запомнил expected=A, successor=B. После Q head снова A, но A.next=C, а B снят. CAS сравнивает только указатель head, видит A и записывает устаревший B. Корректное снятие текущего A должно оставить C. Это ABA: одинаковое значение head не доказывает неизменность состояния стека. Все узлы живы, а next атомарны, поэтому данный контрпример не опирается на use-after-free или data race. Для реального стека необходим отдельно доказанный протокол предотвращения ABA и reclamation; счётчик версии требует анализа переполнения, а защита времени жизни сама по себе не запрещает повторную вставку живого узла.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+}

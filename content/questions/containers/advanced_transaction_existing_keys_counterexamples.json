@@ -1,0 +1,26 @@
+{
+  "id": "advanced_transaction_existing_keys_counterexamples",
+  "public_id": "CR-000453",
+  "topic": "containers",
+  "skill_id": "containers.map_lookup",
+  "question_family_id": "containers.map_lookup.advanced_transaction_two_indexes_rollback_trace",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 10,
+  "standard": "C++23",
+  "tags": [
+    "complex_reasoning",
+    "advanced_transaction_existing_keys_counterexamples"
+  ],
+  "text": "Инвариант двух индексов: f[k]=v тогда и только тогда, когда r[v]=k. add должен вернуть false без изменений при существующем k или v; исключения также не должны менять индексы. Исходно f={1:2}, r={2:1}. Три независимых вызова: A add(1,3,false), B add(4,2,false), C add(1,3,true). Введи три бита: 1 — итоговый инвариант двух индексов сохранён, 0 — нарушен, независимо от возвращённого значения. В порядке A, B, C. Не запускай неполный или потенциально некорректный сценарий для проверки.",
+  "code": "#include <map>\n#include <cassert>\nstruct Index {\n  std::map<int,int> f{{1,2}},r{{2,1}};\n  bool add(int k,int v,bool fail){\n    auto first = f.emplace(k,v);\n    try {\n      if(fail) throw 1;\n      r.emplace(v,k);\n    } catch(...) {\n      f.erase(first.first);\n      throw;\n    }\n    return true;\n  }\n};",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "000"
+    ]
+  },
+  "explanation": "A: f.emplace не вставляет, r.emplace добавляет 3→1; обратный индекс содержит запись, которой нет в прямом. B: f добавляет 4→2, r не вставляет, поскольку 2 занят. C: первая вставка не состоялась, но catch удаляет исходную запись f[1]; r[2]=1 остаётся. Все три нарушают инвариант. Исправление: вернуть false, если первая вставка не состоялась; если вторая не состоялась или бросила — удалить только новый узел первой и вернуть false либо пробросить исключение. Для int и std::map такой rollback не бросает. При многопоточном наблюдении нужна дополнительная синхронизация всей транзакции.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/map.modifiers"
+}

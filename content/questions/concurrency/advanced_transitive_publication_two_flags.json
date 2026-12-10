@@ -1,0 +1,26 @@
+{
+  "id": "advanced_transitive_publication_two_flags",
+  "public_id": "CR-000450",
+  "topic": "concurrency",
+  "skill_id": "concurrency.memory_model",
+  "question_family_id": "concurrency.memory_model.advanced_transitive_publication_two_flags",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 9,
+  "standard": "C++23",
+  "tags": [
+    "complex_reasoning",
+    "advanced_transitive_publication_two_flags"
+  ],
+  "text": "Во всех независимых вариантах обе проверки истинны и читают записи соответствующего предыдущего потока. A — показанный код. B — load первого флага в relay заменён на relaxed. C — store второго флага в relay заменён на relaxed. D — последний load заменён на relaxed. Введи четыре бита: 1 — чтение payload гарантированно упорядочено после записи, 0 — нет; порядок A, B, C, D. Не запускай неполный или потенциально некорректный сценарий для проверки.",
+  "code": "#include <atomic>\nint payload = 0;\nstd::atomic<bool> first{false}, second{false};\nvoid publish() {\n  payload = 9;\n  first.store(true, std::memory_order_release);\n}\nvoid relay() {\n  if (first.load(std::memory_order_acquire))\n    second.store(true, std::memory_order_release);\n}\nint consume() {\n  if (second.load(std::memory_order_acquire))\n    return payload;\n  return -1;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "1000"
+    ]
+  },
+  "explanation": "A: запись payload sequenced-before release first; release first synchronizes-with acquire first; acquire first sequenced-before release second; release second synchronizes-with acquire second; acquire second sequenced-before чтения payload. Транзитивность даёт happens-before. B обрывает первое ребро; C и D обрывают второе. Флаги различны, поэтому release sequence на одном из них не заменяет отсутствующее ребро другого. В каждом изменённом варианте возможна data race.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+}

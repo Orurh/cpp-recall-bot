@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "skill_id": "containers.map_lookup",
+  "theory": [
+    {
+      "id": "cpp09d.advanced_transaction_two_indexes_rollback_trace.theory",
+      "title": "Транзакция из двух контейнерных операций",
+      "principle": "Строгие гарантии отдельных операций не автоматически составляются в строгую гарантию всей транзакции.",
+      "mechanism": "Определите единый инвариант, все точки отказа и операции отката. При rollback удаляйте только реально созданный узел. Отдельно проверяйте обычные неуспешные результаты, например false от emplace, и обеспечьте небросающее восстановление. Ограничения на типы и callbacks существенны. В A forward.emplace создал новый узел, после чего возникло исключение; catch удаляет именно этот узел через итератор. reverse не изменялся. В B оба узла успешно созданы. Для заданных int, std::map и новых ключей одиночный emplace либо успешно вставляет, либо не имеет эффектов при исключении; erase(iterator) не бросает. Поэтому при исключении первой или второй вставки инвариант восстанавливается. Существенны предусловия: если ключ уже существовал, result.second=false и rollback мог бы удалить прежнюю запись; если значение занято, reverse.emplace мог бы вернуть false без исключения. Универсальный add должен обработать оба случая до фиксации.",
+      "example": "#include <cassert>\n#include <map>\nint main(){std::map<int,int> m{{1,2}};auto r=m.emplace(1,3);if(r.second)m.erase(r.first);assert(m.at(1)==2);}",
+      "common_mistake": "Удалять узел из rollback без проверки, был ли он создан данной операцией.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/map.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts.except",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 298
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09d.advanced_transaction_two_indexes_rollback_trace",
+      "title": "Транзакция из двух контейнерных операций",
+      "principle": "Строгие гарантии отдельных операций не автоматически составляются в строгую гарантию всей транзакции.",
+      "mechanism": "Определите единый инвариант, все точки отказа и операции отката. При rollback удаляйте только реально созданный узел. Отдельно проверяйте обычные неуспешные результаты, например false от emplace, и обеспечьте небросающее восстановление. Ограничения на типы и callbacks существенны.",
+      "example": "#include <cassert>\n#include <map>\nint main(){std::map<int,int> m{{1,2}};auto r=m.emplace(1,3);if(r.second)m.erase(r.first);assert(m.at(1)==2);}",
+      "common_mistake": "Удалять узел из rollback без проверки, был ли он создан данной операцией.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/map.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts.except",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 316
+    },
+    {
+      "id": "cpp09d.advanced_transaction_existing_keys_counterexamples",
+      "title": "Отказ вставки без исключения и rollback",
+      "principle": "Неуспешная вставка ассоциативного контейнера может завершиться нормально с флагом false.",
+      "mechanism": "Отдельно обработайте success, duplicate и exception. При составной операции проверяйте результат каждого этапа и ведите учёт изменений, принадлежащих текущей транзакции. Предыдущие записи нельзя удалять как компенсацию за неуспешное emplace.",
+      "example": "#include <cassert>\n#include <map>\nint main(){std::map<int,int> m{{3,4}};auto [i,added]=m.emplace(3,9);assert(!added && i->second==4);}",
+      "common_mistake": "Проверять только исключения, игнорируя обычные неуспешные результаты API.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/map.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts.except"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 317
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 356,
+      "question_family_id": "containers.map_lookup.advanced_transaction_two_indexes_rollback_trace",
+      "theory_id": "cpp09d.advanced_transaction_two_indexes_rollback_trace.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 334,
+      "question_id": "advanced_transaction_two_indexes_rollback_trace",
+      "content_revision": "6d1d84f67c286987247dd0119170e6d831f1bcde87df6822a1221551c65d03bd",
+      "reference_ids": [
+        "cpp09d.advanced_transaction_two_indexes_rollback_trace"
+      ]
+    },
+    {
+      "catalog_order": 335,
+      "question_id": "advanced_transaction_existing_keys_counterexamples",
+      "content_revision": "24073433992642c9903310743365a6cb3fe449f229311131cdd5924a9f4dd5af",
+      "reference_ids": [
+        "cpp09d.advanced_transaction_existing_keys_counterexamples"
+      ]
+    }
+  ]
+}

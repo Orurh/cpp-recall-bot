@@ -427,8 +427,11 @@ void CheckTrainingBalance(const char* url) {
     std::vector<Question> underfilled_questions;
     int retained = 0;
     for (const auto& question : all_expert_cards) {
-      if (question.topic == "containers" && question.level == level && retained++ >= 2)
-        continue;
+      if (question.level == level) {
+        if (question.topic != "containers" || retained >= 2)
+          continue;
+        ++retained;
+      }
       underfilled_questions.push_back(question);
     }
     QuestionBank insufficient_bank(std::move(underfilled_questions));
@@ -444,6 +447,8 @@ void CheckTrainingBalance(const char* url) {
       if (item.as_object().at("level").as_int64() != level)
         continue;
       underfilled_found = true;
+      Check(item.as_object().at("question_count").as_uint64() == 2,
+            "underfilled fixture must contain exactly two cards");
       Check(!item.as_object().at("ready").as_bool() && !item.as_object().at("unlocked").as_bool(),
             "two-card expert level is advertised as ready");
     }

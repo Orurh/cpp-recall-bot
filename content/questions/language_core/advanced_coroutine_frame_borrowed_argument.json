@@ -1,0 +1,26 @@
+{
+  "id": "advanced_coroutine_frame_borrowed_argument",
+  "public_id": "CR-000451",
+  "topic": "language_core",
+  "skill_id": "core.coroutines",
+  "question_family_id": "core.coroutines.advanced_coroutine_frame_borrowed_argument",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 8,
+  "standard": "C++23",
+  "tags": [
+    "complex_reasoning",
+    "advanced_coroutine_frame_borrowed_argument"
+  ],
+  "text": "Варианты независимы. В A вызов from_value; в B from_ref. Создание Task успешно, initial_suspend откладывает тело до resume, frame не уничтожается раньше Task. Строка локального блока owner уничтожается перед первым resume. Введи два бита: 1 — coroutine может безопасно читать символ из параметра при resume, 0 — не может. Порядок A, B. Не запускай неполный или потенциально некорректный сценарий для проверки.",
+  "code": "#include <coroutine>\n#include <string>\n#include <string_view>\nstruct Task {\n  struct promise_type;\n  std::coroutine_handle<promise_type> h;\n  explicit Task(std::coroutine_handle<promise_type> p) : h(p) {}\n  Task(const Task&) = delete;\n  ~Task() { h.destroy(); }\n  struct promise_type {\n    Task get_return_object() {\n      return Task{std::coroutine_handle<promise_type>::from_promise(*this)};\n    }\n    std::suspend_always initial_suspend() noexcept { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() {}\n    void unhandled_exception() { }\n  };\n};\nvolatile char observed;\nTask from_value(std::string text) {\n  observed = text[0];\n  co_return;\n}\nTask from_ref(std::string_view text) {\n  observed = text[0];\n  co_return;\n}\n// В каждом варианте Task создаётся, пока owner жив,\n// с аргументом owner, содержащим непустую std::string.\n// owner уничтожается до Task.h.resume().",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "10"
+    ]
+  },
+  "explanation": "Копии параметров помещаются в coroutine state до initial_suspend. В A параметр std::string владеет собственной строкой, так как создаётся из живого lvalue owner; время жизни frame охватывает resume. В B копируется лишь string_view, не владеющий символами. Уничтожение owner делает обращение к его символам недопустимым. Передача view по значению защищает само представление, а не данные. Исправление — хранить владеющий параметр или гарантировать жизнь внешнего буфера до последнего обращения.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine"
+}

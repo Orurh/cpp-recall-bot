@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "skill_id": "library.allocators",
+  "theory": [
+    {
+      "id": "cpp09d.advanced_pmr_move_assignment_resource_lifetime.theory",
+      "title": "PMR: move construction и move assignment",
+      "principle": "Аллокаторный контракт move construction отличается от move assignment.",
+      "mechanism": "При обычном move construction allocator получается из источника. Move assignment зависит от propagate_on_container_move_assignment и равенства allocator. polymorphic_allocator не распространяется при assignment, поэтому destination сохраняет свой resource. Учитывайте lifetime ресурса и возможность выделения памяти при неравных аллокаторах. Обычный move-конструктор контейнера получает аллокатор move-конструированием из аллокатора src. У polymorphic_allocator это тот же resource. A сохраняет зависимость от short_lived, который уничтожается раньше результата. Для move-assignment polymorphic_allocator не распространяется: dst сохраняет long_lived. При неравных ресурсах нельзя просто перенести выделенную src память как собственное хранилище; контейнер переносит элементы в своё хранилище по правилам move-assignment. Для int и успешного присваивания B не зависит от short_lived. Это не обещание noexcept: при выделении памяти возможны исключения. Для произвольного T также следует анализировать внутренние зависимости элементов.",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <utility>\n#include <vector>\nint main(){std::pmr::monotonic_buffer_resource a,b;std::pmr::vector<int> src(&a),dst(&b);src.push_back(4);dst=std::move(src);assert(dst.get_allocator().resource()==&b&&dst.front()==4);}",
+      "common_mistake": "Предполагать, что все операции move контейнера всегда переносят allocator и выделенные блоки.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.cons",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 299
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09d.advanced_pmr_move_assignment_resource_lifetime",
+      "title": "PMR: move construction и move assignment",
+      "principle": "Аллокаторный контракт move construction отличается от move assignment.",
+      "mechanism": "При обычном move construction allocator получается из источника. Move assignment зависит от propagate_on_container_move_assignment и равенства allocator. polymorphic_allocator не распространяется при assignment, поэтому destination сохраняет свой resource. Учитывайте lifetime ресурса и возможность выделения памяти при неравных аллокаторах.",
+      "example": "#include <cassert>\n#include <memory_resource>\n#include <utility>\n#include <vector>\nint main(){std::pmr::monotonic_buffer_resource a,b;std::pmr::vector<int> src(&a),dst(&b);src.push_back(4);dst=std::move(src);assert(dst.get_allocator().resource()==&b&&dst.front()==4);}",
+      "common_mistake": "Предполагать, что все операции move контейнера всегда переносят allocator и выделенные блоки.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.cons",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 318
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 357,
+      "question_family_id": "library.allocators.advanced_pmr_move_assignment_resource_lifetime",
+      "theory_id": "cpp09d.advanced_pmr_move_assignment_resource_lifetime.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 336,
+      "question_id": "advanced_pmr_move_assignment_resource_lifetime",
+      "content_revision": "5c2dfb7dbd1f1be54798defea9ff5aebf1dc194702f34714d4ec859f16cd725e",
+      "reference_ids": [
+        "cpp09d.advanced_pmr_move_assignment_resource_lifetime"
+      ]
+    }
+  ]
+}

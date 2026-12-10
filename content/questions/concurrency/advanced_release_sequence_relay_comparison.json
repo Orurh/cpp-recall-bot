@@ -1,0 +1,26 @@
+{
+  "id": "advanced_release_sequence_relay_comparison",
+  "public_id": "CR-000445",
+  "topic": "concurrency",
+  "skill_id": "concurrency.memory_model",
+  "question_family_id": "concurrency.memory_model.advanced_release_sequence_relay_comparison",
+  "evidence_type": "application",
+  "transfer": false,
+  "kind": "debugging",
+  "level": 9,
+  "standard": "C++23",
+  "tags": [
+    "complex_reasoning",
+    "advanced_release_sequence_relay_comparison"
+  ],
+  "text": "Два независимых варианта исполнения. В каждом publish записывает 42 и выполняет release-store 1; relay наблюдает именно эту запись, затем consumer наблюдает именно запись 2 от relay. Других записей нет. Вариант A: relay_a; вариант B: relay_b. Введи два бита подряд, где 1 означает, что чтение data гарантированно безопасно моделью памяти C++23, а 0 — что такой гарантии нет. Не запускай неполный или потенциально некорректный сценарий для проверки.",
+  "code": "#include <atomic>\nint data = 0;\nstd::atomic<int> state{0};\nvoid publish() {\n  data = 42;\n  state.store(1, std::memory_order_release);\n}\nbool relay_a() {\n  int expected = 1;\n  return state.compare_exchange_strong(expected, 2,\n                                     std::memory_order_relaxed);\n}\nvoid relay_b() {\n  if (state.load(std::memory_order_relaxed) == 1)\n    state.store(2, std::memory_order_relaxed);\n}\nint consume() {\n  if (state.load(std::memory_order_acquire) == 2)\n    return data;\n  return -1;\n}",
+  "task": {
+    "type": "short_answer",
+    "accepted_answers": [
+      "10"
+    ]
+  },
+  "explanation": "В A успешный CAS является RMW непосредственно после release-store в modification order. Он входит в release sequence, начатую publish. Acquire-load, прочитавший 2 от CAS, синхронизируется с исходным release-store. Запись data happens-before чтения data, несмотря на relaxed CAS. В B relaxed-store другого потока не является RMW, поэтому последовательность release обрывается. Ни relaxed-load relay, ни relaxed-store не устанавливают необходимого synchronizes-with. Чтение data конфликтует с записью без happens-before; это data race. Само числовое значение 2 не доказывает синхронизацию.",
+  "source": "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+}

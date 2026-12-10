@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "skill_id": "core.coroutines",
+  "theory": [
+    {
+      "id": "cpp09d.advanced_coroutine_frame_borrowed_argument.theory",
+      "title": "Владеющие и невладеющие параметры coroutine",
+      "principle": "Параметр coroutine может храниться в frame, но это не продлевает жизнь объектов, на которые он ссылается.",
+      "mechanism": "Копирование string_view или span в frame сохраняет только представление диапазона. Для отложенного выполнения проверяйте владение underlying storage. Копия владеющего объекта или явно поддерживаемый внешний lifetime обеспечивает необходимые условия. Копии параметров помещаются в coroutine state до initial_suspend. В A параметр std::string владеет собственной строкой, так как создаётся из живого lvalue owner; время жизни frame охватывает resume. В B копируется лишь string_view, не владеющий символами. Уничтожение owner делает обращение к его символам недопустимым. Передача view по значению защищает само представление, а не данные. Исправление — хранить владеющий параметр или гарантировать жизнь внешнего буфера до последнего обращения.",
+      "example": "#include <cassert>\n#include <string>\n#include <string_view>\nint main(){std::string owner=\"abc\";std::string copy=owner;std::string_view view=owner;assert(copy[0]==view[0]);owner[0]='x';assert(copy[0]=='a'&&view[0]=='x');}",
+      "common_mistake": "Считать любой параметр, переданный в coroutine по значению, владеющим копией всех данных.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.elision"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 297
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09d.advanced_coroutine_frame_borrowed_argument",
+      "title": "Владеющие и невладеющие параметры coroutine",
+      "principle": "Параметр coroutine может храниться в frame, но это не продлевает жизнь объектов, на которые он ссылается.",
+      "mechanism": "Копирование string_view или span в frame сохраняет только представление диапазона. Для отложенного выполнения проверяйте владение underlying storage. Копия владеющего объекта или явно поддерживаемый внешний lifetime обеспечивает необходимые условия.",
+      "example": "#include <cassert>\n#include <string>\n#include <string_view>\nint main(){std::string owner=\"abc\";std::string copy=owner;std::string_view view=owner;assert(copy[0]==view[0]);owner[0]='x';assert(copy[0]=='a'&&view[0]=='x');}",
+      "common_mistake": "Считать любой параметр, переданный в coroutine по значению, владеющим копией всех данных.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.elision"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 315
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 355,
+      "question_family_id": "core.coroutines.advanced_coroutine_frame_borrowed_argument",
+      "theory_id": "cpp09d.advanced_coroutine_frame_borrowed_argument.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 333,
+      "question_id": "advanced_coroutine_frame_borrowed_argument",
+      "content_revision": "134e8de64d8bef76b4af8448367bd22825fdda209d6fbb9d5dbfc9cc2c46cd8e",
+      "reference_ids": [
+        "cpp09d.advanced_coroutine_frame_borrowed_argument"
+      ]
+    }
+  ]
+}

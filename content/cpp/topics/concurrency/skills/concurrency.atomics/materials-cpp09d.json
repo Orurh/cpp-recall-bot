@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.atomics",
+  "theory": [
+    {
+      "id": "cpp09d.advanced_cas_stale_desired_lost_increment.theory",
+      "title": "Повторное вычисление desired в CAS-цикле",
+      "principle": "При отказе CAS обновляет expected; вычисления, зависящие от прежнего expected, нужно пересчитать.",
+      "mechanism": "Успешная атомарная замена не гарантирует корректность вычисляемой операции. При конкуренции цикл должен пересчитывать новое состояние из состояния, которое сравнивает CAS. Для простого сложения обычно предпочтителен fetch_add. Учитывайте также представимость вычислений. После B counter=5. Первый CAS A сравнивает expected=4 с 5 и возвращает false, записывая в expected=5. Но desired остаётся 5. Следующий CAS сравнивает 5 с 5, успешно записывает 5, и инкремент A потерян. По контракту два инкремента должны дать 6. Требуется вычислять desired заново из актуального expected на каждой попытке или использовать fetch_add. Более сильный memory_order не исправляет устаревшие входные данные.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> x{6};int expected=5;bool ok=x.compare_exchange_strong(expected,9);assert(!ok&&expected==6);ok=x.compare_exchange_strong(expected,expected+2);assert(ok&&x.load()==8);}",
+      "common_mistake": "Исправлять алгоритмическую ошибку CAS-цикла заменой relaxed на seq_cst.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 293
+    },
+    {
+      "id": "cpp09d.advanced_aba_live_node_stale_successor.theory",
+      "title": "ABA независимо от освобождения памяти",
+      "principle": "CAS проверяет равенство сравниваемого состояния, но не его историю.",
+      "mechanism": "Если состояние изменилось и вернулось к прежнему представлению, CAS может успешно использовать устаревшие производные данные. Различайте ABA, гонку доступа к памяти и reclamation. Возможные решения — версия вместе с указателем или протокол, запрещающий опасное повторное использование; необходим анализ их условий. До паузы P запомнил expected=A, successor=B. После Q head снова A, но A.next=C, а B снят. CAS сравнивает только указатель head, видит A и записывает устаревший B. Корректное снятие текущего A должно оставить C. Это ABA: одинаковое значение head не доказывает неизменность состояния стека. Все узлы живы, а next атомарны, поэтому данный контрпример не опирается на use-after-free или data race. Для реального стека необходим отдельно доказанный протокол предотвращения ABA и reclamation; счётчик версии требует анализа переполнения, а защита времени жизни сама по себе не запрещает повторную вставку живого узла.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){int a=1,b=2;std::atomic<int*> x{&a};int* old=x.load();x.store(&b);x.store(&a);assert(x.load()==old);}",
+      "common_mistake": "Считать strong CAS или seq_cst достаточными для исключения ABA.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 294
+    },
+    {
+      "id": "cpp09d.advanced_atomic_shared_ptr_snapshot_lifetime.theory",
+      "title": "Atomic shared_ptr и владеющий snapshot",
+      "principle": "Атомарная загрузка shared_ptr защищает время жизни объекта только пока сохраняется полученный владелец.",
+      "mechanism": "Atomic shared_ptr обеспечивает атомарность изменения владельца и корректное участие в подсчёте ссылок. Сырой указатель от get не продлевает lifetime. Снимок должен удерживаться через весь интервал обращения; отдельно нужен протокол защиты изменяемого payload. Atomic load получает shared_ptr с собственной долей владения. В borrow временный shared_ptr уничтожается при выходе из функции, а get возвращает лишь сырой указатель. После clear и освобождения последнего владельца Node уничтожается, такой указатель не защищает чтение. В snapshot возвращённый shared_ptr удерживается R и продолжает владеть Node даже после clear. Атомарность публикации и lifetime payload — самостоятельные свойства; payload const и не изменяется по условиям.",
+      "example": "#include <atomic>\n#include <cassert>\n#include <memory>\nint main(){std::atomic<std::shared_ptr<int>> p{std::make_shared<int>(8)};auto snapshot=p.load();p.store(nullptr);assert(*snapshot==8);}",
+      "common_mistake": "Извлекать raw pointer из временного atomic shared_ptr и считать atomic достаточной защитой lifetime.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/util.smartptr.atomic.shared",
+        "https://timsong-cpp.github.io/cppwp/n4950/util.smartptr.shared.dest",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 295
+    }
+  ],
+  "references": [
+    {
+      "id": "cpp09d.advanced_cas_stale_desired_lost_increment",
+      "title": "Повторное вычисление desired в CAS-цикле",
+      "principle": "При отказе CAS обновляет expected; вычисления, зависящие от прежнего expected, нужно пересчитать.",
+      "mechanism": "Успешная атомарная замена не гарантирует корректность вычисляемой операции. При конкуренции цикл должен пересчитывать новое состояние из состояния, которое сравнивает CAS. Для простого сложения обычно предпочтителен fetch_add. Учитывайте также представимость вычислений.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){std::atomic<int> x{6};int expected=5;bool ok=x.compare_exchange_strong(expected,9);assert(!ok&&expected==6);ok=x.compare_exchange_strong(expected,expected+2);assert(ok&&x.load()==8);}",
+      "common_mistake": "Исправлять алгоритмическую ошибку CAS-цикла заменой relaxed на seq_cst.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 311
+    },
+    {
+      "id": "cpp09d.advanced_aba_live_node_stale_successor",
+      "title": "ABA независимо от освобождения памяти",
+      "principle": "CAS проверяет равенство сравниваемого состояния, но не его историю.",
+      "mechanism": "Если состояние изменилось и вернулось к прежнему представлению, CAS может успешно использовать устаревшие производные данные. Различайте ABA, гонку доступа к памяти и reclamation. Возможные решения — версия вместе с указателем или протокол, запрещающий опасное повторное использование; необходим анализ их условий.",
+      "example": "#include <atomic>\n#include <cassert>\nint main(){int a=1,b=2;std::atomic<int*> x{&a};int* old=x.load();x.store(&b);x.store(&a);assert(x.load()==old);}",
+      "common_mistake": "Считать strong CAS или seq_cst достаточными для исключения ABA.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 312
+    },
+    {
+      "id": "cpp09d.advanced_atomic_shared_ptr_snapshot_lifetime",
+      "title": "Atomic shared_ptr и владеющий snapshot",
+      "principle": "Атомарная загрузка shared_ptr защищает время жизни объекта только пока сохраняется полученный владелец.",
+      "mechanism": "Atomic shared_ptr обеспечивает атомарность изменения владельца и корректное участие в подсчёте ссылок. Сырой указатель от get не продлевает lifetime. Снимок должен удерживаться через весь интервал обращения; отдельно нужен протокол защиты изменяемого payload.",
+      "example": "#include <atomic>\n#include <cassert>\n#include <memory>\nint main(){std::atomic<std::shared_ptr<int>> p{std::make_shared<int>(8)};auto snapshot=p.load();p.store(nullptr);assert(*snapshot==8);}",
+      "common_mistake": "Извлекать raw pointer из временного atomic shared_ptr и считать atomic достаточной защитой lifetime.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/util.smartptr.atomic.shared",
+        "https://timsong-cpp.github.io/cppwp/n4950/util.smartptr.shared.dest",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 313
+    }
+  ],
+  "theory_bindings": [
+    {
+      "catalog_order": 351,
+      "question_family_id": "concurrency.atomics.advanced_cas_stale_desired_lost_increment",
+      "theory_id": "cpp09d.advanced_cas_stale_desired_lost_increment.theory"
+    },
+    {
+      "catalog_order": 352,
+      "question_family_id": "concurrency.atomics.advanced_aba_live_node_stale_successor",
+      "theory_id": "cpp09d.advanced_aba_live_node_stale_successor.theory"
+    },
+    {
+      "catalog_order": 353,
+      "question_family_id": "concurrency.atomics.advanced_atomic_shared_ptr_snapshot_lifetime",
+      "theory_id": "cpp09d.advanced_atomic_shared_ptr_snapshot_lifetime.theory"
+    }
+  ],
+  "reference_bindings": [
+    {
+      "catalog_order": 329,
+      "question_id": "advanced_cas_stale_desired_lost_increment",
+      "content_revision": "94f60653973195725d21411d915028d19aa03079f3b4b7d1ed908feaded9ab12",
+      "reference_ids": [
+        "cpp09d.advanced_cas_stale_desired_lost_increment"
+      ]
+    },
+    {
+      "catalog_order": 330,
+      "question_id": "advanced_aba_live_node_stale_successor",
+      "content_revision": "11c043be873ec0c09a196262328ecd4eb9aa136eeba9fef542b0747542549c28",
+      "reference_ids": [
+        "cpp09d.advanced_aba_live_node_stale_successor"
+      ]
+    },
+    {
+      "catalog_order": 331,
+      "question_id": "advanced_atomic_shared_ptr_snapshot_lifetime",
+      "content_revision": "c23d38a3bce9fd10128237a1bd3c55146f40bd827ef94afd46286ebff9200566",
+      "reference_ids": [
+        "cpp09d.advanced_atomic_shared_ptr_snapshot_lifetime"
+      ]
+    }
+  ]
+}

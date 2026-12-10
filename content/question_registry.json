@@ -442,5 +442,15 @@
   "contract_list_splice_iterator_destination": "CR-000441",
   "contract_pmr_swap_unequal_allocators": "CR-000442",
   "contract_unique_lock_release_responsibility": "CR-000443",
-  "contract_try_emplace_preserves_argument_on_hit": "CR-000444"
+  "contract_try_emplace_preserves_argument_on_hit": "CR-000444",
+  "advanced_release_sequence_relay_comparison": "CR-000445",
+  "advanced_release_acquire_fence_pair": "CR-000446",
+  "advanced_cas_stale_desired_lost_increment": "CR-000447",
+  "advanced_aba_live_node_stale_successor": "CR-000448",
+  "advanced_atomic_shared_ptr_snapshot_lifetime": "CR-000449",
+  "advanced_transitive_publication_two_flags": "CR-000450",
+  "advanced_coroutine_frame_borrowed_argument": "CR-000451",
+  "advanced_transaction_two_indexes_rollback_trace": "CR-000452",
+  "advanced_transaction_existing_keys_counterexamples": "CR-000453",
+  "advanced_pmr_move_assignment_resource_lifetime": "CR-000454"
 }

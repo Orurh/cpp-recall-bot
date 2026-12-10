@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "CPP-09D complex reasoning; editorial self-review; compiler verification pending CI.",
+  "reviews": [
+    {
+      "question_id": "advanced_release_sequence_relay_comparison",
+      "public_id": "CR-000445",
+      "content_revision": "ca89007ac65af764bcc1c2c96979f06b0fa99b339a6e7502eb79e6932886b8e7",
+      "standard": "C++23",
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.advanced_release_sequence_relay_comparison",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "В A успешный CAS является RMW непосредственно после release-store в modification order. Он входит в release sequence, начатую publish. Acquire-load, прочитавший 2 от CAS, синхронизируется с исходным release-store. Запись data happens-before чтения data, несмотря на relaxed CAS. В B relaxed-store другого потока не является RMW, поэтому последовательность release обрывается. Ни relaxed-load relay, ни relaxed-store не устанавливают необходимого synchronizes-with. Чтение data конфликтует с записью без happens-before; это data race. Само числовое значение 2 не доказывает синхронизацию.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 511916a088407d0f89661ccdfdb7ffb664105c8cbeb228198a5ac8da33bd3c34; help example SHA-256 d80820b2391a1c4cd5b812121216ad69f692ff43ae4de5ab157cd654a2c52599; compiler regression added, execution pending CI; concurrency reasoning is not proven by running a test.",
+      "independent": false
+    },
+    {
+      "question_id": "advanced_release_acquire_fence_pair",
+      "public_id": "CR-000446",
+      "content_revision": "7358fb258dadcf4c2f679def9fe4872c7d77ea59cf038542c463c7965737b092",
+      "standard": "C++23",
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.advanced_release_acquire_fence_pair",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "В A release-fence sequenced-before atomic store, relaxed-load читает её значение, а load sequenced-before acquire-fence. Условия fence-fence synchronization выполнены: release-fence synchronizes-with acquire-fence. Запись data происходит до первой fence, чтение после второй. В B release-fence больше не предшествует публикации; в C load больше не предшествует acquire-fence. Требуемая цепочка не образуется, поэтому при соответствующем чтении возникает data race. Fence сама по себе не является универсальной синхронизацией.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.fences",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 75d73091ec94d2c0a2f096b943a05c9afd1854f0529d5ea8c3a1b84575b2d328; help example SHA-256 00eb9d3fc3aae1037d7a98a95307610a1420902a5c5e4786e0c21659af8f840a; compiler regression added, execution pending CI; concurrency reasoning is not proven by running a test.",
+      "independent": false
+    },
+    {
+      "question_id": "advanced_cas_stale_desired_lost_increment",
+      "public_id": "CR-000447",
+      "content_revision": "94f60653973195725d21411d915028d19aa03079f3b4b7d1ed908feaded9ab12",
+      "standard": "C++23",
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.advanced_cas_stale_desired_lost_increment",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "После B counter=5. Первый CAS A сравнивает expected=4 с 5 и возвращает false, записывая в expected=5. Но desired остаётся 5. Следующий CAS сравнивает 5 с 5, успешно записывает 5, и инкремент A потерян. По контракту два инкремента должны дать 6. Требуется вычислять desired заново из актуального expected на каждой попытке или использовать fetch_add. Более сильный memory_order не исправляет устаревшие входные данные.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 61c426f10d7eadbb289885f084c4bfadd947bf175e1409e5b94bfdb706620140; help example SHA-256 125db46dbb6c1087530e65d337aa4c017031b63c796a65d87fdf6efc6e3d69e9; compiler regression added, execution pending CI; concurrency reasoning is not proven by running a test.",
+      "independent": false
+    },
+    {
+      "question_id": "advanced_aba_live_node_stale_successor",
+      "public_id": "CR-000448",
+      "content_revision": "11c043be873ec0c09a196262328ecd4eb9aa136eeba9fef542b0747542549c28",
+      "standard": "C++23",
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.advanced_aba_live_node_stale_successor",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "До паузы P запомнил expected=A, successor=B. После Q head снова A, но A.next=C, а B снят. CAS сравнивает только указатель head, видит A и записывает устаревший B. Корректное снятие текущего A должно оставить C. Это ABA: одинаковое значение head не доказывает неизменность состояния стека. Все узлы живы, а next атомарны, поэтому данный контрпример не опирается на use-after-free или data race. Для реального стека необходим отдельно доказанный протокол предотвращения ABA и reclamation; счётчик версии требует анализа переполнения, а защита времени жизни сама по себе не запрещает повторную вставку живого узла.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 68a76f17b6bd901dd62d024c5967cf6a3e36210981124ba89f31c4dd1e545082; help example SHA-256 aa297442217696a7624931a3593179eef85940b326015a69e138a2ae46af3467; compiler regression added, execution pending CI; concurrency reasoning is not proven by running a test.",
+      "independent": false
+    },
+    {
+      "question_id": "advanced_atomic_shared_ptr_snapshot_lifetime",
+      "public_id": "CR-000449",
+      "content_revision": "c23d38a3bce9fd10128237a1bd3c55146f40bd827ef94afd46286ebff9200566",
+      "standard": "C++23",
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.advanced_atomic_shared_ptr_snapshot_lifetime",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Atomic load получает shared_ptr с собственной долей владения. В borrow временный shared_ptr уничтожается при выходе из функции, а get возвращает лишь сырой указатель. После clear и освобождения последнего владельца Node уничтожается, такой указатель не защищает чтение. В snapshot возвращённый shared_ptr удерживается R и продолжает владеть Node даже после clear. Атомарность публикации и lifetime payload — самостоятельные свойства; payload const и не изменяется по условиям.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/util.smartptr.atomic.shared",
+        "https://timsong-cpp.github.io/cppwp/n4950/util.smartptr.shared.dest",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 40bdecb33fc390cc3c74bc33e9ecbef4444b1e4278d06c820009d0b8327a9b55; help example SHA-256 f717e7e5129ef547cad101c4175d1d05138e781b6110f3a4ea563edc240539f3; compiler regression added, execution pending CI; concurrency reasoning is not proven by running a test.",
+      "independent": false
+    },
+    {
+      "question_id": "advanced_transitive_publication_two_flags",
+      "public_id": "CR-000450",
+      "content_revision": "3259a07f03c756356bdd70fe3291221c8b57ee4302f38bcd38b5d6be7d5b3897",
+      "standard": "C++23",
+      "skill_id": "concurrency.memory_model",
+      "question_family_id": "concurrency.memory_model.advanced_transitive_publication_two_flags",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "A: запись payload sequenced-before release first; release first synchronizes-with acquire first; acquire first sequenced-before release second; release second synchronizes-with acquire second; acquire second sequenced-before чтения payload. Транзитивность даёт happens-before. B обрывает первое ребро; C и D обрывают второе. Флаги различны, поэтому release sequence на одном из них не заменяет отсутствующее ребро другого. В каждом изменённом варианте возможна data race.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races",
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.order"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 4ebf71c924f658d6276dd4f0e1c383d0815acd6ed83e016318c887a83405a61a; help example SHA-256 0f083e9e784ef86c5ac6c9769892bc23d2a40587d255a6f8e77cd49504a0cc4d; compiler regression added, execution pending CI; concurrency reasoning is not proven by running a test.",
+      "independent": false
+    },
+    {
+      "question_id": "advanced_coroutine_frame_borrowed_argument",
+      "public_id": "CR-000451",
+      "content_revision": "134e8de64d8bef76b4af8448367bd22825fdda209d6fbb9d5dbfc9cc2c46cd8e",
+      "standard": "C++23",
+      "skill_id": "core.coroutines",
+      "question_family_id": "core.coroutines.advanced_coroutine_frame_borrowed_argument",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Копии параметров помещаются в coroutine state до initial_suspend. В A параметр std::string владеет собственной строкой, так как создаётся из живого lvalue owner; время жизни frame охватывает resume. В B копируется лишь string_view, не владеющий символами. Уничтожение owner делает обращение к его символам недопустимым. Передача view по значению защищает само представление, а не данные. Исправление — хранить владеющий параметр или гарантировать жизнь внешнего буфера до последнего обращения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/dcl.fct.def.coroutine",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life",
+        "https://timsong-cpp.github.io/cppwp/n4950/class.copy.elision"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 0f72d24011735a1e5df86d4ca6ed2bccb71d5207ba39a3a6b56d09508e66ffa9; help example SHA-256 32c4ed2ea9edb730f4ba945e22315216c3e190005dede00b21d24899b8db06fd; compiler regression added, execution pending CI; concurrency reasoning is not proven by running a test.",
+      "independent": false
+    },
+    {
+      "question_id": "advanced_transaction_two_indexes_rollback_trace",
+      "public_id": "CR-000452",
+      "content_revision": "6d1d84f67c286987247dd0119170e6d831f1bcde87df6822a1221551c65d03bd",
+      "standard": "C++23",
+      "skill_id": "containers.map_lookup",
+      "question_family_id": "containers.map_lookup.advanced_transaction_two_indexes_rollback_trace",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "В A forward.emplace создал новый узел, после чего возникло исключение; catch удаляет именно этот узел через итератор. reverse не изменялся. В B оба узла успешно созданы. Для заданных int, std::map и новых ключей одиночный emplace либо успешно вставляет, либо не имеет эффектов при исключении; erase(iterator) не бросает. Поэтому при исключении первой или второй вставки инвариант восстанавливается. Существенны предусловия: если ключ уже существовал, result.second=false и rollback мог бы удалить прежнюю запись; если значение занято, reverse.emplace мог бы вернуть false без исключения. Универсальный add должен обработать оба случая до фиксации.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/map.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts.except",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 e602302e6495bf8c87bcd6b3e11e2ca2682473dd4b55feb5f8ecc99582b78000; help example SHA-256 618aff4f70e7f210e158ea05b98dd05215b3169ee65071ab20bb52025713e6e7; compiler regression added, execution pending CI; concurrency reasoning is not proven by running a test.",
+      "independent": false
+    },
+    {
+      "question_id": "advanced_transaction_existing_keys_counterexamples",
+      "public_id": "CR-000453",
+      "content_revision": "24073433992642c9903310743365a6cb3fe449f229311131cdd5924a9f4dd5af",
+      "standard": "C++23",
+      "skill_id": "containers.map_lookup",
+      "question_family_id": "containers.map_lookup.advanced_transaction_two_indexes_rollback_trace",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "A: f.emplace не вставляет, r.emplace добавляет 3→1; обратный индекс содержит запись, которой нет в прямом. B: f добавляет 4→2, r не вставляет, поскольку 2 занят. C: первая вставка не состоялась, но catch удаляет исходную запись f[1]; r[2]=1 остаётся. Все три нарушают инвариант. Исправление: вернуть false, если первая вставка не состоялась; если вторая не состоялась или бросила — удалить только новый узел первой и вернуть false либо пробросить исключение. Для int и std::map такой rollback не бросает. При многопоточном наблюдении нужна дополнительная синхронизация всей транзакции.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/map.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/associative.reqmts.except"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 d944eebb13d6f6e96bd08491c97bddd2fb90617d9d6283511aa7256ac2b547a3; help example SHA-256 f8fcf6a4575851e610eb2e847432258697ab053355142a9dd3b5e68063f2bdcb; compiler regression added, execution pending CI; concurrency reasoning is not proven by running a test.",
+      "independent": false
+    },
+    {
+      "question_id": "advanced_pmr_move_assignment_resource_lifetime",
+      "public_id": "CR-000454",
+      "content_revision": "5c2dfb7dbd1f1be54798defea9ff5aebf1dc194702f34714d4ec859f16cd725e",
+      "standard": "C++23",
+      "skill_id": "library.allocators",
+      "question_family_id": "library.allocators.advanced_pmr_move_assignment_resource_lifetime",
+      "decision": "accepted",
+      "change": "new",
+      "rationale": "Обычный move-конструктор контейнера получает аллокатор move-конструированием из аллокатора src. У polymorphic_allocator это тот же resource. A сохраняет зависимость от short_lived, который уничтожается раньше результата. Для move-assignment polymorphic_allocator не распространяется: dst сохраняет long_lived. При неравных ресурсах нельзя просто перенести выделенную src память как собственное хранилище; контейнер переносит элементы в своё хранилище по правилам move-assignment. Для int и успешного присваивания B не зависит от short_lived. Это не обещание noexcept: при выделении памяти возможны исключения. Для произвольного T также следует анализировать внутренние зависимости элементов.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/container.alloc.reqmts",
+        "https://timsong-cpp.github.io/cppwp/n4950/mem.poly.allocator.class",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.cons",
+        "https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers"
+      ],
+      "verification": "Editorial self-review; exact code SHA-256 e7823cdbf087b8d5f18f2039ea06d8120160c441bc09fab1621eb92a5658267d; help example SHA-256 4819fc5da5391a798106483fd2947d2c783c4553a004eef449b6bbecc9f5fb3c; compiler regression added, execution pending CI; concurrency reasoning is not proven by running a test.",
+      "independent": false
+    }
+  ]
+}
