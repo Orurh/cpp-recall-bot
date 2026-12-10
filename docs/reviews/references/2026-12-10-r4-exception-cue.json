@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-10",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Retain existing independent reference for exact CR-000362 successor.",
+  "references": [],
+  "cards": [
+    {
+      "question_id": "exception_strong_guarantee_commit",
+      "public_id": "CR-000362",
+      "content_revision": "3b583da6b1f088ff8f62f8b42c83961d8bde6d689c60ce27d06cf51a2fd195e1",
+      "previous_content_revision": "0aa7f89bd213daa648ba2c5470acf632ffe0fde41b995586c14c4e35471afcd8",
+      "previous_reference_ids": [
+        "cpp08c.exception_strong_guarantee_commit"
+      ],
+      "reference_ids": [
+        "cpp08c.exception_strong_guarantee_commit"
+      ],
+      "rationale": "Справка использует другой пример и остаётся неизменной."
+    }
+  ]
+}

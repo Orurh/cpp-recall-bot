@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-10",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Retain existing strong guarantee theory for exact CR-000362 successor.",
+  "articles": [
+    {
+      "id": "cpp08c.exception_strong_guarantee_commit.theory",
+      "title": "Сильная гарантия и commit",
+      "principle": "При strong guarantee неудачная операция не изменяет наблюдаемое состояние относительно своего контракта.",
+      "mechanism": "Один из способов — подготовить независимое новое состояние, затем выполнить не бросающий commit. Нужно проверить независимость копии, её ресурсы, побочные эффекты подготовки и отсутствие исключений при commit. Копирование указателей может не обеспечить независимость. Все потенциально бросающие изменения выполняются над отдельным draft. При исключении управление не доходит до commit-присваивания. Исходный State не изменён; draft уничтожается, внешних эффектов нет. При указанных условиях обеспечена strong guarantee.",
+      "example": "#include <cassert>\nint main() {\n  int state = 4;\n  int candidate = state + 2;\n  bool valid = false;\n  if (valid) state = candidate;\n  assert(state == 4);\n}",
+      "common_mistake": "Считать наличие временной копии достаточным доказательством strong guarantee.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.exception_safety"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_strong_guarantee_commit",
+      "previous_theory_id": "cpp08c.exception_strong_guarantee_commit.theory",
+      "previous_questions": [
+        {
+          "id": "exception_strong_guarantee_commit",
+          "content_revision": "0aa7f89bd213daa648ba2c5470acf632ffe0fde41b995586c14c4e35471afcd8"
+        }
+      ],
+      "theory_id": "cpp08c.exception_strong_guarantee_commit.theory",
+      "questions": [
+        {
+          "id": "exception_strong_guarantee_commit",
+          "content_revision": "3b583da6b1f088ff8f62f8b42c83961d8bde6d689c60ce27d06cf51a2fd195e1"
+        }
+      ],
+      "rationale": "Same exception safety contract; test oracle moved out of displayed code."
+    }
+  ]
+}
