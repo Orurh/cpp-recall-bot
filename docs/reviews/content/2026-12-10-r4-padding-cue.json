@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-10",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Remove compulsory assertion revealing the answer in CR-000353.",
+  "replaces_card_revisions": {
+    "object_padding_size_bound": "e9bf028ca931294009fa501840d440369b36cb89ddf5cd33dbaa7809e671497a"
+  },
+  "reviews": [
+    {
+      "question_id": "object_padding_size_bound",
+      "public_id": "CR-000353",
+      "content_revision": "8dfccc6b13a4ef0b8e074ae3f5e38f5996097ee205c23824a662cc7187bef465",
+      "standard": "C++23",
+      "skill_id": "core.storage_duration",
+      "question_family_id": "core.storage_duration.object_padding_size_bound",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Удалён static_assert с готовым ответом; структура, ключ, объяснение, уровень, семейство и evidence_type сохранены.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.sizeof"
+      ]
+    }
+  ]
+}
