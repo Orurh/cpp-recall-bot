@@ -14,7 +14,7 @@
     "strong_guarantee_commit"
   ],
   "text": "Какую гарантию даёт update при исключении из prepare? State содержит только два int, prepare не имеет внешних эффектов, а присваивание State не бросает.",
-  "code": "#include <cassert>\nstruct State { int x = 1; int y = 2; };\nvoid prepare(State& draft) {\n  draft.x = 8;\n  throw 1;\n}\nvoid update(State& s) {\n  State draft = s;\n  prepare(draft);\n  s = draft;\n}\nint main() {\n  State s;\n  try { update(s); }\n  catch (int) { assert(s.x == 1 && s.y == 2); }\n}",
+  "code": "struct State { int x = 1; int y = 2; };\nvoid prepare(State& draft) {\n  draft.x = 8;\n  throw 1;\n}\nvoid update(State& s) {\n  State draft = s;\n  prepare(draft);\n  s = draft;\n}\nint main() {\n  State s;\n  try { update(s); }\n  catch (int) {}\n}",
   "task": {
     "type": "single_choice",
     "options": [

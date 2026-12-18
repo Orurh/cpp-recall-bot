@@ -2220,6 +2220,14 @@ static_assert(!Drawable<Point>);
                     for kind, code in [('card', card['code']), ('help', references['cpp08c.' + question_id])]:
                         source = Path(directory) / (kind + '.cc')
                         binary = Path(directory) / kind
+                        if kind == 'card' and question_id == 'exception_strong_guarantee_commit':
+                            # Keep the oracle in the test, not the displayed question.
+                            self.assertNotIn('assert(', code)
+                            handler = 'catch (int) {}'
+                            self.assertEqual(code.count(handler), 1)
+                            code = '#include <cassert>\n' + code.replace(
+                                handler, 'catch (int value) { assert(value == 1 && s.x == 1 && s.y == 2); return 0; }')
+                            code = code.replace('try { update(s); }', 'try { update(s); return 1; }')
                         source.write_text(code, encoding='utf-8')
                         compiled = subprocess.run(
                             [COMPILER, '-std=c++23', '-Wall', '-Wextra', '-pedantic-errors',

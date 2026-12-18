@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-10",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "Remove answer-bearing assertion from CR-000362.",
+  "replaces_card_revisions": {
+    "exception_strong_guarantee_commit": "0aa7f89bd213daa648ba2c5470acf632ffe0fde41b995586c14c4e35471afcd8"
+  },
+  "reviews": [
+    {
+      "question_id": "exception_strong_guarantee_commit",
+      "public_id": "CR-000362",
+      "content_revision": "3b583da6b1f088ff8f62f8b42c83961d8bde6d689c60ce27d06cf51a2fd195e1",
+      "standard": "C++23",
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_strong_guarantee_commit",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Проверка результата перенесена в тест. Контракт, ключ, объяснение, уровень и семейство сохранены.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle"
+      ]
+    }
+  ]
+}
