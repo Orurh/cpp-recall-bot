@@ -62,6 +62,24 @@ void CheckSubjectReadBoundary(const char* url) {
   const std::string difficulty =
       "INSERT INTO subject_learning_state(user_id,subject_id,adaptive_level,unlocked_level) VALUES ";
   ExecuteSql(url, difficulty + row + "'linux',2,3)");
+  for (const int evidence : {-3, -2, -1, 0, 1, 2, 3}) {
+    ExecuteSql(url, "UPDATE subject_learning_state SET adaptive_evidence=" + std::to_string(evidence) +
+                        " WHERE user_id=" + user + " AND subject_id='linux'");
+    Require(repository.GetAdaptiveState(uid, "linux").evidence == evidence,
+            "subject adaptive evidence rejected a valid value");
+  }
+  for (const int evidence : {-4, 4}) {
+    bool invalid_evidence_rejected = false;
+    try {
+      ExecuteSql(url, "UPDATE subject_learning_state SET adaptive_evidence=" + std::to_string(evidence) +
+                          " WHERE user_id=" + user + " AND subject_id='linux'");
+    } catch (const std::runtime_error&) {
+      invalid_evidence_rejected = true;
+    }
+    Require(invalid_evidence_rejected, "subject adaptive evidence accepted an invalid value");
+  }
+  ExecuteSql(url, "UPDATE subject_learning_state SET adaptive_evidence=-2 WHERE user_id=" + user +
+                      " AND subject_id='linux'");
   const std::string reviews = "INSERT INTO question_progress(user_id,question_id,subject_id,correct_count) VALUES ";
   ExecuteSql(url, reviews + row + "'cpp-fixture','cpp',1)," + row + "'linux-fixture','linux',2)");
   const std::string topics = "INSERT INTO topic_progress(user_id,topic,subject_id,adaptive_level) VALUES ";
