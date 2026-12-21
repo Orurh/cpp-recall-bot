@@ -78,8 +78,8 @@ void CheckSubjectReadBoundary(const char* url) {
     }
     Require(invalid_evidence_rejected, "subject adaptive evidence accepted an invalid value");
   }
-  ExecuteSql(url, "UPDATE subject_learning_state SET adaptive_evidence=-2 WHERE user_id=" + user +
-                      " AND subject_id='linux'");
+  const auto reset_evidence = "UPDATE subject_learning_state SET adaptive_evidence=-2 WHERE user_id=" + user;
+  ExecuteSql(url, reset_evidence + " AND subject_id='linux'");
   const std::string reviews = "INSERT INTO question_progress(user_id,question_id,subject_id,correct_count) VALUES ";
   ExecuteSql(url, reviews + row + "'cpp-fixture','cpp',1)," + row + "'linux-fixture','linux',2)");
   const std::string topics = "INSERT INTO topic_progress(user_id,topic,subject_id,adaptive_level) VALUES ";
