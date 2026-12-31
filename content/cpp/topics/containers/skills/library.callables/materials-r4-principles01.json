@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "skill_id": "library.callables",
+  "theory": [
+    {
+      "id": "r4.capture_and_call",
+      "title": "Время жизни объекта при захвате по ссылке",
+      "principle": "Время жизни замыкания и время жизни захваченного по ссылке объекта определяются отдельно.",
+      "mechanism": "На временной шкале отметь создание лямбды, конец жизни объекта и каждый вызов. Чтение в теле лямбды выполняется при вызове. Ни копирование замыкания, ни его возврат сами по себе не продлевают жизнь объекта. В примере оба вызова происходят в области жизни счётчика, и второй видит изменение.",
+      "example": "#include <cassert>\nint main() {\n  int count = 10;\n  auto read = [&count] { return count; };\n  auto copy = read;\n  assert(read() == 10);\n  ++count;\n  assert(copy() == 11);\n}",
+      "common_mistake": "Считать копию замыкания со ссылочным захватом снимком значения на момент создания.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 302
+    }
+  ],
+  "references": [],
+  "theory_bindings": [],
+  "reference_bindings": []
+}

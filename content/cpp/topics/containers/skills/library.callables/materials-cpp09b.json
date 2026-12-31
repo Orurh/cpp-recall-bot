@@ -38,14 +38,14 @@
     {
       "catalog_order": 329,
       "question_family_id": "library.callables.debug_escaped_lambda_reference_capture",
-      "theory_id": "cpp09b.debug_escaped_lambda_reference_capture.theory"
+      "theory_id": "r4.capture_and_call"
     }
   ],
   "reference_bindings": [
     {
       "catalog_order": 307,
       "question_id": "debug_escaped_lambda_reference_capture",
-      "content_revision": "1aac2846cad7d2cc055a3a24f4ce9db4bbab642d8853bf20fcbc9c786ccf6d10",
+      "content_revision": "014ee233d5c481ca8f5863782a0a20d7c7dca27ef79c3aca88c75ab22a506b22",
       "reference_ids": [
         "cpp09b.debug_escaped_lambda_reference_capture"
       ]

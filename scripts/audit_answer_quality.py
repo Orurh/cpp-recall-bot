@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Heuristic audit of wording, answer choices and pre-answer references.
+"""Heuristic audit of wording, answer choices, references and feedback theory.
 
 This produces *candidates for editorial review*, not verdicts about C++ correctness.
 Does not edit questions, historical reviews, help bindings, or learner progress.
@@ -48,17 +48,30 @@ def load_bank(root: Path) -> tuple[list[dict], dict[str, dict], dict[str, list[s
     return questions, references, bindings
 
 
-def learning_support(root: Path, questions: list[dict], references: dict, bindings: dict) -> dict:
-    """Structural gaps for every task type; no judgment of teaching quality."""
-    primary = set()
-    families = set()
+def effective_theories(root: Path, questions: list[dict]) -> dict[str, dict]:
+    """Mirror FindTheoryForQuestion. Retired blocks can remain in the catalog."""
+    blocks, primary, families = {}, {}, {}
     for path in sorted((root / "content/cpp/topics").rglob("materials*.json")):
         material = json.loads(path.read_text(encoding="utf-8"))
         skill = material.get("skill_id")
-        if any(block.get("primary") is True for block in material.get("theory", [])):
-            primary.add(skill)
-        families.update((skill, item["question_family_id"])
-                        for item in material.get("theory_bindings", []))
+        for block in material.get("theory", []):
+            blocks[skill, block["id"]] = block
+            if block.get("primary") is True:
+                primary[skill] = block
+        for item in material.get("theory_bindings", []):
+            families[skill, item["question_family_id"]] = item["theory_id"]
+    selected = {}
+    for q in questions:
+        skill = q.get("skill_id")
+        target = families.get((skill, q.get("question_family_id")))
+        block = blocks.get((skill, target), primary.get(skill))
+        if block is not None:
+            selected[q["id"]] = block
+    return selected
+
+
+def learning_support(questions: list[dict], references: dict, bindings: dict, theories: dict) -> dict:
+    """Structural gaps for every task type; no judgment of teaching quality."""
     counts = Counter({"missing_reference": 0, "missing_theory": 0, "missing_explanation": 0})
     topics: dict[str, Counter] = {}
     gaps = []
@@ -71,7 +84,7 @@ def learning_support(root: Path, questions: list[dict], references: dict, bindin
         missing = []
         if not ids or any(rid not in references for rid in ids):
             missing.append("missing_reference")
-        if skill not in primary and (skill, q.get("question_family_id")) not in families:
+        if q["id"] not in theories:
             missing.append("missing_theory")
         if not isinstance(q.get("explanation"), str) or not q["explanation"].strip():
             missing.append("missing_explanation")
@@ -88,6 +101,7 @@ def learning_support(root: Path, questions: list[dict], references: dict, bindin
 
 def audit(root: Path) -> dict:
     questions, references, bindings = load_bank(root)
+    theories = effective_theories(root, questions)
     findings: list[dict] = []
     counts = Counter({"single_choice": 0, "short_answer": 0})
     for q in questions:
@@ -99,6 +113,14 @@ def audit(root: Path) -> dict:
                              "evidence": q["evidence_type"],
                              "category": kind, "detail": detail})
             counts[kind] += 1
+
+        # A verbatim copy is a review candidate, not necessarily an answer key.
+        theory = theories.get(name)
+        explanation = q.get("explanation")
+        if theory and isinstance(explanation, str) and explanation.strip():
+            if explanation.strip() in theory.get("mechanism", ""):
+                flag("theory_repeats_explanation",
+                     f"{theory['id']}: полный текст объяснения в разборе принципа")
 
         if task["type"] == "short_answer":
             counts["short_answer"] += 1
@@ -155,7 +177,7 @@ def audit(root: Path) -> dict:
     counts["questions"] = len(questions)
     counts["reference_articles"] = len(references)
     counts["reference_bindings"] = len(bindings)
-    return {"counts": dict(counts), "learning_support": learning_support(root, questions, references, bindings),
+    return {"counts": dict(counts), "learning_support": learning_support(questions, references, bindings, theories),
             "findings": sorted(
         findings, key=lambda x: (x["category"], x["topic"], x["id"]))}
 

@@ -2196,7 +2196,35 @@ static_assert(!Drawable<Point>);
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assertEqual(result.stdout, expected if kind == 'card' else '')
 
+    def test_r3_principle_examples_and_splice_reference(self):
+        examples = {}
+        for path in (ROOT / 'content/cpp/topics').glob('*/skills/*/materials-r4-principles01.json'):
+            material = json.loads(path.read_text(encoding='utf-8'))
+            for article in material['theory'] + material['references']:
+                self.assertNotIn(article['id'], examples)
+                examples[article['id']] = article['example']
+        self.assertEqual(set(examples), {
+            'r4.invariant_after_failure', 'r4.prepare_then_commit', 'r4.capture_and_call',
+            'r4.list_node_identity', 'r4.list_position', 'r4.cas_candidate', 'r4.cas_observation',
+        })
+        with tempfile.TemporaryDirectory(prefix='r4-principles-') as directory:
+            source, binary = Path(directory) / 'main.cc', Path(directory) / 'example'
+            for article_id, code in examples.items():
+                with self.subTest(article_id=article_id):
+                    source.write_text(code, encoding='utf-8')
+                    compiled = subprocess.run(
+                        [COMPILER, '-std=c++23', '-Wall', '-Wextra', '-pedantic-errors',
+                         str(source), '-o', str(binary)], capture_output=True, text=True, timeout=40)
+                    self.assertEqual(compiled.returncode, 0, compiled.stderr)
+                    result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, '')
+
     def test_cpp08c_exception_safety(self):
+        state_after_throw = {
+            'exception_basic_guarantee_state': 's.count == 3 && s.limit == 5',
+            'exception_strong_guarantee_commit': 's.x == 1 && s.y == 2',
+        }
         cases = {
             'exception_handler_first_match': "B",
             'exception_catch_value_slicing': "BD",
@@ -2220,13 +2248,15 @@ static_assert(!Drawable<Point>);
                     for kind, code in [('card', card['code']), ('help', references['cpp08c.' + question_id])]:
                         source = Path(directory) / (kind + '.cc')
                         binary = Path(directory) / kind
-                        if kind == 'card' and question_id == 'exception_strong_guarantee_commit':
+                        if kind == 'card' and question_id in state_after_throw:
                             # Keep the oracle in the test, not the displayed question.
-                            self.assertNotIn('assert(', code)
+                            self.assertNotRegex(code, r'\bassert\s*\(')
                             handler = 'catch (int) {}'
                             self.assertEqual(code.count(handler), 1)
+                            self.assertEqual(code.count('try { update(s); }'), 1)
+                            state = state_after_throw[question_id]
                             code = '#include <cassert>\n' + code.replace(
-                                handler, 'catch (int value) { assert(value == 1 && s.x == 1 && s.y == 2); return 0; }')
+                                handler, 'catch (int value) { assert(value == 1 && ' + state + '); return 0; }')
                             code = code.replace('try { update(s); }', 'try { update(s); return 1; }')
                         source.write_text(code, encoding='utf-8')
                         compiled = subprocess.run(
@@ -2489,6 +2519,9 @@ static_assert(!Drawable<Point>);
                 self.assertNotIn('options', card['task'])
                 if answer.isdigit():
                     self.assertIn('// ' + answer, card['code'])
+                if question_id == 'debug_escaped_lambda_reference_capture':
+                    self.assertIn('main', card['text'])
+                    self.assertIn('// ' + answer, card['code'].split('int main()')[1])
                 with tempfile.TemporaryDirectory(prefix='cpp09b-') as directory:
                     root = Path(directory)
                     source, binary = root / 'main.cpp', root / 'program'
@@ -2534,8 +2567,17 @@ static_assert(!Drawable<Point>);
                 self.assertEqual(card['task']['type'], 'short_answer')
                 self.assertEqual(card['task']['accepted_answers'][0], answer)
                 self.assertNotIn('options', card['task'])
-                for code, output in [(card['code'], expected),
-                                     (references['cpp09c.' + question_id], '')]:
+                programs = [(card['code'], expected), (references['cpp09c.' + question_id], '')]
+                if question_id == 'contract_list_splice_iterator_destination':
+                    marker = '// ???.erase(it);'
+                    self.assertEqual(card['code'].count(marker), 1)
+                    self.assertTrue(card['code'].rstrip().endswith(marker + '\n}'))
+                    # Check the solved program too. Never dereference it after erase.
+                    solved = card['code'].replace(marker, answer + '.erase(it);\n'
+                        '  assert(a.size() == 1 && a.front() == 2);\n'
+                        '  assert(b.size() == 1 && b.front() == 3);')
+                    programs.append(('#include <cassert>\n' + solved, ''))
+                for code, output in programs:
                     with tempfile.TemporaryDirectory(prefix='cpp09c-') as directory:
                         root = Path(directory)
                         source, binary = root / 'main.cpp', root / 'program'

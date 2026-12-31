@@ -14,7 +14,7 @@
     "basic_guarantee_state"
   ],
   "text": "Какую гарантию исключительной безопасности даёт показанный update при исключении из validate? Инвариант State: оба поля неотрицательны. Других ресурсов и внешних эффектов нет.",
-  "code": "#include <cassert>\nstruct State { int count = 2; int limit = 5; };\nvoid validate() { throw 1; }\nvoid update(State& s) {\n  s.count = 3;\n  validate();\n  s.limit = 8;\n}\nint main() {\n  State s;\n  try { update(s); }\n  catch (int) { assert(s.count == 3 && s.limit == 5); }\n}",
+  "code": "struct State { int count = 2; int limit = 5; };\nvoid validate() { throw 1; }\nvoid update(State& s) {\n  s.count = 3;\n  validate();\n  s.limit = 8;\n}\nint main() {\n  State s;\n  try { update(s); }\n  catch (int) {}\n}",
   "task": {
     "type": "single_choice",
     "options": [
