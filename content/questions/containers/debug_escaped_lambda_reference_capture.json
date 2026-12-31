@@ -13,7 +13,7 @@
     "defect_diagnosis",
     "debug_escaped_lambda_reference_capture"
   ],
-  "text": "В какой отмеченной строке происходит обращение к объекту, жизнь которого уже завершилась? Введи только номер. Не запускай этот код для определения ответа.",
+  "text": "При выполнении какой отмеченной строки функции main впервые читается значение объекта, время жизни которого уже закончилось? Введи только номер строки из main. Не запускай этот код для определения ответа.",
   "code": "#include <iostream>\nauto make_reader() {\n  int local = 8;               // 1\n  return [&local] { return local; }; // 2\n}\nint main() {\n  auto f = make_reader();      // 3\n  std::cout << f();            // 4\n}",
   "task": {
     "type": "short_answer",

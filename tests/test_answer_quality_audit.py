@@ -126,6 +126,48 @@ class AnswerQualityAuditTest(unittest.TestCase):
                                   "theory_id": "theory.sample"}]}), encoding="utf-8")
         self.assertEqual(audit(self.root)["learning_support"]["gaps"], [])
 
+    def test_only_effective_theory_is_checked_for_solution_copy(self):
+        self.short_answer("Введите число.", ["7"])
+        qpath = self.root / "content/questions/demo/sample.json"
+        card = json.loads(qpath.read_text())
+        solution = "В последней строке получается семь, потому что индекс уже увеличен."
+        card.update(skill_id="demo.skill", question_family_id="demo.skill.sample",
+                    explanation=solution)
+        qpath.write_text(json.dumps(card), encoding="utf-8")
+        folder = self.root / "content/cpp/topics/demo/skills/demo.skill"
+        # A successor may live in a different file from its binding.
+        binding = {"question_family_id": card["question_family_id"], "theory_id": "specific"}
+        common = {"skill_id": card["skill_id"], "references": [], "reference_bindings": []}
+        (folder / "materials-extra.json").write_text(json.dumps(dict(common, theory=[
+            {"id": "default", "primary": True, "mechanism": solution},
+            {"id": "specific", "primary": False, "mechanism": "Проверь порядок вычислений."},
+            {"id": "old", "primary": False, "mechanism": "Общий принцип. " + solution},
+        ])), encoding="utf-8")
+
+        def findings(bindings):
+            (folder / "materials.json").write_text(
+                json.dumps(dict(common, theory_bindings=bindings)), encoding="utf-8")
+            return audit(self.root)["findings"]
+
+        self.assertEqual(findings([binding]), [])
+        self.assertEqual([item["category"] for item in findings([])],
+                         ["theory_repeats_explanation"])
+        binding["theory_id"] = "old"
+        self.assertIn("old", findings([binding])[0]["detail"])
+        self.assertIn("theory_repeats_explanation", markdown(audit(self.root)))
+        card.update(task={"type": "matching"})
+        qpath.write_text(json.dumps(card), encoding="utf-8")
+        self.assertEqual(len(findings([binding])), 1)
+        card.update(explanation="   ")
+        qpath.write_text(json.dumps(card), encoding="utf-8")
+        self.assertEqual(findings([binding]), [])
+
+    def test_reviewed_principles_do_not_reproduce_the_solution(self):
+        reviewed = {"CR-000361", "CR-000362", "CR-000425", "CR-000441", "CR-000447", "CR-000448"}
+        report = audit(ROOT)
+        self.assertFalse([item for item in report["findings"]
+                          if item["public_id"] in reviewed and item["category"] == "theory_repeats_explanation"])
+
     def test_no_content_changes(self):
         options = ["MM", "CM", "CC", "Ошибка компиляции"]
         path = self.root / "content/questions/demo/sample.json"

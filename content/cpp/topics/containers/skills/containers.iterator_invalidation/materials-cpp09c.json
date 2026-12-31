@@ -38,16 +38,16 @@
     {
       "catalog_order": 345,
       "question_family_id": "containers.iterator_invalidation.contract_list_splice_iterator_destination",
-      "theory_id": "cpp09c.contract_list_splice_iterator_destination.theory"
+      "theory_id": "r4.list_node_identity"
     }
   ],
   "reference_bindings": [
     {
       "catalog_order": 323,
       "question_id": "contract_list_splice_iterator_destination",
-      "content_revision": "3e78ed2939501c96fcb903598ad0ffe6fcb4594ef2a7957ed9f0f7ed8d8243fb",
+      "content_revision": "2aaea4193e9bf49e3341b82b359d2af58afcbe0463c2a7b532692523ec7125eb",
       "reference_ids": [
-        "cpp09c.contract_list_splice_iterator_destination"
+        "r4.list_position"
       ]
     }
   ]

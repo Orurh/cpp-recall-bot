@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "skill_id": "concurrency.atomics",
+  "theory": [
+    {
+      "id": "r4.cas_candidate",
+      "title": "Что пересчитывать после отказа CAS",
+      "principle": "При несовпадении compare_exchange_strong записывает наблюдавшееся значение в expected. Код, который вызывает CAS, сам пересчитывает зависящие от expected значения.",
+      "mechanism": "Для каждой попытки запиши отдельно ожидаемое значение, предложенную замену и результат сравнения. Если замена зависит от старого состояния, вычисляй её внутри цикла. В примере резервируем места. После отказа нужно заново проверить наличие мест и лишь затем вычитать. Начальное ожидание намеренно устарело.",
+      "example": "#include <atomic>\n#include <cassert>\nint main() {\n  std::atomic<int> seats{7};\n  int available = 10;\n  while (available >= 3) {\n    if (seats.compare_exchange_strong(available, available - 3)) break;\n  }\n  assert(seats.load() == 4);\n}",
+      "common_mistake": "Надеяться, что усиление порядка памяти пересчитает выражение, вычисленное до цикла.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 304
+    },
+    {
+      "id": "r4.cas_observation",
+      "title": "Что проверяет атомарное сравнение",
+      "principle": "Совпадение текущего значения с сохранённым образцом совместимо с промежуточными изменениями.",
+      "mechanism": "Выпиши, какие данные реально участвуют в сравнении, и какие выводы были сделаны до него. В примере слот занят, затем освобождён и снова занят другой задачей. Сравнение одного флага проходит. Для различения поколений можно включить номер поколения в то же атомарно сравниваемое состояние, учитывая возможность повторения номера.",
+      "example": "#include <atomic>\n#include <cassert>\nint main() {\n  std::atomic<bool> busy{true};\n  bool observed = busy.load();\n  busy.store(false);\n  busy.store(true);\n  bool changed = busy.compare_exchange_strong(observed, false);\n  assert(changed && !busy.load());\n}",
+      "common_mistake": "Считать успешный CAS доказательством того, что между чтением и заменой ничего не происходило.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 305
+    }
+  ],
+  "references": [],
+  "theory_bindings": [],
+  "reference_bindings": []
+}

@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-31",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R4. Самостоятельные примеры для шести семейств без готовых решений из карточек.",
+  "articles": [
+    {
+      "id": "r4.invariant_after_failure",
+      "title": "Состояние объекта после исключения",
+      "principle": "Инвариант задаёт допустимые состояния объекта. При проверке гарантий нужно отдельно выяснить, сохранилось ли исходное значение.",
+      "mechanism": "Отметь последнюю выполненную запись перед throw. Управление переходит к обработчику, а откат уже сделанных записей требует специального кода. Проверь инвариант и владение ресурсами. Затем сравни наблюдаемое состояние с исходным. У счётчика свободных мест допустим весь диапазон от нуля до вместимости.",
+      "example": "#include <cassert>\nint main() {\n  int free_seats = 10;\n  try {\n    free_seats -= 2;\n    throw 0;\n  } catch (int) {\n    assert(0 <= free_seats && free_seats <= 10);\n    assert(free_seats != 10);\n  }\n}",
+      "common_mistake": "Считать, что сам переход в catch восстанавливает прежнее значение переменной.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.throw",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.exception_safety"
+    },
+    {
+      "id": "r4.prepare_then_commit",
+      "title": "Граница фиксации результата",
+      "principle": "Для гарантии отсутствия эффектов нужно проверить каждую точку, где операция может бросить исключение.",
+      "mechanism": "Раздели подготовку и публикацию результата. Установи, какие действия могут менять исходный объект, включая запись через общие указатели. В примере проверка диапазона может бросить до записи. Сама запись целого числа исключений не создаёт. Если появится отдельный журнал изменений, придётся проверить и его контракт.",
+      "example": "#include <cassert>\nvoid set_volume(int& volume, int requested) {\n  if (requested < 0 || requested > 100) throw requested;\n  volume = requested;\n}\nint main() {\n  int volume = 20;\n  try { set_volume(volume, 120); return 1; }\n  catch (int) { assert(volume == 20); }\n  set_volume(volume, 35);\n  assert(volume == 35);\n}",
+      "common_mistake": "Считать подготовку независимой, хотя рабочая копия разделяет изменяемый ресурс с оригиналом.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.throw",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "core.exception_safety"
+    },
+    {
+      "id": "r4.capture_and_call",
+      "title": "Время жизни объекта при захвате по ссылке",
+      "principle": "Время жизни замыкания и время жизни захваченного по ссылке объекта определяются отдельно.",
+      "mechanism": "На временной шкале отметь создание лямбды, конец жизни объекта и каждый вызов. Чтение в теле лямбды выполняется при вызове. Ни копирование замыкания, ни его возврат сами по себе не продлевают жизнь объекта. В примере оба вызова происходят в области жизни счётчика, и второй видит изменение.",
+      "example": "#include <cassert>\nint main() {\n  int count = 10;\n  auto read = [&count] { return count; };\n  auto copy = read;\n  assert(read() == 10);\n  ++count;\n  assert(copy() == 11);\n}",
+      "common_mistake": "Считать копию замыкания со ссылочным захватом снимком значения на момент создания.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "library.callables"
+    },
+    {
+      "id": "r4.list_node_identity",
+      "title": "Что происходит с узлом списка при переносе",
+      "principle": "Операция splice может изменить позицию узла. Итератор на перенесённый элемент продолжает обозначать тот же объект.",
+      "mechanism": "Различай две проверки. Сначала установи, существует ли ещё объект. Затем определи, к какой последовательности он относится после изменения списков. Для переноса между разными списками их аллокаторы должны быть равны. Ниже узел перемещается внутри одного списка. Его адрес сохраняется, хотя позиция меняется.",
+      "example": "#include <cassert>\n#include <list>\nint main() {\n  std::list<int> tasks{9, 7, 8};\n  auto chosen = tasks.begin();\n  int* address = &*chosen;\n  tasks.splice(tasks.end(), tasks, chosen);\n  assert(&tasks.back() == address);\n  assert(*chosen == 9 && tasks.front() == 7);\n}",
+      "common_mistake": "Делать вывод о допустимости операции по тому, что итератор всё ещё можно разыменовать.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops",
+        "https://timsong-cpp.github.io/cppwp/n4950/list.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "containers.iterator_invalidation"
+    },
+    {
+      "id": "r4.cas_candidate",
+      "title": "Что пересчитывать после отказа CAS",
+      "principle": "При несовпадении compare_exchange_strong записывает наблюдавшееся значение в expected. Код, который вызывает CAS, сам пересчитывает зависящие от expected значения.",
+      "mechanism": "Для каждой попытки запиши отдельно ожидаемое значение, предложенную замену и результат сравнения. Если замена зависит от старого состояния, вычисляй её внутри цикла. В примере резервируем места. После отказа нужно заново проверить наличие мест и лишь затем вычитать. Начальное ожидание намеренно устарело.",
+      "example": "#include <atomic>\n#include <cassert>\nint main() {\n  std::atomic<int> seats{7};\n  int available = 10;\n  while (available >= 3) {\n    if (seats.compare_exchange_strong(available, available - 3)) break;\n  }\n  assert(seats.load() == 4);\n}",
+      "common_mistake": "Надеяться, что усиление порядка памяти пересчитает выражение, вычисленное до цикла.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.atomics"
+    },
+    {
+      "id": "r4.cas_observation",
+      "title": "Что проверяет атомарное сравнение",
+      "principle": "Совпадение текущего значения с сохранённым образцом совместимо с промежуточными изменениями.",
+      "mechanism": "Выпиши, какие данные реально участвуют в сравнении, и какие выводы были сделаны до него. В примере слот занят, затем освобождён и снова занят другой задачей. Сравнение одного флага проходит. Для различения поколений можно включить номер поколения в то же атомарно сравниваемое состояние, учитывая возможность повторения номера.",
+      "example": "#include <atomic>\n#include <cassert>\nint main() {\n  std::atomic<bool> busy{true};\n  bool observed = busy.load();\n  busy.store(false);\n  busy.store(true);\n  bool changed = busy.compare_exchange_strong(observed, false);\n  assert(changed && !busy.load());\n}",
+      "common_mistake": "Считать успешный CAS доказательством того, что между чтением и заменой ничего не происходило.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/atomics.types.operations",
+        "https://timsong-cpp.github.io/cppwp/n4950/intro.races"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "skill_id": "concurrency.atomics"
+    }
+  ],
+  "families": [
+    {
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_basic_guarantee_state",
+      "previous_theory_id": "cpp08c.exception_basic_guarantee_state.theory",
+      "previous_questions": [
+        {
+          "id": "exception_basic_guarantee_state",
+          "content_revision": "b0814596571146bd2a2ffa71b5fe376e6fc2a2a76eb75eab7443f87b05dab6d9"
+        }
+      ],
+      "theory_id": "r4.invariant_after_failure",
+      "questions": [
+        {
+          "id": "exception_basic_guarantee_state",
+          "content_revision": "fc6c9dd9c758c780ed9ed79af1b68acd306c09227b2f62aa9083aeca730184c8"
+        }
+      ],
+      "rationale": "Счётчик мест показывает различие между допустимостью состояния и его неизменностью."
+    },
+    {
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_strong_guarantee_commit",
+      "previous_theory_id": "cpp08c.exception_strong_guarantee_commit.theory",
+      "previous_questions": [
+        {
+          "id": "exception_strong_guarantee_commit",
+          "content_revision": "3b583da6b1f088ff8f62f8b42c83961d8bde6d689c60ce27d06cf51a2fd195e1"
+        }
+      ],
+      "theory_id": "r4.prepare_then_commit",
+      "questions": [
+        {
+          "id": "exception_strong_guarantee_commit",
+          "content_revision": "3b583da6b1f088ff8f62f8b42c83961d8bde6d689c60ce27d06cf51a2fd195e1"
+        }
+      ],
+      "rationale": "Проверка диапазона и присваивание иллюстрируют границу фиксации без разбора полей из вопроса."
+    },
+    {
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.debug_escaped_lambda_reference_capture",
+      "previous_theory_id": "cpp09b.debug_escaped_lambda_reference_capture.theory",
+      "previous_questions": [
+        {
+          "id": "debug_escaped_lambda_reference_capture",
+          "content_revision": "1aac2846cad7d2cc055a3a24f4ce9db4bbab642d8853bf20fcbc9c786ccf6d10"
+        }
+      ],
+      "theory_id": "r4.capture_and_call",
+      "questions": [
+        {
+          "id": "debug_escaped_lambda_reference_capture",
+          "content_revision": "014ee233d5c481ca8f5863782a0a20d7c7dca27ef79c3aca88c75ab22a506b22"
+        }
+      ],
+      "rationale": "Оба вызова безопасны и показывают разницу между временем создания замыкания и чтением значения."
+    },
+    {
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.contract_list_splice_iterator_destination",
+      "previous_theory_id": "cpp09c.contract_list_splice_iterator_destination.theory",
+      "previous_questions": [
+        {
+          "id": "contract_list_splice_iterator_destination",
+          "content_revision": "3e78ed2939501c96fcb903598ad0ffe6fcb4594ef2a7957ed9f0f7ed8d8243fb"
+        }
+      ],
+      "theory_id": "r4.list_node_identity",
+      "questions": [
+        {
+          "id": "contract_list_splice_iterator_destination",
+          "content_revision": "2aaea4193e9bf49e3341b82b359d2af58afcbe0463c2a7b532692523ec7125eb"
+        }
+      ],
+      "rationale": "Перестановка внутри одного списка демонстрирует идентичность узла без выбора получателя erase."
+    },
+    {
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.advanced_cas_stale_desired_lost_increment",
+      "previous_theory_id": "cpp09d.advanced_cas_stale_desired_lost_increment.theory",
+      "previous_questions": [
+        {
+          "id": "advanced_cas_stale_desired_lost_increment",
+          "content_revision": "94f60653973195725d21411d915028d19aa03079f3b4b7d1ed908feaded9ab12"
+        }
+      ],
+      "theory_id": "r4.cas_candidate",
+      "questions": [
+        {
+          "id": "advanced_cas_stale_desired_lost_increment",
+          "content_revision": "94f60653973195725d21411d915028d19aa03079f3b4b7d1ed908feaded9ab12"
+        }
+      ],
+      "rationale": "Резервирование мест требует повторной проверки условия после отказа CAS."
+    },
+    {
+      "skill_id": "concurrency.atomics",
+      "question_family_id": "concurrency.atomics.advanced_aba_live_node_stale_successor",
+      "previous_theory_id": "cpp09d.advanced_aba_live_node_stale_successor.theory",
+      "previous_questions": [
+        {
+          "id": "advanced_aba_live_node_stale_successor",
+          "content_revision": "11c043be873ec0c09a196262328ecd4eb9aa136eeba9fef542b0747542549c28"
+        }
+      ],
+      "theory_id": "r4.cas_observation",
+      "questions": [
+        {
+          "id": "advanced_aba_live_node_stale_successor",
+          "content_revision": "11c043be873ec0c09a196262328ecd4eb9aa136eeba9fef542b0747542549c28"
+        }
+      ],
+      "rationale": "Смена занятости одного слота показывает пределы сравнения без трассировки исходного стека."
+    }
+  ]
+}

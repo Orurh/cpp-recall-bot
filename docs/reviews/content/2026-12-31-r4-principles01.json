@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-31",
+  "standard_document": "N4950",
+  "reviewer": {
+    "name": "ChatGPT",
+    "mode": "self_review",
+    "independent": false
+  },
+  "scope": "R4. Устранение подсказки, уточнение места обращения и проверка подстановки для трёх карточек.",
+  "replaces_card_revisions": {
+    "exception_basic_guarantee_state": "b0814596571146bd2a2ffa71b5fe376e6fc2a2a76eb75eab7443f87b05dab6d9",
+    "debug_escaped_lambda_reference_capture": "1aac2846cad7d2cc055a3a24f4ce9db4bbab642d8853bf20fcbc9c786ccf6d10",
+    "contract_list_splice_iterator_destination": "3e78ed2939501c96fcb903598ad0ffe6fcb4594ef2a7957ed9f0f7ed8d8243fb"
+  },
+  "reviews": [
+    {
+      "question_id": "exception_basic_guarantee_state",
+      "public_id": "CR-000361",
+      "content_revision": "fc6c9dd9c758c780ed9ed79af1b68acd306c09227b2f62aa9083aeca730184c8",
+      "standard": "C++23",
+      "skill_id": "core.exception_safety",
+      "question_family_id": "core.exception_safety.exception_basic_guarantee_state",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Проверка полей перенесена из условия в исполняемый тест, который также требует исключение.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/except.handle",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.throw",
+        "https://timsong-cpp.github.io/cppwp/n4950/except.ctor"
+      ]
+    },
+    {
+      "question_id": "debug_escaped_lambda_reference_capture",
+      "public_id": "CR-000425",
+      "content_revision": "014ee233d5c481ca8f5863782a0a20d7c7dca27ef79c3aca88c75ab22a506b22",
+      "standard": "C++23",
+      "skill_id": "library.callables",
+      "question_family_id": "library.callables.debug_escaped_lambda_reference_capture",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Вопрос явно относится к выполняемой строке main. Строка определения лямбды содержит само выражение чтения.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/expr.prim.lambda.capture",
+        "https://timsong-cpp.github.io/cppwp/n4950/basic.life"
+      ]
+    },
+    {
+      "question_id": "contract_list_splice_iterator_destination",
+      "public_id": "CR-000441",
+      "content_revision": "2aaea4193e9bf49e3341b82b359d2af58afcbe0463c2a7b532692523ec7125eb",
+      "standard": "C++23",
+      "skill_id": "containers.iterator_invalidation",
+      "question_family_id": "containers.iterator_invalidation.contract_list_splice_iterator_destination",
+      "decision": "accepted",
+      "change": "editorial_revision",
+      "rationale": "Подстановка верного вызова завершает программу без обращения к удалённому элементу. Оба списка проверяются в тесте.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops",
+        "https://timsong-cpp.github.io/cppwp/n4950/list.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ]
+    }
+  ]
+}

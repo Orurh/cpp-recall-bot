@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "skill_id": "containers.iterator_invalidation",
+  "theory": [
+    {
+      "id": "r4.list_node_identity",
+      "title": "Что происходит с узлом списка при переносе",
+      "principle": "Операция splice может изменить позицию узла. Итератор на перенесённый элемент продолжает обозначать тот же объект.",
+      "mechanism": "Различай две проверки. Сначала установи, существует ли ещё объект. Затем определи, к какой последовательности он относится после изменения списков. Для переноса между разными списками их аллокаторы должны быть равны. Ниже узел перемещается внутри одного списка. Его адрес сохраняется, хотя позиция меняется.",
+      "example": "#include <cassert>\n#include <list>\nint main() {\n  std::list<int> tasks{9, 7, 8};\n  auto chosen = tasks.begin();\n  int* address = &*chosen;\n  tasks.splice(tasks.end(), tasks, chosen);\n  assert(&tasks.back() == address);\n  assert(*chosen == 9 && tasks.front() == 7);\n}",
+      "common_mistake": "Делать вывод о допустимости операции по тому, что итератор всё ещё можно разыменовать.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops",
+        "https://timsong-cpp.github.io/cppwp/n4950/list.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ],
+      "source_kind": "cpp_standard",
+      "primary": false,
+      "catalog_order": 303
+    }
+  ],
+  "references": [
+    {
+      "id": "r4.list_position",
+      "title": "Итератор и принадлежность списку",
+      "principle": "Операция с позицией требует итератора подходящего контейнера. Перенос узла может изменить принадлежность итератора.",
+      "mechanism": "Для list::splice между списками нужны равные аллокаторы. Проследи путь конкретного узла, затем проверь требования операции. В примере вставка перед сохранённой позицией сдвигает её порядковый номер, но сохраняет сам итератор.",
+      "example": "#include <cassert>\n#include <list>\nint main() {\n  std::list<int> queue{8, 9};\n  auto position = queue.begin();\n  queue.insert(position, 7);\n  assert(queue.front() == 7 && *position == 8);\n}",
+      "common_mistake": "Путать номер позиции, адрес элемента и контейнер, которому он сейчас принадлежит.",
+      "sources": [
+        "https://timsong-cpp.github.io/cppwp/n4950/list.ops",
+        "https://timsong-cpp.github.io/cppwp/n4950/list.modifiers",
+        "https://timsong-cpp.github.io/cppwp/n4950/sequence.reqmts"
+      ],
+      "source_kind": "cpp_standard",
+      "catalog_order": 319
+    }
+  ],
+  "theory_bindings": [],
+  "reference_bindings": []
+}

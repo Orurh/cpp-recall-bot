@@ -96,12 +96,12 @@
     {
       "catalog_order": 351,
       "question_family_id": "concurrency.atomics.advanced_cas_stale_desired_lost_increment",
-      "theory_id": "cpp09d.advanced_cas_stale_desired_lost_increment.theory"
+      "theory_id": "r4.cas_candidate"
     },
     {
       "catalog_order": 352,
       "question_family_id": "concurrency.atomics.advanced_aba_live_node_stale_successor",
-      "theory_id": "cpp09d.advanced_aba_live_node_stale_successor.theory"
+      "theory_id": "r4.cas_observation"
     },
     {
       "catalog_order": 353,
